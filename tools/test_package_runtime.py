@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Smoke-test the portable archive from its extracted runtime layout."""
+
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from verify_package import verify
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: test_package_runtime.py ARCHIVE")
+    archive_path = Path(sys.argv[1])
+    verify(archive_path)
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        with zipfile.ZipFile(archive_path) as archive:
+            archive.extractall(root)
+        binary = root / "kilix-fantasy"
+        binary.chmod(0o755)
+        for arguments in (
+            ("--version",),
+            ("--selftest",),
+            ("--campaign-test",),
+            ("--audio-test",),
+        ):
+            subprocess.run(
+                [str(binary), *arguments],
+                cwd=root,
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+    print("PASS package runtime version=1 simulation=2 audio=1")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

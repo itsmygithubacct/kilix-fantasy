@@ -14,7 +14,7 @@ KILIX_CONTENT_DIR ?= third_party/kilix-content
 SOUND_GENERATOR_DIR ?= ../../python_sound_generator
 
 override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
-	$(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS)
+	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
 LDLIBS := $(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \
@@ -25,6 +25,10 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 BIN := kilix-fantasy
 SRC := src/main.c src/game.c src/render.c src/audio.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
+CAMPAIGN_SOURCE := content/campaign.json
+CAMPAIGN_COMPILER := tools/compile_campaign.py
+CAMPAIGN_HEADER := build/generated_campaign.h
+RELEASE_DIR := dist
 
 AUDIO_PROVIDER := rpg
 AUDIO_STYLE_FLAG := --theme
@@ -44,6 +48,11 @@ $(BIN): $(OBJ) $(KILIX_TD_LIBS) $(KILIX_GAME_KIT_LIB)
 build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
+build/game.o: $(CAMPAIGN_HEADER)
+
+$(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) | build
+	$(PYTHON) $(CAMPAIGN_COMPILER) $(CAMPAIGN_SOURCE) $@
+
 build:
 	mkdir -p $@
 
@@ -51,12 +60,16 @@ test: $(BIN) test-headless test-content test-audio test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
+	./$(BIN) --campaign-test
 	./$(BIN) --render-test build/skeleton.ppm
 	mkdir -p build/state-test
 	./$(BIN) --save-test "$(abspath build/state-test)"
+	./$(BIN) --fixture-test tests/fixtures
 	./$(BIN) --audio-test
 
 test-content:
+	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_CONTENT_DIR)/src" $(PYTHON) \
 		tools/validate_catalog.py packaging/kilix-content.json $(BIN)
 
@@ -101,15 +114,33 @@ sanitize:
 
 release-gate:
 	$(MAKE) test
-	$(MAKE) audio-check
 	$(MAKE) test-shared
 	$(MAKE) test-clang
 	$(MAKE) sanitize
 	$(MAKE) clean
 	$(MAKE) all
+	$(MAKE) test-package
+
+authoring-gate: release-gate audio-check
+
+package: all
+	$(PYTHON) tools/package_release.py --binary $(BIN) \
+		--campaign $(CAMPAIGN_SOURCE) --output $(RELEASE_DIR)
+
+test-package: package
+	$(PYTHON) tools/verify_package.py \
+		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
+	$(PYTHON) tools/test_package_rejection.py \
+		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
+	$(PYTHON) tools/test_package_reproducible.py --binary $(BIN) \
+		--campaign $(CAMPAIGN_SOURCE)
+	$(PYTHON) tools/test_package_runtime.py \
+		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
 
 clean:
-	$(RM) -r build $(BIN)
+	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-audio test-link audio audio-check \
-	test-shared test-clang sanitize release-gate clean
+	test-shared test-clang sanitize release-gate package clean
+
+.PHONY: authoring-gate test-package

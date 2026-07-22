@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Negative and determinism tests for the campaign compiler."""
+
+from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "compile_campaign", ROOT / "tools" / "compile_campaign.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+COMPILER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(COMPILER)
+
+
+class CampaignCompilerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = ROOT / "content" / "campaign.json"
+        cls.campaign = json.loads(cls.source.read_text(encoding="utf-8"))
+
+    def write(self, campaign: dict) -> Path:
+        temporary = tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", encoding="utf-8", delete=False
+        )
+        with temporary:
+            json.dump(campaign, temporary)
+        self.addCleanup(Path(temporary.name).unlink, missing_ok=True)
+        return Path(temporary.name)
+
+    def rejected(self, campaign: dict, pattern: str) -> None:
+        with self.assertRaisesRegex(SystemExit, pattern):
+            COMPILER.load_campaign(self.write(campaign))
+
+    def test_checked_in_campaign_is_valid_and_deterministic(self) -> None:
+        loaded = COMPILER.load_campaign(self.source)
+        first = COMPILER.render_header(loaded, self.source)
+        second = COMPILER.render_header(loaded, self.source)
+        self.assertEqual(first, second)
+
+    def test_generated_header_is_replaced_atomically(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "generated.h"
+            destination.write_text("old", encoding="utf-8")
+            COMPILER.write_atomic(destination, "new\n")
+            self.assertEqual(destination.read_text(encoding="utf-8"), "new\n")
+            self.assertEqual(list(destination.parent.glob(".*.tmp")), [])
+
+    def test_start_must_be_in_bounds(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["start"]["x"] = -1
+        self.rejected(campaign, "start position")
+        campaign = deepcopy(self.campaign)
+        campaign["start"]["y"] = COMPILER.HEIGHT
+        self.rejected(campaign, "start position")
+
+    def test_transition_destination_must_be_safe(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["events"][1]["next_x"] = COMPILER.WIDTH
+        self.rejected(campaign, "transition destination")
+
+    def test_authored_events_must_be_reachable(self) -> None:
+        campaign = deepcopy(self.campaign)
+        rows = campaign["zones"][3]["rows"]
+        rows[2] = "#..####....####....#"
+        self.rejected(campaign, "unreachable from every zone entry")
+
+    def test_campaign_flag_cycles_are_rejected(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["events"][0]["requires"] = 4096
+        self.rejected(campaign, "unattainable campaign path")
+
+    def test_runtime_domains_are_enforced(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["shop"][0]["item"] = COMPILER.MAX_INVENTORY_ITEMS
+        self.rejected(campaign, "reward is out of range")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["ai"] = COMPILER.MAX_AI_PATTERN + 1
+        self.rejected(campaign, "field ai")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["hp"] = 0
+        self.rejected(campaign, "field hp")
+
+    def test_boolean_is_not_an_integer(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][0]["boss"] = True
+        self.rejected(campaign, "boss marker")
+
+    def test_malformed_scalar_types_are_rejected_cleanly(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["campaign_id"] = 7
+        self.rejected(campaign, "campaign_id")
+        campaign = deepcopy(self.campaign)
+        campaign["zones"][0]["id"] = []
+        self.rejected(campaign, "invalid or duplicate id")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["element"] = []
+        self.rejected(campaign, "element is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["events"][0]["kind"] = []
+        self.rejected(campaign, "kind is invalid")
+
+
+if __name__ == "__main__":
+    unittest.main()

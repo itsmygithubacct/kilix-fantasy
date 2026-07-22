@@ -1,34 +1,73 @@
 # Kilix Fantasy
 
-Kilix Fantasy is a runnable skeleton for an original party-based high-fantasy
-RPG. It currently demonstrates exploration, a deterministic encounter seam,
-headless simulation, rendering, audio-bank hooks, and crash-safe saves. The
-map, battle rules, story, and art are deliberately small placeholders.
+Kilix Fantasy is an original, data-driven party RPG campaign foundation built
+on the Kilix shared terminal-game stack. Version 0.3.0 contains a coherent
+Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
+Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
+
+## Implemented campaign and RPG systems
+
+- Five authored overworld, town, dungeon, and interior zones with collision,
+  gated transitions, encounter regions, a shallow-water skiff, event triggers,
+  shops, treasure, save points, checkpoints, dialogue, and cutscenes.
+- Persistent quests and world flags that unlock routes, spells, equipment,
+  formation commands, boss encounters, and changed event presentation.
+- Arden, Mira, and Sol have distinct jobs, rows, equipment slots, owned gear,
+  inventories, spell-learning masks, HP/MP/XP growth, and five conditions.
+- Target-selectable three-enemy formations, front/back-row modifiers,
+  elemental weakness and resistance, patterned enemy AI, defend/item/escape
+  consequences, and multi-part bosses with phase changes and area attacks.
+- Programmatic original map symbols, party/enemy silhouettes, battle/menu/shop/
+  dialogue presentation, high-contrast mode, and reduced-motion mode.
+- Crash-safe 512-byte version-3 saves preserve the complete campaign state and
+  explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
+  formats. Golden fixtures exercise both migrations.
+
+The authoritative campaign is [content/campaign.json](content/campaign.json).
+The game-local compiler validates its schema and cross-references, then emits a
+deterministic header under `build/`; generated output is never checked in.
+`kilix-content` remains responsible only for immutable distribution metadata,
+not game logic or campaign schemas.
 
 ## Shared stack
 
 - `kilix-top-down-engine`: viewport fitting, camera shake, framebuffer, and
-  transformed primitives.
-- `kilix-game-kit`: fixed-step clock plus pinned Kitty terminal/input,
+  transformed software-rendering primitives.
+- `kilix-game-kit`: fixed-step clock and pinned Kitty terminal/input,
   soft-raster, PCM mixer/bank, and kilix-state libraries.
-- `kilix-content`: validates the local launch/catalog fragment; it is not part
-  of the in-game runtime.
-- `python_sound_generator`: external authoring tool selected through `make
-  audio`; generated manifests retain deterministic and CC0 Foley provenance.
+- `kilix-content`: validates the pinned launch/catalog fragment.
+- `python_sound_generator`: external authoring provider for the approved
+  fantasy bank. The runtime and portable release gate validate all 64 bundled
+  WAVs and their CC0 provenance without requiring the generator checkout.
 
-## Build and run
+## Build, test, and package
 
 ```sh
 git submodule update --init --recursive
 make
 make test
+make release-gate
+make package
 ./kilix-fantasy
 ```
 
-Controls: WASD or arrows move, Enter/Space acts, B opens the encounter demo,
-Escape withdraws, F5 saves, F9 loads, and Q quits. The game requires a Kitty
-graphics-capable terminal for interactive play; every test is headless.
+`make release-gate` runs campaign compilation, local and shared-library tests,
+the 24,000-tick deterministic campaign, save fixtures, enforced render/state
+goldens, strict Clang, ASan/UBSan, schema-negative tests, checksum/traversal
+rejection, byte-reproducible packaging, and extracted-package smoke tests.
+`make authoring-gate` additionally audits the external sound provider when its
+pinned sibling checkout is available at `../../python_sound_generator`.
 
-`make release-gate` additionally runs all shared-library suites and checks the
-audio provider. `make audio` renders the `rpg/core/fantasy` sound bank from the
-workspace sound generator.
+## Controls
+
+- World: WASD/arrows move, Enter/Space interacts, `I` opens party equipment,
+  `H` cycles standard/high-contrast/reduced-motion presentation, `B` starts a
+  local encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
+- Battle: `T` or left/right selects targets, `R` cycles learned spells,
+  `1` attacks, `2` casts/uses the selected job art, `3` uses a context-sensitive
+  item on the selected ally, `4` defends, and `5` changes row once unlocked.
+- Shop/menu: number keys purchase listed stock, arrows select party members,
+  Enter equips the next compatible owned item, and Escape closes the panel.
+
+The terminal must support Kitty graphics for interactive play. Every automated
+test is headless.

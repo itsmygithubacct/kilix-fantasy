@@ -33,7 +33,7 @@ bool game_audio_init(game_audio *audio, bool live)
 void game_audio_play(game_audio *audio, game_audio_cue cue)
 {
     if (!audio || !audio->running || cue < GAME_AUDIO_CONFIRM ||
-        cue > GAME_AUDIO_SAVE)
+        (uint32_t)cue >= GAME_AUDIO_CUE_COUNT)
         return;
     (void)pcmmix_bank_play(&audio->mixer, &audio->bank,
                            (uint32_t)cue, 1.0f, 1.0f);
@@ -106,10 +106,6 @@ bool game_audio_assets_selftest(size_t *loaded_cues)
             loaded++;
             game_audio_play(&audio, (game_audio_cue)cue);
         }
-    }
-    if (loaded == 0u) {
-        game_audio_shutdown(&audio);
-        return true;
     }
     if (loaded != GAME_AUDIO_CUE_COUNT) {
         game_audio_shutdown(&audio);

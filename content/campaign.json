@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "campaign_id": "kilix-fantasy-crystal-road",
+  "start": {"zone": 0, "x": 2, "y": 2},
+  "zones": [
+    {
+      "id": "verdant-march",
+      "name": "Verdant March",
+      "kind": "overworld",
+      "encounter_stride": 18,
+      "rows": [
+        "####################",
+        "#....~~~~......>...#",
+        "#..N.~~~~..........#",
+        "#..................#",
+        "#..######....~~~...#",
+        "#............~~~...#",
+        "#....V.......~~~...#",
+        "#.........####.....#",
+        "#..>...............#",
+        "#..~~~~......N.....#",
+        "#.................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "lumen-village",
+      "name": "Lumen Village",
+      "kind": "town",
+      "encounter_stride": 0,
+      "rows": [
+        "####################",
+        "#>.................#",
+        "#..#####....#####..#",
+        "#..#...#....#...#..#",
+        "#..#.S.#....#.C.#..#",
+        "#..##.##....##.##..#",
+        "#..................#",
+        "#....N.......N.....#",
+        "#..................#",
+        "#..#####....#####..#",
+        "#.................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "rootglass-hollow",
+      "name": "Rootglass Hollow",
+      "kind": "dungeon",
+      "encounter_stride": 11,
+      "rows": [
+        "####################",
+        "#>....#............#",
+        "#.###.#.##########.#",
+        "#...#.#......!.....#",
+        "###.#.######.#####.#",
+        "#...#......#.......#",
+        "#.######.#.#######.#",
+        "#......#.#.....C...#",
+        "#.####.#.#####.###.#",
+        "#....N.#.....#.....#",
+        "#......#.....#....B#",
+        "####################"
+      ]
+    },
+    {
+      "id": "sky-archive",
+      "name": "Sky Archive",
+      "kind": "interior",
+      "encounter_stride": 0,
+      "rows": [
+        "####################",
+        "#>.................#",
+        "#..##.#....##.#....#",
+        "#..#..#....#..#....#",
+        "#..#.!#....#.N#....#",
+        "#..#..#....#..#....#",
+        "#..####....####....#",
+        "#..................#",
+        "#.....C......S.....#",
+        "#..................#",
+        "#.................>#",
+        "####################"
+      ]
+    },
+    {
+      "id": "crown-crater",
+      "name": "Crown Crater",
+      "kind": "dungeon",
+      "encounter_stride": 9,
+      "rows": [
+        "####################",
+        "#>...~~~~~~~~~~....#",
+        "#....~........~....#",
+        "#.##.~.######.~.##.#",
+        "#....~....!.....~..#",
+        "#....~~~~....~~~~..#",
+        "#........C.........#",
+        "#.######....######.#",
+        "#..................#",
+        "#....N.............#",
+        "#................B.#",
+        "####################"
+      ]
+    }
+  ],
+  "events": [
+    {"zone": 0, "x": 3, "y": 2, "kind": "dialogue", "arg": 0, "flag": 1, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Keeper Ione: Three shards wake beyond the old roads.", "The Rootglass shard answers courage, not conquest.", "Quest accepted: follow the southern trail."]},
+    {"zone": 0, "x": 15, "y": 1, "kind": "transition", "arg": 0, "flag": 0, "requires": 0, "next_zone": 1, "next_x": 2, "next_y": 1, "lines": ["The lantern road enters Lumen Village.", "", ""]},
+    {"zone": 0, "x": 3, "y": 8, "kind": "transition", "arg": 0, "flag": 0, "requires": 1, "next_zone": 2, "next_x": 2, "next_y": 1, "lines": ["The crystal verse opens Rootglass Hollow.", "", ""]},
+    {"zone": 0, "x": 5, "y": 6, "kind": "vehicle", "arg": 0, "flag": 2, "requires": 1, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The reedwright lends you the shallow-water skiff.", "Water routes are now passable from the overworld.", "Press Enter at the skiff to board or beach it."]},
+    {"zone": 0, "x": 14, "y": 9, "kind": "dialogue", "arg": 0, "flag": 4, "requires": 2, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Keeper Sen: Ice remembers where fire only consumes.", "Mira learns Blizzard and Sol learns Esuna.", "A northern star marks the Sky Archive."]},
+    {"zone": 0, "x": 18, "y": 10, "kind": "transition", "arg": 0, "flag": 0, "requires": 4, "next_zone": 3, "next_x": 2, "next_y": 1, "lines": ["The star stair rises into the Sky Archive.", "", ""]},
+
+    {"zone": 1, "x": 1, "y": 1, "kind": "transition", "arg": 0, "flag": 0, "requires": 0, "next_zone": 0, "next_x": 15, "next_y": 2, "lines": ["The march opens beyond the gate.", "", ""]},
+    {"zone": 1, "x": 5, "y": 4, "kind": "shop", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Mallow & Steel stocks travel goods.", "", ""]},
+    {"zone": 1, "x": 13, "y": 4, "kind": "save_point", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The inn crystal restores the party and records a checkpoint.", "", ""]},
+    {"zone": 1, "x": 5, "y": 7, "kind": "dialogue", "arg": 0, "flag": 8, "requires": 1, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Mayor Pell: Rootglass creatures follow a buried crown.", "Bring back its green shard and the ferries will sail.", "A steel rondel is added to the armory."]},
+    {"zone": 1, "x": 13, "y": 7, "kind": "dialogue", "arg": 0, "flag": 16, "requires": 4, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Scholar Rue deciphers the storm notation.", "Mira learns Thunder; Sol receives a ward charm.", "The Crown Crater route appears on the chart."]},
+    {"zone": 1, "x": 18, "y": 10, "kind": "transition", "arg": 0, "flag": 0, "requires": 16, "next_zone": 4, "next_x": 2, "next_y": 1, "lines": ["The chart leads toward Crown Crater.", "", ""]},
+
+    {"zone": 2, "x": 1, "y": 1, "kind": "transition", "arg": 0, "flag": 0, "requires": 0, "next_zone": 0, "next_x": 4, "next_y": 8, "lines": ["Daylight spills into the hollow.", "", ""]},
+    {"zone": 2, "x": 13, "y": 3, "kind": "chest", "arg": 1, "flag": 32, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The rootglass coffer holds two ethers.", "", ""]},
+    {"zone": 2, "x": 14, "y": 7, "kind": "save_point", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["A quiet crystal records the descent.", "", ""]},
+    {"zone": 2, "x": 5, "y": 9, "kind": "cutscene", "arg": 0, "flag": 64, "requires": 8, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Arden lowers his blade before the glass mural.", "The crown was built to bind the crystals, not protect them.", "Formation command unlocked: change front and back rows."]},
+    {"zone": 2, "x": 18, "y": 10, "kind": "boss", "arg": 5, "flag": 128, "requires": 64, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The Rootglass Sentinel blocks the green shard.", "", ""]},
+
+    {"zone": 3, "x": 1, "y": 1, "kind": "transition", "arg": 0, "flag": 0, "requires": 0, "next_zone": 0, "next_x": 17, "next_y": 10, "lines": ["The star stair returns to the march.", "", ""]},
+    {"zone": 3, "x": 5, "y": 4, "kind": "chest", "arg": 2, "flag": 256, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["An archive seal contains three antidotes.", "", ""]},
+    {"zone": 3, "x": 13, "y": 4, "kind": "dialogue", "arg": 0, "flag": 512, "requires": 16, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["Archivist Oru: The Crowned Wyrm has three living sigils.", "Break its tail, then weather the core's second phase.", "The party receives the Prism Mail."]},
+    {"zone": 3, "x": 6, "y": 8, "kind": "save_point", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The archive crystal restores the party.", "", ""]},
+    {"zone": 3, "x": 13, "y": 8, "kind": "shop", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The archive quartermaster opens the relic shelf.", "", ""]},
+    {"zone": 3, "x": 18, "y": 10, "kind": "transition", "arg": 0, "flag": 0, "requires": 512, "next_zone": 4, "next_x": 2, "next_y": 1, "lines": ["A sealed lift descends toward Crown Crater.", "", ""]},
+
+    {"zone": 4, "x": 1, "y": 1, "kind": "transition", "arg": 0, "flag": 0, "requires": 0, "next_zone": 1, "next_x": 17, "next_y": 10, "lines": ["The crater road returns to Lumen.", "", ""]},
+    {"zone": 4, "x": 10, "y": 4, "kind": "chest", "arg": 3, "flag": 1024, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["A fallen standard hides a phoenix feather.", "", ""]},
+    {"zone": 4, "x": 9, "y": 6, "kind": "save_point", "arg": 0, "flag": 0, "requires": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The final waystone records your return path.", "", ""]},
+    {"zone": 4, "x": 5, "y": 9, "kind": "cutscene", "arg": 0, "flag": 2048, "requires": 512, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The three verses resonate inside the crater.", "Mira: We choose what the crystal becomes after the crown.", "Final encounter unlocked."]},
+    {"zone": 4, "x": 17, "y": 10, "kind": "boss", "arg": 7, "flag": 4096, "requires": 2048, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The Crowned Wyrm unfolds into three sigils.", "", ""]}
+  ],
+  "enemies": [
+    {"name": "Slime Knight", "hp": 34, "attack": 7, "element": "none", "weakness": "ice", "ai": 0, "xp": 10, "gil": 12},
+    {"name": "Cave Moth", "hp": 27, "attack": 5, "element": "wind", "weakness": "fire", "ai": 1, "xp": 11, "gil": 10},
+    {"name": "March Wolf", "hp": 42, "attack": 9, "element": "none", "weakness": "fire", "ai": 2, "xp": 14, "gil": 14},
+    {"name": "Archive Wisp", "hp": 38, "attack": 8, "element": "fire", "weakness": "ice", "ai": 1, "xp": 16, "gil": 18},
+    {"name": "Glass Golem", "hp": 88, "attack": 12, "element": "ice", "weakness": "lightning", "ai": 3, "xp": 30, "gil": 34},
+    {"name": "Rootglass Eye", "hp": 120, "attack": 13, "element": "ice", "weakness": "fire", "ai": 4, "xp": 55, "gil": 70},
+    {"name": "Wyrm Tail", "hp": 72, "attack": 11, "element": "fire", "weakness": "ice", "ai": 2, "xp": 20, "gil": 0},
+    {"name": "Wyrm Core", "hp": 190, "attack": 15, "element": "lightning", "weakness": "holy", "ai": 4, "xp": 90, "gil": 120},
+    {"name": "Wyrm Crown", "hp": 86, "attack": 12, "element": "holy", "weakness": "lightning", "ai": 1, "xp": 24, "gil": 0}
+  ],
+  "encounters": [
+    {"zone": 0, "boss": 0, "enemies": [0, 1]},
+    {"zone": 0, "boss": 0, "enemies": [2, 0]},
+    {"zone": 2, "boss": 0, "enemies": [1, 1, 0]},
+    {"zone": 2, "boss": 0, "enemies": [4]},
+    {"zone": 3, "boss": 0, "enemies": [3, 3]},
+    {"zone": 2, "boss": 1, "enemies": [5]},
+    {"zone": 4, "boss": 0, "enemies": [4, 3]},
+    {"zone": 4, "boss": 1, "enemies": [6, 7, 8]}
+  ],
+  "shop": [
+    {"name": "Potion", "item": 0, "price": 18, "gear": -1},
+    {"name": "Ether", "item": 1, "price": 32, "gear": -1},
+    {"name": "Steel Rondel", "item": -1, "price": 75, "gear": 3},
+    {"name": "Prism Mail", "item": -1, "price": 110, "gear": 7}
+  ]
+}

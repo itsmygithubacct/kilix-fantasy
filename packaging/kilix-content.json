@@ -6,7 +6,7 @@
       "label": "Kilix Fantasy",
       "kind": "game",
       "icon": "",
-      "description": "A party-based high-fantasy RPG skeleton.",
+      "description": "A data-driven party RPG campaign foundation with tactical battles.",
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/kilix-fantasy",

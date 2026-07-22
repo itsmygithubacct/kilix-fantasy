@@ -12,41 +12,129 @@
 #define GAME_LOGICAL_HEIGHT 240
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
-#define GAME_SAVE_BYTES 40u
-#define GAME_AUDIO_CUE_COUNT 3u
+#define GAME_SAVE_BYTES 512u
+#define GAME_AUDIO_CUE_COUNT 16u
+#define FANTASY_PARTY_COUNT 3
+#define FANTASY_ENEMY_COUNT 3
+#define FANTASY_INVENTORY_COUNT 4
+#define FANTASY_SPELL_COUNT 6
+#define FANTASY_GEAR_COUNT 9
+
+/* Updated by the deterministic tests after an intentional simulation change. */
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfaee54ba)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5118a9eb)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x9626b4e8)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
-    GAME_MODE_ENCOUNTER = 1
+    GAME_MODE_ENCOUNTER = 1,
+    GAME_MODE_DIALOGUE = 2,
+    GAME_MODE_SHOP = 3,
+    GAME_MODE_MENU = 4
 } game_mode;
 
 typedef enum game_event {
     GAME_EVENT_NONE = 0,
     GAME_EVENT_CONFIRM = 1,
     GAME_EVENT_ENCOUNTER = 2,
-    GAME_EVENT_SAVE = 3
+    GAME_EVENT_SAVE = 3,
+    GAME_EVENT_PURCHASE = 4,
+    GAME_EVENT_QUEST = 5,
+    GAME_EVENT_REST = 6,
+    GAME_EVENT_EQUIP = 7,
+    GAME_EVENT_ERROR = 8,
+    GAME_EVENT_MENU = 9,
+    GAME_EVENT_ATTACK = 10,
+    GAME_EVENT_MAGIC = 11,
+    GAME_EVENT_ITEM = 12,
+    GAME_EVENT_DEFEND = 13,
+    GAME_EVENT_ROW = 14,
+    GAME_EVENT_VICTORY = 15,
+    GAME_EVENT_DEFEAT = 16
 } game_event;
 
 typedef enum game_audio_cue {
     GAME_AUDIO_CONFIRM = 0,
     GAME_AUDIO_ENCOUNTER = 1,
-    GAME_AUDIO_SAVE = 2
+    GAME_AUDIO_SAVE = 2,
+    GAME_AUDIO_PURCHASE = 3,
+    GAME_AUDIO_QUEST = 4,
+    GAME_AUDIO_REST = 5,
+    GAME_AUDIO_EQUIP = 6,
+    GAME_AUDIO_MENU = 7,
+    GAME_AUDIO_ERROR = 8,
+    GAME_AUDIO_ATTACK = 9,
+    GAME_AUDIO_MAGIC = 10,
+    GAME_AUDIO_ITEM = 11,
+    GAME_AUDIO_DEFEND = 12,
+    GAME_AUDIO_ROW = 13,
+    GAME_AUDIO_VICTORY = 14,
+    GAME_AUDIO_DEFEAT = 15
 } game_audio_cue;
+
+typedef enum fantasy_job {
+    FANTASY_JOB_KNIGHT = 0,
+    FANTASY_JOB_BLACK_MAGE = 1,
+    FANTASY_JOB_WHITE_MAGE = 2
+} fantasy_job;
+
+typedef enum fantasy_command {
+    FANTASY_COMMAND_ATTACK = 0,
+    FANTASY_COMMAND_SKILL = 1,
+    FANTASY_COMMAND_ITEM = 2,
+    FANTASY_COMMAND_DEFEND = 3,
+    FANTASY_COMMAND_ROW = 4
+} fantasy_command;
+
+typedef enum fantasy_status {
+    FANTASY_STATUS_NONE = 0,
+    FANTASY_STATUS_POISON = 1,
+    FANTASY_STATUS_SILENCE = 2,
+    FANTASY_STATUS_BLIND = 3,
+    FANTASY_STATUS_SLEEP = 4
+} fantasy_status;
+
+typedef enum fantasy_element {
+    FANTASY_ELEMENT_NONE = 0,
+    FANTASY_ELEMENT_FIRE = 1,
+    FANTASY_ELEMENT_ICE = 2,
+    FANTASY_ELEMENT_LIGHTNING = 3,
+    FANTASY_ELEMENT_HOLY = 4
+} fantasy_element;
+
+typedef enum fantasy_spell {
+    FANTASY_SPELL_CRESCENT = 0,
+    FANTASY_SPELL_FIRE = 1,
+    FANTASY_SPELL_BLIZZARD = 2,
+    FANTASY_SPELL_CURE = 3,
+    FANTASY_SPELL_ESUNA = 4,
+    FANTASY_SPELL_THUNDER = 5
+} fantasy_spell;
+
+typedef enum fantasy_inventory_item {
+    FANTASY_ITEM_POTION = 0,
+    FANTASY_ITEM_ETHER = 1,
+    FANTASY_ITEM_ANTIDOTE = 2,
+    FANTASY_ITEM_PHOENIX = 3
+} fantasy_inventory_item;
+
+typedef enum fantasy_event_kind {
+    FANTASY_EVENT_DIALOGUE = 0,
+    FANTASY_EVENT_TRANSITION = 1,
+    FANTASY_EVENT_SHOP = 2,
+    FANTASY_EVENT_SAVE_POINT = 3,
+    FANTASY_EVENT_BOSS = 4,
+    FANTASY_EVENT_VEHICLE = 5,
+    FANTASY_EVENT_CHEST = 6,
+    FANTASY_EVENT_CUTSCENE = 7
+} fantasy_event_kind;
 
 typedef struct game_profile {
     const char *id;
     const char *title;
     const char *tagline;
-    const char *location;
-    const char *resource_label;
-    const char *currency_label;
-    const char *enemy_name;
     const char *objective;
-    const char *world[GAME_WORLD_ROWS];
     const char *audio_paths[GAME_AUDIO_CUE_COUNT];
-    int start_x;
-    int start_y;
-    int encounter_stride;
     uint32_t background;
     uint32_t panel;
     uint32_t ground;
@@ -58,24 +146,114 @@ typedef struct game_profile {
     uint32_t text;
 } game_profile;
 
+typedef struct fantasy_zone_data {
+    const char *id;
+    const char *name;
+    const char *kind;
+    int encounter_stride;
+    const char *rows[GAME_WORLD_ROWS];
+} fantasy_zone_data;
+
+typedef struct fantasy_event_data {
+    int zone;
+    int x;
+    int y;
+    fantasy_event_kind kind;
+    int arg;
+    uint32_t flag;
+    uint32_t requires;
+    int next_zone;
+    int next_x;
+    int next_y;
+    const char *lines[3];
+} fantasy_event_data;
+
+typedef struct fantasy_enemy_data {
+    const char *name;
+    int hp;
+    int attack;
+    fantasy_element element;
+    fantasy_element weakness;
+    int ai_pattern;
+    int xp;
+    int gil;
+} fantasy_enemy_data;
+
+typedef struct fantasy_encounter_data {
+    int zone;
+    int boss;
+    int enemy_count;
+    int enemies[FANTASY_ENEMY_COUNT];
+} fantasy_encounter_data;
+
+typedef struct fantasy_shop_data {
+    const char *name;
+    int item;
+    int price;
+    int gear;
+} fantasy_shop_data;
+
+typedef struct fantasy_party_member {
+    int hp;
+    int max_hp;
+    int mp;
+    int max_mp;
+    int level;
+    int xp;
+    fantasy_status status;
+    int row;
+    int weapon;
+    int armor;
+    int accessory;
+    uint32_t learned_spells;
+} fantasy_party_member;
+
+typedef struct fantasy_enemy {
+    int hp;
+    int max_hp;
+    int kind;
+    int phase;
+    fantasy_status status;
+    int part;
+} fantasy_enemy;
+
 typedef struct game_state {
     int player_x;
     int player_y;
-    int hp;
-    int max_hp;
-    int resource;
-    int max_resource;
-    int currency;
-    int progress;
-    int enemy_hp;
-    int enemy_max_hp;
+    int zone;
+    int checkpoint_x;
+    int checkpoint_y;
+    int checkpoint_zone;
+    int gil;
+    int quest_stage;
+    uint32_t world_flags;
+    uint32_t event_flags;
     uint32_t steps;
     uint32_t tick;
     uint32_t rng;
-    int flash_ticks;
     game_mode mode;
+    fantasy_party_member party[FANTASY_PARTY_COUNT];
+    fantasy_enemy enemies[FANTASY_ENEMY_COUNT];
+    int inventory[FANTASY_INVENTORY_COUNT];
+    uint32_t gear_owned;
+    int active_member;
+    int enemy_count;
+    int battle_round;
+    uint32_t defend_mask;
+    int selected_enemy;
+    int selected_party;
+    int selected_spell;
+    int encounter_id;
+    int boss_phase;
+    int dialogue_event;
+    int dialogue_line;
+    int shop_id;
+    int menu_index;
+    int vehicle_mode;
+    int accessibility_mode;
+    int flash_ticks;
     bool quit;
-    char message[80];
+    char message[128];
 } game_state;
 
 typedef struct game_audio {
@@ -86,14 +264,38 @@ typedef struct game_audio {
 
 extern const game_profile GAME_PROFILE;
 
+const char *game_party_name(int index);
+const char *game_job_name(int index);
+const char *game_spell_name(int index);
+const char *game_enemy_name(int kind);
+const char *game_status_name(fantasy_status status);
+const char *game_item_name(int index);
+const char *game_gear_name(int index);
+const char *game_zone_name(const game_state *game);
+const char *game_zone_kind(const game_state *game);
+char game_zone_tile(const game_state *game, int x, int y);
+bool game_world_event_completed(const game_state *game, int x, int y);
+int game_shop_count(void);
+const char *game_shop_name(int slot);
+int game_shop_price(int slot);
+
 void game_init(game_state *game);
 void game_update(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
+game_event game_battle_command(game_state *game, fantasy_command command);
 game_event game_begin_encounter(game_state *game);
+game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
+game_event game_cycle_target(game_state *game, int direction);
+game_event game_cycle_spell(game_state *game, int direction);
+game_event game_shop_buy(game_state *game, int slot);
+game_event game_menu_action(game_state *game, int direction);
+game_event game_toggle_accessibility(game_state *game);
 void game_autopilot(game_state *game);
 bool game_validate(const game_state *game, char *error, size_t error_size);
+bool game_genre_selftest(char *error, size_t error_size);
+bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES]);
