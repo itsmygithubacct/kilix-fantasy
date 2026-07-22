@@ -8,12 +8,18 @@
       "icon": "",
       "description": "A party-based high-fantasy RPG skeleton.",
       "source": {
-        "type": "custom"
+        "type": "git",
+        "repository": "https://github.com/itsmygithubacct/kilix-fantasy",
+        "ref": "c0a3c40a04097b95be63482806856358e1ea7aac"
       },
       "binary": "kilix-fantasy",
+      "build": [
+        "make"
+      ],
+      "dependency_hint": "needs a C compiler, make, and zlib",
       "capabilities": [
         "kitty-graphics",
-        "keyboard",
+        "kitty-keyboard",
         "audio",
         "persistent-state"
       ],
