@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "generator": "rpg_sound_generator",
+  "command": "pack",
+  "format": "mono 44100 Hz signed 16-bit PCM WAV",
+  "audio": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "sample_width": 2,
+    "encoding": "signed PCM WAV"
+  },
+  "seed_scheme": "stable-v2",
+  "source_audio": "optional CC0 physical layers from provider-local excerpts and approved recordings reused by logical path",
+  "source_licensing": "CC0 1.0",
+  "source_provenance": "generators/rpg_sound_generator/sources/provenance.json",
+  "synthesis": "deterministic procedural RPG gestures with an optional Foley mix",
+  "pack": "core",
+  "provenance": {
+    "source_audio": "optional CC0 physical layers from provider-local excerpts and approved recordings reused by logical path",
+    "source_licensing": "CC0 1.0",
+    "source_provenance": "generators/rpg_sound_generator/sources/provenance.json",
+    "synthesis": "deterministic procedural RPG gestures with an optional Foley mix"
+  },
+  "artifacts": [
+    {
+      "file": "inventory/inventory_open.wav",
+      "cue": "inventory_open",
+      "group": "inventory",
+      "seed": 8309827321814613287,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.48,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -15.33,
+      "sha256": "7bd23dd74219b1cf615ec78e12b58e332ae94b47b524a30999a1a2a0f07a63c0",
+      "loop": false
+    },
+    {
+      "file": "inventory/inventory_close.wav",
+      "cue": "inventory_close",
+      "group": "inventory",
+      "seed": 1749847057636353084,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.42,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -16.74,
+      "sha256": "6bd0134d69f64ecdb384397114c9c040933ce93f98f1c182e329b9c62d303d40",
+      "loop": false
+    },
+    {
+      "file": "inventory/item_pickup.wav",
+      "cue": "item_pickup",
+      "group": "inventory",
+      "seed": 6038051073022764698,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.38,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -9.82,
+      "sha256": "8ef164f03efb9f4021edfc8ad28d3e5dbb99ce903844622aea6cc7b0dff517d0",
+      "loop": false
+    },
+    {
+      "file": "inventory/item_drop.wav",
+      "cue": "item_drop",
+      "group": "inventory",
+      "seed": 3879469378667266016,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "wood_noise_generator/sources/rubberduck_wood_hit_04.wav"
+      ],
+      "duration_seconds": 0.42,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -15.946,
+      "sha256": "7722babf1a98ff25f960e5e7166241b1900717f448ef048cdbfbbbb08f8321ac",
+      "loop": false
+    },
+    {
+      "file": "inventory/item_equip.wav",
+      "cue": "item_equip",
+      "group": "inventory",
+      "seed": 4218009397614965744,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "creature_foley_generator/sources/artisticdude_armor_light.wav"
+      ],
+      "duration_seconds": 0.52,
+      "peak_dbfs": -3.5,
+      "rms_dbfs": -12.446,
+      "sha256": "f34f022e5bf99d926c5d662d09417367afd6ca851818891e17150a54b404c5b8",
+      "loop": false
+    },
+    {
+      "file": "items/coin_pickup.wav",
+      "cue": "coin_pickup",
+      "group": "items",
+      "seed": 5191255778312527414,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "rpg_sound_generator/sources/dvdfu_coin_bag_03.wav"
+      ],
+      "duration_seconds": 0.44,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -12.592,
+      "sha256": "8c92914cda7d97c844270d8f33fb1b81a0bddbb164da8e25df60bdada5470d41",
+      "loop": false
+    },
+    {
+      "file": "items/purchase.wav",
+      "cue": "purchase",
+      "group": "items",
+      "seed": 8423477771919274920,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "rpg_sound_generator/sources/dvdfu_coin_bag_01.wav"
+      ],
+      "duration_seconds": 0.62,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -13.645,
+      "sha256": "a943e75ccf5547f2705362f7d8d67e73f1633c50938d1f47f081ecb73f403a72",
+      "loop": false
+    },
+    {
+      "file": "items/potion_drink.wav",
+      "cue": "potion_drink",
+      "group": "items",
+      "seed": 4384724563328069678,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "rpg_sound_generator/sources/mfearnley_cork_pop_01.wav",
+        "rpg_sound_generator/sources/andersholm_gulp.wav"
+      ],
+      "duration_seconds": 0.92,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -18.09,
+      "sha256": "353ae0aba36ca007f27aeedbd10134d89e0f2570c8de401407f1abd9ff9c7911",
+      "loop": false
+    },
+    {
+      "file": "items/chest_open.wav",
+      "cue": "chest_open",
+      "group": "items",
+      "seed": 3974574515486037967,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "rpg_sound_generator/sources/frisbee_wooden_chest_open.wav"
+      ],
+      "duration_seconds": 1.18,
+      "peak_dbfs": -3.5,
+      "rms_dbfs": -13.289,
+      "sha256": "a282cde783fc99f43fd2b15fbed1271a76737edd218e7fcb6ffe23a44789c0ef",
+      "loop": false
+    },
+    {
+      "file": "items/door_unlock.wav",
+      "cue": "door_unlock",
+      "group": "items",
+      "seed": 2087727306046691566,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [
+        "door_sound_generator/sources/laleksic_lock.wav"
+      ],
+      "duration_seconds": 0.58,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -17.998,
+      "sha256": "d1a87e94f6e35a25280b47b7f7b6c49d00bb3bf814f65d09527c363559117607",
+      "loop": false
+    },
+    {
+      "file": "progression/experience_gain.wav",
+      "cue": "experience_gain",
+      "group": "progression",
+      "seed": 5653860731329999335,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.34,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -12.482,
+      "sha256": "122819c6ba2e67f96cb311ed4dae887bc565e78ac1c83beb24e18ccf2a5e5ca4",
+      "loop": false
+    },
+    {
+      "file": "progression/quest_accept.wav",
+      "cue": "quest_accept",
+      "group": "progression",
+      "seed": 1337705552416595315,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.82,
+      "peak_dbfs": -5.0,
+      "rms_dbfs": -14.009,
+      "sha256": "b8e05d466872f404832161448de58bb77b7f9fb698906b5535e8f0bd3e2f297f",
+      "loop": false
+    },
+    {
+      "file": "progression/quest_complete.wav",
+      "cue": "quest_complete",
+      "group": "progression",
+      "seed": 3626978352339844651,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.22,
+      "peak_dbfs": -3.5,
+      "rms_dbfs": -12.359,
+      "sha256": "82469dd950442a3eb1639c49a7d32825be6134e4f6f6a8688f65a65d91b5f1ad",
+      "loop": false
+    },
+    {
+      "file": "progression/level_up.wav",
+      "cue": "level_up",
+      "group": "progression",
+      "seed": 3182752528032007245,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.36,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -10.679,
+      "sha256": "7e34710a6a60939b434f30fa39f7337703610ba96a6ba7339098eeb4a2afe451",
+      "loop": false
+    },
+    {
+      "file": "world/dialogue_open.wav",
+      "cue": "dialogue_open",
+      "group": "world",
+      "seed": 2170257999890558848,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.36,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -21.532,
+      "sha256": "c824e397059900f46b41b18704e27f45af34d979d0397fe8f61926f6e1579d6c",
+      "loop": false
+    },
+    {
+      "file": "world/secret_found.wav",
+      "cue": "secret_found",
+      "group": "world",
+      "seed": 2485868624965286865,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.04,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -12.797,
+      "sha256": "f12827c5651e5081cfeacb46f430782927d2f16c8e55e04b7f3d9cdb12a095da",
+      "loop": false
+    },
+    {
+      "file": "world/encounter.wav",
+      "cue": "encounter",
+      "group": "world",
+      "seed": 488598937851733768,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.82,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -12.595,
+      "sha256": "4098efb0499da950b11eafe836bd6b52374274ed21664d36626be3143072196a",
+      "loop": false
+    },
+    {
+      "file": "system/save_game.wav",
+      "cue": "save_game",
+      "group": "system",
+      "seed": 7097768845166304946,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 0.94,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -15.689,
+      "sha256": "d66084617420ee3f55b61c5398bdb29257b521476e54e4f74682ec18a756d2ba",
+      "loop": false
+    },
+    {
+      "file": "system/rest.wav",
+      "cue": "rest",
+      "group": "system",
+      "seed": 1377510874223048301,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.35
+      },
+      "sources": [],
+      "duration_seconds": 1.34,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -18.099,
+      "sha256": "15990a7425d041878b61713b24dd073fcbfbd4a32555eb752b9bbb599be70225",
+      "loop": false
+    }
+  ],
+  "asset_catalog": "assets/catalog.json"
+}

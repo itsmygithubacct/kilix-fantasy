@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "content": [
+    {
+      "id": "kilix-fantasy",
+      "label": "Kilix Fantasy",
+      "kind": "game",
+      "icon": "",
+      "description": "A party-based high-fantasy RPG skeleton.",
+      "source": {
+        "type": "custom"
+      },
+      "binary": "kilix-fantasy",
+      "capabilities": [
+        "kitty-graphics",
+        "keyboard",
+        "audio",
+        "persistent-state"
+      ],
+      "launch": {
+        "mode": "terminal",
+        "preferred_size": "100x35"
+      }
+    }
+  ]
+}
