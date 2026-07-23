@@ -15,7 +15,11 @@ check_one() {
 }
 
 check_one ki_td_view_fit
+check_one ki_td_view_visible_cells
 check_one ki_td_soft_renderer_init
+check_one kilix_world_grid_init
+check_one kilix_world_cell_walkable
+check_one kilix_world_td_cell_rect
 check_one kilix_game_clock_init
 check_one kittyts_start
 check_one pcmmix_start
@@ -29,4 +33,4 @@ check_one kilix_asset_manifest_load_json
 check_one kilix_ui_draw_panel
 check_one kilix_ui_draw_shop
 
-echo "PASS: one assets, RPG UI, story, top-down, runtime audio/signal, state codec, and raster stack"
+echo "PASS: one assets, RPG UI, story, world/top-down, runtime audio/signal, state codec, and raster stack"

@@ -16,6 +16,7 @@ EPOCH = (1980, 1, 1, 0, 0, 0)
 LICENSE_FILES = (
     ("third_party/kilix-game-kit/LICENSE", "licenses/kilix-game-kit.txt"),
     ("third_party/kilix-top-down-engine/LICENSE", "licenses/kilix-top-down-engine.txt"),
+    ("third_party/kilix-world/LICENSE", "licenses/kilix-world.txt"),
     ("third_party/kilix-assets/LICENSE", "licenses/kilix-assets.txt"),
     ("third_party/kilix-ui/LICENSE", "licenses/kilix-ui.txt"),
     ("third_party/kilix-story/LICENSE", "licenses/kilix-story.txt"),

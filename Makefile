@@ -10,6 +10,9 @@ include $(KILIX_GAME_KIT_DIR)/mk/game-kit.mk
 KILIX_TOP_DOWN_DIR ?= third_party/kilix-top-down-engine
 include $(KILIX_TOP_DOWN_DIR)/mk/kilix-top-down.mk
 
+KILIX_WORLD_DIR ?= third_party/kilix-world
+include $(KILIX_WORLD_DIR)/mk/kilix-world.mk
+
 KILIX_ASSETS_DIR ?= third_party/kilix-assets
 include $(KILIX_ASSETS_DIR)/mk/kilix-assets.mk
 
@@ -27,9 +30,11 @@ SOUND_GENERATOR_DIR ?= ../../python_sound_generator
 
 override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
 	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS) \
-	$(KILIX_ASSETS_CPPFLAGS) $(KILIX_UI_CPPFLAGS) $(KILIX_STORY_CPPFLAGS)
+	$(KILIX_WORLD_CPPFLAGS) $(KILIX_ASSETS_CPPFLAGS) \
+	$(KILIX_UI_CPPFLAGS) $(KILIX_STORY_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
-LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_GAME_KIT_LDLIBS)
+LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_WORLD_LDLIBS) \
+	$(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \
 	-Wconversion -Wsign-conversion -Wshadow -Wformat=2
 SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
@@ -55,15 +60,18 @@ GRAPHICS_MANIFEST := assets/graphics/manifest.json
 
 all: $(BIN)
 
-$(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_TD_LIBS) $(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) \
-	$(KILIX_GAME_KIT_LIB)
-	$(CC) $(CFLAGS) -o $@ $(OBJ) $(KILIX_UI_LIB) $(KILIX_TD_LIBS) \
+$(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
+	$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB)
+	$(CC) $(CFLAGS) -o $@ $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) \
+		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
-	$(KILIX_STORY_ROOT)/include/kilix_story.h | build
+	$(KILIX_STORY_ROOT)/include/kilix_story.h \
+	$(KILIX_WORLD_ROOT)/include/kilix_world.h \
+	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 build/game.o: $(CAMPAIGN_HEADER)
@@ -124,6 +132,7 @@ test-shared:
 	$(MAKE) -C $(KILIX_GAME_KIT_ROOT) test
 	$(MAKE) -C $(KILIX_TOP_DOWN_ROOT) \
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
+	$(MAKE) -C $(KILIX_WORLD_ROOT) test
 	$(MAKE) -C $(KILIX_ASSETS_ROOT) test
 	$(MAKE) -C $(KILIX_UI_ROOT) \
 		KILIX_TOP_DOWN_DIR="$(KILIX_TOP_DOWN_ROOT)" \

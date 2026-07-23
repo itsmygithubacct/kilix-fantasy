@@ -238,14 +238,32 @@ static void refresh_spells(fantasy_party_member *member, int index)
         member->learned_spells |= UINT32_C(1) << FANTASY_SPELL_ESUNA;
 }
 
-static bool tile_walkable(const game_state *game, int x, int y)
+static bool world_cell_walkable(void *context, kilix_world_cell cell)
 {
-    char tile = game_zone_tile(game, x, y);
+    const game_state *game = context;
+    char tile = game_zone_tile(game, (int)cell.x, (int)cell.y);
     if (tile == '#') return false;
     if (tile == '~')
         return (game->world_flags & WORLD_FLAG_SKIFF) != 0u &&
                game->vehicle_mode != 0;
     return true;
+}
+
+static bool game_world_grid_init(const game_state *game,
+                                 kilix_world_grid *grid)
+{
+    return game && grid &&
+           kilix_world_grid_init(
+               grid, GAME_WORLD_COLUMNS, GAME_WORLD_ROWS, (void *)game,
+               world_cell_walkable, NULL, NULL) == KILIX_WORLD_OK;
+}
+
+static bool tile_walkable(const game_state *game, int x, int y)
+{
+    kilix_world_grid grid;
+    return game_world_grid_init(game, &grid) &&
+           kilix_world_cell_walkable(
+               &grid, (kilix_world_cell){(int32_t)x, (int32_t)y});
 }
 
 static int event_at_or_near(const game_state *game)
