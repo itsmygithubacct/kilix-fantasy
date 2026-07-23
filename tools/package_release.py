@@ -41,10 +41,16 @@ def main() -> int:
         "LICENSE": Path("LICENSE").read_bytes(),
         "packaging/kilix-content.json": Path("packaging/kilix-content.json").read_bytes(),
         "assets/audio/source-provenance.json": Path("assets/audio/source-provenance.json").read_bytes(),
+        "assets/graphics/README.md": Path("assets/graphics/README.md").read_bytes(),
+        "assets/graphics/manifest.json": Path("assets/graphics/manifest.json").read_bytes(),
     }
     for audio_path in sorted(Path("assets/audio/core/fantasy").rglob("*")):
         if audio_path.is_file():
             files[audio_path.as_posix()] = audio_path.read_bytes()
+    for graphics_root in (Path("assets/graphics/atlases"), Path("assets/graphics/bitmaps")):
+        for graphics_path in sorted(graphics_root.rglob("*")):
+            if graphics_path.is_file():
+                files[graphics_path.as_posix()] = graphics_path.read_bytes()
     manifest = {
         "schema_version": 1,
         "game": "kilix-fantasy",

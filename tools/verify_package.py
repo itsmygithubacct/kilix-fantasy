@@ -52,6 +52,8 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "content/campaign.json",
             "assets/audio/core/fantasy/manifest.json",
             "assets/audio/source-provenance.json",
+            "assets/graphics/README.md",
+            "assets/graphics/manifest.json",
             "release-manifest.json",
             "SHA256SUMS",
         }
@@ -130,6 +132,47 @@ def verify(archive_path: Path) -> tuple[int, int]:
         }
         if audio_paths != packaged_audio:
             fail("package audio file set mismatch")
+
+        try:
+            graphics_manifest = json.loads(archive.read("assets/graphics/manifest.json"))
+        except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"invalid graphics manifest: {exc}")
+        if (not isinstance(graphics_manifest, dict) or
+                graphics_manifest.get("schema_version") != 1 or
+                graphics_manifest.get("game") != "kilix-fantasy"):
+            fail("graphics manifest identity mismatch")
+        provenance = graphics_manifest.get("provenance", {})
+        if (provenance.get("clean_room") is not True or
+                provenance.get("copyrighted_game_assets_used_as_references") is not False):
+            fail("graphics manifest provenance mismatch")
+        graphics_paths: dict[str, str] = {}
+        for atlas in graphics_manifest.get("atlases", []):
+            path = atlas.get("path")
+            expected = atlas.get("sha256")
+            if (not isinstance(path, str) or not safe_archive_name(path) or
+                    not isinstance(expected, str) or SHA256.fullmatch(expected) is None):
+                fail("invalid graphics atlas entry")
+            graphics_paths[path] = expected
+        for bitmap in graphics_manifest.get("bitmaps", []):
+            for path_key, hash_key in (("png", "sha256_png"), ("ppm", "sha256_ppm")):
+                path = bitmap.get(path_key)
+                expected = bitmap.get(hash_key)
+                if (not isinstance(path, str) or not safe_archive_name(path) or
+                        not isinstance(expected, str) or SHA256.fullmatch(expected) is None):
+                    fail("invalid graphics bitmap entry")
+                graphics_paths[path] = expected
+        for path, expected in graphics_paths.items():
+            if path not in names:
+                fail(f"package graphics missing: {path}")
+            if sha256(archive.read(path)) != expected:
+                fail(f"package graphics checksum mismatch: {path}")
+        packaged_graphics = {
+            name for name in names
+            if name.startswith("assets/graphics/atlases/") or
+            name.startswith("assets/graphics/bitmaps/")
+        }
+        if set(graphics_paths) != packaged_graphics:
+            fail("package graphics file set mismatch")
         mode = archive.getinfo("kilix-fantasy").external_attr >> 16
         if mode & 0o111 == 0:
             fail("package binary is not executable")

@@ -38,6 +38,7 @@ AUDIO_FOLEY_MIX ?= 0.35
 AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
+GRAPHICS_MANIFEST := assets/graphics/manifest.json
 
 all: $(BIN)
 
@@ -56,7 +57,7 @@ $(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) | build
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-content test-audio test-link
+test: $(BIN) test-headless test-content test-audio test-graphics test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -75,6 +76,9 @@ test-content:
 
 test-audio:
 	$(PYTHON) tools/validate_audio.py $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
+
+test-graphics:
+	$(PYTHON) tools/validate_graphics.py $(GRAPHICS_MANIFEST)
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -123,7 +127,7 @@ release-gate:
 
 authoring-gate: release-gate audio-check
 
-package: all
+package: all test-graphics
 	$(PYTHON) tools/package_release.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --output $(RELEASE_DIR)
 
@@ -140,7 +144,7 @@ test-package: package
 clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
-.PHONY: all test test-headless test-content test-audio test-link audio audio-check \
+.PHONY: all test test-headless test-content test-audio test-graphics test-link audio audio-check \
 	test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate test-package

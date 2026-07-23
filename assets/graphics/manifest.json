@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "generated_at": "2026-07-22",
+  "generator": {
+    "name": "OpenAI built-in image generation",
+    "mode": "generation and reference-guided generation",
+    "postprocess": "border-sampled chroma removal, despill, and nearest-neighbor grid normalization"
+  },
+  "provenance": {
+    "clean_room": true,
+    "copyrighted_game_assets_used_as_references": false,
+    "statement": "Generated exclusively from original Kilix Fantasy concepts and visual direction."
+  },
+  "atlases": [
+    {
+      "id": "backdrops",
+      "path": "assets/graphics/atlases/backdrops.png",
+      "source": "assets/graphics/source/backdrops.png",
+      "sha256": "c99502b3b8f7dd3885ce8122477fec1dfe2f40b2e940ebd8c0e64022b1f4996e",
+      "alpha_required": false,
+      "grid": {"columns": 2, "rows": 2, "width": 1254, "height": 1254, "cell_width": 627, "cell_height": 627},
+      "row_labels": ["top", "bottom"],
+      "column_labels": ["left", "right"],
+      "prompt_brief": "Verdant March, Rootglass Hollow, Sky Archive, and Crown Crater battle scenes."
+    },
+    {
+      "id": "characters",
+      "path": "assets/graphics/atlases/characters.png",
+      "source": "assets/graphics/source/characters-chroma.png",
+      "sha256": "2255744c5ea502e0cca812a3f6aa3c731595fb12ba610a1d5fa5077129a552ef",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["arden", "mira", "sol", "keeper-ione"],
+      "column_labels": ["front-idle", "front-walk-a", "front-walk-b", "back-idle", "left-idle", "left-walk", "right-action", "hurt"],
+      "prompt_brief": "Original crystal-wilderness party and archive keeper with travel/action poses."
+    },
+    {
+      "id": "enemies",
+      "path": "assets/graphics/atlases/enemies.png",
+      "source": "assets/graphics/source/enemies-chroma.png",
+      "sha256": "a1be2e9352c1ee2407959e96b4dbb60543d944801a5f056e7cb08c5b0eb8d8a4",
+      "alpha_required": true,
+      "grid": {"columns": 3, "rows": 9, "width": 1023, "height": 1539, "cell_width": 341, "cell_height": 171},
+      "row_labels": ["slime-knight", "cave-moth", "march-wolf", "archive-wisp", "glass-golem", "rootglass-eye", "wyrm-tail", "wyrm-core", "wyrm-crown"],
+      "column_labels": ["idle", "attack", "hurt-or-defeated"],
+      "prompt_brief": "Nine campaign enemy families with idle, attack, and defeat states."
+    },
+    {
+      "id": "environment",
+      "path": "assets/graphics/atlases/environment.png",
+      "source": "assets/graphics/source/environment.png",
+      "sha256": "78a246a436bc90af58b6819c4c06b12122e05dd9590b4d6a8c9a7fb806bae09b",
+      "alpha_required": false,
+      "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
+      "row_labels": ["verdant-march", "lumen-village", "rootglass-hollow", "sky-archive-and-crown-crater"],
+      "column_labels": ["tile-01", "tile-02", "tile-03", "tile-04", "tile-05", "tile-06", "tile-07", "tile-08"],
+      "prompt_brief": "Thirty-two opaque meadow, village, cavern, archive, and crater tiles."
+    },
+    {
+      "id": "interface",
+      "path": "assets/graphics/atlases/interface.png",
+      "source": "assets/graphics/source/interface-chroma.png",
+      "sha256": "1b7d0f411cb337a313291be015465a283f34029f167721e3127c2a75a1bc6693",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1536, "height": 1024, "cell_width": 192, "cell_height": 256},
+      "row_labels": ["nine-slice-top", "nine-slice-bottom-and-slots", "cursors-and-bars", "controls"],
+      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "prompt_brief": "Midnight, brass, rootglass, and parchment frames, cursors, meters, and controls."
+    },
+    {
+      "id": "items-effects",
+      "path": "assets/graphics/atlases/items-effects.png",
+      "source": "assets/graphics/source/items-effects-chroma.png",
+      "sha256": "edb247a43d743ab004b70599a602f2bf56b17ef2674343bc173cc3d7a010a672",
+      "alpha_required": true,
+      "grid": {"columns": 8, "rows": 4, "width": 1536, "height": 1024, "cell_width": 192, "cell_height": 256},
+      "row_labels": ["consumables-and-weapons", "equipment-and-world", "spells-and-combat", "statuses-and-interaction"],
+      "column_labels": ["slot-01", "slot-02", "slot-03", "slot-04", "slot-05", "slot-06", "slot-07", "slot-08"],
+      "prompt_brief": "Campaign items, equipment, spells, statuses, and world interaction icons."
+    },
+    {
+      "id": "portraits",
+      "path": "assets/graphics/atlases/portraits.png",
+      "source": "assets/graphics/source/portraits-chroma.png",
+      "sha256": "6a94519a7bf2b9a036a6ce171c49abfad139e40b5778e4e962c4a81d4dbc313c",
+      "alpha_required": true,
+      "grid": {"columns": 4, "rows": 2, "width": 1776, "height": 888, "cell_width": 444, "cell_height": 444},
+      "row_labels": ["neutral", "story-expression"],
+      "column_labels": ["arden", "sol", "mira", "keeper-ione"],
+      "prompt_brief": "Identity-consistent party and keeper dialogue portraits."
+    }
+  ],
+  "bitmaps": [
+    {"id": "crown-crater", "png": "assets/graphics/bitmaps/backdrops/crown-crater.png", "ppm": "assets/graphics/bitmaps/backdrops/crown-crater.ppm", "width": 320, "height": 180, "sha256_png": "ff5cfad51d6233607963deb169ecdbef7b17f46f85ba369e934499b380ccd990", "sha256_ppm": "bad3e11e337c3aaf9f9e18e2e43a056533ff8c517bd71412e67cb4c13aee135c"},
+    {"id": "rootglass-hollow", "png": "assets/graphics/bitmaps/backdrops/rootglass-hollow.png", "ppm": "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm", "width": 320, "height": 180, "sha256_png": "5f5245beaa0198e93823ecbf467719f48833e48e13d58785cb943de0e3d4cf31", "sha256_ppm": "3b2c9a366161b6921e0fdb6f720690fa07dd3b4afa03877c05ec063562221440"},
+    {"id": "sky-archive", "png": "assets/graphics/bitmaps/backdrops/sky-archive.png", "ppm": "assets/graphics/bitmaps/backdrops/sky-archive.ppm", "width": 320, "height": 180, "sha256_png": "f9dff3e71e9c7a8745f6f5336f84d7b1b33e47e2f462c05f150a233a1df6375f", "sha256_ppm": "f8e3cfbca8b887a368f4dbf1c62572e8ea8e4df03255794bf1c6a243f0383961"},
+    {"id": "verdant-march", "png": "assets/graphics/bitmaps/backdrops/verdant-march.png", "ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm", "width": 320, "height": 180, "sha256_png": "8117e2f309d13bb47a097233ae6a92e4ba800cf77a872a74f6a3c3a13fd98c15", "sha256_ppm": "3b9b0832c3aabad8c8c240a5b998c4ace2ad44b1709b74c937d9ba09c7140574"}
+  ]
+}

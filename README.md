@@ -19,6 +19,11 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   consequences, and multi-part bosses with phase changes and area attacks.
 - Programmatic original map symbols, party/enemy silhouettes, battle/menu/shop/
   dialogue presentation, high-contrast mode, and reduced-motion mode.
+- An original graphics pack with party animation, nine enemy families,
+  thirty-two environment tiles, items/spells/statuses, portraits, interface
+  components, and four encounter backdrops. Grid-exact PNG atlases and
+  320x180 PNG/P6-PPM backdrops live under `assets/graphics/`; the code-native
+  renderer remains the deterministic fallback during screen-by-screen adoption.
 - Crash-safe 512-byte version-3 saves preserve the complete campaign state and
   explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
   formats. Golden fixtures exercise both migrations.
@@ -57,6 +62,9 @@ goldens, strict Clang, ASan/UBSan, schema-negative tests, checksum/traversal
 rejection, byte-reproducible packaging, and extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
+`make test-graphics` independently verifies atlas dimensions, alpha contracts,
+semantic grids, provenance, safe paths, and SHA-256 checksums. Packages include
+the cleaned runtime graphics and omit the larger generated source masters.
 
 ## Controls
 
