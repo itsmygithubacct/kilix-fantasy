@@ -23,7 +23,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
-SRC := src/main.c src/game.c src/render.c src/audio.c src/profile.c
+SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
@@ -67,6 +67,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --save-test "$(abspath build/state-test)"
 	./$(BIN) --fixture-test tests/fixtures
 	./$(BIN) --audio-test
+	./$(BIN) --graphics-test
 
 test-content:
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)

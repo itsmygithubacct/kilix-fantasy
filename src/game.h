@@ -14,6 +14,10 @@
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 512u
 #define GAME_AUDIO_CUE_COUNT 16u
+#define GAME_GRAPHICS_ATLAS_COUNT 6
+#define GAME_GRAPHICS_BACKDROP_COUNT 4
+#define GAME_GRAPHICS_RESOURCE_COUNT \
+    (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
 #define FANTASY_PARTY_COUNT 3
 #define FANTASY_ENEMY_COUNT 3
 #define FANTASY_INVENTORY_COUNT 4
@@ -23,7 +27,8 @@
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfaee54ba)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5118a9eb)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x9626b4e8)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xe248e131)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x485d6f89)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -71,6 +76,15 @@ typedef enum game_audio_cue {
     GAME_AUDIO_VICTORY = 14,
     GAME_AUDIO_DEFEAT = 15
 } game_audio_cue;
+
+typedef enum game_graphics_atlas {
+    GAME_ATLAS_CHARACTERS = 0,
+    GAME_ATLAS_ENEMIES = 1,
+    GAME_ATLAS_ENVIRONMENT = 2,
+    GAME_ATLAS_INTERFACE = 3,
+    GAME_ATLAS_ITEMS_EFFECTS = 4,
+    GAME_ATLAS_PORTRAITS = 5
+} game_graphics_atlas;
 
 typedef enum fantasy_job {
     FANTASY_JOB_KNIGHT = 0,
@@ -262,6 +276,17 @@ typedef struct game_audio {
     bool running;
 } game_audio;
 
+typedef struct game_bitmap {
+    uint8_t *pixels;
+    int width;
+    int height;
+} game_bitmap;
+
+typedef struct game_graphics {
+    game_bitmap atlases[GAME_GRAPHICS_ATLAS_COUNT];
+    game_bitmap backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+} game_graphics;
+
 extern const game_profile GAME_PROFILE;
 
 const char *game_party_name(int index);
@@ -312,6 +337,17 @@ void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);
 bool game_audio_assets_selftest(size_t *loaded_cues);
 
-bool game_render(ki_td_soft_renderer *renderer, const game_state *game);
+bool game_graphics_init(game_graphics *graphics, const char *asset_root);
+void game_graphics_shutdown(game_graphics *graphics);
+size_t game_graphics_loaded_count(const game_graphics *graphics);
+bool game_graphics_cell(const game_graphics *graphics,
+                        game_graphics_atlas atlas, int column, int row,
+                        ki_td_rgba8 *image);
+bool game_graphics_backdrop(const game_graphics *graphics, int index,
+                            ki_td_rgba8 *image);
+bool game_graphics_selftest(size_t *loaded_resources);
+
+bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
+                 const game_graphics *graphics);
 
 #endif

@@ -26,6 +26,8 @@ def main() -> int:
             ("--selftest",),
             ("--campaign-test",),
             ("--audio-test",),
+            ("--graphics-test",),
+            ("--render-test", str(root / "runtime-render.ppm")),
         ):
             subprocess.run(
                 [str(binary), *arguments],
@@ -33,7 +35,7 @@ def main() -> int:
                 check=True,
                 stdout=subprocess.DEVNULL,
             )
-    print("PASS package runtime version=1 simulation=2 audio=1")
+    print("PASS package runtime version=1 simulation=2 audio=1 graphics=1 render=1")
     return 0
 
 

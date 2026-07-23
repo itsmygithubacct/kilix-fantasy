@@ -17,13 +17,14 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
 - Target-selectable three-enemy formations, front/back-row modifiers,
   elemental weakness and resistance, patterned enemy AI, defend/item/escape
   consequences, and multi-part bosses with phase changes and area attacks.
-- Programmatic original map symbols, party/enemy silhouettes, battle/menu/shop/
-  dialogue presentation, high-contrast mode, and reduced-motion mode.
 - An original graphics pack with party animation, nine enemy families,
   thirty-two environment tiles, items/spells/statuses, portraits, interface
   components, and four encounter backdrops. Grid-exact PNG atlases and
-  320x180 PNG/P6-PPM backdrops live under `assets/graphics/`; the code-native
-  renderer remains the deterministic fallback during screen-by-screen adoption.
+  320x180 PNG/P6-PPM backdrops live under `assets/graphics/`. The runtime maps
+  them into world tiles and actors, animated battle sprites and scenes, target
+  and spell cues, shop/inventory icons, equipment portraits, and dialogue
+  portraits. Programmatic rendering remains the deterministic missing-asset
+  fallback, including high-contrast and reduced-motion presentation.
 - Crash-safe 512-byte version-3 saves preserve the complete campaign state and
   explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
   formats. Golden fixtures exercise both migrations.
@@ -63,8 +64,11 @@ rejection, byte-reproducible packaging, and extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
-semantic grids, provenance, safe paths, and SHA-256 checksums. Packages include
-the cleaned runtime graphics and omit the larger generated source masters.
+semantic grids, provenance, safe paths, and SHA-256 checksums. The headless
+runtime test additionally decodes all packaged PNG/PPM resources, renders five
+screen modes plus the missing-asset fallback, and enforces their aggregate
+golden. Packages include the cleaned runtime graphics and omit the larger
+generated source masters.
 
 ## Controls
 
