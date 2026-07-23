@@ -2,34 +2,12 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 static kittyts_session terminal_session;
-static volatile sig_atomic_t terminal_active;
-
-static void restore_on_signal(int signal_number)
-{
-    if (terminal_active) kittyts_emergency_restore(&terminal_session);
-    _exit(128 + signal_number);
-}
-
-static void install_signals(void)
-{
-    static const int handled[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
-    struct sigaction action;
-    size_t index;
-    (void)memset(&action, 0, sizeof action);
-    action.sa_handler = restore_on_signal;
-    (void)sigemptyset(&action.sa_mask);
-    for (index = 0u; index < sizeof handled / sizeof handled[0]; ++index)
-        (void)sigaction(handled[index], &action, NULL);
-    action.sa_handler = SIG_IGN;
-    (void)sigaction(SIGPIPE, &action, NULL);
-}
 
 static bool event_letter(const kittykb_event *event, char lower)
 {
@@ -349,7 +327,7 @@ static int graphics_test(void)
     size_t loaded_resources = 0u;
     if (!game_graphics_selftest(&loaded_resources)) {
         (void)fprintf(stderr,
-                      "FAIL: runtime PNG/PPM graphics integration assets=%zu\n",
+                      "FAIL: manifest-driven PNG graphics integration assets=%zu\n",
                       loaded_resources);
         return EXIT_FAILURE;
     }
@@ -511,6 +489,7 @@ static int run_interactive(void)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
+    kilix_game_signal_scope signals = {0};
     kilixstate_store store;
     ki_td_soft_renderer renderer = {0};
     game_audio audio;
@@ -543,7 +522,14 @@ static int run_interactive(void)
         if (store_ready) kilixstate_store_close(&store);
         return EXIT_FAILURE;
     }
-    terminal_active = 1;
+    if (!kilix_game_signals_install(&signals)) {
+        (void)fprintf(stderr, "%s: signal scope failed\n", GAME_PROFILE.id);
+        kittyts_stop(&terminal_session);
+        game_audio_shutdown(&audio);
+        game_graphics_shutdown(&graphics);
+        if (store_ready) kilixstate_store_close(&store);
+        return EXIT_FAILURE;
+    }
     width = kittyts_width(&terminal_session);
     height = kittyts_height(&terminal_session);
     if (!ki_td_soft_renderer_init(&renderer, width, height)) {
@@ -557,7 +543,7 @@ static int run_interactive(void)
     next_frame = kilix_game_monotonic_ns();
     if (!failed) kilix_game_clock_reset(&clock, next_frame);
 
-    while (!game.quit) {
+    while (!game.quit && !kilix_game_signals_requested(&signals)) {
         int resized_width;
         int resized_height;
         int64_t now;
@@ -573,6 +559,8 @@ static int run_interactive(void)
             break;
         }
         if (kittyts_read_input(&terminal_session) < 0) {
+            if (errno == EINTR &&
+                kilix_game_signals_requested(&signals)) break;
             failed = true;
             break;
         }
@@ -581,7 +569,11 @@ static int run_interactive(void)
 
         now = kilix_game_monotonic_ns();
         frame = kilix_game_clock_advance(&clock, now);
-        for (step = 0u; step < frame.steps; ++step) game_update(&game);
+        for (step = 0u; step < frame.steps; ++step) {
+            game_update(&game);
+            game_audio_update(
+                &audio, (float)kilix_game_clock_step_seconds(&clock));
+        }
         if (now >= next_frame) {
             if (!game_render(&renderer, &game, &graphics) ||
                 !kittyts_present(&terminal_session, renderer.rgba,
@@ -599,8 +591,8 @@ static int run_interactive(void)
     }
 
     if (store_ready) (void)game_save_store(&store, &game);
-    terminal_active = 0;
     kittyts_stop(&terminal_session);
+    kilix_game_signals_restore(&signals);
     ki_td_soft_renderer_destroy(&renderer);
     game_audio_shutdown(&audio);
     game_graphics_shutdown(&graphics);
@@ -619,7 +611,6 @@ static void usage(const char *program)
 
 int main(int argc, char **argv)
 {
-    install_signals();
     if (argc == 1) return run_interactive();
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)

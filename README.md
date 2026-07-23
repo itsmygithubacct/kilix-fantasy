@@ -20,14 +20,17 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
 - An original graphics pack with party animation, nine enemy families,
   thirty-two environment tiles, items/spells/statuses, portraits, interface
   components, and four encounter backdrops. Grid-exact PNG atlases and
-  320x180 PNG/P6-PPM backdrops live under `assets/graphics/`. The runtime maps
-  them into world tiles and actors, animated battle sprites and scenes, target
-  and spell cues, shop/inventory icons, equipment portraits, and dialogue
-  portraits. Programmatic rendering remains the deterministic missing-asset
-  fallback, including high-contrast and reduced-motion presentation.
+  320x180 PNG backdrops live under `assets/graphics/`, with P6-PPM compatibility
+  exports retained for tooling. `kilix-assets` validates the versioned manifest,
+  owns the shared PNG cache, and slices atlas cells used for world actors,
+  animated battles, target/spell cues, inventory icons, equipment portraits,
+  and dialogue portraits. Programmatic rendering remains the deterministic
+  missing-asset fallback, including high-contrast and reduced-motion
+  presentation.
 - Crash-safe 512-byte version-3 saves preserve the complete campaign state and
   explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
-  formats. Golden fixtures exercise both migrations.
+  formats through the shared bounded dispatcher. Golden fixtures exercise both
+  migrations.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The game-local compiler validates its schema and cross-references, then emits a
@@ -41,7 +44,13 @@ not game logic or campaign schemas.
   transformed software-rendering primitives.
 - `kilix-game-kit`: fixed-step clock and pinned Kitty terminal/input,
   soft-raster, PCM mixer/bank, and kilix-state libraries.
+- `kilix-assets`: manifest-driven PNG ownership, portable roots, cache limits,
+  and grid atlas regions.
+- `kilix-ui`: shared panels, dialogue/portrait layout, menus, meters, and
+  prompts plus the live reusable shop composite.
+- `kilix-story`: transactional world/event flag progression.
 - `kilix-content`: validates the pinned launch/catalog fragment.
+- `kilix-game-tools`: shared catalog, audio, and graphics release validation.
 - `python_sound_generator`: external authoring provider for the approved
   fantasy bank. The runtime and portable release gate validate all 64 bundled
   WAVs and their CC0 provenance without requiring the generator checkout.
@@ -65,7 +74,7 @@ rejection, byte-reproducible packaging, and extracted-package smoke tests.
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, provenance, safe paths, and SHA-256 checksums. The headless
-runtime test additionally decodes all packaged PNG/PPM resources, renders five
+runtime test additionally decodes all manifest-selected PNG resources, renders five
 screen modes plus the missing-asset fallback, and enforces their aggregate
 golden. Packages include the cleaned runtime graphics and omit the larger
 generated source masters.

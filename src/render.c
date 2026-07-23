@@ -1,5 +1,7 @@
 #include "game.h"
 
+#include "kilix_ui.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -43,6 +45,23 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
                    (float)ki_td_screen_y(view, y), text, color, 1.0f, scale);
 }
 
+static kilix_ui_style game_ui_style(const game_state *game,
+                                    uint32_t panel, uint32_t border)
+{
+    kilix_ui_style style;
+    kilix_ui_style_init(&style);
+    style.panel_color = panel;
+    style.border_color = border;
+    style.text_color = present_color(game, GAME_PROFILE.text,
+                                     UINT32_C(0xffffff));
+    style.muted_color = GAME_PROFILE.wall;
+    style.accent_color = present_color(game, GAME_PROFILE.accent,
+                                       UINT32_C(0x00ffff));
+    style.meter_color = GAME_PROFILE.player;
+    style.panel_alpha = 0.99f;
+    return style;
+}
+
 static bool draw_atlas_cell(ki_td_soft_renderer *renderer,
                             const ki_td_view *view,
                             const game_graphics *graphics,
@@ -61,14 +80,14 @@ static void draw_bar(ki_td_soft_renderer *renderer, const ki_td_view *view,
                      float x, float y, float width, int value, int maximum,
                      uint32_t color)
 {
-    float fill = maximum > 0 ? width * (float)value / (float)maximum : 0.0f;
-    if (fill < 0.0f) fill = 0.0f;
-    if (fill > width) fill = width;
-    ki_td_soft_fill_rect(renderer, view, x, y, width, 5.0f,
-                         UINT32_C(0x080d18), 1.0f);
-    ki_td_soft_fill_rect(renderer, view, x + 1.0f, y + 1.0f,
-                         fill > 2.0f ? fill - 2.0f : 0.0f, 3.0f,
-                         color, 1.0f);
+    kilix_ui_style style;
+    kilix_ui_style_init(&style);
+    style.panel_color = UINT32_C(0x080d18);
+    style.border_color = GAME_PROFILE.wall;
+    style.meter_color = color;
+    kilix_ui_draw_meter(renderer, view,
+                        (ki_td_rect){(int)x, (int)y, (int)width, 5},
+                        &style, (float)value, (float)maximum, NULL);
 }
 
 static void draw_tile_detail(ki_td_soft_renderer *renderer,
@@ -340,28 +359,26 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       sr_canvas *canvas, const game_state *game,
                       const game_graphics *graphics)
 {
-    static const int icon_columns[] = {0, 1, 4, 3};
-    static const int icon_rows[] = {0, 0, 0, 1};
-    char line[96];
+    kilix_ui_focus focus;
+    kilix_ui_shop_item items[8];
+    int count = game_shop_count() < 8 ? game_shop_count() : 8;
     int index;
-    ki_td_soft_fill_rect(renderer, view, 44.0f, 45.0f, 232.0f, 112.0f,
-                         GAME_PROFILE.panel, 1.0f);
-    text_at(canvas, view, 54.0f, 52.0f, "MALLOW & STEEL // SHOP",
-            GAME_PROFILE.accent, 1);
-    for (index = 0; index < game_shop_count(); ++index) {
-        (void)draw_atlas_cell(renderer, view, graphics,
-                              GAME_ATLAS_ITEMS_EFFECTS,
-                              icon_columns[index], icon_rows[index],
-                              52.0f, 67.0f + (float)index * 17.0f,
-                              14, 14, 1.0f);
-        (void)snprintf(line, sizeof line, "%d  %-18s %3d GIL",
-                       index + 1, game_shop_name(index),
-                       game_shop_price(index));
-        text_at(canvas, view, 69.0f, 70.0f + (float)index * 17.0f,
-                line, GAME_PROFILE.text, 1);
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    (void)canvas;
+    (void)graphics;
+    for (index = 0; index < count; ++index) {
+        items[index] = (kilix_ui_shop_item){
+            game_shop_name(index), game_shop_price(index), 0,
+            game->gil >= game_shop_price(index)
+        };
     }
-    (void)snprintf(line, sizeof line, "PURSE %d // ESC LEAVE", game->gil);
-    text_at(canvas, view, 58.0f, 143.0f, line, GAME_PROFILE.accent, 1);
+    style.row_height = 18;
+    style.padding = 4;
+    kilix_ui_focus_init(&focus, (size_t)count, (size_t)count);
+    kilix_ui_draw_shop(renderer, view, (ki_td_rect){44, 45, 232, 112},
+                       &style, NULL, &focus, items, (size_t)count,
+                       "GIL", game->gil);
 }
 
 static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -372,8 +389,10 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     const fantasy_party_member *member = &game->party[game->menu_index];
     char line[112];
     int index;
-    ki_td_soft_fill_rect(renderer, view, 29.0f, 38.0f, 262.0f, 124.0f,
-                         GAME_PROFILE.panel, 1.0f);
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){29, 38, 262, 124},
+                        &style, NULL);
     (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_PORTRAITS,
                           portrait_columns[game->menu_index], 0,
                           226.0f, 43.0f, 57, 57, 1.0f);
@@ -420,7 +439,7 @@ static void split_dialogue(const char *message, char first[32], char second[32])
 }
 
 static void draw_dialogue(ki_td_soft_renderer *renderer,
-                          const ki_td_view *view, sr_canvas *canvas,
+                          const ki_td_view *view,
                           const game_state *game,
                           const game_graphics *graphics)
 {
@@ -428,24 +447,31 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     char header[40];
     char first[32];
     char second[32];
+    const char *lines[2];
+    ki_td_rgba8 portrait_image = {0};
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
     int portrait = game->dialogue_event == 0 ? 3 :
                    party_portraits[(game->dialogue_event > 0 ?
                                     game->dialogue_event - 1 : 0) %
                                    FANTASY_PARTY_COUNT];
-    ki_td_soft_fill_rect(renderer, view, 25.0f, 103.0f, 270.0f, 60.0f,
-                         present_color(game, GAME_PROFILE.panel,
-                                       UINT32_C(0x142d4f)), 1.0f);
-    (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_PORTRAITS,
-                          portrait, game->dialogue_line > 0 ? 1 : 0,
-                          29.0f, 107.0f, 54, 53, 1.0f);
     (void)snprintf(header, sizeof header, "CHRONICLE %d/3",
                    game->dialogue_line + 1);
     split_dialogue(game->message, first, second);
-    text_at(canvas, view, 89.0f, 107.0f, header, GAME_PROFILE.accent, 1);
-    text_at(canvas, view, 89.0f, 123.0f, first, GAME_PROFILE.text, 1);
-    text_at(canvas, view, 89.0f, 137.0f, second, GAME_PROFILE.text, 1);
-    text_at(canvas, view, 89.0f, 151.0f, "ENTER CONTINUE  ESC SKIP",
-            GAME_PROFILE.accent, 1);
+    lines[0] = first;
+    lines[1] = second;
+    (void)game_graphics_cell(graphics, GAME_ATLAS_PORTRAITS, portrait,
+                             game->dialogue_line > 0 ? 1 : 0,
+                             &portrait_image);
+    style.panel_color = present_color(game, GAME_PROFILE.panel,
+                                      UINT32_C(0x142d4f));
+    style.padding = 4;
+    style.row_height = 14;
+    kilix_ui_draw_dialogue(
+        renderer, view, (ki_td_rect){25, 103, 270, 60}, &style, NULL,
+        ki_td_rgba8_is_valid(&portrait_image) ? &portrait_image : NULL,
+        header, lines, second[0] != '\0' ? 2u : 1u,
+        "ENTER CONTINUE  ESC SKIP");
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
@@ -458,6 +484,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     char status[128];
     char message[96];
     uint32_t accent;
+    kilix_ui_style frame_style;
+    kilix_ui_style header_style;
+    kilix_ui_style status_style;
     if (!renderer || !game ||
         !ki_td_fit_spec_init(&spec, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT,
                              ki_td_soft_width(renderer),
@@ -475,10 +504,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     }
     accent = present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    ki_td_soft_fill_rect(renderer, &ui_view, 8.0f, 6.0f, 304.0f, 226.0f,
-                         GAME_PROFILE.panel, 1.0f);
-    ki_td_soft_fill_rect(renderer, &ui_view, 12.0f, 10.0f, 296.0f, 20.0f,
-                         GAME_PROFILE.background, 1.0f);
+    frame_style = game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.wall);
+    header_style = game_ui_style(game, GAME_PROFILE.background, accent);
+    status_style = game_ui_style(game, GAME_PROFILE.background,
+                                 GAME_PROFILE.wall);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){8, 6, 304, 226},
+                        &frame_style, NULL);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){12, 10, 296, 20},
+                        &header_style, NULL);
     draw_world(renderer, &world_view, game, graphics);
     canvas = ki_td_soft_canvas(renderer);
     if (game->mode == GAME_MODE_ENCOUNTER)
@@ -488,10 +521,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->mode == GAME_MODE_MENU)
         draw_menu(renderer, &ui_view, canvas, game, graphics);
     else if (game->mode == GAME_MODE_DIALOGUE)
-        draw_dialogue(renderer, &ui_view, canvas, game, graphics);
+        draw_dialogue(renderer, &ui_view, game, graphics);
 
-    ki_td_soft_fill_rect(renderer, &ui_view, 16.0f, 166.0f,
-                         288.0f, 60.0f, GAME_PROFILE.background, 0.99f);
+    kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){16, 166, 288, 60},
+                        &status_style, NULL);
     text_at(canvas, &ui_view, 18.0f, 10.0f, GAME_PROFILE.title,
             accent, title_scale(&ui_view));
     text_at(canvas, &ui_view, 163.0f, 14.0f, GAME_PROFILE.tagline,

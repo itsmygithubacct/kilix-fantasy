@@ -10,13 +10,26 @@ include $(KILIX_GAME_KIT_DIR)/mk/game-kit.mk
 KILIX_TOP_DOWN_DIR ?= third_party/kilix-top-down-engine
 include $(KILIX_TOP_DOWN_DIR)/mk/kilix-top-down.mk
 
+KILIX_ASSETS_DIR ?= third_party/kilix-assets
+include $(KILIX_ASSETS_DIR)/mk/kilix-assets.mk
+
+KILIX_UI_DIR ?= third_party/kilix-ui
+include $(KILIX_UI_DIR)/mk/kilix-ui.mk
+
+KILIX_STORY_DIR ?= third_party/kilix-story
+include $(KILIX_STORY_DIR)/mk/kilix-story.mk
+
 KILIX_CONTENT_DIR ?= third_party/kilix-content
+KILIX_GAME_TOOLS_DIR ?= third_party/kilix-game-tools
+KILIX_GAME_TOOLS_ROOT := $(abspath $(KILIX_GAME_TOOLS_DIR))
+KILIX_GAME_TOOLS_PYTHONPATH := $(KILIX_GAME_TOOLS_ROOT)/src:$(abspath $(KILIX_CONTENT_DIR))/src
 SOUND_GENERATOR_DIR ?= ../../python_sound_generator
 
 override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
-	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS)
+	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS) \
+	$(KILIX_ASSETS_CPPFLAGS) $(KILIX_UI_CPPFLAGS) $(KILIX_STORY_CPPFLAGS)
 CFLAGS ?= -O2 -g -std=c11 -Wall -Wextra -Wpedantic
-LDLIBS := $(KILIX_GAME_KIT_LDLIBS)
+LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_GAME_KIT_LDLIBS)
 STRICT_CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror \
 	-Wconversion -Wsign-conversion -Wshadow -Wformat=2
 SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
@@ -42,11 +55,15 @@ GRAPHICS_MANIFEST := assets/graphics/manifest.json
 
 all: $(BIN)
 
-$(BIN): $(OBJ) $(KILIX_TD_LIBS) $(KILIX_GAME_KIT_LIB)
-	$(CC) $(CFLAGS) -o $@ $(OBJ) $(KILIX_TD_LIBS) \
-		$(KILIX_GAME_KIT_LIB) $(LDLIBS)
+$(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_TD_LIBS) $(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) \
+	$(KILIX_GAME_KIT_LIB)
+	$(CC) $(CFLAGS) -o $@ $(OBJ) $(KILIX_UI_LIB) $(KILIX_TD_LIBS) \
+		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
-build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) | build
+build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
+	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
+	$(KILIX_UI_ROOT)/include/kilix_ui.h \
+	$(KILIX_STORY_ROOT)/include/kilix_story.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 build/game.o: $(CAMPAIGN_HEADER)
@@ -72,14 +89,16 @@ test-headless: $(BIN) | build
 test-content:
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
-	PYTHONPATH="$(KILIX_CONTENT_DIR)/src" $(PYTHON) \
-		tools/validate_catalog.py packaging/kilix-content.json $(BIN)
+	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
+		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)
 
 test-audio:
-	$(PYTHON) tools/validate_audio.py $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
+	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
+		-m kilix_game_tools validate-audio $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
 
 test-graphics:
-	$(PYTHON) tools/validate_graphics.py $(GRAPHICS_MANIFEST)
+	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
+		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -105,6 +124,12 @@ test-shared:
 	$(MAKE) -C $(KILIX_GAME_KIT_ROOT) test
 	$(MAKE) -C $(KILIX_TOP_DOWN_ROOT) \
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
+	$(MAKE) -C $(KILIX_ASSETS_ROOT) test
+	$(MAKE) -C $(KILIX_UI_ROOT) \
+		KILIX_TOP_DOWN_DIR="$(KILIX_TOP_DOWN_ROOT)" \
+		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
+	$(MAKE) -C $(KILIX_STORY_ROOT) test
+	$(MAKE) -C $(KILIX_GAME_TOOLS_ROOT) test
 	cd $(KILIX_CONTENT_DIR) && $(PYTHON) -m unittest discover -s tests -v
 
 test-clang:

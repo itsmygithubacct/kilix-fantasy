@@ -13,6 +13,28 @@ import tempfile
 import zipfile
 
 EPOCH = (1980, 1, 1, 0, 0, 0)
+LICENSE_FILES = (
+    ("third_party/kilix-game-kit/LICENSE", "licenses/kilix-game-kit.txt"),
+    ("third_party/kilix-top-down-engine/LICENSE", "licenses/kilix-top-down-engine.txt"),
+    ("third_party/kilix-assets/LICENSE", "licenses/kilix-assets.txt"),
+    ("third_party/kilix-ui/LICENSE", "licenses/kilix-ui.txt"),
+    ("third_party/kilix-story/LICENSE", "licenses/kilix-story.txt"),
+    ("third_party/kilix-game-kit/third_party/kilix-state/LICENSE",
+     "licenses/kilix-state.txt"),
+    ("third_party/kilix-game-kit/third_party/pcm-mixer/LICENSE",
+     "licenses/pcm-mixer.txt"),
+    ("third_party/kilix-game-kit/third_party/soft-raster/LICENSE",
+     "licenses/soft-raster.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/LICENSE",
+     "licenses/kitty-terminal-session.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-framebuffer/LICENSE", "licenses/kitty-framebuffer.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-input/LICENSE", "licenses/kitty-input.txt"),
+    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
+     "third_party/kitty-input/third_party/kitty_keyboard/LICENSE",
+     "licenses/kitty-keyboard.txt"),
+)
 
 
 def digest(data: bytes) -> str:
@@ -44,6 +66,8 @@ def main() -> int:
         "assets/graphics/README.md": Path("assets/graphics/README.md").read_bytes(),
         "assets/graphics/manifest.json": Path("assets/graphics/manifest.json").read_bytes(),
     }
+    for source, destination in LICENSE_FILES:
+        files[destination] = Path(source).read_bytes()
     for audio_path in sorted(Path("assets/audio/core/fantasy").rglob("*")):
         if audio_path.is_file():
             files[audio_path.as_posix()] = audio_path.read_bytes()

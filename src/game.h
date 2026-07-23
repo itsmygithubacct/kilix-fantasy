@@ -2,6 +2,8 @@
 #define KILIX_FANTASY_GAME_H
 
 #include "kilix_game_kit.h"
+#include "kilix_assets.h"
+#include "kilix_story.h"
 #include "kilix_top_down.h"
 
 #include <stdbool.h>
@@ -27,8 +29,8 @@
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfaee54ba)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5118a9eb)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xe248e131)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x485d6f89)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x654994d2)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xfa24b9da)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -271,20 +273,16 @@ typedef struct game_state {
 } game_state;
 
 typedef struct game_audio {
-    pcmmix mixer;
-    pcmmix_bank bank;
-    bool running;
+    kilix_game_audio runtime;
 } game_audio;
 
-typedef struct game_bitmap {
-    uint8_t *pixels;
-    int width;
-    int height;
-} game_bitmap;
-
 typedef struct game_graphics {
-    game_bitmap atlases[GAME_GRAPHICS_ATLAS_COUNT];
-    game_bitmap backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    kilix_asset_cache cache;
+    kilix_asset_manifest manifest;
+    const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
+    kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
+    const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    bool cache_ready;
 } game_graphics;
 
 extern const game_profile GAME_PROFILE;
@@ -333,6 +331,7 @@ kilixstate_result game_load_store(kilixstate_store *store,
 
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
+void game_audio_update(game_audio *audio, float seconds);
 void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);
 bool game_audio_assets_selftest(size_t *loaded_cues);

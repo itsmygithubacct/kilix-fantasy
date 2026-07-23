@@ -938,11 +938,37 @@ game_event game_battle_command(game_state *game, fantasy_command command)
     return result;
 }
 
+static uint32_t story_bit_index(uint32_t mask)
+{
+    uint32_t index = 0u;
+    while (index < 32u && (mask & (UINT32_C(1) << index)) == 0u) ++index;
+    return index;
+}
+
 static void apply_event_reward(game_state *game, const fantasy_event_data *event)
 {
+    kilix_story_action actions[2];
+    kilix_story_state story;
+    uint64_t flags;
+    uint32_t index;
     if (event->flag == 0u || (game->event_flags & event->flag) != 0u) return;
-    game->event_flags |= event->flag;
-    game->world_flags |= event->flag;
+    index = story_bit_index(event->flag);
+    if (index >= 32u) return;
+    flags = (uint64_t)game->world_flags |
+            (uint64_t)game->event_flags << 32;
+    if (kilix_story_state_bind(&story, &flags, 1u, NULL, 0u) !=
+        KILIX_STORY_OK)
+        return;
+    actions[0] = (kilix_story_action){
+        KILIX_STORY_ACTION_SET_FLAG, index, 0
+    };
+    actions[1] = (kilix_story_action){
+        KILIX_STORY_ACTION_SET_FLAG, UINT32_C(32) + index, 0
+    };
+    if (kilix_story_apply_actions(&story, actions, 2u) != KILIX_STORY_OK)
+        return;
+    game->world_flags = (uint32_t)flags;
+    game->event_flags = (uint32_t)(flags >> 32);
     if (event->flag == UINT32_C(1)) game->quest_stage = maximum_int(game->quest_stage, 1);
     if (event->flag == UINT32_C(4)) {
         game->party[FANTASY_JOB_BLACK_MAGE].learned_spells |=
@@ -1599,7 +1625,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload, size_t size)
     return true;
 }
 
-bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
+static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
 {
     game_state restored;
     size_t offset = 8u;
@@ -1607,8 +1633,6 @@ bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
     int mode;
     int index;
     if (!game || !payload) return false;
-    if (size == GAME_LEGACY_BYTES) return decode_v1(game, payload, size);
-    if (size == GAME_V2_BYTES) return decode_v2(game, payload, size);
     if (size != GAME_SAVE_BYTES || get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != GAME_SAVE_VERSION)
         return false;
@@ -1688,6 +1712,54 @@ bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
         return false;
     *game = restored;
     return true;
+}
+
+typedef struct save_decode_context {
+    game_state *game;
+    const uint8_t *payload;
+    size_t payload_size;
+} save_decode_context;
+
+static bool finish_migration(kilixstate_reader *reader, bool decoded)
+{
+    return decoded &&
+           kilixstate_skip(reader, kilixstate_reader_remaining(reader));
+}
+
+static bool migrate_v1(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v1(decode->game, decode->payload, decode->payload_size));
+}
+
+static bool migrate_v2(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v2(decode->game, decode->payload, decode->payload_size));
+}
+
+static bool migrate_v3(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v3(decode->game, decode->payload, decode->payload_size));
+}
+
+bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
+{
+    static const kilixstate_migration migrations[] = {
+        {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
+        {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3}
+    };
+    save_decode_context context = {game, payload, size};
+    if (!game || !payload || size < 8u) return false;
+    return kilixstate_migrate(
+               payload + 4u, size - 4u,
+               migrations, sizeof migrations / sizeof migrations[0],
+               &context, NULL) == KILIXSTATE_CODEC_OK;
 }
 
 kilixstate_result game_save_store(kilixstate_store *store, const game_state *game)

@@ -19,7 +19,14 @@ check_one ki_td_soft_renderer_init
 check_one kilix_game_clock_init
 check_one kittyts_start
 check_one pcmmix_start
+check_one kilix_game_audio_init
+check_one kilix_game_signals_install
 check_one kilixstate_store_init
+check_one kilixstate_migrate
+check_one kilix_story_apply_actions
 check_one sr_text_shadow
+check_one kilix_asset_manifest_load_json
+check_one kilix_ui_draw_panel
+check_one kilix_ui_draw_shop
 
-echo "PASS: one top-down, loop, terminal/input, audio, state, and raster stack"
+echo "PASS: one assets, RPG UI, story, top-down, runtime audio/signal, state codec, and raster stack"
