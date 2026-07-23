@@ -10,7 +10,7 @@
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/kilix-fantasy",
-        "ref": "cbaf225676ba6a711df055e1d1fc032bcad5772e"
+        "ref": "57536490397c746cfbfe7815cf5ad779059841dd"
       },
       "binary": "kilix-fantasy",
       "build": [
