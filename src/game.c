@@ -7,7 +7,9 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
-#define GAME_SAVE_VERSION UINT32_C(4)
+#define GAME_SAVE_VERSION UINT32_C(5)
+#define GAME_V4_BYTES 512u
+#define GAME_V4_FIELDS_BYTES 368u
 #define GAME_V3_FIELDS_BYTES 340u
 #define GAME_V2_BYTES 160u
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
@@ -2000,18 +2002,22 @@ static bool decode_v2(game_state *game, const uint8_t *payload, size_t size)
     return true;
 }
 
-static bool decode_v3_or_v4(game_state *game, const uint8_t *payload,
-                            size_t size, uint32_t version)
+static bool decode_v3_or_later(game_state *game, const uint8_t *payload,
+                               size_t size, uint32_t version)
 {
     game_state restored;
+    size_t expected_size =
+        version == GAME_SAVE_VERSION ? GAME_SAVE_BYTES : GAME_V4_BYTES;
     size_t offset = 8u;
     size_t reserve;
+    const char *message;
     int mode;
     int index;
     if (!game || !payload) return false;
-    if (size != GAME_SAVE_BYTES || get_u32(payload) != GAME_SAVE_MAGIC ||
+    if (size != expected_size || get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != version ||
-        (version != UINT32_C(3) && version != GAME_SAVE_VERSION))
+        (version != UINT32_C(3) && version != UINT32_C(4) &&
+         version != GAME_SAVE_VERSION))
         return false;
     game_init(&restored);
     if (!read_int_field(payload, &offset, &restored.player_x) ||
@@ -2082,7 +2088,7 @@ static bool decode_v3_or_v4(game_state *game, const uint8_t *payload,
         !read_int_field(payload, &offset, &restored.flash_ticks))
         return false;
     if (offset != GAME_V3_FIELDS_BYTES) return false;
-    if (version == GAME_SAVE_VERSION) {
+    if (version >= UINT32_C(4)) {
         int cinematic_return_mode;
         restored.cinematic_seen = get_u32(payload + offset); offset += 4u;
         if (!read_signed_field(payload, &offset, &restored.cinematic_id) ||
@@ -2093,14 +2099,19 @@ static bool decode_v3_or_v4(game_state *game, const uint8_t *payload,
             !read_int_field(payload, &offset, &restored.chronicle_page))
             return false;
         restored.cinematic_return_mode = (game_mode)cinematic_return_mode;
+        if (offset != GAME_V4_FIELDS_BYTES) return false;
     }
-    for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
+    for (reserve = offset; reserve < expected_size; ++reserve)
         if (payload[reserve] != 0u) return false;
     restored.quit = false;
-    set_message(&restored, version == GAME_SAVE_VERSION ?
-                "Version-4 Crystal Road chronicle restored." :
-                "Version-3 Crystal Road chronicle migrated.");
-    if (offset > GAME_SAVE_BYTES || !game_validate(&restored, NULL, 0u))
+    if (version == GAME_SAVE_VERSION)
+        message = "Version-5 Crystal Road chronicle restored.";
+    else if (version == UINT32_C(4))
+        message = "Version-4 Crystal Road chronicle migrated.";
+    else
+        message = "Version-3 Crystal Road chronicle migrated.";
+    set_message(&restored, message);
+    if (offset > expected_size || !game_validate(&restored, NULL, 0u))
         return false;
     *game = restored;
     return true;
@@ -2108,12 +2119,17 @@ static bool decode_v3_or_v4(game_state *game, const uint8_t *payload,
 
 static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v3_or_v4(game, payload, size, UINT32_C(3));
+    return decode_v3_or_later(game, payload, size, UINT32_C(3));
 }
 
 static bool decode_v4(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v3_or_v4(game, payload, size, GAME_SAVE_VERSION);
+    return decode_v3_or_later(game, payload, size, UINT32_C(4));
+}
+
+static bool decode_v5(game_state *game, const uint8_t *payload, size_t size)
+{
+    return decode_v3_or_later(game, payload, size, GAME_SAVE_VERSION);
 }
 
 typedef struct save_decode_context {
@@ -2156,13 +2172,21 @@ static bool migrate_v4(kilixstate_reader *reader, void *context)
         decode_v4(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v5(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v5(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
 {
     static const kilixstate_migration migrations[] = {
         {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
         {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
-        {UINT32_C(3), GAME_SAVE_BYTES - 4u, false, migrate_v3},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4}
+        {UINT32_C(3), GAME_V4_BYTES - 4u, false, migrate_v3},
+        {UINT32_C(4), GAME_V4_BYTES - 4u, false, migrate_v4},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v5}
     };
     save_decode_context context = {game, payload, size};
     if (!game || !payload || size < 8u) return false;
@@ -2234,6 +2258,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v4[GAME_V4_BYTES];
+    uint8_t v3[GAME_V4_BYTES];
     uint8_t v2[GAME_V2_BYTES];
     uint8_t legacy[GAME_LEGACY_BYTES] = {0};
     int hp;
@@ -2415,6 +2441,15 @@ bool game_genre_selftest(char *error, size_t error_size)
             resumed.cinematic_id != 0 || resumed.cinematic_page != 1)
             return fail_test(error, error_size,
                              "cinematic save did not resume its stable node");
+        (void)memcpy(v4, payload, sizeof v4);
+        put_u32(v4 + 4u, UINT32_C(4));
+        (void)memset(v4 + GAME_V4_FIELDS_BYTES, 0,
+                     sizeof v4 - GAME_V4_FIELDS_BYTES);
+        if (!game_save_decode(&resumed, v4, sizeof v4) ||
+            resumed.mode != GAME_MODE_CINEMATIC ||
+            resumed.cinematic_id != 0 || resumed.cinematic_page != 1)
+            return fail_test(error, error_size,
+                             "version-4 cinematic migration failed");
         advanced = resumed;
         skipped = resumed;
         while (advanced.mode == GAME_MODE_CINEMATIC && guard < 8) {
@@ -2465,7 +2500,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.world_flags != game.world_flags ||
         restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
         restored.accessibility_mode != 2)
-        return fail_test(error, error_size, "version-4 save round-trip failed");
+        return fail_test(error, error_size, "version-5 save round-trip failed");
     put_u32(payload + 280u, UINT32_C(4));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "oversized enemy formation accepted");
@@ -2482,10 +2517,11 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 4u, UINT32_C(3));
-    (void)memset(payload + GAME_V3_FIELDS_BYTES, 0,
-                 GAME_SAVE_BYTES - GAME_V3_FIELDS_BYTES);
-    if (!game_save_decode(&restored, payload, sizeof payload) ||
+    (void)memcpy(v3, payload, sizeof v3);
+    put_u32(v3 + 4u, UINT32_C(3));
+    (void)memset(v3 + GAME_V3_FIELDS_BYTES, 0,
+                 sizeof v3 - GAME_V3_FIELDS_BYTES);
+    if (!game_save_decode(&restored, v3, sizeof v3) ||
         restored.cinematic_id != -1 ||
         restored.cinematic_seen != 0u ||
         restored.mode != GAME_MODE_WORLD)

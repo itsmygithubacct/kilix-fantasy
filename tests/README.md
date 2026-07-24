@@ -7,11 +7,11 @@ asserts version-2 inventory/currency semantics.
 
 The in-process genre test also constructs both formats field by field, rejects
 unknown versions, oversized formations, invalid boss phases, and nonzero
-reserves, migrates version 3, and round-trips every version-4 campaign
-subsystem. Cinematic checks cover stable-node save/resume, skip equivalence,
-dialogue skip equivalence, idempotent postconditions, and replay without story
-mutation. The 24,000-tick campaign test validates state after every fixed
-update and enforces its final save CRC.
+reserves, migrates 512-byte versions 3 and 4, and round-trips every version-5
+campaign subsystem in the 4 KiB envelope. Cinematic checks cover stable-node
+save/resume, skip equivalence, dialogue skip equivalence, idempotent
+postconditions, and replay without story mutation. The 24,000-tick campaign
+test validates state after every fixed update and enforces its final save CRC.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,
@@ -20,6 +20,9 @@ Chronicle states. It verifies both world and cinematic missing-asset fallbacks
 and enforces one aggregate scene CRC. Standalone render goldens cover the
 high-contrast multipart boss and the Crown Unbound presentation.
 
+`test_profiles.py` verifies the exact 95-requirement inventory, honest
+completion claims, safe evidence, Active/Wait semantics, stable namespaces,
+campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py` and `test_cinematic_compiler.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative
 integrity, and atomic deterministic generation. The release gate also rejects

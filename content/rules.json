@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "contract_version": 1,
+  "updated_at": "2026-07-24",
+  "clock": {
+    "fixed_step_hz": 60,
+    "gauge_max": 65535,
+    "speed_min": 1,
+    "speed_max": 255,
+    "units_per_speed_per_tick": 4,
+    "rate_rounding": "floor",
+    "status_rates": {
+      "normal": [1, 1],
+      "haste": [3, 2],
+      "slow": [2, 3],
+      "stop": [0, 1]
+    },
+    "battle_speed_rates": [
+      {"id": "battle-speed.relaxed", "rate": [3, 4]},
+      {"id": "battle-speed.slow", "rate": [7, 8]},
+      {"id": "battle-speed.standard", "rate": [1, 1]},
+      {"id": "battle-speed.fast", "rate": [9, 8]},
+      {"id": "battle-speed.urgent", "rate": [5, 4]}
+    ],
+    "actor_phases": [
+      "filling",
+      "ready",
+      "selecting",
+      "queued",
+      "preparing",
+      "executing",
+      "recovery",
+      "removed"
+    ],
+    "pause_contexts": [
+      "none",
+      "command-root",
+      "ability-list",
+      "item-list",
+      "target-select",
+      "execution-lock",
+      "manual-pause",
+      "focus-lost",
+      "settings"
+    ],
+    "active_mode_pauses": [
+      "execution-lock",
+      "manual-pause",
+      "focus-lost",
+      "settings"
+    ],
+    "wait_mode_pauses": [
+      "ability-list",
+      "item-list",
+      "target-select",
+      "execution-lock",
+      "manual-pause",
+      "focus-lost",
+      "settings"
+    ],
+    "render_rate_independent": true,
+    "reduced_motion_changes_simulation": false
+  },
+  "actions": {
+    "phases": [
+      "selected",
+      "preparing",
+      "executing",
+      "resolving",
+      "recovering",
+      "complete",
+      "cancelled"
+    ],
+    "single_target_retarget": "next-stable-living-id",
+    "group_target_retarget": "filter-current-membership",
+    "dead_target_policy": "retain-only-for-dead-ally-actions",
+    "invalid_before_prepare": "cancel-without-cost",
+    "invalid_after_prepare": "consume-cost-and-fizzle",
+    "interrupt_before_execute": "cancel-and-apply-declared-refund",
+    "reaction_depth_limit": 4,
+    "effect_budget_per_action": 64,
+    "resolution_order": [
+      "battle-end-gate",
+      "forced-removal",
+      "revival",
+      "intercept",
+      "cover",
+      "reflection",
+      "replacement",
+      "primary-effects",
+      "reactions",
+      "final-actions",
+      "periodic-effects",
+      "ready-enqueue"
+    ]
+  },
+  "targets": {
+    "modes": [
+      "self",
+      "single-ally",
+      "all-allies",
+      "single-enemy",
+      "all-enemies",
+      "side",
+      "random",
+      "dead-ally",
+      "row",
+      "everyone",
+      "objective"
+    ],
+    "selection_policies": [
+      "manual",
+      "automatic",
+      "random-stable",
+      "lowest-hp",
+      "highest-threat"
+    ],
+    "split_power": ["none", "divide-by-targets", "scaled-group"],
+    "record_schema": {
+      "required_fields": ["mode", "selection"],
+      "optional_fields": [
+        "side",
+        "row",
+        "count",
+        "include_ko",
+        "allow_empty",
+        "split_power"
+      ],
+      "side_values": ["source", "allied", "opposing", "either"],
+      "row_values": ["front", "back", "either"],
+      "boolean_fields": ["include_ko", "allow_empty"],
+      "count_range": [1, 16],
+      "unknown_field_policy": "reject"
+    }
+  },
+  "effects": {
+    "kinds": [
+      "damage",
+      "heal",
+      "revive",
+      "add-status",
+      "remove-status",
+      "modify-gauge",
+      "modify-resource",
+      "move-row",
+      "escape",
+      "scan",
+      "transform",
+      "spawn",
+      "remove",
+      "set-battle-flag"
+    ],
+    "elements": [
+      "none",
+      "fire",
+      "ice",
+      "lightning",
+      "water",
+      "earth",
+      "wind",
+      "holy",
+      "shadow"
+    ],
+    "element_outcomes": [
+      "normal",
+      "weak",
+      "resist",
+      "immune",
+      "absorb"
+    ],
+    "statuses": [
+      "ko",
+      "poison",
+      "silence",
+      "blind",
+      "sleep",
+      "confusion",
+      "berserk",
+      "charm",
+      "haste",
+      "slow",
+      "stop",
+      "reflect",
+      "regen",
+      "sap",
+      "float",
+      "doom",
+      "vanish"
+    ],
+    "stack_order": [
+      "base",
+      "source-stats",
+      "equipment",
+      "commands",
+      "status",
+      "formation",
+      "target-defense",
+      "element",
+      "guard-cover",
+      "variance-critical",
+      "caps"
+    ],
+    "record_schema": {
+      "required_fields": ["kind", "target"],
+      "optional_fields": [
+        "power",
+        "element",
+        "status",
+        "chance",
+        "duration_ticks",
+        "resource",
+        "amount",
+        "flags"
+      ],
+      "target_field_type": "target-record",
+      "chance_range": [0, 65535],
+      "integer_range": [-2147483648, 2147483647],
+      "effect_list_limit": 64,
+      "unknown_field_policy": "reject"
+    }
+  },
+  "stable_ids": {
+    "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "collections": {
+      "roster": [
+        "roster.arden",
+        "roster.mira",
+        "roster.sol",
+        "roster.tamsin",
+        "roster.nyra",
+        "roster.ilex",
+        "roster.oru",
+        "roster.fen",
+        "roster.kiva",
+        "roster.rue",
+        "roster.ione",
+        "roster.edda"
+      ],
+      "guest": [
+        "guest.cairn",
+        "guest.mayor-pell",
+        "guest.mira-stormwritten",
+        "guest.neral-quoin"
+      ],
+      "command": [
+        "command.attack",
+        "command.magic",
+        "command.item",
+        "command.defend",
+        "command.row",
+        "command.oath",
+        "command.weave",
+        "command.refrain",
+        "command.rig",
+        "command.borrow",
+        "command.facet",
+        "command.gloss",
+        "command.accord",
+        "command.traverse",
+        "command.measure",
+        "command.convene",
+        "command.sounding"
+      ],
+      "effect": [
+        "effect.damage",
+        "effect.heal",
+        "effect.revive",
+        "effect.add-status",
+        "effect.remove-status",
+        "effect.modify-gauge",
+        "effect.modify-resource",
+        "effect.move-row",
+        "effect.escape",
+        "effect.scan",
+        "effect.transform",
+        "effect.spawn",
+        "effect.remove",
+        "effect.set-battle-flag"
+      ],
+      "spell": [
+        "spell.crescent",
+        "spell.fire",
+        "spell.blizzard",
+        "spell.cure",
+        "spell.esuna",
+        "spell.thunder"
+      ],
+      "summon": [
+        "summon.reed-at-low-water",
+        "summon.lantern-stag",
+        "summon.hearth-under-rain",
+        "summon.bell-without-tower",
+        "summon.moth-of-the-margin",
+        "summon.glass-orchard",
+        "summon.north-window",
+        "summon.ashwing-courier",
+        "summon.stone-that-yielded",
+        "summon.tide-in-a-cup",
+        "summon.parliament-root",
+        "summon.quiet-thunder",
+        "summon.unlost-child",
+        "summon.ferrymans-promise",
+        "summon.wolf-who-waited",
+        "summon.open-hand-of-noon",
+        "summon.wyrm-uncrowned",
+        "summon.manyroad-chorus"
+      ],
+      "gear": [
+        "gear.bronze-blade",
+        "gear.ash-staff",
+        "gear.yew-rod",
+        "gear.steel-rondel",
+        "gear.ember-rod",
+        "gear.sage-crook",
+        "gear.leather-mail",
+        "gear.prism-mail",
+        "gear.ward-charm"
+      ],
+      "item": [
+        "item.potion",
+        "item.ether",
+        "item.antidote",
+        "item.phoenix-feather"
+      ],
+      "zone": [
+        "zone.verdant-march",
+        "zone.lumen-village",
+        "zone.rootglass-hollow",
+        "zone.sky-archive",
+        "zone.crown-crater"
+      ],
+      "enemy": [
+        "enemy.slime-knight",
+        "enemy.cave-moth",
+        "enemy.march-wolf",
+        "enemy.archive-wisp",
+        "enemy.glass-golem",
+        "enemy.rootglass-eye",
+        "enemy.wyrm-tail",
+        "enemy.wyrm-core",
+        "enemy.wyrm-crown"
+      ],
+      "formation": [
+        "formation.verdant-slime-moths",
+        "formation.verdant-wolf-slime",
+        "formation.rootglass-moth-nest",
+        "formation.rootglass-golem",
+        "formation.archive-wisps",
+        "formation.rootglass-sentinel",
+        "formation.crater-eye-wisp",
+        "formation.crowned-wyrm"
+      ],
+      "vehicle": [
+        "vehicle.reed-skiff",
+        "vehicle.lantern-barge",
+        "vehicle.rootstrider",
+        "vehicle.starling-kite"
+      ],
+      "world": [
+        "world.crowned",
+        "world.overprint",
+        "world.manyroad"
+      ],
+      "event": [
+        "event.ione-call",
+        "event.enter-lumen",
+        "event.enter-rootglass",
+        "event.reed-skiff-loan",
+        "event.sen-ice-lesson",
+        "event.enter-archive",
+        "event.leave-lumen",
+        "event.lumen-travel-shop",
+        "event.lumen-inn",
+        "event.pell-rootglass-warning",
+        "event.rue-storm-notation",
+        "event.open-crater-road",
+        "event.leave-rootglass",
+        "event.rootglass-ether-coffer",
+        "event.rootglass-save",
+        "event.glass-mural",
+        "event.rootglass-sentinel",
+        "event.leave-archive",
+        "event.archive-antidote-seal",
+        "event.oru-wyrm-sigils",
+        "event.archive-save",
+        "event.archive-relic-shop",
+        "event.crater-lift",
+        "event.leave-crater",
+        "event.crater-phoenix-cache",
+        "event.crater-save",
+        "event.verse-resonance",
+        "event.crowned-wyrm"
+      ]
+    },
+    "legacy_index_bindings": {
+      "roster": 3,
+      "spell": 6,
+      "gear": 9,
+      "item": 4,
+      "zone": 5,
+      "enemy": 9,
+      "formation": 8,
+      "event": 28,
+      "vehicle": 1
+    }
+  },
+  "save": {
+    "version": 5,
+    "payload_bytes": 4096,
+    "serialized_fields_bytes": 368,
+    "byte_order": "little",
+    "zero_reserved_bytes": true,
+    "atomic_write_required": true,
+    "legacy_payload_bytes": {
+      "1": 40,
+      "2": 160,
+      "3": 512,
+      "4": 512
+    },
+    "stable_boundaries": [
+      "world",
+      "encounter",
+      "dialogue",
+      "shop",
+      "equipment-menu",
+      "cinematic",
+      "chronicle"
+    ],
+    "reserved_domains": [
+      "roster-state",
+      "party-formations",
+      "atb-gauges",
+      "action-queue",
+      "battle-script",
+      "magic-learning",
+      "summon-state",
+      "world-variants",
+      "vehicles",
+      "event-continuations",
+      "settings"
+    ]
+  }
+}

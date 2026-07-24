@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Schema and drift tests for the public parity and rules contracts."""
+
+from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "validate_profiles", ROOT / "tools" / "validate_profiles.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+VALIDATOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(VALIDATOR)
+
+
+class ProfileContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.profiles = json.loads(
+            (ROOT / "content/profiles.json").read_text(encoding="utf-8")
+        )
+        cls.rules = json.loads(
+            (ROOT / "content/rules.json").read_text(encoding="utf-8")
+        )
+        cls.campaign = json.loads(
+            (ROOT / "content/campaign.json").read_text(encoding="utf-8")
+        )
+        cls.header = (ROOT / "src/game.h").read_text(encoding="utf-8")
+        cls.source = (ROOT / "src/game.c").read_text(encoding="utf-8")
+
+    def validate(
+        self,
+        profiles: dict | None = None,
+        rules: dict | None = None,
+        campaign: dict | None = None,
+    ) -> dict:
+        return VALIDATOR.validate_contracts(
+            profiles if profiles is not None else self.profiles,
+            rules if rules is not None else self.rules,
+            root=ROOT,
+            campaign=campaign if campaign is not None else self.campaign,
+            header_text=self.header,
+            source_text=self.source,
+        )
+
+    def test_checked_in_contracts_match_runtime_and_campaign(self) -> None:
+        report = self.validate()
+        self.assertEqual(report["requirements"], 95)
+        self.assertEqual(
+            tuple(report["primary"][key]
+                  for key in ("done", "partial", "missing")),
+            (1, 40, 42),
+        )
+        self.assertEqual(
+            tuple(report["secondary"][key]
+                  for key in ("done", "partial", "missing")),
+            (0, 3, 9),
+        )
+        self.assertEqual(report["stable_ids"], 141)
+        self.assertEqual(report["save_bytes"], 4096)
+
+    def test_requirement_inventory_is_exact_and_ordered(self) -> None:
+        profiles = deepcopy(self.profiles)
+        profiles["requirements"][1]["id"] = profiles["requirements"][0]["id"]
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "missing, duplicated, or out of canonical order"
+        ):
+            self.validate(profiles=profiles)
+
+    def test_status_and_claims_cannot_overstate_evidence(self) -> None:
+        profiles = deepcopy(self.profiles)
+        profiles["requirements"][0]["evidence"] = []
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "has no evidence"):
+            self.validate(profiles=profiles)
+        profiles = deepcopy(self.profiles)
+        profiles["claims"]["primary"] = "complete"
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "must be in-development"):
+            self.validate(profiles=profiles)
+
+    def test_evidence_paths_must_be_safe_and_present(self) -> None:
+        profiles = deepcopy(self.profiles)
+        profiles["requirements"][0]["evidence"] = ["../private-note.md"]
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "unsafe or absent"):
+            self.validate(profiles=profiles)
+
+    def test_active_and_wait_pause_semantics_are_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["clock"]["wait_mode_pauses"].remove("target-select")
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "Wait-mode pauses"):
+            self.validate(rules=rules)
+
+    def test_target_and_effect_record_schemas_are_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["targets"]["record_schema"]["required_fields"].remove("selection")
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "target record schema"):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["effects"]["record_schema"]["effect_list_limit"] = 65
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "effect record schema"):
+            self.validate(rules=rules)
+
+    def test_stable_ids_are_namespaced_and_unique(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["stable_ids"]["collections"]["roster"][1] = \
+            rules["stable_ids"]["collections"]["roster"][0]
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "globally unique"):
+            self.validate(rules=rules)
+
+    def test_save_manifest_must_match_runtime_constants(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["save"]["payload_bytes"] = 2048
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "4096 bytes"):
+            self.validate(rules=rules)
+
+    def test_campaign_indices_must_retain_stable_bindings(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["name"] = "Renamed Slime"
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "stable enemy IDs"):
+            self.validate(campaign=campaign)
+
+
+if __name__ == "__main__":
+    unittest.main()

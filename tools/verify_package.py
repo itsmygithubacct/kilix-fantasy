@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 import re
 import zipfile
 
+from validate_profiles import ContractError, validate_contracts
+
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -50,6 +52,8 @@ def verify(archive_path: Path) -> tuple[int, int]:
         required = {
             "kilix-fantasy",
             "content/campaign.json",
+            "content/profiles.json",
+            "content/rules.json",
             "assets/audio/core/fantasy/manifest.json",
             "assets/audio/source-provenance.json",
             "assets/graphics/README.md",
@@ -99,6 +103,28 @@ def verify(archive_path: Path) -> tuple[int, int]:
         for name, expected in checksums.items():
             if sha256(archive.read(name)) != expected:
                 fail(f"SHA256SUMS mismatch: {name}")
+
+        try:
+            profiles = json.loads(archive.read("content/profiles.json"))
+            rules = json.loads(archive.read("content/rules.json"))
+            campaign = json.loads(archive.read("content/campaign.json"))
+            profile_report = validate_contracts(
+                profiles, rules, root=None, campaign=campaign
+            )
+        except (
+            KeyError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ContractError,
+        ) as exc:
+            fail(f"invalid packaged profile contract: {exc}")
+        if (
+            profile_report["requirements"] != 95
+            or profile_report["stable_ids"] != 141
+            or profile_report["save_version"] != 5
+            or profile_report["save_bytes"] != 4096
+        ):
+            fail("packaged profile report mismatch")
 
         try:
             audio_manifest = json.loads(

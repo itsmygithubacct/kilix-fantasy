@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""Validate the public Kilix Fantasy parity and rules contracts."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from fractions import Fraction
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from typing import Any
+
+
+GAME = "kilix-fantasy"
+REQUIREMENT_GROUPS = (
+    ("KF-WORLD", 12),
+    ("KF-PARTY", 9),
+    ("KF6-ATB", 10),
+    ("KF6-BATTLE", 13),
+    ("KF6-MAGIC", 9),
+    ("KF-EQUIP", 8),
+    ("KF-CAMP", 9),
+    ("KF-PROD", 13),
+    ("KF1", 12),
+)
+SUITES = {
+    "atb-clock",
+    "audio-license",
+    "battle-interactions",
+    "build-matrix",
+    "campaign-headless",
+    "content-negative",
+    "economy-progression",
+    "event-boundary",
+    "release-clean",
+    "render-input-access",
+    "roster-property",
+    "world-graph",
+}
+REQUIREMENT_KEYS = {
+    "id", "profile", "priority", "status", "phase", "suite", "evidence"
+}
+RUNTIME_EVIDENCE = re.compile(r"runtime:[a-z0-9]+(?:-[a-z0-9]+)*")
+DATE = re.compile(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]")
+ID_PATTERN = r"^[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*$"
+COLLECTION_COUNTS = {
+    "roster": 12,
+    "guest": 4,
+    "command": 17,
+    "effect": 14,
+    "spell": 6,
+    "summon": 18,
+    "gear": 9,
+    "item": 4,
+    "zone": 5,
+    "enemy": 9,
+    "formation": 8,
+    "vehicle": 4,
+    "world": 3,
+    "event": 28,
+}
+LEGACY_BINDINGS = {
+    "roster": 3,
+    "spell": 6,
+    "gear": 9,
+    "item": 4,
+    "zone": 5,
+    "enemy": 9,
+    "formation": 8,
+    "event": 28,
+    "vehicle": 1,
+}
+ACTOR_PHASES = [
+    "filling", "ready", "selecting", "queued", "preparing", "executing",
+    "recovery", "removed",
+]
+PAUSE_CONTEXTS = [
+    "none", "command-root", "ability-list", "item-list", "target-select",
+    "execution-lock", "manual-pause", "focus-lost", "settings",
+]
+ACTIVE_PAUSES = [
+    "execution-lock", "manual-pause", "focus-lost", "settings",
+]
+WAIT_PAUSES = [
+    "ability-list", "item-list", "target-select", "execution-lock",
+    "manual-pause", "focus-lost", "settings",
+]
+ACTION_PHASES = [
+    "selected", "preparing", "executing", "resolving", "recovering",
+    "complete", "cancelled",
+]
+RESOLUTION_ORDER = [
+    "battle-end-gate", "forced-removal", "revival", "intercept", "cover",
+    "reflection", "replacement", "primary-effects", "reactions",
+    "final-actions", "periodic-effects", "ready-enqueue",
+]
+TARGET_MODES = [
+    "self", "single-ally", "all-allies", "single-enemy", "all-enemies",
+    "side", "random", "dead-ally", "row", "everyone", "objective",
+]
+SELECTION_POLICIES = [
+    "manual", "automatic", "random-stable", "lowest-hp", "highest-threat",
+]
+SPLIT_POWER = ["none", "divide-by-targets", "scaled-group"]
+TARGET_RECORD_SCHEMA = {
+    "required_fields": ["mode", "selection"],
+    "optional_fields": [
+        "side", "row", "count", "include_ko", "allow_empty", "split_power",
+    ],
+    "side_values": ["source", "allied", "opposing", "either"],
+    "row_values": ["front", "back", "either"],
+    "boolean_fields": ["include_ko", "allow_empty"],
+    "count_range": [1, 16],
+    "unknown_field_policy": "reject",
+}
+EFFECT_KINDS = [
+    "damage", "heal", "revive", "add-status", "remove-status",
+    "modify-gauge", "modify-resource", "move-row", "escape", "scan",
+    "transform", "spawn", "remove", "set-battle-flag",
+]
+ELEMENTS = [
+    "none", "fire", "ice", "lightning", "water", "earth", "wind", "holy",
+    "shadow",
+]
+ELEMENT_OUTCOMES = ["normal", "weak", "resist", "immune", "absorb"]
+STATUSES = [
+    "ko", "poison", "silence", "blind", "sleep", "confusion", "berserk",
+    "charm", "haste", "slow", "stop", "reflect", "regen", "sap", "float",
+    "doom", "vanish",
+]
+STACK_ORDER = [
+    "base", "source-stats", "equipment", "commands", "status", "formation",
+    "target-defense", "element", "guard-cover", "variance-critical", "caps",
+]
+EFFECT_RECORD_SCHEMA = {
+    "required_fields": ["kind", "target"],
+    "optional_fields": [
+        "power", "element", "status", "chance", "duration_ticks", "resource",
+        "amount", "flags",
+    ],
+    "target_field_type": "target-record",
+    "chance_range": [0, 65535],
+    "integer_range": [-2147483648, 2147483647],
+    "effect_list_limit": 64,
+    "unknown_field_policy": "reject",
+}
+SAVE_BOUNDARIES = [
+    "world", "encounter", "dialogue", "shop", "equipment-menu", "cinematic",
+    "chronicle",
+]
+SAVE_DOMAINS = [
+    "roster-state", "party-formations", "atb-gauges", "action-queue",
+    "battle-script", "magic-learning", "summon-state", "world-variants",
+    "vehicles", "event-continuations", "settings",
+]
+
+
+class ContractError(ValueError):
+    """Raised when a public contract violates its schema or invariants."""
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ContractError(message)
+
+
+def require_keys(value: Any, keys: set[str], label: str) -> dict[str, Any]:
+    require(isinstance(value, dict), f"{label} must be an object")
+    actual = set(value)
+    require(actual == keys, f"{label} keys differ: {sorted(actual ^ keys)}")
+    return value
+
+
+def require_integer(value: Any, label: str, minimum: int | None = None,
+                    maximum: int | None = None) -> int:
+    require(isinstance(value, int) and not isinstance(value, bool),
+            f"{label} must be an integer")
+    if minimum is not None:
+        require(value >= minimum, f"{label} must be at least {minimum}")
+    if maximum is not None:
+        require(value <= maximum, f"{label} must be at most {maximum}")
+    return value
+
+
+def require_exact_list(value: Any, expected: list[str], label: str) -> None:
+    require(isinstance(value, list), f"{label} must be an array")
+    require(value == expected, f"{label} differs from the frozen contract")
+
+
+def expected_requirement_ids() -> list[str]:
+    return [
+        f"{prefix}-{index:03d}"
+        for prefix, count in REQUIREMENT_GROUPS
+        for index in range(1, count + 1)
+    ]
+
+
+def safe_evidence_path(value: str, root: Path | None) -> bool:
+    path = PurePosixPath(value)
+    if (
+        not value
+        or path.is_absolute()
+        or path.as_posix() != value
+        or "." in path.parts
+        or ".." in path.parts
+        or any(ord(character) < 32 or ord(character) == 127
+               for character in value)
+    ):
+        return False
+    if root is None:
+        return True
+    candidate = (root / value).resolve()
+    try:
+        candidate.relative_to(root.resolve())
+    except ValueError:
+        return False
+    return candidate.is_file()
+
+
+def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
+    document = require_keys(
+        data,
+        {
+            "schema_version", "game", "contract_version", "updated_at",
+            "claims", "requirements",
+        },
+        "profile manifest",
+    )
+    require(document["schema_version"] == 1, "profile schema version must be 1")
+    require(document["game"] == GAME, "profile game identity mismatch")
+    require_integer(document["contract_version"], "profile contract version", 1)
+    require(isinstance(document["updated_at"], str) and
+            DATE.fullmatch(document["updated_at"]) is not None,
+            "profile updated_at must be an ISO date")
+    claims = require_keys(
+        document["claims"], {"primary", "secondary"}, "profile claims"
+    )
+    requirements = document["requirements"]
+    require(isinstance(requirements, list), "requirements must be an array")
+    expected_ids = expected_requirement_ids()
+    require(len(requirements) == len(expected_ids),
+            f"requirements must contain exactly {len(expected_ids)} entries")
+
+    actual_ids: list[str] = []
+    counts: dict[str, Counter[str]] = {
+        "primary": Counter(),
+        "secondary": Counter(),
+    }
+    for position, raw in enumerate(requirements):
+        entry = require_keys(raw, REQUIREMENT_KEYS,
+                             f"requirement at index {position}")
+        identifier = entry["id"]
+        require(isinstance(identifier, str), "requirement id must be a string")
+        actual_ids.append(identifier)
+        expected_profile = "secondary" if identifier.startswith("KF1-") \
+            else "primary"
+        require(entry["profile"] == expected_profile,
+                f"{identifier} has the wrong profile")
+        if expected_profile == "secondary":
+            require(entry["priority"] == "P3",
+                    f"{identifier} must use priority P3")
+        else:
+            require(entry["priority"] in {"P0", "P1", "P2"},
+                    f"{identifier} has an invalid primary priority")
+        status = entry["status"]
+        require(status in {"done", "partial", "missing"},
+                f"{identifier} has an invalid status")
+        require_integer(entry["phase"], f"{identifier} phase", 0, 8)
+        require(entry["suite"] in SUITES,
+                f"{identifier} has an unknown verification suite")
+        evidence = entry["evidence"]
+        require(isinstance(evidence, list),
+                f"{identifier} evidence must be an array")
+        require(len(evidence) == len(set(evidence)),
+                f"{identifier} evidence contains duplicates")
+        if status == "missing":
+            require(not evidence,
+                    f"{identifier} is missing but declares evidence")
+        else:
+            require(bool(evidence),
+                    f"{identifier} is {status} but has no evidence")
+        for value in evidence:
+            require(isinstance(value, str),
+                    f"{identifier} evidence entries must be strings")
+            if RUNTIME_EVIDENCE.fullmatch(value) is None:
+                require(safe_evidence_path(value, root),
+                        f"{identifier} evidence path is unsafe or absent: {value}")
+        counts[expected_profile][status] += 1
+
+    require(actual_ids == expected_ids,
+            "requirement IDs are missing, duplicated, or out of canonical order")
+    for profile in ("primary", "secondary"):
+        expected_claim = (
+            "complete"
+            if counts[profile]["done"] == sum(counts[profile].values())
+            else "in-development"
+        )
+        require(claims[profile] == expected_claim,
+                f"{profile} claim must be {expected_claim}")
+    return {"counts": counts["primary"] + counts["secondary"], **counts}
+
+
+def validate_rate(value: Any, label: str, allow_zero: bool = False) -> tuple[int, int]:
+    require(isinstance(value, list) and len(value) == 2,
+            f"{label} must be a numerator/denominator pair")
+    numerator = require_integer(value[0], f"{label} numerator",
+                                0 if allow_zero else 1)
+    denominator = require_integer(value[1], f"{label} denominator", 1)
+    return numerator, denominator
+
+
+def slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def validate_campaign_bindings(campaign: Any,
+                               collections: dict[str, list[str]]) -> None:
+    require(isinstance(campaign, dict), "campaign must be an object")
+    require(campaign.get("schema_version") == 2,
+            "campaign schema version must be 2")
+    require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
+            "campaign identity mismatch")
+    zones = campaign.get("zones")
+    enemies = campaign.get("enemies")
+    encounters = campaign.get("encounters")
+    events = campaign.get("events")
+    require(isinstance(zones, list), "campaign zones must be an array")
+    require(isinstance(enemies, list), "campaign enemies must be an array")
+    require(isinstance(encounters, list), "campaign encounters must be an array")
+    require(isinstance(events, list), "campaign events must be an array")
+    zone_ids = [
+        f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
+        for zone in zones
+    ]
+    enemy_ids = [
+        f"enemy.{slug(enemy.get('name', ''))}" if isinstance(enemy, dict) else ""
+        for enemy in enemies
+    ]
+    require(zone_ids == collections["zone"],
+            "stable zone IDs differ from campaign index order")
+    require(enemy_ids == collections["enemy"],
+            "stable enemy IDs differ from campaign index order")
+    require(len(encounters) == len(collections["formation"]),
+            "stable formation count differs from campaign index order")
+    require(len(events) == len(collections["event"]),
+            "stable event count differs from campaign index order")
+
+
+def parse_define(text: str, name: str, expression: str) -> int:
+    match = re.search(
+        rf"^[ \t]*#[ \t]*define[ \t]+{re.escape(name)}[ \t]+{expression}[ \t]*$",
+        text,
+        re.MULTILINE,
+    )
+    require(match is not None, f"{name} definition is absent")
+    return int(match.group(1))
+
+
+def validate_rules(data: Any, campaign: Any | None = None,
+                   header_text: str | None = None,
+                   source_text: str | None = None) -> int:
+    document = require_keys(
+        data,
+        {
+            "schema_version", "game", "contract_version", "updated_at", "clock",
+            "actions", "targets", "effects", "stable_ids", "save",
+        },
+        "rules manifest",
+    )
+    require(document["schema_version"] == 1, "rules schema version must be 1")
+    require(document["game"] == GAME, "rules game identity mismatch")
+    require_integer(document["contract_version"], "rules contract version", 1)
+    require(isinstance(document["updated_at"], str) and
+            DATE.fullmatch(document["updated_at"]) is not None,
+            "rules updated_at must be an ISO date")
+
+    clock = require_keys(
+        document["clock"],
+        {
+            "fixed_step_hz", "gauge_max", "speed_min", "speed_max",
+            "units_per_speed_per_tick", "rate_rounding", "status_rates",
+            "battle_speed_rates", "actor_phases", "pause_contexts",
+            "active_mode_pauses", "wait_mode_pauses",
+            "render_rate_independent", "reduced_motion_changes_simulation",
+        },
+        "clock contract",
+    )
+    require(clock["fixed_step_hz"] == 60, "fixed-step clock must run at 60 Hz")
+    require(clock["gauge_max"] == 65535, "ATB gauge maximum must be 65535")
+    require(clock["speed_min"] == 1 and clock["speed_max"] == 255,
+            "ATB speed bounds differ from the frozen contract")
+    require(clock["units_per_speed_per_tick"] == 4,
+            "ATB units per speed tick must be 4")
+    require(clock["rate_rounding"] == "floor",
+            "ATB rate rounding must be floor")
+    expected_status_rates = {
+        "normal": [1, 1], "haste": [3, 2], "slow": [2, 3], "stop": [0, 1]
+    }
+    require(clock["status_rates"] == expected_status_rates,
+            "status rates differ from the frozen contract")
+    for status, rate in clock["status_rates"].items():
+        validate_rate(rate, f"{status} status rate", allow_zero=status == "stop")
+    battle_rates = clock["battle_speed_rates"]
+    require(isinstance(battle_rates, list) and len(battle_rates) == 5,
+            "battle speed contract must contain five rates")
+    seen_speed_ids: set[str] = set()
+    numeric_rates: list[Fraction] = []
+    for position, entry in enumerate(battle_rates):
+        speed = require_keys(entry, {"id", "rate"},
+                             f"battle speed at index {position}")
+        identifier = speed["id"]
+        require(isinstance(identifier, str) and
+                re.fullmatch(r"battle-speed\.[a-z]+", identifier) is not None,
+                "battle speed ID is invalid")
+        require(identifier not in seen_speed_ids, "battle speed IDs must be unique")
+        seen_speed_ids.add(identifier)
+        numerator, denominator = validate_rate(speed["rate"],
+                                               f"{identifier} rate")
+        numeric_rates.append(Fraction(numerator, denominator))
+    require(numeric_rates == sorted(numeric_rates),
+            "battle speed rates must increase in display order")
+    require(
+        any(entry["id"] == "battle-speed.standard" and entry["rate"] == [1, 1]
+            for entry in battle_rates),
+        "standard battle speed must use a 1/1 rate",
+    )
+    require_exact_list(clock["actor_phases"], ACTOR_PHASES, "actor phases")
+    require_exact_list(clock["pause_contexts"], PAUSE_CONTEXTS, "pause contexts")
+    require_exact_list(clock["active_mode_pauses"], ACTIVE_PAUSES,
+                       "Active-mode pauses")
+    require_exact_list(clock["wait_mode_pauses"], WAIT_PAUSES,
+                       "Wait-mode pauses")
+    require(set(ACTIVE_PAUSES) < set(WAIT_PAUSES),
+            "Wait mode must pause in more contexts than Active mode")
+    require(clock["render_rate_independent"] is True,
+            "rendering must be rate-independent")
+    require(clock["reduced_motion_changes_simulation"] is False,
+            "reduced motion must not alter simulation")
+
+    actions = require_keys(
+        document["actions"],
+        {
+            "phases", "single_target_retarget", "group_target_retarget",
+            "dead_target_policy", "invalid_before_prepare",
+            "invalid_after_prepare", "interrupt_before_execute",
+            "reaction_depth_limit", "effect_budget_per_action",
+            "resolution_order",
+        },
+        "action contract",
+    )
+    require_exact_list(actions["phases"], ACTION_PHASES, "action phases")
+    expected_action_policies = {
+        "single_target_retarget": "next-stable-living-id",
+        "group_target_retarget": "filter-current-membership",
+        "dead_target_policy": "retain-only-for-dead-ally-actions",
+        "invalid_before_prepare": "cancel-without-cost",
+        "invalid_after_prepare": "consume-cost-and-fizzle",
+        "interrupt_before_execute": "cancel-and-apply-declared-refund",
+    }
+    for key, expected in expected_action_policies.items():
+        require(actions[key] == expected, f"{key} differs from the frozen contract")
+    require_integer(actions["reaction_depth_limit"], "reaction depth limit", 1, 8)
+    require_integer(actions["effect_budget_per_action"],
+                    "effect budget per action", 1, 256)
+    require_exact_list(actions["resolution_order"], RESOLUTION_ORDER,
+                       "action resolution order")
+
+    targets = require_keys(
+        document["targets"],
+        {"modes", "selection_policies", "split_power", "record_schema"},
+        "target contract",
+    )
+    require_exact_list(targets["modes"], TARGET_MODES, "target modes")
+    require_exact_list(targets["selection_policies"], SELECTION_POLICIES,
+                       "target selection policies")
+    require_exact_list(targets["split_power"], SPLIT_POWER, "split-power rules")
+    require(targets["record_schema"] == TARGET_RECORD_SCHEMA,
+            "target record schema differs from the frozen contract")
+
+    effects = require_keys(
+        document["effects"],
+        {
+            "kinds", "elements", "element_outcomes", "statuses", "stack_order",
+            "record_schema",
+        },
+        "effect contract",
+    )
+    require_exact_list(effects["kinds"], EFFECT_KINDS, "effect kinds")
+    require_exact_list(effects["elements"], ELEMENTS, "elements")
+    require_exact_list(effects["element_outcomes"], ELEMENT_OUTCOMES,
+                       "element outcomes")
+    require_exact_list(effects["statuses"], STATUSES, "statuses")
+    require_exact_list(effects["stack_order"], STACK_ORDER, "effect stack order")
+    require(effects["record_schema"] == EFFECT_RECORD_SCHEMA,
+            "effect record schema differs from the frozen contract")
+    require(effects["record_schema"]["effect_list_limit"] ==
+            actions["effect_budget_per_action"],
+            "effect record limit differs from the action effect budget")
+
+    stable = require_keys(
+        document["stable_ids"],
+        {"pattern", "collections", "legacy_index_bindings"},
+        "stable ID contract",
+    )
+    require(stable["pattern"] == ID_PATTERN, "stable ID pattern differs")
+    collections = stable["collections"]
+    require(isinstance(collections, dict) and
+            set(collections) == set(COLLECTION_COUNTS),
+            "stable ID collections differ from the frozen contract")
+    matcher = re.compile(ID_PATTERN)
+    all_ids: list[str] = []
+    for collection, count in COLLECTION_COUNTS.items():
+        identifiers = collections[collection]
+        require(isinstance(identifiers, list),
+                f"{collection} IDs must be an array")
+        require(len(identifiers) == count,
+                f"{collection} IDs must contain exactly {count} entries")
+        for identifier in identifiers:
+            require(isinstance(identifier, str) and
+                    matcher.fullmatch(identifier) is not None,
+                    f"invalid stable ID in {collection}: {identifier!r}")
+            require(identifier.startswith(f"{collection}."),
+                    f"stable ID uses the wrong namespace: {identifier}")
+        all_ids.extend(identifiers)
+    require(len(all_ids) == len(set(all_ids)),
+            "stable IDs must be globally unique")
+    require(collections["effect"] ==
+            [f"effect.{kind}" for kind in effects["kinds"]],
+            "stable effect IDs differ from the effect vocabulary")
+    require(stable["legacy_index_bindings"] == LEGACY_BINDINGS,
+            "legacy index bindings differ from the frozen contract")
+    for collection, count in LEGACY_BINDINGS.items():
+        require(count <= len(collections[collection]),
+                f"{collection} legacy binding exceeds its stable ID collection")
+    if campaign is not None:
+        validate_campaign_bindings(campaign, collections)
+
+    save = require_keys(
+        document["save"],
+        {
+            "version", "payload_bytes", "serialized_fields_bytes", "byte_order",
+            "zero_reserved_bytes", "atomic_write_required",
+            "legacy_payload_bytes", "stable_boundaries", "reserved_domains",
+        },
+        "save contract",
+    )
+    require(save["version"] == 5, "current save version must be 5")
+    require(save["payload_bytes"] == 4096,
+            "current save payload must be 4096 bytes")
+    require(save["serialized_fields_bytes"] == 368,
+            "serialized save fields must occupy 368 bytes")
+    require(save["byte_order"] == "little", "save byte order must be little")
+    require(save["zero_reserved_bytes"] is True,
+            "reserved save bytes must be zero")
+    require(save["atomic_write_required"] is True,
+            "save writes must remain atomic")
+    require(save["legacy_payload_bytes"] ==
+            {"1": 40, "2": 160, "3": 512, "4": 512},
+            "legacy save sizes differ from the frozen contract")
+    require_exact_list(save["stable_boundaries"], SAVE_BOUNDARIES,
+                       "stable save boundaries")
+    require_exact_list(save["reserved_domains"], SAVE_DOMAINS,
+                       "reserved save domains")
+    require(save["serialized_fields_bytes"] < save["payload_bytes"],
+            "save envelope has no reserved expansion space")
+
+    if header_text is not None:
+        header_bytes = parse_define(header_text, "GAME_SAVE_BYTES", r"([0-9]+)u")
+        require(header_bytes == save["payload_bytes"],
+                "GAME_SAVE_BYTES differs from the save contract")
+    if source_text is not None:
+        source_version = parse_define(
+            source_text, "GAME_SAVE_VERSION", r"UINT32_C\(([0-9]+)\)"
+        )
+        legacy_bytes = parse_define(source_text, "GAME_V4_BYTES", r"([0-9]+)u")
+        fields_bytes = parse_define(
+            source_text, "GAME_V4_FIELDS_BYTES", r"([0-9]+)u"
+        )
+        require(source_version == save["version"],
+                "GAME_SAVE_VERSION differs from the save contract")
+        require(legacy_bytes == save["legacy_payload_bytes"]["4"],
+                "GAME_V4_BYTES differs from the save contract")
+        require(fields_bytes == save["serialized_fields_bytes"],
+                "GAME_V4_FIELDS_BYTES differs from the save contract")
+    return len(all_ids)
+
+
+def validate_contracts(profiles: Any, rules: Any, root: Path | None = None,
+                       campaign: Any | None = None,
+                       header_text: str | None = None,
+                       source_text: str | None = None) -> dict[str, Any]:
+    profile_report = validate_profiles(profiles, root)
+    stable_id_count = validate_rules(
+        rules,
+        campaign=campaign,
+        header_text=header_text,
+        source_text=source_text,
+    )
+    return {
+        "requirements": sum(profile_report["counts"].values()),
+        "primary": profile_report["primary"],
+        "secondary": profile_report["secondary"],
+        "contract_version": rules["contract_version"],
+        "save_version": rules["save"]["version"],
+        "save_bytes": rules["save"]["payload_bytes"],
+        "stable_ids": stable_id_count,
+    }
+
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ContractError(f"cannot read {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ContractError(f"invalid JSON in {path}: {exc}") from exc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("profiles", type=Path)
+    parser.add_argument("rules", type=Path)
+    parser.add_argument("--campaign", type=Path)
+    parser.add_argument("--game-header", type=Path)
+    parser.add_argument("--game-source", type=Path)
+    args = parser.parse_args()
+    root = args.profiles.resolve().parent.parent
+    try:
+        report = validate_contracts(
+            load_json(args.profiles),
+            load_json(args.rules),
+            root=root,
+            campaign=load_json(args.campaign) if args.campaign else None,
+            header_text=args.game_header.read_text(encoding="utf-8")
+            if args.game_header else None,
+            source_text=args.game_source.read_text(encoding="utf-8")
+            if args.game_source else None,
+        )
+    except (ContractError, OSError) as exc:
+        print(f"profile validation failed: {exc}", file=sys.stderr)
+        return 1
+    primary = report["primary"]
+    secondary = report["secondary"]
+    print(
+        "PASS "
+        f"profile requirements={report['requirements']} "
+        f"primary={primary['done']}/{primary['partial']}/{primary['missing']} "
+        f"secondary={secondary['done']}/{secondary['partial']}/"
+        f"{secondary['missing']} "
+        f"rules=v{report['contract_version']} "
+        f"save=v{report['save_version']}/{report['save_bytes']} "
+        f"ids={report['stable_ids']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

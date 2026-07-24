@@ -12,6 +12,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--campaign", required=True, type=Path)
+    parser.add_argument("--profiles", required=True, type=Path)
+    parser.add_argument("--rules", required=True, type=Path)
     args = parser.parse_args()
     packager = Path(__file__).with_name("package_release.py")
     with tempfile.TemporaryDirectory() as directory:
@@ -26,6 +28,10 @@ def main() -> int:
                     str(args.binary),
                     "--campaign",
                     str(args.campaign),
+                    "--profiles",
+                    str(args.profiles),
+                    "--rules",
+                    str(args.rules),
                     "--output",
                     str(output),
                 ],

@@ -47,6 +47,9 @@ OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
 CAMPAIGN_HEADER := build/generated_campaign.h
+PROFILE_MANIFEST := content/profiles.json
+RULES_MANIFEST := content/rules.json
+PROFILE_VALIDATOR := tools/validate_profiles.py
 CINEMATIC_INDEX := assets/graphics/cinematics/index.json
 CINEMATIC_LOCALE := content/locales/en-US/cinematics.json
 CINEMATIC_DERIVATIVES := assets/graphics/cinematics/derivatives.json
@@ -107,13 +110,18 @@ test-headless: $(BIN) | build
 	./$(BIN) --audio-test
 	./$(BIN) --graphics-test
 
-test-content:
+test-content: test-profiles
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)
+
+test-profiles:
+	$(PYTHON) $(PROFILE_VALIDATOR) $(PROFILE_MANIFEST) $(RULES_MANIFEST) \
+		--campaign $(CAMPAIGN_SOURCE) --game-header src/game.h \
+		--game-source src/game.c
 
 test-audio:
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
@@ -187,9 +195,10 @@ release-gate:
 
 authoring-gate: release-gate audio-check
 
-package: all test-graphics
+package: all test-graphics test-profiles
 	$(PYTHON) tools/package_release.py --binary $(BIN) \
-		--campaign $(CAMPAIGN_SOURCE) --output $(RELEASE_DIR)
+		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
+		--rules $(RULES_MANIFEST) --output $(RELEASE_DIR)
 
 test-package: package
 	$(PYTHON) tools/verify_package.py \
@@ -197,14 +206,16 @@ test-package: package
 	$(PYTHON) tools/test_package_rejection.py \
 		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
 	$(PYTHON) tools/test_package_reproducible.py --binary $(BIN) \
-		--campaign $(CAMPAIGN_SOURCE)
+		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
+		--rules $(RULES_MANIFEST)
 	$(PYTHON) tools/test_package_runtime.py \
 		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
 
 clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
-.PHONY: all test test-headless test-content test-audio test-graphics test-link audio audio-check \
-	test-shared test-clang sanitize release-gate package clean
+.PHONY: all test test-headless test-content test-profiles test-audio \
+	test-graphics test-link audio audio-check test-shared test-clang sanitize \
+	release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package

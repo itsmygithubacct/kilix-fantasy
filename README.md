@@ -38,13 +38,22 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   The current Crystal Road chapter triggers and records `cin.crown-unbound`;
   the other ten approved scenes are packaged for their authored later-campaign
   hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 512-byte version-4 saves preserve the complete campaign and
-  cinematic state and explicitly migrate version 3 plus the shipped 160-byte
-  version-2 and 40-byte version-1 formats through the shared bounded
-  dispatcher. Golden fixtures exercise the two legacy payloads, while the
-  in-process suite verifies version-3 migration.
+- Crash-safe 4 KiB version-5 saves preserve the complete campaign and
+  cinematic state while reserving zeroed, validated space for the roster,
+  ATB, action-queue, world-variant, and vehicle expansions. The bounded
+  dispatcher explicitly migrates the 512-byte version-4 and version-3
+  formats plus the shipped 160-byte version-2 and 40-byte version-1 formats.
+  Golden fixtures exercise the two shipped legacy payloads, while the
+  in-process suite verifies version-3 and version-4 migration.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
+The public implementation inventory is
+[content/profiles.json](content/profiles.json), and the frozen clocks, action
+order, bounded target/effect records, stable IDs, and save policy are defined by
+[content/rules.json](content/rules.json). `make test-profiles` produces the
+deterministic 95-requirement report and rejects status, evidence, identifier,
+campaign-binding, or runtime-constant drift. Both contracts are included in
+portable packages.
 The game-local campaign and cinematic compilers validate their schemas,
 cross-references, localized copy, derivative checksums, and trigger links,
 then emit deterministic headers under `build/`; generated output is never
@@ -83,9 +92,10 @@ make package
 ```
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
-the 24,000-tick deterministic campaign, save fixtures, enforced render/state
-goldens, strict Clang, ASan/UBSan, schema-negative tests, checksum/traversal
-rejection, byte-reproducible packaging, and extracted-package smoke tests.
+the 95-requirement profile report, the 24,000-tick deterministic campaign,
+save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
+schema-negative tests, checksum/traversal rejection, byte-reproducible
+packaging, and extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
