@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 1,
+  "contract_version": 2,
   "updated_at": "2026-07-24",
   "clock": {
     "fixed_step_hz": 60,
@@ -220,6 +220,37 @@
       "unknown_field_policy": "reject"
     }
   },
+  "formations": {
+    "kinds": ["normal", "preemptive", "back", "pincer", "side"],
+    "initial_gauge_fractions": {
+      "normal": {"party": [0, 1], "enemy": [0, 1]},
+      "preemptive": {"party": [3, 4], "enemy": [0, 1]},
+      "back": {"party": [0, 1], "enemy": [1, 2]},
+      "pincer": {"party": [1, 8], "enemy": [3, 4]},
+      "side": {"party": [1, 3], "enemy": [1, 3]}
+    },
+    "base_escape_attempts": {
+      "normal": 3,
+      "preemptive": 1,
+      "back": 4,
+      "pincer": 5,
+      "side": 2
+    },
+    "escape_speed_margin": 8,
+    "stable_target_order": "ascending-actor-id"
+  },
+  "objectives": {
+    "kinds": ["defeat-all", "survive", "protect", "scripted"],
+    "survive_progress_unit": "resolved-action",
+    "protect_failure": "checkpoint-defeat",
+    "scripted_trigger": "battle-flag",
+    "scan_sets_scripted_flag": true,
+    "battle_end_priority": [
+      "party-defeat",
+      "protect-failure",
+      "objective-victory"
+    ]
+  },
   "stable_ids": {
     "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+(?:-[a-z0-9]+)*$",
     "collections": {
@@ -406,9 +437,9 @@
     }
   },
   "save": {
-    "version": 6,
+    "version": 7,
     "payload_bytes": 4096,
-    "serialized_fields_bytes": 632,
+    "serialized_fields_bytes": 1704,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
@@ -417,7 +448,8 @@
       "2": 160,
       "3": 512,
       "4": 512,
-      "5": 4096
+      "5": 4096,
+      "6": 4096
     },
     "stable_boundaries": [
       "world",

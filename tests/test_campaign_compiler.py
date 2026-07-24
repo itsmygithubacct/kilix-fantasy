@@ -86,6 +86,50 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["enemies"][0]["hp"] = 0
         self.rejected(campaign, "field hp")
 
+    def test_tactical_domains_are_enforced(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][0]["formation"] = "diagonal"
+        self.rejected(campaign, "formation type")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][1]["objective"]["value"] = 0
+        self.rejected(campaign, "survive objective")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][4]["objective"]["target"] = 2
+        self.rejected(campaign, "protect objective")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][6]["objective"]["value"] = 32
+        self.rejected(campaign, "scripted objective")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][5]["escape"] = "normal"
+        self.rejected(campaign, "boss escape")
+
+    def test_affinities_and_traits_are_unambiguous(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][4]["immune"] = ["ice"]
+        self.rejected(campaign, "affinities overlap")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["traits"] = ["spawn-add"]
+        self.rejected(campaign, "requires transform")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["resists"] = [[]]
+        self.rejected(campaign, "field resists")
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["status_immunities"] = [{}]
+        self.rejected(campaign, "status immunities")
+
+    def test_campaign_exercises_phase_two_matrix(self) -> None:
+        self.assertEqual(
+            {entry["formation"] for entry in self.campaign["encounters"]},
+            set(COMPILER.FORMATIONS),
+        )
+        self.assertEqual(
+            {
+                entry["objective"]["kind"]
+                for entry in self.campaign["encounters"]
+            },
+            set(COMPILER.OBJECTIVES),
+        )
+
     def test_boolean_is_not_an_integer(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["encounters"][0]["boss"] = True

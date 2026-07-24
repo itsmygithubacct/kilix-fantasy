@@ -33,13 +33,20 @@
 #define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
 #define FANTASY_BATTLE_SPEED_COUNT 5
 #define FANTASY_ENEMY_ATTACK_TICKS 14
+#define FANTASY_TARGET_CAPACITY \
+    (FANTASY_PARTY_COUNT + FANTASY_ENEMY_COUNT)
+#define FANTASY_TARGET_RECORD_COUNT_LIMIT 16
+#define FANTASY_REACTION_DEPTH_LIMIT 4
+#define FANTASY_EFFECT_BUDGET 64
+#define FANTASY_BATTLE_LOG_CAPACITY 16
+#define FANTASY_BESTIARY_WORDS 4
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x8ce9d021)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xe5ff16b1)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcb7eaf3b)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x1555b251)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xb61df2cc)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x76990a4d)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x1e714f1d)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x3e62babd)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -128,16 +135,37 @@ typedef enum fantasy_command {
     FANTASY_COMMAND_SKILL = 1,
     FANTASY_COMMAND_ITEM = 2,
     FANTASY_COMMAND_DEFEND = 3,
-    FANTASY_COMMAND_ROW = 4
+    FANTASY_COMMAND_ROW = 4,
+    FANTASY_COMMAND_SCAN = 5
 } fantasy_command;
 
 typedef enum fantasy_status {
     FANTASY_STATUS_NONE = 0,
-    FANTASY_STATUS_POISON = 1,
-    FANTASY_STATUS_SILENCE = 2,
-    FANTASY_STATUS_BLIND = 3,
-    FANTASY_STATUS_SLEEP = 4
+    FANTASY_STATUS_KO = 1,
+    FANTASY_STATUS_POISON = 2,
+    FANTASY_STATUS_SILENCE = 3,
+    FANTASY_STATUS_BLIND = 4,
+    FANTASY_STATUS_SLEEP = 5,
+    FANTASY_STATUS_CONFUSION = 6,
+    FANTASY_STATUS_BERSERK = 7,
+    FANTASY_STATUS_CHARM = 8,
+    FANTASY_STATUS_HASTE = 9,
+    FANTASY_STATUS_SLOW = 10,
+    FANTASY_STATUS_STOP = 11,
+    FANTASY_STATUS_REFLECT = 12,
+    FANTASY_STATUS_REGEN = 13,
+    FANTASY_STATUS_SAP = 14,
+    FANTASY_STATUS_FLOAT = 15,
+    FANTASY_STATUS_DOOM = 16,
+    FANTASY_STATUS_VANISH = 17,
+    FANTASY_STATUS_COUNT = 18
 } fantasy_status;
+
+#define FANTASY_STATUS_BIT(status) \
+    ((status) > FANTASY_STATUS_NONE && (status) < FANTASY_STATUS_COUNT ? \
+     (UINT32_C(1) << ((unsigned int)(status) - 1u)) : UINT32_C(0))
+#define FANTASY_STATUS_MASK_ALL \
+    ((UINT32_C(1) << (FANTASY_STATUS_COUNT - 1u)) - UINT32_C(1))
 
 typedef enum fantasy_time_status {
     FANTASY_TIME_NORMAL = 0,
@@ -194,8 +222,151 @@ typedef enum fantasy_element {
     FANTASY_ELEMENT_FIRE = 1,
     FANTASY_ELEMENT_ICE = 2,
     FANTASY_ELEMENT_LIGHTNING = 3,
-    FANTASY_ELEMENT_HOLY = 4
+    FANTASY_ELEMENT_WATER = 4,
+    FANTASY_ELEMENT_EARTH = 5,
+    FANTASY_ELEMENT_WIND = 6,
+    FANTASY_ELEMENT_HOLY = 7,
+    FANTASY_ELEMENT_SHADOW = 8,
+    FANTASY_ELEMENT_COUNT = 9
 } fantasy_element;
+
+#define FANTASY_ELEMENT_BIT(element) \
+    ((element) > FANTASY_ELEMENT_NONE && (element) < FANTASY_ELEMENT_COUNT ? \
+     (UINT32_C(1) << (unsigned int)(element)) : UINT32_C(0))
+#define FANTASY_ELEMENT_MASK_ALL \
+    (((UINT32_C(1) << FANTASY_ELEMENT_COUNT) - UINT32_C(1)) & \
+     ~UINT32_C(1))
+
+typedef enum fantasy_formation {
+    FANTASY_FORMATION_NORMAL = 0,
+    FANTASY_FORMATION_PREEMPTIVE = 1,
+    FANTASY_FORMATION_BACK = 2,
+    FANTASY_FORMATION_PINCER = 3,
+    FANTASY_FORMATION_SIDE = 4,
+    FANTASY_FORMATION_COUNT = 5
+} fantasy_formation;
+
+typedef enum fantasy_objective {
+    FANTASY_OBJECTIVE_DEFEAT_ALL = 0,
+    FANTASY_OBJECTIVE_SURVIVE = 1,
+    FANTASY_OBJECTIVE_PROTECT = 2,
+    FANTASY_OBJECTIVE_SCRIPTED = 3,
+    FANTASY_OBJECTIVE_COUNT = 4
+} fantasy_objective;
+
+typedef enum fantasy_target_mode {
+    FANTASY_TARGET_SELF = 0,
+    FANTASY_TARGET_SINGLE_ALLY = 1,
+    FANTASY_TARGET_ALL_ALLIES = 2,
+    FANTASY_TARGET_SINGLE_ENEMY = 3,
+    FANTASY_TARGET_ALL_ENEMIES = 4,
+    FANTASY_TARGET_SIDE = 5,
+    FANTASY_TARGET_RANDOM = 6,
+    FANTASY_TARGET_DEAD_ALLY = 7,
+    FANTASY_TARGET_ROW = 8,
+    FANTASY_TARGET_EVERYONE = 9,
+    FANTASY_TARGET_OBJECTIVE = 10,
+    FANTASY_TARGET_MODE_COUNT = 11
+} fantasy_target_mode;
+
+typedef enum fantasy_target_selection {
+    FANTASY_SELECTION_MANUAL = 0,
+    FANTASY_SELECTION_AUTOMATIC = 1,
+    FANTASY_SELECTION_RANDOM_STABLE = 2,
+    FANTASY_SELECTION_LOWEST_HP = 3,
+    FANTASY_SELECTION_HIGHEST_THREAT = 4,
+    FANTASY_SELECTION_COUNT = 5
+} fantasy_target_selection;
+
+typedef enum fantasy_target_side {
+    FANTASY_TARGET_SIDE_SOURCE = 0,
+    FANTASY_TARGET_SIDE_ALLIED = 1,
+    FANTASY_TARGET_SIDE_OPPOSING = 2,
+    FANTASY_TARGET_SIDE_EITHER = 3
+} fantasy_target_side;
+
+typedef enum fantasy_target_row {
+    FANTASY_TARGET_ROW_FRONT = 0,
+    FANTASY_TARGET_ROW_BACK = 1,
+    FANTASY_TARGET_ROW_EITHER = 2
+} fantasy_target_row;
+
+typedef enum fantasy_split_power {
+    FANTASY_SPLIT_NONE = 0,
+    FANTASY_SPLIT_DIVIDE_BY_TARGETS = 1,
+    FANTASY_SPLIT_SCALED_GROUP = 2
+} fantasy_split_power;
+
+typedef enum fantasy_effect_kind {
+    FANTASY_EFFECT_DAMAGE = 0,
+    FANTASY_EFFECT_HEAL = 1,
+    FANTASY_EFFECT_REVIVE = 2,
+    FANTASY_EFFECT_ADD_STATUS = 3,
+    FANTASY_EFFECT_REMOVE_STATUS = 4,
+    FANTASY_EFFECT_MODIFY_GAUGE = 5,
+    FANTASY_EFFECT_MODIFY_RESOURCE = 6,
+    FANTASY_EFFECT_MOVE_ROW = 7,
+    FANTASY_EFFECT_ESCAPE = 8,
+    FANTASY_EFFECT_SCAN = 9,
+    FANTASY_EFFECT_TRANSFORM = 10,
+    FANTASY_EFFECT_SPAWN = 11,
+    FANTASY_EFFECT_REMOVE = 12,
+    FANTASY_EFFECT_SET_BATTLE_FLAG = 13,
+    FANTASY_EFFECT_KIND_COUNT = 14
+} fantasy_effect_kind;
+
+enum {
+    FANTASY_EFFECT_FLAG_MAGICAL = UINT32_C(1) << 0,
+    FANTASY_EFFECT_FLAG_PHYSICAL = UINT32_C(1) << 1,
+    FANTASY_EFFECT_FLAG_NO_REACTION = UINT32_C(1) << 2,
+    FANTASY_EFFECT_FLAG_PERIODIC = UINT32_C(1) << 3,
+    FANTASY_EFFECT_FLAG_ATTACK = UINT32_C(1) << 4,
+    FANTASY_EFFECT_FLAG_COVERED = UINT32_C(1) << 5
+};
+#define FANTASY_EFFECT_FLAG_MASK_ALL \
+    ((uint32_t)(FANTASY_EFFECT_FLAG_MAGICAL | \
+                FANTASY_EFFECT_FLAG_PHYSICAL | \
+                FANTASY_EFFECT_FLAG_NO_REACTION | \
+                FANTASY_EFFECT_FLAG_PERIODIC | \
+                FANTASY_EFFECT_FLAG_ATTACK | \
+                FANTASY_EFFECT_FLAG_COVERED))
+#define FANTASY_LOG_ELEMENT_OUTCOME_SHIFT 8u
+
+typedef enum fantasy_element_outcome {
+    FANTASY_ELEMENT_NORMAL = 0,
+    FANTASY_ELEMENT_WEAK = 1,
+    FANTASY_ELEMENT_RESIST = 2,
+    FANTASY_ELEMENT_IMMUNE = 3,
+    FANTASY_ELEMENT_ABSORB = 4
+} fantasy_element_outcome;
+
+enum {
+    FANTASY_TRAIT_NONE = 0,
+    FANTASY_TRAIT_COVER = UINT32_C(1) << 0,
+    FANTASY_TRAIT_COUNTER = UINT32_C(1) << 1,
+    FANTASY_TRAIT_FINAL_ACTION = UINT32_C(1) << 2,
+    FANTASY_TRAIT_REPLACE_ATTACK = UINT32_C(1) << 3,
+    FANTASY_TRAIT_TRANSFORM = UINT32_C(1) << 4,
+    FANTASY_TRAIT_SPAWN_ADD = UINT32_C(1) << 5,
+    FANTASY_TRAIT_INTERCEPT = UINT32_C(1) << 6
+};
+#define FANTASY_TRAIT_MASK_ALL \
+    ((uint32_t)(FANTASY_TRAIT_COVER | FANTASY_TRAIT_COUNTER | \
+                FANTASY_TRAIT_FINAL_ACTION | \
+                FANTASY_TRAIT_REPLACE_ATTACK | \
+                FANTASY_TRAIT_TRANSFORM | FANTASY_TRAIT_SPAWN_ADD | \
+                FANTASY_TRAIT_INTERCEPT))
+
+typedef enum fantasy_battle_log_kind {
+    FANTASY_LOG_DAMAGE = 0,
+    FANTASY_LOG_HEAL = 1,
+    FANTASY_LOG_STATUS = 2,
+    FANTASY_LOG_REACTION = 3,
+    FANTASY_LOG_SCAN = 4,
+    FANTASY_LOG_TRANSFORM = 5,
+    FANTASY_LOG_OBJECTIVE = 6,
+    FANTASY_LOG_KIND_COUNT = 7
+} fantasy_battle_log_kind;
 
 typedef enum fantasy_spell {
     FANTASY_SPELL_CRESCENT = 0,
@@ -265,10 +436,18 @@ typedef struct fantasy_event_data {
 
 typedef struct fantasy_enemy_data {
     const char *name;
+    int level;
     int hp;
     int attack;
+    int defense;
+    int magic_defense;
     fantasy_element element;
-    fantasy_element weakness;
+    uint32_t weak_elements;
+    uint32_t resist_elements;
+    uint32_t immune_elements;
+    uint32_t absorb_elements;
+    uint32_t status_immunities;
+    uint32_t traits;
     int ai_pattern;
     int xp;
     int gil;
@@ -277,6 +456,11 @@ typedef struct fantasy_enemy_data {
 typedef struct fantasy_encounter_data {
     int zone;
     int boss;
+    fantasy_formation formation;
+    fantasy_objective objective;
+    int objective_value;
+    int objective_target;
+    int escape_allowed;
     int enemy_count;
     int enemies[FANTASY_ENEMY_COUNT];
     const char *on_complete_cinematic;
@@ -290,32 +474,81 @@ typedef struct fantasy_shop_data {
 } fantasy_shop_data;
 
 typedef struct fantasy_party_member {
+    uint32_t actor_id;
     int hp;
     int max_hp;
     int mp;
     int max_mp;
     int level;
     int xp;
-    fantasy_status status;
+    uint32_t statuses;
+    uint16_t status_ticks[FANTASY_STATUS_COUNT];
     int row;
     int weapon;
     int armor;
     int accessory;
     uint32_t learned_spells;
     int speed;
-    fantasy_time_status time_status;
+    uint32_t traits;
 } fantasy_party_member;
 
 typedef struct fantasy_enemy {
+    uint32_t actor_id;
     int hp;
     int max_hp;
     int kind;
     int phase;
-    fantasy_status status;
+    uint32_t statuses;
+    uint16_t status_ticks[FANTASY_STATUS_COUNT];
     int part;
+    int row;
     int speed;
-    fantasy_time_status time_status;
 } fantasy_enemy;
+
+typedef struct fantasy_actor_ref {
+    fantasy_actor_side side;
+    uint32_t actor_id;
+} fantasy_actor_ref;
+
+typedef struct fantasy_target_request {
+    fantasy_target_mode mode;
+    fantasy_target_selection selection;
+    fantasy_target_side side;
+    fantasy_target_row row;
+    int count;
+    bool include_ko;
+    bool allow_empty;
+    fantasy_split_power split_power;
+    uint32_t selected_actor_id;
+} fantasy_target_request;
+
+typedef struct fantasy_target_set {
+    int count;
+    fantasy_actor_ref actors[FANTASY_TARGET_CAPACITY];
+} fantasy_target_set;
+
+typedef struct fantasy_effect {
+    fantasy_effect_kind kind;
+    fantasy_target_request target;
+    int power;
+    uint32_t elements;
+    fantasy_status status;
+    uint16_t chance;
+    uint16_t duration_ticks;
+    int resource;
+    int amount;
+    uint32_t flags;
+} fantasy_effect;
+
+typedef struct fantasy_battle_log_entry {
+    uint32_t tick;
+    fantasy_battle_log_kind kind;
+    uint32_t source_actor_id;
+    uint32_t target_actor_id;
+    int amount;
+    fantasy_element element;
+    uint32_t flags;
+} fantasy_battle_log_entry;
 
 typedef struct fantasy_atb_actor {
     uint32_t gauge;
@@ -330,6 +563,8 @@ typedef struct fantasy_battle_action {
     fantasy_command command;
     int target_enemy;
     int target_party;
+    uint32_t target_enemy_id;
+    uint32_t target_party_id;
     int spell;
     fantasy_action_phase phase;
     uint32_t phase_ticks;
@@ -341,6 +576,8 @@ typedef struct fantasy_battle_input {
     fantasy_command command;
     int target_enemy;
     int target_party;
+    uint32_t target_enemy_id;
+    uint32_t target_party_id;
     int spell;
 } fantasy_battle_input;
 
@@ -442,6 +679,22 @@ typedef struct game_state {
     int focused;
     uint32_t atb_tick;
     int escape_progress;
+    fantasy_formation formation;
+    fantasy_objective objective;
+    int objective_value;
+    int objective_target;
+    int objective_progress;
+    int escape_allowed;
+    uint32_t next_actor_id;
+    uint32_t battle_flags;
+    uint32_t bestiary_seen[FANTASY_BESTIARY_WORDS];
+    uint32_t bestiary_scanned[FANTASY_BESTIARY_WORDS];
+    fantasy_battle_log_entry battle_log[FANTASY_BATTLE_LOG_CAPACITY];
+    int battle_log_head;
+    int battle_log_count;
+    int last_effect_count;
+    int last_reaction_depth;
+    int resolution_capped;
     game_event pending_event;
     bool quit;
     char message[128];
@@ -471,6 +724,17 @@ const char *game_job_name(int index);
 const char *game_spell_name(int index);
 const char *game_enemy_name(int kind);
 const char *game_status_name(fantasy_status status);
+const char *game_status_mask_name(uint32_t statuses);
+const char *game_formation_name(fantasy_formation formation);
+const char *game_objective_name(fantasy_objective objective);
+const char *game_element_name(fantasy_element element);
+int game_enemy_level(int kind);
+fantasy_element game_spell_element(int spell);
+fantasy_element_outcome game_enemy_affinity(int kind,
+                                             fantasy_element element);
+bool game_enemy_scanned(const game_state *game, int kind);
+const fantasy_battle_log_entry *game_battle_log_recent(
+    const game_state *game, int offset);
 const char *game_item_name(int index);
 const char *game_gear_name(int index);
 const char *game_zone_name(const game_state *game);
@@ -507,6 +771,10 @@ game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);
 game_event game_adjust_message_speed(game_state *game, int direction);
 game_event game_toggle_battle_pause(game_state *game);
+game_event game_scan_target(game_state *game);
+bool game_resolve_targets(game_state *game, fantasy_actor_ref source,
+                          const fantasy_target_request *request,
+                          fantasy_target_set *targets);
 void game_set_focus(game_state *game, bool focused);
 game_event game_take_pending_event(game_state *game);
 game_event game_shop_buy(game_state *game, int slot);

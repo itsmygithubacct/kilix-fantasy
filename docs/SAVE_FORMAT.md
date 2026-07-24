@@ -5,11 +5,17 @@ explicit little-endian sequence of 32-bit fields followed by zeroed reserve
 space. The machine-readable policy, stable boundaries, and reserved domains
 are defined in `content/rules.json`.
 
-- Version 6 (`KFTN`, 4096 bytes) stores the current 632-byte field sequence and
-  requires every remaining byte to be zero. It includes all four active party
-  members, actor speeds/time conditions, party and enemy gauges/phases, ready
+- Version 7 (`KFTN`, 4096 bytes) stores the current 1704-byte field sequence
+  and requires every remaining byte to be zero. In addition to the complete
+  campaign and ATB state, it preserves stable actor IDs, condition timers,
+  formation and objective state, encounter flags, bestiary discovery, and the
+  bounded circular battle log.
+- Version 6 (`KFTN`, 4096 bytes) stores its original 632-byte field sequence
+  and requires every remaining byte to be zero. It includes all four active
+  party members, actor speeds/time conditions, party and enemy gauges/phases, ready
   order, an in-flight snapshotted action, Active/Wait and speed settings,
-  pause context, battle clock, and escape progress.
+  pause context, battle clock, and escape progress. Migration reconstructs
+  the corresponding tactical state from the bound encounter.
 - Version 5 (`KFTN`, 4096 bytes) stores its original 368-byte field sequence
   and migrates its three-member battle state into a ready four-member
   timeline.
@@ -26,10 +32,11 @@ are defined in `content/rules.json`.
 - Version 1 (`KRG1`, 40 bytes) maps its single-character HP/MP, currency,
   progress, step, and RNG fields into a fresh four-character campaign.
 
-Decoders reject unknown versions, out-of-range fields, invalid formations,
-blocked positions, inconsistent boss phases, impossible loadouts, and nonzero
-reserved bytes before replacing live state. The validation bound for enemy
-arrays is established before any formation iteration. New fields must consume
-reserved version-6 space or introduce a new payload version with direct tests
-for every retained migration path. The runtime currently accepts versions
-1–6 and writes only version 6.
+Decoders reject unknown versions, out-of-range fields, invalid formations or
+objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
+or battle-log state, blocked positions, inconsistent boss phases, impossible
+loadouts, and nonzero reserved bytes before replacing live state. The
+validation bound for enemy arrays is established before any formation
+iteration. New fields must consume reserved version-7 space or introduce a new
+payload version with direct tests for every retained migration path. The
+runtime currently accepts versions 1–7 and writes only version 7.

@@ -4,16 +4,18 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-2 schema requires:
+The version-3 schema requires:
 
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
 - unique zone IDs and unique event positions;
 - bounded event dialogue, explicit requirement/reward flags, and valid
   transition destinations or boss references, with the matching map symbol at
   each event anchor or an adjacent tile;
-- enemy definitions with combat stats, elemental metadata, AI patterns, and
-  rewards;
-- one-to-three-enemy encounter formations; and
+- enemy definitions with level, physical and magical defenses, all elemental
+  affinities, condition immunities, reaction traits, AI patterns, and rewards;
+- one-to-three-enemy encounters with explicit normal, preemptive, back,
+  pincer, or side formation, defeat-all, survival, protected-target, or
+  scripted objective, and escape policy; and
 - one-to-four shop entries granting exactly one in-range item stack or gear
   unlock.
 
@@ -22,6 +24,9 @@ blocked event positions, duplicate events, dangling encounter/enemy references,
 invalid flags and malformed formation sizes before C compilation begins.
 Negative and determinism tests exercise malformed scalar types, coordinates,
 reachability, flag-gating cycles, AI domains, rewards, and boolean confusion.
+It also requires coverage of every formation and objective family, disjoint
+elemental affinities, valid condition/trait names, and safe transform/add
+bindings.
 Generated headers are written to a same-directory temporary file and atomically
 replaced only after validation and durable flushes succeed.
 

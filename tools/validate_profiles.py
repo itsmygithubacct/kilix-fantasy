@@ -134,6 +134,18 @@ STACK_ORDER = [
     "base", "source-stats", "equipment", "commands", "status", "formation",
     "target-defense", "element", "guard-cover", "variance-critical", "caps",
 ]
+FORMATION_KINDS = ["normal", "preemptive", "back", "pincer", "side"]
+FORMATION_GAUGES = {
+    "normal": {"party": [0, 1], "enemy": [0, 1]},
+    "preemptive": {"party": [3, 4], "enemy": [0, 1]},
+    "back": {"party": [0, 1], "enemy": [1, 2]},
+    "pincer": {"party": [1, 8], "enemy": [3, 4]},
+    "side": {"party": [1, 3], "enemy": [1, 3]},
+}
+FORMATION_ESCAPE = {
+    "normal": 3, "preemptive": 1, "back": 4, "pincer": 5, "side": 2,
+}
+OBJECTIVE_KINDS = ["defeat-all", "survive", "protect", "scripted"]
 EFFECT_RECORD_SCHEMA = {
     "required_fields": ["kind", "target"],
     "optional_fields": [
@@ -318,8 +330,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 2,
-            "campaign schema version must be 2")
+    require(campaign.get("schema_version") == 3,
+            "campaign schema version must be 3")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -365,13 +377,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
         data,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
-            "actions", "targets", "effects", "stable_ids", "save",
+            "actions", "targets", "effects", "formations", "objectives",
+            "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require_integer(document["contract_version"], "rules contract version", 1)
+    require(document["contract_version"] == 2,
+            "rules contract version must be 2")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -499,6 +513,49 @@ def validate_rules(data: Any, campaign: Any | None = None,
             actions["effect_budget_per_action"],
             "effect record limit differs from the action effect budget")
 
+    formations = require_keys(
+        document["formations"],
+        {
+            "kinds", "initial_gauge_fractions", "base_escape_attempts",
+            "escape_speed_margin", "stable_target_order",
+        },
+        "formation contract",
+    )
+    require_exact_list(formations["kinds"], FORMATION_KINDS,
+                       "formation kinds")
+    require(formations["initial_gauge_fractions"] == FORMATION_GAUGES,
+            "formation gauge vectors differ from the frozen contract")
+    require(formations["base_escape_attempts"] == FORMATION_ESCAPE,
+            "formation escape vectors differ from the frozen contract")
+    require(formations["escape_speed_margin"] == 8,
+            "formation escape speed margin differs")
+    require(formations["stable_target_order"] == "ascending-actor-id",
+            "formation target order differs")
+
+    objectives = require_keys(
+        document["objectives"],
+        {
+            "kinds", "survive_progress_unit", "protect_failure",
+            "scripted_trigger", "scan_sets_scripted_flag",
+            "battle_end_priority",
+        },
+        "objective contract",
+    )
+    require_exact_list(objectives["kinds"], OBJECTIVE_KINDS,
+                       "objective kinds")
+    require(objectives["survive_progress_unit"] == "resolved-action",
+            "survive objective unit differs")
+    require(objectives["protect_failure"] == "checkpoint-defeat",
+            "protect objective failure differs")
+    require(objectives["scripted_trigger"] == "battle-flag" and
+            objectives["scan_sets_scripted_flag"] is True,
+            "scripted objective trigger differs")
+    require_exact_list(
+        objectives["battle_end_priority"],
+        ["party-defeat", "protect-failure", "objective-victory"],
+        "battle end priority",
+    )
+
     stable = require_keys(
         document["stable_ids"],
         {"pattern", "collections", "legacy_index_bindings"},
@@ -546,18 +603,21 @@ def validate_rules(data: Any, campaign: Any | None = None,
         },
         "save contract",
     )
-    require(save["version"] == 6, "current save version must be 6")
+    require(save["version"] == 7, "current save version must be 7")
     require(save["payload_bytes"] == 4096,
             "current save payload must be 4096 bytes")
-    require(save["serialized_fields_bytes"] == 632,
-            "serialized save fields must occupy 632 bytes")
+    require(save["serialized_fields_bytes"] == 1704,
+            "serialized save fields must occupy 1704 bytes")
     require(save["byte_order"] == "little", "save byte order must be little")
     require(save["zero_reserved_bytes"] is True,
             "reserved save bytes must be zero")
     require(save["atomic_write_required"] is True,
             "save writes must remain atomic")
     require(save["legacy_payload_bytes"] ==
-            {"1": 40, "2": 160, "3": 512, "4": 512, "5": 4096},
+            {
+                "1": 40, "2": 160, "3": 512, "4": 512,
+                "5": 4096, "6": 4096,
+            },
             "legacy save sizes differ from the frozen contract")
     require_exact_list(save["stable_boundaries"], SAVE_BOUNDARIES,
                        "stable save boundaries")
@@ -570,20 +630,30 @@ def validate_rules(data: Any, campaign: Any | None = None,
         header_bytes = parse_define(header_text, "GAME_SAVE_BYTES", r"([0-9]+)u")
         require(header_bytes == save["payload_bytes"],
                 "GAME_SAVE_BYTES differs from the save contract")
+        reaction_depth = parse_define(
+            header_text, "FANTASY_REACTION_DEPTH_LIMIT", r"([0-9]+)"
+        )
+        effect_budget = parse_define(
+            header_text, "FANTASY_EFFECT_BUDGET", r"([0-9]+)"
+        )
+        require(reaction_depth == actions["reaction_depth_limit"],
+                "reaction depth differs from the runtime constant")
+        require(effect_budget == actions["effect_budget_per_action"],
+                "effect budget differs from the runtime constant")
     if source_text is not None:
         source_version = parse_define(
             source_text, "GAME_SAVE_VERSION", r"UINT32_C\(([0-9]+)\)"
         )
         legacy_bytes = parse_define(source_text, "GAME_V5_BYTES", r"([0-9]+)u")
         fields_bytes = parse_define(
-            source_text, "GAME_V6_FIELDS_BYTES", r"([0-9]+)u"
+            source_text, "GAME_V7_FIELDS_BYTES", r"([0-9]+)u"
         )
         require(source_version == save["version"],
                 "GAME_SAVE_VERSION differs from the save contract")
         require(legacy_bytes == save["legacy_payload_bytes"]["5"],
                 "GAME_V5_BYTES differs from the save contract")
         require(fields_bytes == save["serialized_fields_bytes"],
-                "GAME_V6_FIELDS_BYTES differs from the save contract")
+                "GAME_V7_FIELDS_BYTES differs from the save contract")
     return len(all_ids)
 
 

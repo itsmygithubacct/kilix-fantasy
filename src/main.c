@@ -131,6 +131,7 @@ static int render_test(const char *path)
     uint8_t *rgba;
     uint32_t hash;
     uint32_t enemy_attack_hash;
+    uint32_t defeated_hash;
     int tick;
     if (!path || !game_graphics_init(&graphics, "."))
         return EXIT_FAILURE;
@@ -185,10 +186,29 @@ static int render_test(const char *path)
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
+    game.enemy_attack_ticks = 0;
+    game.enemy_attack_actor = -1;
+    game.enemy_attack_target = -1;
+    game.party[FANTASY_JOB_KNIGHT].hp = 0;
+    if (!game_render(&renderer, &game, &graphics)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    defeated_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (defeated_hash == hash || defeated_hash == enemy_attack_hash) {
+        (void)fprintf(stderr,
+                      "FAIL render: defeated party pose is not visible\n");
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
     (void)printf(
-        "PASS render game=%s size=%dx%d crc=%08x enemy-attack=%08x file=%s\n",
+        "PASS render game=%s size=%dx%d crc=%08x enemy-attack=%08x "
+        "defeated=%08x file=%s\n",
         GAME_PROFILE.id, renderer.width, renderer.height, hash,
-        enemy_attack_hash, path);
+        enemy_attack_hash, defeated_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
@@ -576,6 +596,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_battle_command(game, FANTASY_COMMAND_DEFEND);
     else if (!repeat && kittykb_event_matches_key(event, '5'))
         result = game_battle_command(game, FANTASY_COMMAND_ROW);
+    else if (!repeat && kittykb_event_matches_key(event, '6'))
+        result = game_scan_target(game);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
@@ -768,7 +790,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.4.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.5.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

@@ -32,11 +32,52 @@ EVENT_KINDS = {
 }
 ELEMENTS = {
     "none": "FANTASY_ELEMENT_NONE",
-    "wind": "FANTASY_ELEMENT_NONE",
     "fire": "FANTASY_ELEMENT_FIRE",
     "ice": "FANTASY_ELEMENT_ICE",
     "lightning": "FANTASY_ELEMENT_LIGHTNING",
+    "water": "FANTASY_ELEMENT_WATER",
+    "earth": "FANTASY_ELEMENT_EARTH",
+    "wind": "FANTASY_ELEMENT_WIND",
     "holy": "FANTASY_ELEMENT_HOLY",
+    "shadow": "FANTASY_ELEMENT_SHADOW",
+}
+STATUSES = {
+    "ko": "FANTASY_STATUS_KO",
+    "poison": "FANTASY_STATUS_POISON",
+    "silence": "FANTASY_STATUS_SILENCE",
+    "blind": "FANTASY_STATUS_BLIND",
+    "sleep": "FANTASY_STATUS_SLEEP",
+    "confusion": "FANTASY_STATUS_CONFUSION",
+    "berserk": "FANTASY_STATUS_BERSERK",
+    "charm": "FANTASY_STATUS_CHARM",
+    "haste": "FANTASY_STATUS_HASTE",
+    "slow": "FANTASY_STATUS_SLOW",
+    "stop": "FANTASY_STATUS_STOP",
+    "reflect": "FANTASY_STATUS_REFLECT",
+    "regen": "FANTASY_STATUS_REGEN",
+    "sap": "FANTASY_STATUS_SAP",
+    "float": "FANTASY_STATUS_FLOAT",
+    "doom": "FANTASY_STATUS_DOOM",
+    "vanish": "FANTASY_STATUS_VANISH",
+}
+ENEMY_TRAITS = {
+    "counter": "FANTASY_TRAIT_COUNTER",
+    "final-action": "FANTASY_TRAIT_FINAL_ACTION",
+    "transform": "FANTASY_TRAIT_TRANSFORM",
+    "spawn-add": "FANTASY_TRAIT_SPAWN_ADD",
+}
+FORMATIONS = {
+    "normal": "FANTASY_FORMATION_NORMAL",
+    "preemptive": "FANTASY_FORMATION_PREEMPTIVE",
+    "back": "FANTASY_FORMATION_BACK",
+    "pincer": "FANTASY_FORMATION_PINCER",
+    "side": "FANTASY_FORMATION_SIDE",
+}
+OBJECTIVES = {
+    "defeat-all": "FANTASY_OBJECTIVE_DEFEAT_ALL",
+    "survive": "FANTASY_OBJECTIVE_SURVIVE",
+    "protect": "FANTASY_OBJECTIVE_PROTECT",
+    "scripted": "FANTASY_OBJECTIVE_SCRIPTED",
 }
 CINEMATIC_ID = re.compile(r"cin\.[a-z0-9]+(?:-[a-z0-9]+)*")
 
@@ -69,8 +110,8 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 2:
-        fail("schema_version must be 2")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 3:
+        fail("schema_version must be 3")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -118,7 +159,9 @@ def load_campaign(path: Path) -> dict:
             fail(f"enemy {index} needs a name")
         if not is_integer(enemy.get("hp")) or not 1 <= enemy["hp"] <= 100000:
             fail(f"enemy {index} field hp is invalid")
-        for field in ("attack", "xp", "gil"):
+        if not is_integer(enemy.get("level")) or not 1 <= enemy["level"] <= 99:
+            fail(f"enemy {index} field level is invalid")
+        for field in ("attack", "defense", "magic_defense", "xp", "gil"):
             if not is_integer(enemy.get(field)) or not 0 <= enemy[field] <= 100000:
                 fail(f"enemy {index} field {field} is invalid")
         if not is_integer(enemy.get("ai")) or not 0 <= enemy["ai"] <= MAX_AI_PATTERN:
@@ -128,6 +171,49 @@ def load_campaign(path: Path) -> dict:
         if (not isinstance(element, str) or not isinstance(weakness, str) or
                 element not in ELEMENTS or weakness not in ELEMENTS):
             fail(f"enemy {index} element is invalid")
+        for field in ("resists", "immune", "absorbs"):
+            values = enemy.get(field)
+            if (
+                not isinstance(values, list)
+                or any(
+                    not isinstance(value, str)
+                    or value == "none"
+                    or value not in ELEMENTS
+                    for value in values
+                )
+                or len(values) != len(set(values))
+            ):
+                fail(f"enemy {index} field {field} is invalid")
+        affinity_values = (
+            ([] if weakness == "none" else [weakness])
+            + enemy["resists"]
+            + enemy["immune"]
+            + enemy["absorbs"]
+        )
+        if len(affinity_values) != len(set(affinity_values)):
+            fail(f"enemy {index} element affinities overlap")
+        immunities = enemy.get("status_immunities")
+        if (
+            not isinstance(immunities, list)
+            or any(
+                not isinstance(value, str) or value not in STATUSES
+                for value in immunities
+            )
+            or len(immunities) != len(set(immunities))
+        ):
+            fail(f"enemy {index} status immunities are invalid")
+        traits = enemy.get("traits")
+        if (
+            not isinstance(traits, list)
+            or any(
+                not isinstance(value, str) or value not in ENEMY_TRAITS
+                for value in traits
+            )
+            or len(traits) != len(set(traits))
+        ):
+            fail(f"enemy {index} traits are invalid")
+        if "spawn-add" in traits and "transform" not in traits:
+            fail(f"enemy {index} spawn-add trait requires transform")
 
     encounters = data.get("encounters")
     if not isinstance(encounters, list) or not encounters:
@@ -145,6 +231,58 @@ def load_campaign(path: Path) -> dict:
             fail(f"encounter {index} boss marker is invalid")
         if any(not is_integer(enemy) or not 0 <= enemy < len(enemies) for enemy in formation):
             fail(f"encounter {index} references an unknown enemy")
+        formation_kind = encounter.get("formation")
+        if (
+            not isinstance(formation_kind, str)
+            or formation_kind not in FORMATIONS
+        ):
+            fail(f"encounter {index} formation type is invalid")
+        objective = encounter.get("objective")
+        if (
+            not isinstance(objective, dict)
+            or set(objective) != {"kind", "value", "target"}
+            or not isinstance(objective.get("kind"), str)
+            or objective["kind"] not in OBJECTIVES
+            or not is_integer(objective.get("value"))
+            or not 0 <= objective["value"] <= 1000000
+            or not is_integer(objective.get("target"))
+            or not -1 <= objective["target"] < MAX_ENEMIES
+        ):
+            fail(f"encounter {index} objective is invalid")
+        if (
+            objective["kind"] == "survive"
+            and objective["value"] < 1
+        ):
+            fail(f"encounter {index} survive objective needs a duration")
+        if (
+            objective["kind"] == "protect"
+            and not 0 <= objective["target"] < len(formation)
+        ):
+            fail(f"encounter {index} protect objective needs a target")
+        if (
+            objective["kind"] == "protect"
+            and objective["value"] != 0
+        ):
+            fail(f"encounter {index} protect objective value must be zero")
+        if (
+            objective["kind"] == "scripted"
+            and not 0 <= objective["value"] < 32
+        ):
+            fail(f"encounter {index} scripted objective needs a flag bit")
+        if (
+            objective["kind"] in {"defeat-all", "survive", "scripted"}
+            and objective["target"] != -1
+        ):
+            fail(f"encounter {index} objective target is not applicable")
+        if (
+            objective["kind"] == "defeat-all"
+            and objective["value"] != 0
+        ):
+            fail(f"encounter {index} defeat-all objective value must be zero")
+        if encounter.get("escape") not in ("normal", "locked"):
+            fail(f"encounter {index} escape policy is invalid")
+        if encounter["boss"] == 1 and encounter["escape"] != "locked":
+            fail(f"encounter {index} boss escape policy must be locked")
         cinematic = encounter.get("on_complete_cinematic")
         if cinematic is not None:
             if (
@@ -156,6 +294,20 @@ def load_campaign(path: Path) -> dict:
             if encounter["boss"] != 1:
                 fail(f"encounter {index} cinematic hook requires a boss")
             cinematic_hooks.add(cinematic)
+    if {encounter["formation"] for encounter in encounters} != set(FORMATIONS):
+        fail("campaign must exercise every formation type")
+    if {
+        encounter["objective"]["kind"] for encounter in encounters
+    } != set(OBJECTIVES):
+        fail("campaign must exercise every objective type")
+    affinity_outcomes = {
+        field
+        for enemy in enemies
+        for field in ("resists", "immune", "absorbs")
+        if enemy[field]
+    }
+    if affinity_outcomes != {"resists", "immune", "absorbs"}:
+        fail("campaign must exercise resist, immune, and absorb affinities")
 
     events = data.get("events")
     if not isinstance(events, list) or not events:
@@ -342,9 +494,37 @@ def render_header(data: dict, source: Path) -> str:
     lines.append("};")
     lines.append("static const fantasy_enemy_data FANTASY_ENEMY_CATALOG[FANTASY_ENEMY_CATALOG_COUNT] = {")
     for enemy in data["enemies"]:
-        values = [c_string(enemy["name"]), str(enemy["hp"]), str(enemy["attack"]),
-                  ELEMENTS[enemy["element"]], ELEMENTS[enemy["weakness"]],
-                  str(enemy["ai"]), str(enemy["xp"]), str(enemy["gil"])]
+        element_mask_fields = []
+        for field in ("resists", "immune", "absorbs"):
+            expression = " | ".join(
+                f"FANTASY_ELEMENT_BIT({ELEMENTS[value]})"
+                for value in enemy[field]
+            )
+            element_mask_fields.append(expression or "UINT32_C(0)")
+        immunity_expression = " | ".join(
+            f"FANTASY_STATUS_BIT({STATUSES[value]})"
+            for value in enemy["status_immunities"]
+        ) or "UINT32_C(0)"
+        trait_expression = " | ".join(
+            ENEMY_TRAITS[value] for value in enemy["traits"]
+        ) or "UINT32_C(0)"
+        values = [
+            c_string(enemy["name"]),
+            str(enemy["level"]),
+            str(enemy["hp"]),
+            str(enemy["attack"]),
+            str(enemy["defense"]),
+            str(enemy["magic_defense"]),
+            ELEMENTS[enemy["element"]],
+            f"FANTASY_ELEMENT_BIT({ELEMENTS[enemy['weakness']]})"
+            if enemy["weakness"] != "none" else "UINT32_C(0)",
+            *element_mask_fields,
+            immunity_expression,
+            trait_expression,
+            str(enemy["ai"]),
+            str(enemy["xp"]),
+            str(enemy["gil"]),
+        ]
         lines.append("    {" + ", ".join(values) + "},")
     lines.append("};")
     lines.append("static const fantasy_encounter_data FANTASY_ENCOUNTERS[FANTASY_ENCOUNTER_COUNT] = {")
@@ -352,9 +532,17 @@ def render_header(data: dict, source: Path) -> str:
         formation = encounter["enemies"] + [0] * (MAX_ENEMIES - len(encounter["enemies"]))
         cinematic = encounter.get("on_complete_cinematic")
         cinematic_value = c_string(cinematic) if cinematic is not None else "NULL"
-        lines.append(f"    {{{encounter['zone']}, {encounter['boss']}, {len(encounter['enemies'])}, "
-                     + "{" + ", ".join(map(str, formation)) + "}, "
-                     + cinematic_value + "},")
+        objective = encounter["objective"]
+        lines.append(
+            f"    {{{encounter['zone']}, {encounter['boss']}, "
+            f"{FORMATIONS[encounter['formation']]}, "
+            f"{OBJECTIVES[objective['kind']]}, {objective['value']}, "
+            f"{objective['target']}, "
+            f"{1 if encounter['escape'] == 'normal' else 0}, "
+            f"{len(encounter['enemies'])}, "
+            + "{" + ", ".join(map(str, formation)) + "}, "
+            + cinematic_value + "},"
+        )
     lines.append("};")
     lines.append("static const fantasy_shop_data FANTASY_SHOP[FANTASY_SHOP_COUNT] = {")
     for entry in data["shop"]:

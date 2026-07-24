@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (4, 46, 33),
+            (14, 42, 27),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -62,6 +62,7 @@ class ProfileContractTests(unittest.TestCase):
         )
         self.assertEqual(report["stable_ids"], 141)
         self.assertEqual(report["save_bytes"], 4096)
+        self.assertEqual(report["contract_version"], 2)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -101,6 +102,16 @@ class ProfileContractTests(unittest.TestCase):
         rules = deepcopy(self.rules)
         rules["effects"]["record_schema"]["effect_list_limit"] = 65
         with self.assertRaisesRegex(VALIDATOR.ContractError, "effect record schema"):
+            self.validate(rules=rules)
+
+    def test_formation_and_objective_contracts_are_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["formations"]["base_escape_attempts"]["pincer"] = 4
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "escape vectors"):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["objectives"]["battle_end_priority"].reverse()
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "battle end priority"):
             self.validate(rules=rules)
 
     def test_stable_ids_are_namespaced_and_unique(self) -> None:

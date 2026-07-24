@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "campaign_id": "kilix-fantasy-crystal-road",
   "start": {"zone": 0, "x": 2, "y": 2},
   "zones": [
@@ -139,25 +139,25 @@
     {"zone": 4, "x": 17, "y": 10, "kind": "boss", "arg": 7, "flag": 4096, "requires": 2048, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The Crowned Wyrm unfolds into three sigils.", "", ""]}
   ],
   "enemies": [
-    {"name": "Slime Knight", "hp": 34, "attack": 7, "element": "none", "weakness": "ice", "ai": 0, "xp": 10, "gil": 12},
-    {"name": "Cave Moth", "hp": 27, "attack": 5, "element": "wind", "weakness": "fire", "ai": 1, "xp": 11, "gil": 10},
-    {"name": "March Wolf", "hp": 42, "attack": 9, "element": "none", "weakness": "fire", "ai": 2, "xp": 14, "gil": 14},
-    {"name": "Archive Wisp", "hp": 38, "attack": 8, "element": "fire", "weakness": "ice", "ai": 1, "xp": 16, "gil": 18},
-    {"name": "Glass Golem", "hp": 88, "attack": 12, "element": "ice", "weakness": "lightning", "ai": 3, "xp": 30, "gil": 34},
-    {"name": "Rootglass Eye", "hp": 120, "attack": 13, "element": "ice", "weakness": "fire", "ai": 4, "xp": 55, "gil": 70},
-    {"name": "Wyrm Tail", "hp": 72, "attack": 11, "element": "fire", "weakness": "ice", "ai": 2, "xp": 20, "gil": 0},
-    {"name": "Wyrm Core", "hp": 190, "attack": 15, "element": "lightning", "weakness": "holy", "ai": 4, "xp": 90, "gil": 120},
-    {"name": "Wyrm Crown", "hp": 86, "attack": 12, "element": "holy", "weakness": "lightning", "ai": 1, "xp": 24, "gil": 0}
+    {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12},
+    {"name": "Cave Moth", "level": 1, "hp": 27, "attack": 5, "defense": 1, "magic_defense": 2, "element": "wind", "weakness": "fire", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 1, "xp": 11, "gil": 10},
+    {"name": "March Wolf", "level": 2, "hp": 42, "attack": 9, "defense": 3, "magic_defense": 1, "element": "none", "weakness": "fire", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": ["counter"], "ai": 2, "xp": 14, "gil": 14},
+    {"name": "Archive Wisp", "level": 3, "hp": 38, "attack": 8, "defense": 1, "magic_defense": 6, "element": "fire", "weakness": "ice", "resists": ["shadow"], "immune": [], "absorbs": ["fire"], "status_immunities": ["poison", "sleep"], "traits": [], "ai": 1, "xp": 16, "gil": 18},
+    {"name": "Glass Golem", "level": 4, "hp": 88, "attack": 12, "defense": 8, "magic_defense": 3, "element": "ice", "weakness": "lightning", "resists": ["ice", "earth"], "immune": ["water"], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 30, "gil": 34},
+    {"name": "Rootglass Eye", "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70},
+    {"name": "Wyrm Tail", "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0},
+    {"name": "Wyrm Core", "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120},
+    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0}
   ],
   "encounters": [
-    {"zone": 0, "boss": 0, "enemies": [0, 1]},
-    {"zone": 0, "boss": 0, "enemies": [2, 0]},
-    {"zone": 2, "boss": 0, "enemies": [1, 1, 0]},
-    {"zone": 2, "boss": 0, "enemies": [4]},
-    {"zone": 3, "boss": 0, "enemies": [3, 3]},
-    {"zone": 2, "boss": 1, "enemies": [5]},
-    {"zone": 4, "boss": 0, "enemies": [4, 3]},
-    {"zone": 4, "boss": 1, "enemies": [6, 7, 8], "on_complete_cinematic": "cin.crown-unbound"}
+    {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1]},
+    {"zone": 0, "boss": 0, "formation": "preemptive", "objective": {"kind": "survive", "value": 3, "target": -1}, "escape": "normal", "enemies": [2, 0]},
+    {"zone": 2, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [1, 1, 0]},
+    {"zone": 2, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [4]},
+    {"zone": 3, "boss": 0, "formation": "side", "objective": {"kind": "protect", "value": 0, "target": 1}, "escape": "normal", "enemies": [3, 3]},
+    {"zone": 2, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5]},
+    {"zone": 4, "boss": 0, "formation": "back", "objective": {"kind": "scripted", "value": 2, "target": -1}, "escape": "normal", "enemies": [4, 3]},
+    {"zone": 4, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [6, 7, 8], "on_complete_cinematic": "cin.crown-unbound"}
   ],
   "shop": [
     {"name": "Potion", "item": 0, "price": 18, "gear": -1},
