@@ -91,6 +91,14 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["encounters"][0]["boss"] = True
         self.rejected(campaign, "boss marker")
 
+    def test_cinematic_hooks_are_semantic_and_boss_only(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][0]["on_complete_cinematic"] = "cin.not-a-boss"
+        self.rejected(campaign, "requires a boss")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][-1]["on_complete_cinematic"] = "../unsafe"
+        self.rejected(campaign, "cinematic hook")
+
     def test_malformed_scalar_types_are_rejected_cleanly(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["campaign_id"] = 7

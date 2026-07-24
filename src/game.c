@@ -7,13 +7,16 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
-#define GAME_SAVE_VERSION UINT32_C(3)
+#define GAME_SAVE_VERSION UINT32_C(4)
+#define GAME_V3_FIELDS_BYTES 340u
 #define GAME_V2_BYTES 160u
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
 #define GAME_LEGACY_BYTES 40u
 
 #define WORLD_FLAG_SKIFF UINT32_C(2)
 #define WORLD_FLAG_FORMATION UINT32_C(64)
+#define WORLD_FLAG_CAIRN UINT32_C(8192)
+#define WORLD_FLAG_ROUTE_ANOMALIES UINT32_C(16384)
 #define FANTASY_STANDARD_ATTACK_TICKS 12
 
 typedef struct fantasy_spell_data {
@@ -473,6 +476,10 @@ static void recover_party(game_state *game)
 
 static void complete_battle(game_state *game)
 {
+    const char *on_complete_cinematic =
+        game->encounter_id >= 0 &&
+        game->encounter_id < FANTASY_ENCOUNTER_COUNT ?
+        FANTASY_ENCOUNTERS[game->encounter_id].on_complete_cinematic : NULL;
     int xp = 0;
     int reward = 0;
     bool leveled = false;
@@ -514,6 +521,8 @@ static void complete_battle(game_state *game)
     else
         (void)snprintf(game->message, sizeof game->message,
                        "Victory: the party earns %d XP and %d gil.", xp, reward);
+    if (on_complete_cinematic)
+        (void)game_begin_cinematic_id(game, on_complete_cinematic);
 }
 
 static int elemental_damage(int damage, fantasy_element element, int enemy_kind)
@@ -681,6 +690,8 @@ void game_init(game_state *game)
     game->selected_spell = FANTASY_SPELL_CRESCENT;
     game->dialogue_event = -1;
     game->shop_id = -1;
+    game->cinematic_id = -1;
+    game->cinematic_return_mode = GAME_MODE_WORLD;
     clear_standard_attack(game);
     set_message(game, GAME_PROFILE.objective);
 }
@@ -758,6 +769,164 @@ game_event game_begin_encounter(game_state *game)
     return game_begin_encounter_id(game, index);
 }
 
+static uint32_t cinematic_bit(int index)
+{
+    return index >= 0 && index < 32 ?
+           UINT32_C(1) << (unsigned int)index : 0u;
+}
+
+static void clear_cinematic_cursor(game_state *game)
+{
+    game->cinematic_id = -1;
+    game->cinematic_page = 0;
+    game->cinematic_return_mode = GAME_MODE_WORLD;
+    game->cinematic_replay = 0;
+}
+
+static game_event begin_cinematic(game_state *game, int index, bool replay)
+{
+    const fantasy_cinematic_data *cinematic = game_cinematic_at(index);
+    uint32_t bit = cinematic_bit(index);
+    game_mode return_mode;
+    if (!game || !cinematic || bit == 0u ||
+        (game->mode != GAME_MODE_WORLD &&
+         game->mode != GAME_MODE_CHRONICLE))
+        return GAME_EVENT_NONE;
+    if ((game->world_flags & cinematic->requires_world_flags) !=
+        cinematic->requires_world_flags) {
+        set_message(game, "The Chronicle cannot open before its story state.");
+        return GAME_EVENT_ERROR;
+    }
+    if (replay) {
+        if ((game->cinematic_seen & bit) == 0u) {
+            set_message(game, "That cinematic has not been recorded yet.");
+            return GAME_EVENT_ERROR;
+        }
+    } else if ((game->cinematic_seen & bit) != 0u) {
+        set_message(game, "That cinematic is already recorded in the Chronicle.");
+        return GAME_EVENT_CONFIRM;
+    }
+    return_mode =
+        replay && game->mode == GAME_MODE_CHRONICLE ?
+        GAME_MODE_CHRONICLE : GAME_MODE_WORLD;
+    game->mode = GAME_MODE_CINEMATIC;
+    game->cinematic_id = index;
+    game->cinematic_page = 0;
+    game->cinematic_return_mode = return_mode;
+    game->cinematic_replay = replay ? 1 : 0;
+    game->chronicle_cursor = index;
+    game->chronicle_page = 0;
+    clear_standard_attack(game);
+    (void)snprintf(game->message, sizeof game->message,
+                   "%s // %s", cinematic->title, cinematic->location);
+    return replay ? GAME_EVENT_CONFIRM : GAME_EVENT_CINEMATIC_START;
+}
+
+game_event game_begin_cinematic_id(game_state *game, const char *id)
+{
+    int index = game_cinematic_find(id);
+    return index >= 0 ?
+           begin_cinematic(game, index, false) : GAME_EVENT_ERROR;
+}
+
+game_event game_open_chronicle(game_state *game)
+{
+    int index;
+    if (!game || game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
+    for (index = 0; index < game_cinematic_count(); ++index)
+        if ((game->cinematic_seen & cinematic_bit(index)) != 0u) break;
+    if (index >= game_cinematic_count()) {
+        set_message(game, "No illustrated scenes have been recorded yet.");
+        return GAME_EVENT_ERROR;
+    }
+    game->mode = GAME_MODE_CHRONICLE;
+    game->chronicle_cursor = index;
+    game->chronicle_page = 0;
+    set_message(game, "Chronicle opened; left/right select, up/down read.");
+    return GAME_EVENT_MENU;
+}
+
+static game_event move_chronicle(game_state *game, int dx, int dy)
+{
+    const fantasy_cinematic_data *cinematic;
+    int count = game_cinematic_count();
+    int step = dx < 0 ? -1 : 1;
+    int attempts;
+    if (!game || game->mode != GAME_MODE_CHRONICLE || count < 1)
+        return GAME_EVENT_NONE;
+    if (dx != 0) {
+        for (attempts = 0; attempts < count; ++attempts) {
+            game->chronicle_cursor += step;
+            if (game->chronicle_cursor < 0)
+                game->chronicle_cursor = count - 1;
+            game->chronicle_cursor %= count;
+            if ((game->cinematic_seen &
+                 cinematic_bit(game->chronicle_cursor)) != 0u)
+                break;
+        }
+        game->chronicle_page = 0;
+    }
+    cinematic = game_cinematic_at(game->chronicle_cursor);
+    if (!cinematic) return GAME_EVENT_ERROR;
+    if (dy != 0) {
+        game->chronicle_page += dy < 0 ? -1 : 1;
+        if (game->chronicle_page < 0)
+            game->chronicle_page = cinematic->page_count - 1;
+        game->chronicle_page %= cinematic->page_count;
+    }
+    (void)snprintf(game->message, sizeof game->message,
+                   "Chronicle: %s // transcript %d/%d.",
+                   cinematic->title, game->chronicle_page + 1,
+                   cinematic->page_count);
+    return GAME_EVENT_CONFIRM;
+}
+
+static game_event complete_cinematic(game_state *game)
+{
+    const fantasy_cinematic_data *cinematic;
+    game_mode return_mode;
+    uint32_t bit;
+    bool replay;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_cinematic_at(game->cinematic_id);
+    bit = cinematic_bit(game->cinematic_id);
+    if (!cinematic || bit == 0u) {
+        game->mode = GAME_MODE_WORLD;
+        clear_cinematic_cursor(game);
+        set_message(game, "The invalid cinematic checkpoint was closed safely.");
+        return GAME_EVENT_ERROR;
+    }
+    replay = game->cinematic_replay != 0;
+    return_mode = game->cinematic_return_mode;
+    if (!replay && (game->cinematic_seen & bit) == 0u) {
+        game->world_flags |= cinematic->completion_world_flags;
+        game->quest_stage = maximum_int(
+            game->quest_stage, cinematic->completion_quest_stage);
+        game->cinematic_seen |= bit;
+    }
+    game->mode =
+        replay && return_mode == GAME_MODE_CHRONICLE ?
+        GAME_MODE_CHRONICLE : GAME_MODE_WORLD;
+    clear_cinematic_cursor(game);
+    set_message(game, cinematic->completion_message);
+    return replay ? GAME_EVENT_CONFIRM : GAME_EVENT_CINEMATIC_COMPLETE;
+}
+
+static game_event continue_cinematic(game_state *game)
+{
+    const fantasy_cinematic_data *cinematic;
+    if (!game || game->mode != GAME_MODE_CINEMATIC)
+        return GAME_EVENT_NONE;
+    cinematic = game_cinematic_at(game->cinematic_id);
+    if (!cinematic) return complete_cinematic(game);
+    if (game->cinematic_page + 1 < cinematic->page_count) {
+        game->cinematic_page++;
+        return GAME_EVENT_CONFIRM;
+    }
+    return complete_cinematic(game);
+}
+
 static void face_movement(game_state *game, int dx, int dy)
 {
     game_player_facing facing = game->player_facing;
@@ -778,6 +947,8 @@ game_event game_move(game_state *game, int dx, int dy)
     int next_x;
     int next_y;
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CHRONICLE)
+        return move_chronicle(game, dx, dy);
     if (game->mode == GAME_MODE_MENU)
         return game_menu_action(game, dy != 0 ? dy : dx);
     if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
@@ -1022,6 +1193,8 @@ game_event game_battle_command(game_state *game, fantasy_command command)
                            game_enemy_name(game->enemies[target].kind), damage);
         result = GAME_EVENT_ATTACK;
     }
+    if (game->mode == GAME_MODE_CINEMATIC)
+        return GAME_EVENT_CINEMATIC_START;
     if (game->mode != GAME_MODE_ENCOUNTER) return GAME_EVENT_VICTORY;
     advance_party_turn(game, actor_index);
     if (game->mode != GAME_MODE_ENCOUNTER) return GAME_EVENT_DEFEAT;
@@ -1084,6 +1257,22 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
         game->gil = saturating_add_int(game->gil, 12);
 }
 
+static game_event finish_dialogue(game_state *game)
+{
+    const fantasy_event_data *event;
+    if (game->dialogue_event < 0 || game->dialogue_event >= FANTASY_EVENT_COUNT) {
+        game->mode = GAME_MODE_WORLD;
+        return GAME_EVENT_NONE;
+    }
+    event = &FANTASY_EVENTS[game->dialogue_event];
+    apply_event_reward(game, event);
+    game->mode = GAME_MODE_WORLD;
+    game->dialogue_event = -1;
+    game->dialogue_line = 0;
+    set_message(game, "The chronicle records this change in the world.");
+    return event->flag != 0u ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
+}
+
 static game_event continue_dialogue(game_state *game)
 {
     const fantasy_event_data *event;
@@ -1097,12 +1286,7 @@ static game_event continue_dialogue(game_state *game)
         set_message(game, event->lines[game->dialogue_line]);
         return GAME_EVENT_CONFIRM;
     }
-    apply_event_reward(game, event);
-    game->mode = GAME_MODE_WORLD;
-    game->dialogue_event = -1;
-    game->dialogue_line = 0;
-    set_message(game, "The chronicle records this change in the world.");
-    return event->flag != 0u ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
+    return finish_dialogue(game);
 }
 
 game_event game_action(game_state *game)
@@ -1112,6 +1296,10 @@ game_event game_action(game_state *game)
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_ENCOUNTER)
         return game_battle_command(game, FANTASY_COMMAND_ATTACK);
+    if (game->mode == GAME_MODE_CINEMATIC)
+        return continue_cinematic(game);
+    if (game->mode == GAME_MODE_CHRONICLE)
+        return begin_cinematic(game, game->chronicle_cursor, true);
     if (game->mode == GAME_MODE_DIALOGUE) return continue_dialogue(game);
     if (game->mode == GAME_MODE_MENU) return game_menu_action(game, 0);
     if (game->mode == GAME_MODE_SHOP) {
@@ -1288,6 +1476,23 @@ game_event game_toggle_accessibility(game_state *game)
 game_event game_back(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        const fantasy_cinematic_data *cinematic =
+            game_cinematic_at(game->cinematic_id);
+        if (!cinematic || !cinematic->skippable) {
+            set_message(game, "This cinematic cannot be skipped at this point.");
+            return GAME_EVENT_ERROR;
+        }
+        return complete_cinematic(game);
+    }
+    if (game->mode == GAME_MODE_DIALOGUE)
+        return finish_dialogue(game);
+    if (game->mode == GAME_MODE_CHRONICLE) {
+        game->mode = GAME_MODE_WORLD;
+        game->chronicle_page = 0;
+        set_message(game, "Chronicle closed; exploration resumed.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         if (game->boss_phase != 0) {
             set_message(game, "Boss encounters cannot be escaped.");
@@ -1306,6 +1511,7 @@ game_event game_back(game_state *game)
         game->mode = GAME_MODE_WORLD;
         game->dialogue_event = -1;
         game->shop_id = -1;
+        clear_cinematic_cursor(game);
         set_message(game, "Returned to exploration.");
         return GAME_EVENT_CONFIRM;
     }
@@ -1333,6 +1539,10 @@ void game_autopilot(game_state *game)
         return;
     }
     if (game->mode == GAME_MODE_DIALOGUE) {
+        if (game->tick % UINT32_C(7) == 0u) (void)game_action(game);
+        return;
+    }
+    if (game->mode == GAME_MODE_CINEMATIC) {
         if (game->tick % UINT32_C(7) == 0u) (void)game_action(game);
         return;
     }
@@ -1381,7 +1591,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->gil < 0 || game->quest_stage < 0 ||
                      game->quest_stage > 99))
         message = "campaign counters are invalid";
-    if (!message && (game->mode < GAME_MODE_WORLD || game->mode > GAME_MODE_MENU))
+    if (!message && (game->mode < GAME_MODE_WORLD ||
+                     game->mode > GAME_MODE_CHRONICLE))
         message = "game mode is invalid";
     if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
@@ -1486,6 +1697,51 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && game->mode == GAME_MODE_MENU &&
         (game->menu_index < 0 || game->menu_index >= FANTASY_PARTY_COUNT))
         message = "equipment menu cursor is invalid";
+    if (!message) {
+        int count = game_cinematic_count();
+        uint32_t allowed_seen =
+            count >= 32 ? UINT32_MAX :
+            ((UINT32_C(1) << (unsigned int)count) - UINT32_C(1));
+        if (count < 1 || count > GAME_CINEMATIC_CAPACITY ||
+            (game->cinematic_seen & ~allowed_seen) != 0u)
+            message = "cinematic completion mask is invalid";
+        else if (game->chronicle_cursor < 0 ||
+                 game->chronicle_cursor >= count ||
+                 game->chronicle_page < 0 ||
+                 game->chronicle_page >= GAME_CINEMATIC_PAGE_CAPACITY)
+            message = "chronicle cursor is invalid";
+        else if (game->mode == GAME_MODE_CHRONICLE) {
+            const fantasy_cinematic_data *cinematic =
+                game_cinematic_at(game->chronicle_cursor);
+            if (!cinematic ||
+                (game->cinematic_seen &
+                 cinematic_bit(game->chronicle_cursor)) == 0u ||
+                game->chronicle_page >= cinematic->page_count)
+                message = "chronicle selection is not recorded";
+        }
+        if (!message && game->mode == GAME_MODE_CINEMATIC) {
+            const fantasy_cinematic_data *cinematic =
+                game_cinematic_at(game->cinematic_id);
+            if (!cinematic || game->cinematic_page < 0 ||
+                game->cinematic_page >= cinematic->page_count ||
+                (game->cinematic_return_mode != GAME_MODE_WORLD &&
+                 game->cinematic_return_mode != GAME_MODE_CHRONICLE) ||
+                (game->cinematic_replay != 0 &&
+                 game->cinematic_replay != 1) ||
+                (game->world_flags & cinematic->requires_world_flags) !=
+                 cinematic->requires_world_flags ||
+                (game->cinematic_replay != 0 &&
+                 (game->cinematic_seen &
+                  cinematic_bit(game->cinematic_id)) == 0u))
+                message = "active cinematic checkpoint is invalid";
+        } else if (!message &&
+                   (game->cinematic_id != -1 ||
+                    game->cinematic_page != 0 ||
+                    game->cinematic_return_mode != GAME_MODE_WORLD ||
+                    game->cinematic_replay != 0)) {
+            message = "inactive cinematic cursor is not clear";
+        }
+    }
     for (index = 0; !message && index < game->enemy_count; ++index) {
         const fantasy_enemy *enemy = &game->enemies[index];
         if (enemy->kind < 0 || enemy->kind >= FANTASY_ENEMY_CATALOG_COUNT ||
@@ -1620,6 +1876,13 @@ size_t game_save_encode(const game_state *game,
     write_field(payload, &offset, (uint32_t)game->vehicle_mode);
     write_field(payload, &offset, (uint32_t)game->accessibility_mode);
     write_field(payload, &offset, (uint32_t)game->flash_ticks);
+    write_field(payload, &offset, game->cinematic_seen);
+    write_signed_field(payload, &offset, game->cinematic_id);
+    write_field(payload, &offset, (uint32_t)game->cinematic_page);
+    write_field(payload, &offset, (uint32_t)game->cinematic_return_mode);
+    write_field(payload, &offset, (uint32_t)game->cinematic_replay);
+    write_field(payload, &offset, (uint32_t)game->chronicle_cursor);
+    write_field(payload, &offset, (uint32_t)game->chronicle_page);
     return offset <= GAME_SAVE_BYTES ? GAME_SAVE_BYTES : 0u;
 }
 
@@ -1737,7 +2000,8 @@ static bool decode_v2(game_state *game, const uint8_t *payload, size_t size)
     return true;
 }
 
-static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
+static bool decode_v3_or_v4(game_state *game, const uint8_t *payload,
+                            size_t size, uint32_t version)
 {
     game_state restored;
     size_t offset = 8u;
@@ -1746,7 +2010,8 @@ static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
     int index;
     if (!game || !payload) return false;
     if (size != GAME_SAVE_BYTES || get_u32(payload) != GAME_SAVE_MAGIC ||
-        get_u32(payload + 4u) != GAME_SAVE_VERSION)
+        get_u32(payload + 4u) != version ||
+        (version != UINT32_C(3) && version != GAME_SAVE_VERSION))
         return false;
     game_init(&restored);
     if (!read_int_field(payload, &offset, &restored.player_x) ||
@@ -1816,14 +2081,39 @@ static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
         !read_int_field(payload, &offset, &restored.accessibility_mode) ||
         !read_int_field(payload, &offset, &restored.flash_ticks))
         return false;
+    if (offset != GAME_V3_FIELDS_BYTES) return false;
+    if (version == GAME_SAVE_VERSION) {
+        int cinematic_return_mode;
+        restored.cinematic_seen = get_u32(payload + offset); offset += 4u;
+        if (!read_signed_field(payload, &offset, &restored.cinematic_id) ||
+            !read_int_field(payload, &offset, &restored.cinematic_page) ||
+            !read_int_field(payload, &offset, &cinematic_return_mode) ||
+            !read_int_field(payload, &offset, &restored.cinematic_replay) ||
+            !read_int_field(payload, &offset, &restored.chronicle_cursor) ||
+            !read_int_field(payload, &offset, &restored.chronicle_page))
+            return false;
+        restored.cinematic_return_mode = (game_mode)cinematic_return_mode;
+    }
     for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
         if (payload[reserve] != 0u) return false;
     restored.quit = false;
-    set_message(&restored, "Version-3 Crystal Road chronicle restored.");
+    set_message(&restored, version == GAME_SAVE_VERSION ?
+                "Version-4 Crystal Road chronicle restored." :
+                "Version-3 Crystal Road chronicle migrated.");
     if (offset > GAME_SAVE_BYTES || !game_validate(&restored, NULL, 0u))
         return false;
     *game = restored;
     return true;
+}
+
+static bool decode_v3(game_state *game, const uint8_t *payload, size_t size)
+{
+    return decode_v3_or_v4(game, payload, size, UINT32_C(3));
+}
+
+static bool decode_v4(game_state *game, const uint8_t *payload, size_t size)
+{
+    return decode_v3_or_v4(game, payload, size, GAME_SAVE_VERSION);
 }
 
 typedef struct save_decode_context {
@@ -1859,12 +2149,20 @@ static bool migrate_v3(kilixstate_reader *reader, void *context)
         decode_v3(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v4(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v4(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
 {
     static const kilixstate_migration migrations[] = {
         {UINT32_C(1), GAME_LEGACY_BYTES - 4u, false, migrate_v1},
         {UINT32_C(2), GAME_V2_BYTES - 4u, false, migrate_v2},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v3}
+        {UINT32_C(3), GAME_SAVE_BYTES - 4u, false, migrate_v3},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v4}
     };
     save_decode_context context = {game, payload, size};
     if (!game || !payload || size < 8u) return false;
@@ -1979,6 +2277,27 @@ bool game_genre_selftest(char *error, size_t error_size)
     (void)game_action(&game);
     if ((game.world_flags & UINT32_C(1)) == 0u || game.quest_stage < 1)
         return fail_test(error, error_size, "authored dialogue quest failed");
+    {
+        game_state advanced;
+        game_state skipped;
+        uint8_t advanced_payload[GAME_SAVE_BYTES];
+        uint8_t skipped_payload[GAME_SAVE_BYTES];
+        game_init(&advanced);
+        game_init(&skipped);
+        advanced.player_x = skipped.player_x = 3;
+        advanced.player_y = skipped.player_y = 2;
+        (void)game_action(&advanced);
+        (void)game_action(&skipped);
+        while (advanced.mode == GAME_MODE_DIALOGUE)
+            (void)game_action(&advanced);
+        if (game_back(&skipped) != GAME_EVENT_QUEST ||
+            game_save_encode(&advanced, advanced_payload) != GAME_SAVE_BYTES ||
+            game_save_encode(&skipped, skipped_payload) != GAME_SAVE_BYTES ||
+            memcmp(advanced_payload, skipped_payload,
+                   GAME_SAVE_BYTES) != 0)
+            return fail_test(error, error_size,
+                             "dialogue skip changed its postcondition");
+    }
 
     game.player_x = 15;
     game.player_y = 1;
@@ -2066,6 +2385,75 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game.boss_phase != 2)
         return fail_test(error, error_size, "boss phase transition failed");
 
+    {
+        game_state resumed;
+        game_state advanced;
+        game_state skipped;
+        uint8_t advanced_payload[GAME_SAVE_BYTES];
+        uint8_t skipped_payload[GAME_SAVE_BYTES];
+        uint32_t completed_flags;
+        uint32_t completed_seen;
+        int completed_stage;
+        int guard = 0;
+        game_init(&game);
+        game.world_flags = UINT32_C(4096);
+        game.event_flags = UINT32_C(4096);
+        game.quest_stage = 8;
+        if (game_begin_cinematic_id(&game, "cin.crown-unbound") !=
+                GAME_EVENT_CINEMATIC_START ||
+            game.mode != GAME_MODE_CINEMATIC ||
+            game.cinematic_page != 0 ||
+            game_cinematic_find("cin.crown-unbound") != 0 ||
+            (game.cinematic_seen & UINT32_C(1)) != 0u)
+            return fail_test(error, error_size,
+                             "cinematic did not enter at a stable first node");
+        (void)game_action(&game);
+        if (game.cinematic_page != 1 ||
+            game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+            !game_save_decode(&resumed, payload, sizeof payload) ||
+            resumed.mode != GAME_MODE_CINEMATIC ||
+            resumed.cinematic_id != 0 || resumed.cinematic_page != 1)
+            return fail_test(error, error_size,
+                             "cinematic save did not resume its stable node");
+        advanced = resumed;
+        skipped = resumed;
+        while (advanced.mode == GAME_MODE_CINEMATIC && guard < 8) {
+            (void)game_action(&advanced);
+            guard++;
+        }
+        if (guard >= 8 || advanced.mode != GAME_MODE_WORLD ||
+            game_back(&skipped) != GAME_EVENT_CINEMATIC_COMPLETE ||
+            skipped.mode != GAME_MODE_WORLD ||
+            game_save_encode(&advanced, advanced_payload) != GAME_SAVE_BYTES ||
+            game_save_encode(&skipped, skipped_payload) != GAME_SAVE_BYTES ||
+            memcmp(advanced_payload, skipped_payload,
+                   GAME_SAVE_BYTES) != 0 ||
+            (advanced.world_flags &
+             (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES)) !=
+             (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES) ||
+            advanced.quest_stage < 9 ||
+            (advanced.cinematic_seen & UINT32_C(1)) == 0u)
+            return fail_test(error, error_size,
+                             "cinematic skip and playback postconditions differ");
+        completed_flags = advanced.world_flags;
+        completed_seen = advanced.cinematic_seen;
+        completed_stage = advanced.quest_stage;
+        if (game_open_chronicle(&advanced) != GAME_EVENT_MENU ||
+            advanced.mode != GAME_MODE_CHRONICLE ||
+            game_action(&advanced) != GAME_EVENT_CONFIRM ||
+            advanced.mode != GAME_MODE_CINEMATIC ||
+            advanced.cinematic_replay != 1 ||
+            game_back(&advanced) != GAME_EVENT_CONFIRM ||
+            advanced.mode != GAME_MODE_CHRONICLE ||
+            advanced.world_flags != completed_flags ||
+            advanced.cinematic_seen != completed_seen ||
+            advanced.quest_stage != completed_stage ||
+            game_back(&advanced) != GAME_EVENT_CONFIRM ||
+            advanced.mode != GAME_MODE_WORLD)
+            return fail_test(error, error_size,
+                             "Chronicle replay changed story state");
+    }
+
     game_init(&game);
     game.world_flags = UINT32_C(0x255);
     game.event_flags = UINT32_C(0x255);
@@ -2077,7 +2465,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.world_flags != game.world_flags ||
         restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
         restored.accessibility_mode != 2)
-        return fail_test(error, error_size, "version-3 save round-trip failed");
+        return fail_test(error, error_size, "version-4 save round-trip failed");
     put_u32(payload + 280u, UINT32_C(4));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "oversized enemy formation accepted");
@@ -2093,6 +2481,15 @@ bool game_genre_selftest(char *error, size_t error_size)
     payload[4] = UINT8_C(99);
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "unknown save version accepted");
+    (void)game_save_encode(&game, payload);
+    put_u32(payload + 4u, UINT32_C(3));
+    (void)memset(payload + GAME_V3_FIELDS_BYTES, 0,
+                 GAME_SAVE_BYTES - GAME_V3_FIELDS_BYTES);
+    if (!game_save_decode(&restored, payload, sizeof payload) ||
+        restored.cinematic_id != -1 ||
+        restored.cinematic_seen != 0u ||
+        restored.mode != GAME_MODE_WORLD)
+        return fail_test(error, error_size, "version-3 migration failed");
 
     make_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
@@ -2173,9 +2570,21 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
     for (tick = 0; tick < game.enemy_count; ++tick) game.enemies[tick].hp = 1;
     game.active_member = FANTASY_JOB_KNIGHT;
     game.selected_spell = FANTASY_SPELL_CRESCENT;
-    (void)game_battle_command(&game, FANTASY_COMMAND_SKILL);
-    if ((game.world_flags & UINT32_C(4096)) == 0u || game.quest_stage < 8)
+    if (game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
+            GAME_EVENT_CINEMATIC_START ||
+        game.mode != GAME_MODE_CINEMATIC ||
+        (game.world_flags & UINT32_C(4096)) == 0u ||
+        game.quest_stage < 8)
         return fail_test(error, error_size, "campaign path: finale flag failed");
+    while (game.mode == GAME_MODE_CINEMATIC) (void)game_action(&game);
+    if (game.mode != GAME_MODE_WORLD ||
+        (game.world_flags &
+         (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES)) !=
+         (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES) ||
+        (game.cinematic_seen & UINT32_C(1)) == 0u ||
+        game.quest_stage < 9)
+        return fail_test(error, error_size,
+                         "campaign path: Crown Unbound postcondition failed");
     game.player_x = 9;
     game.player_y = 6;
     if (game_action(&game) != GAME_EVENT_REST)

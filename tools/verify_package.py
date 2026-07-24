@@ -54,6 +54,9 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "assets/audio/source-provenance.json",
             "assets/graphics/README.md",
             "assets/graphics/manifest.json",
+            "assets/graphics/cinematics/index.json",
+            "assets/graphics/cinematics/derivatives.json",
+            "content/locales/en-US/cinematics.json",
             "release-manifest.json",
             "SHA256SUMS",
         }
@@ -146,32 +149,153 @@ def verify(archive_path: Path) -> tuple[int, int]:
                 provenance.get("copyrighted_game_assets_used_as_references") is not False):
             fail("graphics manifest provenance mismatch")
         graphics_paths: dict[str, str] = {}
+        cinematic_manifest_ids: set[str] = set()
         for atlas in graphics_manifest.get("atlases", []):
             path = atlas.get("path")
             expected = atlas.get("sha256")
             if (not isinstance(path, str) or not safe_archive_name(path) or
                     not isinstance(expected, str) or SHA256.fullmatch(expected) is None):
                 fail("invalid graphics atlas entry")
+            if path in graphics_paths:
+                fail(f"duplicate graphics path: {path}")
             graphics_paths[path] = expected
         for bitmap in graphics_manifest.get("bitmaps", []):
+            identifier = bitmap.get("id")
+            if isinstance(identifier, str) and identifier.startswith("cin."):
+                cinematic_manifest_ids.add(identifier)
             for path_key, hash_key in (("png", "sha256_png"), ("ppm", "sha256_ppm")):
                 path = bitmap.get(path_key)
                 expected = bitmap.get(hash_key)
                 if (not isinstance(path, str) or not safe_archive_name(path) or
                         not isinstance(expected, str) or SHA256.fullmatch(expected) is None):
                     fail("invalid graphics bitmap entry")
+                if path in graphics_paths:
+                    fail(f"duplicate graphics path: {path}")
                 graphics_paths[path] = expected
         for path, expected in graphics_paths.items():
             if path not in names:
                 fail(f"package graphics missing: {path}")
             if sha256(archive.read(path)) != expected:
                 fail(f"package graphics checksum mismatch: {path}")
+        try:
+            cinematic_index = json.loads(
+                archive.read("assets/graphics/cinematics/index.json")
+            )
+            derivatives = json.loads(
+                archive.read("assets/graphics/cinematics/derivatives.json")
+            )
+            cinematic_locale = json.loads(
+                archive.read("content/locales/en-US/cinematics.json")
+            )
+        except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"invalid cinematic metadata: {exc}")
+        if (
+            not isinstance(cinematic_index, dict)
+            or cinematic_index.get("schema_version") != 1
+            or cinematic_index.get("game") != "kilix-fantasy"
+            or cinematic_index.get("derivatives")
+            != "assets/graphics/cinematics/derivatives.json"
+            or cinematic_index.get("default_locale")
+            != "content/locales/en-US/cinematics.json"
+        ):
+            fail("cinematic index identity mismatch")
+        if (
+            not isinstance(derivatives, dict)
+            or derivatives.get("schema_version") != 1
+            or derivatives.get("game") != "kilix-fantasy"
+            or not isinstance(derivatives.get("provenance"), dict)
+            or derivatives["provenance"].get("original_project_material_only")
+            is not True
+            or derivatives["provenance"].get("source_masters_packaged") is not False
+        ):
+            fail("cinematic derivative identity or provenance mismatch")
+        if (
+            not isinstance(cinematic_locale, dict)
+            or cinematic_locale.get("schema_version") != 1
+            or cinematic_locale.get("locale") != "en-US"
+            or not isinstance(cinematic_locale.get("strings"), dict)
+        ):
+            fail("cinematic locale identity mismatch")
+        indexed_scenes = cinematic_index.get("scenes")
+        derivative_scenes = derivatives.get("scenes")
+        if (
+            not isinstance(indexed_scenes, list)
+            or not isinstance(derivative_scenes, list)
+            or any(not isinstance(scene, dict) for scene in indexed_scenes)
+            or any(not isinstance(scene, dict) for scene in derivative_scenes)
+        ):
+            fail("cinematic scene lists are invalid")
+        indexed_values = [scene.get("id") for scene in indexed_scenes]
+        derivative_values = [scene.get("id") for scene in derivative_scenes]
+        if (
+            any(not isinstance(identifier, str) for identifier in indexed_values)
+            or any(
+                not isinstance(identifier, str)
+                for identifier in derivative_values
+            )
+        ):
+            fail("cinematic scene IDs are invalid")
+        indexed_ids = set(indexed_values)
+        derivative_ids = set(derivative_values)
+        if (
+            len(indexed_ids) != len(indexed_scenes)
+            or len(derivative_ids) != len(derivative_scenes)
+            or indexed_ids != derivative_ids
+            or indexed_ids != cinematic_manifest_ids
+        ):
+            fail("cinematic semantic IDs do not match packaged graphics")
+        derivative_paths: dict[str, str] = {}
+        for scene in derivative_scenes:
+            identifier = scene["id"]
+            for variant, expected_size in (
+                ("hd", (640, 360)),
+                ("runtime", (320, 180)),
+            ):
+                record = scene.get(variant)
+                if (
+                    not isinstance(record, dict)
+                    or (record.get("width"), record.get("height")) != expected_size
+                ):
+                    fail(f"invalid cinematic derivative dimensions: {identifier}")
+                png = record.get("png")
+                expected = record.get("sha256_png")
+                if (
+                    not isinstance(png, str)
+                    or not safe_archive_name(png)
+                    or not isinstance(expected, str)
+                    or SHA256.fullmatch(expected) is None
+                    or png in derivative_paths
+                ):
+                    fail(f"invalid cinematic derivative entry: {identifier}")
+                derivative_paths[png] = expected
+            runtime = scene["runtime"]
+            ppm = runtime.get("ppm")
+            expected_ppm = runtime.get("sha256_ppm")
+            if (
+                not isinstance(ppm, str)
+                or not safe_archive_name(ppm)
+                or not isinstance(expected_ppm, str)
+                or SHA256.fullmatch(expected_ppm) is None
+                or ppm in derivative_paths
+            ):
+                fail(f"invalid cinematic PPM entry: {identifier}")
+            derivative_paths[ppm] = expected_ppm
+        for path, expected in derivative_paths.items():
+            if path not in names or sha256(archive.read(path)) != expected:
+                fail(f"package cinematic checksum mismatch: {path}")
+            if "/runtime/" in path and graphics_paths.get(path) != expected:
+                fail(f"cinematic runtime manifest mismatch: {path}")
         packaged_graphics = {
             name for name in names
             if name.startswith("assets/graphics/atlases/") or
-            name.startswith("assets/graphics/bitmaps/")
+            name.startswith("assets/graphics/bitmaps/") or
+            name.startswith("assets/graphics/cinematics/hd/") or
+            name.startswith("assets/graphics/cinematics/runtime/")
         }
-        if set(graphics_paths) != packaged_graphics:
+        if (
+            (set(graphics_paths) | set(derivative_paths))
+            != packaged_graphics
+        ):
             fail("package graphics file set mismatch")
         mode = archive.getinfo("kilix-fantasy").external_attr >> 16
         if mode & 0o111 == 0:

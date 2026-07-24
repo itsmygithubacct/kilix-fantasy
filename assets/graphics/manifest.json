@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "generated_at": "2026-07-22",
+  "generated_at": "2026-07-24",
   "generator": {
     "name": "OpenAI built-in image generation",
     "mode": "generation and reference-guided generation",
-    "postprocess": "border-sampled chroma removal, despill, and nearest-neighbor grid normalization"
+    "postprocess": "border-sampled chroma removal, despill, grid normalization, and approved centered-crop Lanczos cinematic derivatives"
   },
   "provenance": {
     "clean_room": true,
@@ -95,6 +95,17 @@
     {"id": "crown-crater", "png": "assets/graphics/bitmaps/backdrops/crown-crater.png", "ppm": "assets/graphics/bitmaps/backdrops/crown-crater.ppm", "width": 320, "height": 180, "sha256_png": "ff5cfad51d6233607963deb169ecdbef7b17f46f85ba369e934499b380ccd990", "sha256_ppm": "bad3e11e337c3aaf9f9e18e2e43a056533ff8c517bd71412e67cb4c13aee135c"},
     {"id": "rootglass-hollow", "png": "assets/graphics/bitmaps/backdrops/rootglass-hollow.png", "ppm": "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm", "width": 320, "height": 180, "sha256_png": "5f5245beaa0198e93823ecbf467719f48833e48e13d58785cb943de0e3d4cf31", "sha256_ppm": "3b2c9a366161b6921e0fdb6f720690fa07dd3b4afa03877c05ec063562221440"},
     {"id": "sky-archive", "png": "assets/graphics/bitmaps/backdrops/sky-archive.png", "ppm": "assets/graphics/bitmaps/backdrops/sky-archive.ppm", "width": 320, "height": 180, "sha256_png": "f9dff3e71e9c7a8745f6f5336f84d7b1b33e47e2f462c05f150a233a1df6375f", "sha256_ppm": "f8e3cfbca8b887a368f4dbf1c62572e8ea8e4df03255794bf1c6a243f0383961"},
-    {"id": "verdant-march", "png": "assets/graphics/bitmaps/backdrops/verdant-march.png", "ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm", "width": 320, "height": 180, "sha256_png": "8117e2f309d13bb47a097233ae6a92e4ba800cf77a872a74f6a3c3a13fd98c15", "sha256_ppm": "3b9b0832c3aabad8c8c240a5b998c4ace2ad44b1709b74c937d9ba09c7140574"}
+    {"id": "verdant-march", "png": "assets/graphics/bitmaps/backdrops/verdant-march.png", "ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm", "width": 320, "height": 180, "sha256_png": "8117e2f309d13bb47a097233ae6a92e4ba800cf77a872a74f6a3c3a13fd98c15", "sha256_ppm": "3b9b0832c3aabad8c8c240a5b998c4ace2ad44b1709b74c937d9ba09c7140574"},
+    {"id": "cin.crown-unbound", "png": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.png", "ppm": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.ppm", "width": 320, "height": 180, "sha256_png": "6ab3f9b3bac47c8bd7962e3d4cd629b48505b05e9ab95ea117f1a5b608292423", "sha256_ppm": "63ed7d809edda7059155e70983da939778a0a14cc428863a62effbe88bee01c8"},
+    {"id": "cin.lantern-cut-rescue", "png": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.png", "ppm": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.ppm", "width": 320, "height": 180, "sha256_png": "5a1554d528355b313eca95f4316d13db75a57e2ad330dfc0c440f8385f2d492d", "sha256_ppm": "f81187b2a18f51f45095596887dfd6ab7f857a22515bdbe41d0c29c64c7abb50"},
+    {"id": "cin.overprint-decision", "png": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.png", "ppm": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.ppm", "width": 320, "height": 180, "sha256_png": "95e4b5c1075d7ffeb1ead7409ce7ba245c887f1afc2334a6ef25f3e46caf7c81", "sha256_ppm": "8f06c1729c77c6b5d20826daef81b7ea1513887a4e9497d706160a5cf1d76581"},
+    {"id": "cin.overprint-world-shift", "png": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.png", "ppm": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.ppm", "width": 320, "height": 180, "sha256_png": "3c9c8a846886fe77d334da878ce0c1e6eb2d22a3e3df398217147f9a821fec78", "sha256_ppm": "a0327de2b2cd845ed8287c10e6aa744f7ecde10fe0acfdea3cd2bc0e658b6ae9"},
+    {"id": "cin.manyroad-overview", "png": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.png", "ppm": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.ppm", "width": 320, "height": 180, "sha256_png": "84559992f01872e37db409d6fcf763b6af9e099f655210c74d1ba13837b26c9f", "sha256_ppm": "ef864a5d4f9ccaffb24fdea2df876819266109e00cf6453b878c6a8b6c3a1e2d"},
+    {"id": "cin.rootward-consent", "png": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.png", "ppm": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.ppm", "width": 320, "height": 180, "sha256_png": "51e55d68e4a6422c5acb82e0d69099dbfb075443fc150579ff9be5e9973cb4ae", "sha256_ppm": "d8272c6c15c92a43b4e8b3ae57e8502ccbe1b37bc1dab91c8b0b4150b1814677"},
+    {"id": "cin.tideward-witness", "png": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.png", "ppm": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.ppm", "width": 320, "height": 180, "sha256_png": "f526ee01a31d7dc91a02750d37fa4f53e4c9b5f47779368b13a7cf2919743e38", "sha256_ppm": "052ad1b5b5c323856d9ae088c0516d748028c14ba4d539f1b01d0bc9968a5a8a"},
+    {"id": "cin.skyward-revision", "png": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.png", "ppm": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.ppm", "width": 320, "height": 180, "sha256_png": "da4c2918b31a258bc567b0e14328a356914ccf34532cb5431539a63c4cd29326", "sha256_ppm": "4cd6f5ab3129a495d010005549143a0c79c03704ff8f6fc2405b8b202a561c36"},
+    {"id": "cin.pale-orchard-reunion", "png": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.png", "ppm": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.ppm", "width": 320, "height": 180, "sha256_png": "4d5d3a4f8fd7433ee51ad750bcd8e80f19e45e9068fb0d131167280ede7107c6", "sha256_ppm": "251e5686ec005e4fb455770b043632bb674bf500acb1f5aa61e92e8e3c238478"},
+    {"id": "cin.last-atlas-confrontation", "png": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.png", "ppm": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.ppm", "width": 320, "height": 180, "sha256_png": "aabe026945ba1125d2a5ee005eb63f1ec5aeb228fd98884ab365e94c66fbebe8", "sha256_ppm": "b4a65313071187843624a892201bb8187756c08ac6c1706e92c134f16a57f3f4"},
+    {"id": "cin.lumen-crossroads-ending", "png": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.png", "ppm": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.ppm", "width": 320, "height": 180, "sha256_png": "75076d9b11824bb98bfd5fc69d7680f75bdf77de9cb6ca848dc64df74f2f52c3", "sha256_ppm": "948c105bc1045da19a7ba6ab34910fbf8b4d87e2b4d606f56701220b46c51c30"}
   ]
 }

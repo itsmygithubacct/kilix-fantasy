@@ -38,6 +38,7 @@ ELEMENTS = {
     "lightning": "FANTASY_ELEMENT_LIGHTNING",
     "holy": "FANTASY_ELEMENT_HOLY",
 }
+CINEMATIC_ID = re.compile(r"cin\.[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def fail(message: str) -> "NoReturn":
@@ -68,8 +69,8 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 1:
-        fail("schema_version must be 1")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 2:
+        fail("schema_version must be 2")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -131,6 +132,7 @@ def load_campaign(path: Path) -> dict:
     encounters = data.get("encounters")
     if not isinstance(encounters, list) or not encounters:
         fail("at least one encounter is required")
+    cinematic_hooks: set[str] = set()
     for index, encounter in enumerate(encounters):
         if not isinstance(encounter, dict):
             fail(f"encounter {index} must be an object")
@@ -143,6 +145,17 @@ def load_campaign(path: Path) -> dict:
             fail(f"encounter {index} boss marker is invalid")
         if any(not is_integer(enemy) or not 0 <= enemy < len(enemies) for enemy in formation):
             fail(f"encounter {index} references an unknown enemy")
+        cinematic = encounter.get("on_complete_cinematic")
+        if cinematic is not None:
+            if (
+                not isinstance(cinematic, str)
+                or CINEMATIC_ID.fullmatch(cinematic) is None
+                or cinematic in cinematic_hooks
+            ):
+                fail(f"encounter {index} cinematic hook is invalid or duplicated")
+            if encounter["boss"] != 1:
+                fail(f"encounter {index} cinematic hook requires a boss")
+            cinematic_hooks.add(cinematic)
 
     events = data.get("events")
     if not isinstance(events, list) or not events:
@@ -337,8 +350,11 @@ def render_header(data: dict, source: Path) -> str:
     lines.append("static const fantasy_encounter_data FANTASY_ENCOUNTERS[FANTASY_ENCOUNTER_COUNT] = {")
     for encounter in data["encounters"]:
         formation = encounter["enemies"] + [0] * (MAX_ENEMIES - len(encounter["enemies"]))
+        cinematic = encounter.get("on_complete_cinematic")
+        cinematic_value = c_string(cinematic) if cinematic is not None else "NULL"
         lines.append(f"    {{{encounter['zone']}, {encounter['boss']}, {len(encounter['enemies'])}, "
-                     + "{" + ", ".join(map(str, formation)) + "}},")
+                     + "{" + ", ".join(map(str, formation)) + "}, "
+                     + cinematic_value + "},")
     lines.append("};")
     lines.append("static const fantasy_shop_data FANTASY_SHOP[FANTASY_SHOP_COUNT] = {")
     for entry in data["shop"]:

@@ -22,6 +22,8 @@
 #define GAME_GRAPHICS_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_RESOURCE_COUNT \
     (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
+#define GAME_CINEMATIC_CAPACITY 32
+#define GAME_CINEMATIC_PAGE_CAPACITY 5
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
 #define FANTASY_PARTY_COUNT 3
 #define FANTASY_ENEMY_COUNT 3
@@ -30,17 +32,20 @@
 #define FANTASY_GEAR_COUNT 9
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfaee54ba)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5118a9eb)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x30ce4275)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x15734e42)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x654994d2)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xa73b7f0d)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4a710c39)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
     GAME_MODE_ENCOUNTER = 1,
     GAME_MODE_DIALOGUE = 2,
     GAME_MODE_SHOP = 3,
-    GAME_MODE_MENU = 4
+    GAME_MODE_MENU = 4,
+    GAME_MODE_CINEMATIC = 5,
+    GAME_MODE_CHRONICLE = 6
 } game_mode;
 
 typedef enum game_player_facing {
@@ -75,7 +80,9 @@ typedef enum game_event {
     GAME_EVENT_DEFEND = 13,
     GAME_EVENT_ROW = 14,
     GAME_EVENT_VICTORY = 15,
-    GAME_EVENT_DEFEAT = 16
+    GAME_EVENT_DEFEAT = 16,
+    GAME_EVENT_CINEMATIC_START = 17,
+    GAME_EVENT_CINEMATIC_COMPLETE = 18
 } game_event;
 
 typedef enum game_audio_cue {
@@ -218,6 +225,7 @@ typedef struct fantasy_encounter_data {
     int boss;
     int enemy_count;
     int enemies[FANTASY_ENEMY_COUNT];
+    const char *on_complete_cinematic;
 } fantasy_encounter_data;
 
 typedef struct fantasy_shop_data {
@@ -250,6 +258,39 @@ typedef struct fantasy_enemy {
     fantasy_status status;
     int part;
 } fantasy_enemy;
+
+typedef struct fantasy_cinematic_page {
+    const char *speaker_text_id;
+    const char *speaker;
+    const char *body_text_id;
+    const char *body;
+} fantasy_cinematic_page;
+
+typedef struct fantasy_cinematic_data {
+    const char *id;
+    const char *trigger_id;
+    const char *replay_key;
+    const char *title_text_id;
+    const char *title;
+    const char *chapter_text_id;
+    const char *chapter;
+    const char *location_text_id;
+    const char *location;
+    const char *alt_text_id;
+    const char *alt_text;
+    const char *runtime_path;
+    const char *hd_path;
+    uint32_t requires_world_flags;
+    const char *completion_id;
+    uint32_t completion_world_flags;
+    int completion_quest_stage;
+    const char *completion_message_text_id;
+    const char *completion_message;
+    int fallback_zone;
+    int page_count;
+    bool skippable;
+    fantasy_cinematic_page pages[GAME_CINEMATIC_PAGE_CAPACITY];
+} fantasy_cinematic_data;
 
 typedef struct game_state {
     int player_x;
@@ -289,6 +330,13 @@ typedef struct game_state {
     int vehicle_mode;
     int accessibility_mode;
     int flash_ticks;
+    uint32_t cinematic_seen;
+    int cinematic_id;
+    int cinematic_page;
+    game_mode cinematic_return_mode;
+    int cinematic_replay;
+    int chronicle_cursor;
+    int chronicle_page;
     int standard_attack_ticks;
     int standard_attack_actor;
     int standard_attack_target;
@@ -306,6 +354,7 @@ typedef struct game_graphics {
     const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    const kilix_asset_image *cinematics[GAME_CINEMATIC_CAPACITY];
     uint8_t *hero_motion_pixels;
     ki_td_rgba8 hero_motion_cells[
         FANTASY_PARTY_COUNT][GAME_HERO_MOTION_VARIANT_COUNT];
@@ -328,6 +377,9 @@ bool game_world_event_completed(const game_state *game, int x, int y);
 int game_shop_count(void);
 const char *game_shop_name(int slot);
 int game_shop_price(int slot);
+int game_cinematic_count(void);
+const fantasy_cinematic_data *game_cinematic_at(int index);
+int game_cinematic_find(const char *id);
 
 void game_init(game_state *game);
 void game_update(game_state *game);
@@ -343,6 +395,8 @@ game_event game_cycle_target(game_state *game, int direction);
 game_event game_cycle_spell(game_state *game, int direction);
 game_event game_shop_buy(game_state *game, int slot);
 game_event game_menu_action(game_state *game, int direction);
+game_event game_begin_cinematic_id(game_state *game, const char *id);
+game_event game_open_chronicle(game_state *game);
 game_event game_toggle_accessibility(game_state *game);
 void game_autopilot(game_state *game);
 bool game_validate(const game_state *game, char *error, size_t error_size);
@@ -376,6 +430,8 @@ bool game_graphics_hero_motion_cell(
     game_hero_motion_variant variant, ki_td_rgba8 *image);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image);
+bool game_graphics_cinematic(const game_graphics *graphics, int index,
+                             ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,

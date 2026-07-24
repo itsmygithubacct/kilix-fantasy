@@ -41,11 +41,17 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
-SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c src/profile.c
+SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
+	src/cinematics.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
 CAMPAIGN_HEADER := build/generated_campaign.h
+CINEMATIC_INDEX := assets/graphics/cinematics/index.json
+CINEMATIC_LOCALE := content/locales/en-US/cinematics.json
+CINEMATIC_DERIVATIVES := assets/graphics/cinematics/derivatives.json
+CINEMATIC_COMPILER := tools/compile_cinematics.py
+CINEMATIC_HEADER := build/generated_cinematics.h
 RELEASE_DIR := dist
 
 AUDIO_PROVIDER := rpg
@@ -75,9 +81,15 @@ build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 build/game.o: $(CAMPAIGN_HEADER)
+build/cinematics.o: $(CINEMATIC_HEADER)
 
 $(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) | build
 	$(PYTHON) $(CAMPAIGN_COMPILER) $(CAMPAIGN_SOURCE) $@
+
+$(CINEMATIC_HEADER): $(CINEMATIC_INDEX) $(CINEMATIC_LOCALE) \
+		$(CINEMATIC_DERIVATIVES) $(CINEMATIC_COMPILER) | build
+	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
+		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) $@
 
 build:
 	mkdir -p $@
@@ -88,6 +100,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
 	./$(BIN) --render-test build/skeleton.ppm
+	./$(BIN) --cinematic-render-test build/cinematic.ppm
 	mkdir -p build/state-test
 	./$(BIN) --save-test "$(abspath build/state-test)"
 	./$(BIN) --fixture-test tests/fixtures
@@ -96,6 +109,8 @@ test-headless: $(BIN) | build
 
 test-content:
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
+	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
+		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)
@@ -105,8 +120,18 @@ test-audio:
 		-m kilix_game_tools validate-audio $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
 
 test-graphics:
+	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
+		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
+
+cinematic-assets:
+	test -n "$(CINEMATIC_SOURCE_INDEX)"
+	test -n "$(CINEMATIC_SOURCE_ROOT)"
+	$(PYTHON) tools/build_cinematic_assets.py \
+		--source-index "$(CINEMATIC_SOURCE_INDEX)" \
+		--source-root "$(CINEMATIC_SOURCE_ROOT)" \
+		--output-root assets/graphics/cinematics
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -182,4 +207,4 @@ clean:
 .PHONY: all test test-headless test-content test-audio test-graphics test-link audio audio-check \
 	test-shared test-clang sanitize release-gate package clean
 
-.PHONY: authoring-gate test-package
+.PHONY: authoring-gate cinematic-assets test-package

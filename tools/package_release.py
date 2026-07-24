@@ -72,7 +72,14 @@ def main() -> int:
     for audio_path in sorted(Path("assets/audio/core/fantasy").rglob("*")):
         if audio_path.is_file():
             files[audio_path.as_posix()] = audio_path.read_bytes()
-    for graphics_root in (Path("assets/graphics/atlases"), Path("assets/graphics/bitmaps")):
+    for locale_path in sorted(Path("content/locales").rglob("*")):
+        if locale_path.is_file():
+            files[locale_path.as_posix()] = locale_path.read_bytes()
+    for graphics_root in (
+        Path("assets/graphics/atlases"),
+        Path("assets/graphics/bitmaps"),
+        Path("assets/graphics/cinematics"),
+    ):
         for graphics_path in sorted(graphics_root.rglob("*")):
             if graphics_path.is_file():
                 files[graphics_path.as_posix()] = graphics_path.read_bytes()

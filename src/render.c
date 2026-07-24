@@ -678,6 +678,173 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         "ENTER CONTINUE  ESC SKIP");
 }
 
+static size_t wrap_text(const char *text, char lines[][40],
+                        size_t capacity, size_t width)
+{
+    size_t count = 0u;
+    size_t cursor = 0u;
+    size_t length;
+    if (!text || !lines || capacity == 0u || width == 0u || width >= 40u)
+        return 0u;
+    length = strlen(text);
+    while (cursor < length && count < capacity) {
+        size_t remaining;
+        size_t take;
+        while (cursor < length && text[cursor] == ' ') cursor++;
+        if (cursor >= length) break;
+        remaining = length - cursor;
+        take = remaining < width ? remaining : width;
+        if (take < remaining) {
+            size_t split = take;
+            while (split > width / 2u && text[cursor + split] != ' ')
+                split--;
+            if (split > width / 2u) take = split;
+        }
+        (void)snprintf(lines[count], 40u, "%.*s", (int)take, text + cursor);
+        cursor += take;
+        while (cursor < length && text[cursor] == ' ') cursor++;
+        count++;
+    }
+    return count;
+}
+
+static void draw_cinematic(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game,
+                           const game_graphics *graphics)
+{
+    const fantasy_cinematic_data *cinematic =
+        game_cinematic_at(game->cinematic_id);
+    ki_td_rgba8 image = {0};
+    kilix_ui_style panel_style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char title[48];
+    char header[48];
+    char lines[4][40] = {{0}};
+    size_t line_count;
+    size_t index;
+    bool have_image =
+        cinematic &&
+        game_graphics_cinematic(graphics, game->cinematic_id, &image);
+    uint32_t text_color =
+        present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
+    uint32_t accent =
+        present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    if (!cinematic) {
+        text_at(canvas, view, 18.0f, 110.0f,
+                "INVALID CINEMATIC CHECKPOINT", GAME_PROFILE.enemy, 1);
+        return;
+    }
+    if (have_image)
+        ki_td_soft_rgba_resized(renderer, view, 0.0f, 0.0f,
+                                &image, 320, 180, 1.0f);
+    else {
+        draw_world(renderer, view, game, graphics);
+        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f, 320.0f, 165.0f,
+                             GAME_PROFILE.background, 0.72f);
+        text_at(canvas, view, 10.0f, 27.0f,
+                "ILLUSTRATION UNAVAILABLE // TEXT FALLBACK",
+                accent, 1);
+        line_count = wrap_text(cinematic->alt_text, lines, 4u, 38u);
+        for (index = 0u; index < line_count; ++index)
+            text_at(canvas, view, 10.0f, 48.0f + (float)index * 15.0f,
+                    lines[index], text_color, 1);
+    }
+    ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f, 320.0f, 21.0f,
+                         UINT32_C(0x03060c),
+                         game->accessibility_mode == 0 ? 0.78f : 0.96f);
+    (void)snprintf(title, sizeof title, "%.19s // %.16s",
+                   cinematic->title, cinematic->location);
+    text_at(canvas, view, 8.0f, 4.0f, title, accent, 1);
+    panel_style.panel_color =
+        present_color(game, GAME_PROFILE.panel, UINT32_C(0x05080f));
+    panel_style.panel_alpha =
+        game->accessibility_mode == 0 ? 0.90f : 0.995f;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){5, 165, 310, 70},
+                        &panel_style, NULL);
+    (void)snprintf(header, sizeof header, "%s // %d/%d%s",
+                   cinematic->pages[game->cinematic_page].speaker,
+                   game->cinematic_page + 1, cinematic->page_count,
+                   game->cinematic_replay != 0 ? " // REPLAY" : "");
+    text_at(canvas, view, 11.0f, 169.0f, header, accent, 1);
+    (void)memset(lines, 0, sizeof lines);
+    line_count = wrap_text(
+        cinematic->pages[game->cinematic_page].body, lines, 3u, 38u);
+    for (index = 0u; index < line_count; ++index)
+        text_at(canvas, view, 11.0f, 183.0f + (float)index * 13.0f,
+                lines[index], text_color, 1);
+    text_at(canvas, view, 11.0f, 222.0f,
+            game->cinematic_replay != 0 ?
+            "ENTER CONTINUE  ESC CLOSE  H ACCESS" :
+            "ENTER CONTINUE  ESC SKIP  H ACCESS",
+            GAME_PROFILE.wall, 1);
+}
+
+static void draw_chronicle(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game,
+                           const game_graphics *graphics)
+{
+    const fantasy_cinematic_data *cinematic =
+        game_cinematic_at(game->chronicle_cursor);
+    ki_td_rgba8 image = {0};
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    char label[64];
+    char lines[4][40] = {{0}};
+    size_t line_count;
+    size_t index;
+    uint32_t accent =
+        present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
+    uint32_t text_color =
+        present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    if (!cinematic) {
+        text_at(canvas, view, 18.0f, 110.0f,
+                "INVALID CHRONICLE SELECTION", GAME_PROFILE.enemy, 1);
+        return;
+    }
+    if (game_graphics_cinematic(graphics, game->chronicle_cursor, &image))
+        ki_td_soft_rgba_resized(renderer, view, 0.0f, 0.0f,
+                                &image, 320, 180, 0.36f);
+    ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f, 320.0f, 240.0f,
+                         GAME_PROFILE.background,
+                         game->accessibility_mode == 0 ? 0.52f : 0.76f);
+    style.panel_alpha = game->accessibility_mode == 0 ? 0.94f : 0.995f;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 7, 304, 145},
+                        &style, NULL);
+    (void)snprintf(label, sizeof label, "ILLUSTRATED CHRONICLE // %d/%d",
+                   game->chronicle_cursor + 1, game_cinematic_count());
+    text_at(canvas, view, 15.0f, 13.0f, label, accent, 1);
+    (void)snprintf(label, sizeof label, "%.34s", cinematic->title);
+    text_at(canvas, view, 15.0f, 33.0f, label, text_color, 1);
+    (void)snprintf(label, sizeof label, "%.34s // %.20s",
+                   cinematic->chapter, cinematic->location);
+    text_at(canvas, view, 15.0f, 49.0f, label, GAME_PROFILE.wall, 1);
+    line_count = wrap_text(cinematic->alt_text, lines, 4u, 37u);
+    for (index = 0u; index < line_count; ++index)
+        text_at(canvas, view, 15.0f, 70.0f + (float)index * 15.0f,
+                lines[index], text_color, 1);
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){8, 157, 304, 76},
+                        &style, NULL);
+    (void)snprintf(label, sizeof label, "TRANSCRIPT %d/%d // %s",
+                   game->chronicle_page + 1, cinematic->page_count,
+                   cinematic->pages[game->chronicle_page].speaker);
+    text_at(canvas, view, 15.0f, 163.0f, label, accent, 1);
+    (void)memset(lines, 0, sizeof lines);
+    line_count = wrap_text(
+        cinematic->pages[game->chronicle_page].body, lines, 3u, 37u);
+    for (index = 0u; index < line_count; ++index)
+        text_at(canvas, view, 15.0f, 178.0f + (float)index * 13.0f,
+                lines[index], text_color, 1);
+    text_at(canvas, view, 15.0f, 218.0f,
+            "A/D SCENE  W/S TEXT  ENTER REPLAY  ESC CLOSE",
+            GAME_PROFILE.wall, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics)
 {
@@ -700,6 +867,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     spec.integer_scale_threshold = 2.0f;
     spec.minimum_scale = 0.5f;
     if (!ki_td_view_fit(&ui_view, &spec)) return false;
+    if (game->mode == GAME_MODE_CINEMATIC) {
+        draw_cinematic(renderer, &ui_view, game, graphics);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_CHRONICLE) {
+        draw_chronicle(renderer, &ui_view, game, graphics);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
     world_view = ui_view;
     if (game->flash_ticks > 0 && game->accessibility_mode != 2) {
         int x = ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0x51));
@@ -743,7 +918,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     text_at(canvas, &ui_view, 22.0f, 185.0f, status, accent, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "WASD MOVE ENTER ACT 1 SWING I PARTY H ACCESS B BATTLE F5/F9 Q",
+                "WASD MOVE ENTER ACT 1 SWING I PARTY C SCENES H ACCESS F5/F9 Q",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

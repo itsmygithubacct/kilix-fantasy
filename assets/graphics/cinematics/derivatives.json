@@ -1,0 +1,244 @@
+{
+  "game": "kilix-fantasy",
+  "provenance": {
+    "original_project_material_only": true,
+    "source_masters_packaged": false
+  },
+  "scenes": [
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-01-crown-unbound.png",
+        "sha256_png": "4c07ef7419b7f302773b1f8ea9a0be39f5b8bbfa9b36b2eecc0ae985a917ec21",
+        "width": 640
+      },
+      "id": "cin.crown-unbound",
+      "order": 1,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.ppm",
+        "sha256_png": "6ab3f9b3bac47c8bd7962e3d4cd629b48505b05e9ab95ea117f1a5b608292423",
+        "sha256_ppm": "63ed7d809edda7059155e70983da939778a0a14cc428863a62effbe88bee01c8",
+        "width": 320
+      },
+      "source_filename": "cin-01-crown-unbound.png",
+      "source_sha256": "ccb1064078f6f507f4e353edd8a72bf7894c25128031eb4e0c68a55349b2abe6"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-02-lantern-cut-rescue.png",
+        "sha256_png": "d79402919d5ab33c13597e176091616afc5bb2b0984b1c76c4cf614120433a84",
+        "width": 640
+      },
+      "id": "cin.lantern-cut-rescue",
+      "order": 2,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.ppm",
+        "sha256_png": "5a1554d528355b313eca95f4316d13db75a57e2ad330dfc0c440f8385f2d492d",
+        "sha256_ppm": "f81187b2a18f51f45095596887dfd6ab7f857a22515bdbe41d0c29c64c7abb50",
+        "width": 320
+      },
+      "source_filename": "cin-02-lantern-cut-rescue.png",
+      "source_sha256": "6bc7d9caec15868094d20245afeff63e69b29d31a79c5ba313db1c9a2455a929"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-03-overprint-decision.png",
+        "sha256_png": "3f6de06f60ba3b73ba3d295fe0c71b495103e43ee2964986a505374d4ac57e2f",
+        "width": 640
+      },
+      "id": "cin.overprint-decision",
+      "order": 3,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.ppm",
+        "sha256_png": "95e4b5c1075d7ffeb1ead7409ce7ba245c887f1afc2334a6ef25f3e46caf7c81",
+        "sha256_ppm": "8f06c1729c77c6b5d20826daef81b7ea1513887a4e9497d706160a5cf1d76581",
+        "width": 320
+      },
+      "source_filename": "cin-03-overprint-decision.png",
+      "source_sha256": "54709fd57317bf5de66a1d5ed3c015ac359a59b111cfc971d9908d959e273b99"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-04-overprint-world-shift.png",
+        "sha256_png": "e9f6906b6c39a288c26d5b8c95a64f2b86d2c0d725a0b2a221e98769b2a8445b",
+        "width": 640
+      },
+      "id": "cin.overprint-world-shift",
+      "order": 4,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.ppm",
+        "sha256_png": "3c9c8a846886fe77d334da878ce0c1e6eb2d22a3e3df398217147f9a821fec78",
+        "sha256_ppm": "a0327de2b2cd845ed8287c10e6aa744f7ecde10fe0acfdea3cd2bc0e658b6ae9",
+        "width": 320
+      },
+      "source_filename": "cin-04-overprint-world-shift.png",
+      "source_sha256": "d36eb415fc3e26d54121bfb522b35bf12c768c9227c542c596161bcd4a7b0c16"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-05-manyroad-overview.png",
+        "sha256_png": "f2fb2b4e039d8f0c3eafd5c005dee2ba240680c9262956f4f44b712874afd55e",
+        "width": 640
+      },
+      "id": "cin.manyroad-overview",
+      "order": 5,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.ppm",
+        "sha256_png": "84559992f01872e37db409d6fcf763b6af9e099f655210c74d1ba13837b26c9f",
+        "sha256_ppm": "ef864a5d4f9ccaffb24fdea2df876819266109e00cf6453b878c6a8b6c3a1e2d",
+        "width": 320
+      },
+      "source_filename": "cin-05-manyroad-overview.png",
+      "source_sha256": "0bf385ab62e414f7c9a02a84a5241583c96e78909c496c64ddf6f33f8d84f559"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-05a-rootward-consent.png",
+        "sha256_png": "ba4a67301856dcd0ecd627eadae2abc55d77acd79230dec30e25fe2f30896adc",
+        "width": 640
+      },
+      "id": "cin.rootward-consent",
+      "order": 6,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.ppm",
+        "sha256_png": "51e55d68e4a6422c5acb82e0d69099dbfb075443fc150579ff9be5e9973cb4ae",
+        "sha256_ppm": "d8272c6c15c92a43b4e8b3ae57e8502ccbe1b37bc1dab91c8b0b4150b1814677",
+        "width": 320
+      },
+      "source_filename": "cin-05a-rootward-consent.png",
+      "source_sha256": "fa86f5df0486211eb71b1437693e97baffacd46e1ff051c13c2838bc2ecaf512"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-05b-tideward-witness.png",
+        "sha256_png": "7ea9db2f054d884dbf78cd8ffc75c3d5823153383679cd5dc2c1e48b3f08933c",
+        "width": 640
+      },
+      "id": "cin.tideward-witness",
+      "order": 7,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.ppm",
+        "sha256_png": "f526ee01a31d7dc91a02750d37fa4f53e4c9b5f47779368b13a7cf2919743e38",
+        "sha256_ppm": "052ad1b5b5c323856d9ae088c0516d748028c14ba4d539f1b01d0bc9968a5a8a",
+        "width": 320
+      },
+      "source_filename": "cin-05b-tideward-witness.png",
+      "source_sha256": "22f34432f7b74e813a6f9023eda240635117dbd7efd41c69b421d119eaedf145"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-05c-skyward-revision.png",
+        "sha256_png": "5c52ccc7fe0772c481770da8c740ffaf184ec15c6d3f48f08a88065ce032f3b2",
+        "width": 640
+      },
+      "id": "cin.skyward-revision",
+      "order": 8,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.ppm",
+        "sha256_png": "da4c2918b31a258bc567b0e14328a356914ccf34532cb5431539a63c4cd29326",
+        "sha256_ppm": "4cd6f5ab3129a495d010005549143a0c79c03704ff8f6fc2405b8b202a561c36",
+        "width": 320
+      },
+      "source_filename": "cin-05c-skyward-revision.png",
+      "source_sha256": "ae10e56734c070aafa54b3b740182ebb07708dddca08b81413861d9b47317f4e"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-06-pale-orchard-reunion.png",
+        "sha256_png": "2ee401353e97992b9615e72c0fe4856007dd00f290a2eca5c81d50bb64d35286",
+        "width": 640
+      },
+      "id": "cin.pale-orchard-reunion",
+      "order": 9,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.ppm",
+        "sha256_png": "4d5d3a4f8fd7433ee51ad750bcd8e80f19e45e9068fb0d131167280ede7107c6",
+        "sha256_ppm": "251e5686ec005e4fb455770b043632bb674bf500acb1f5aa61e92e8e3c238478",
+        "width": 320
+      },
+      "source_filename": "cin-06-pale-orchard-reunion.png",
+      "source_sha256": "9ead69741bbe5f6f3ea975b1ccc85a94caec677efb711f0a4bb93327314bce2b"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-07-last-atlas-confrontation.png",
+        "sha256_png": "7e8efae23321e6f2fc2f9864d07ea5bf486a2403465dc73c92084aab4089be32",
+        "width": 640
+      },
+      "id": "cin.last-atlas-confrontation",
+      "order": 10,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.ppm",
+        "sha256_png": "aabe026945ba1125d2a5ee005eb63f1ec5aeb228fd98884ab365e94c66fbebe8",
+        "sha256_ppm": "b4a65313071187843624a892201bb8187756c08ac6c1706e92c134f16a57f3f4",
+        "width": 320
+      },
+      "source_filename": "cin-07-last-atlas-confrontation.png",
+      "source_sha256": "829486d22ee947ebf76b79c572deec4e08d4b08c38bb34d484e7a095e3a02204"
+    },
+    {
+      "hd": {
+        "height": 360,
+        "png": "assets/graphics/cinematics/hd/cin-08-lumen-crossroads-ending.png",
+        "sha256_png": "b02ae735b297729ba633a5d893158eaca449ec79f676dc31eb83a31dbd7edb0c",
+        "width": 640
+      },
+      "id": "cin.lumen-crossroads-ending",
+      "order": 11,
+      "runtime": {
+        "height": 180,
+        "png": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.png",
+        "ppm": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.ppm",
+        "sha256_png": "75076d9b11824bb98bfd5fc69d7680f75bdf77de9cb6ca848dc64df74f2f52c3",
+        "sha256_ppm": "948c105bc1045da19a7ba6ab34910fbf8b4d87e2b4d606f56701220b46c51c30",
+        "width": 320
+      },
+      "source_filename": "cin-08-lumen-crossroads-ending.png",
+      "source_sha256": "f49d492758187b34cee35c8102c2bd7364eb74b469a6e99d9119008218061f88"
+    }
+  ],
+  "schema_version": 1,
+  "transform": {
+    "color_mode": "RGB",
+    "crop": {
+      "bottom": 3,
+      "left": 4,
+      "right": 4,
+      "top": 2
+    },
+    "cropped_height": 936,
+    "cropped_width": 1664,
+    "resampler": "Lanczos",
+    "source_height": 941,
+    "source_width": 1672
+  }
+}

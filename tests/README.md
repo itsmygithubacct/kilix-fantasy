@@ -7,18 +7,23 @@ asserts version-2 inventory/currency semantics.
 
 The in-process genre test also constructs both formats field by field, rejects
 unknown versions, oversized formations, invalid boss phases, and nonzero
-reserves, then round-trips every version-3 campaign subsystem. The 24,000-tick
-campaign test validates state after every fixed update and enforces its final
-save CRC.
+reserves, migrates version 3, and round-trips every version-4 campaign
+subsystem. Cinematic checks cover stable-node save/resume, skip equivalence,
+dialogue skip equivalence, idempotent postconditions, and replay without story
+mutation. The 24,000-tick campaign test validates state after every fixed
+update and enforces its final save CRC.
 
-The graphics test decodes all six runtime PNG atlases and four PPM backdrops,
-checks semantic edge cells, renders world, equipment, dialogue, shop, and battle
-states, verifies that the code-native missing-asset fallback still works, and
-enforces one aggregate scene CRC. The standalone render golden covers the
-high-contrast multipart boss with the Crown Crater backdrop and sprite cells.
+The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
+eleven cinematic PNGs, checks semantic edge cells, and renders world,
+equipment, dialogue, shop, battle, cinematic, high-contrast cinematic, and
+Chronicle states. It verifies both world and cinematic missing-asset fallbacks
+and enforces one aggregate scene CRC. Standalone render goldens cover the
+high-contrast multipart boss and the Crown Unbound presentation.
 
-`test_campaign_compiler.py` covers schema rejection and atomic deterministic
-generation. The release gate also rejects checksum tampering and traversal
-entries, builds the archive twice byte-for-byte, and runs its version,
-simulation, campaign, audio, graphics-decoder, and render-golden checks from an
-extracted package root.
+`test_campaign_compiler.py` and `test_cinematic_compiler.py` cover schema
+rejection, semantic trigger parity, localized text completeness, derivative
+integrity, and atomic deterministic generation. The release gate also rejects
+checksum tampering and traversal entries, builds the archive twice
+byte-for-byte, and runs its version, simulation, campaign, audio,
+graphics-decoder, and both render-golden checks from an extracted package
+root.

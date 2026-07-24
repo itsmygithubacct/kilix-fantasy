@@ -2,8 +2,33 @@
 
 This directory contains the first original production graphics pack for Kilix Fantasy. It was generated on 2026-07-22 with OpenAI's built-in image generator exclusively from original Kilix Fantasy descriptions and visual direction. The resulting pack contains original setting, character, interface, and environment designs.
 
-`source/` preserves immutable generated masters, including magenta chroma sheets. `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell grids. `bitmaps/backdrops/` contains each battle scene as both a 320×180 PNG and a P6 PPM. The runtime decodes the six functional PNG atlases through its bounded zlib loader, loads the four PPM battle scenes through soft-raster, and falls back to code-native graphics when an optional runtime file is unavailable. The larger backdrop atlas remains the immutable source for the four runtime-sized scenes.
+`source/` preserves immutable atlas masters, including magenta chroma sheets.
+`atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell
+grids. `bitmaps/backdrops/` contains each battle scene as both a 320×180 PNG
+and a P6 PPM. `cinematics/` contains eleven approved 640×360 PNGs, matching
+320×180 PNG/P6-PPM runtime derivatives, a semantic scene index, and a
+deterministic derivative ledger. The larger cinematic source masters are not
+packaged here.
 
-The machine-readable contract is in `manifest.json`. Cell coordinates are zero-based: `x = column * cell_width`, `y = row * cell_height`. Transparent sheets use straight RGBA; environment and backdrop sheets are opaque. Use nearest-neighbor sampling for pixel art.
+The runtime decodes the six functional PNG atlases, four PNG battle scenes,
+and available cinematic PNGs through its bounded shared image cache.
+Encounter and cinematic renderers fall back to code-native presentation when
+an optional image is unavailable. P6 PPM files remain compatibility exports
+for validation and external tooling.
 
-Run `make test-graphics` after changing any generated file or grid metadata, then run `make test-headless` to update or verify the runtime render goldens. This provenance record documents the workflow; it is not a legal opinion about any particular distribution.
+The machine-readable graphics contract is in `manifest.json`; cinematic
+semantics and localized string IDs are in `cinematics/index.json`. Cell
+coordinates are zero-based: `x = column * cell_width`,
+`y = row * cell_height`. Transparent sheets use straight RGBA; environment,
+backdrop, and cinematic sheets are opaque. Use nearest-neighbor sampling for
+grid-authored atlases. Cinematic masters use the recorded centered 1664×936
+crop and a Lanczos downsample before runtime pixel scaling.
+
+Run `make test-graphics` after changing any generated file, scene index, or
+grid metadata, then run `make test-headless` to update or verify runtime
+render goldens. Approved source sets can be rebuilt with
+`make cinematic-assets CINEMATIC_SOURCE_INDEX=... CINEMATIC_SOURCE_ROOT=...`;
+`CINEMATIC_SOURCE_ROOT` is the base directory against which the index's
+relative image paths resolve. The build verifies source checksums before
+replacing derivatives. This provenance record documents the workflow; it is
+not a legal opinion about any particular distribution.

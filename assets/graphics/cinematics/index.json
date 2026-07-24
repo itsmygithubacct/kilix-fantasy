@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "derivatives": "assets/graphics/cinematics/derivatives.json",
+  "default_locale": "content/locales/en-US/cinematics.json",
+  "scenes": [
+    {
+      "id": "cin.crown-unbound",
+      "order": 1,
+      "trigger_id": "crystal-road.crown-unbound",
+      "replay_key": "cinematic.crown-unbound",
+      "title_text_id": "cin.crown-unbound.title",
+      "chapter_text_id": "cin.crown-unbound.chapter",
+      "location_text_id": "cin.crown-unbound.location",
+      "alt_text_id": "cin.crown-unbound.alt",
+      "script": [
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.crown-unbound.line-1"},
+        {"speaker_text_id": "speaker.ione", "text_id": "cin.crown-unbound.line-2"},
+        {"speaker_text_id": "speaker.cairn", "text_id": "cin.crown-unbound.line-3"},
+        {"speaker_text_id": "speaker.sol", "text_id": "cin.crown-unbound.line-4"}
+      ],
+      "requires_world_flags": 4096,
+      "on_complete": {
+        "id": "post.crown-unbound",
+        "world_flags": 24576,
+        "quest_stage_minimum": 9,
+        "message_text_id": "cin.crown-unbound.complete"
+      },
+      "fallback_zone": 4,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.lantern-cut-rescue",
+      "order": 2,
+      "trigger_id": "scene.lantern-cut-rescue",
+      "replay_key": "cinematic.lantern-cut-rescue",
+      "title_text_id": "cin.lantern-cut-rescue.title",
+      "chapter_text_id": "cin.lantern-cut-rescue.chapter",
+      "location_text_id": "cin.lantern-cut-rescue.location",
+      "alt_text_id": "cin.lantern-cut-rescue.alt",
+      "script": [
+        {"speaker_text_id": "speaker.quoin", "text_id": "cin.lantern-cut-rescue.line-1"},
+        {"speaker_text_id": "speaker.tamsin", "text_id": "cin.lantern-cut-rescue.line-2"},
+        {"speaker_text_id": "speaker.quoin", "text_id": "cin.lantern-cut-rescue.line-3"},
+        {"speaker_text_id": "speaker.quoin", "text_id": "cin.lantern-cut-rescue.line-4"},
+        {"speaker_text_id": "speaker.sol", "text_id": "cin.lantern-cut-rescue.line-5"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.lantern-cut-rescue",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 0,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.overprint-decision",
+      "order": 3,
+      "trigger_id": "scene.overprint-decision",
+      "replay_key": "cinematic.overprint-decision",
+      "title_text_id": "cin.overprint-decision.title",
+      "chapter_text_id": "cin.overprint-decision.chapter",
+      "location_text_id": "cin.overprint-decision.location",
+      "alt_text_id": "cin.overprint-decision.alt",
+      "script": [
+        {"speaker_text_id": "speaker.rue", "text_id": "cin.overprint-decision.line-1"},
+        {"speaker_text_id": "speaker.nyra", "text_id": "cin.overprint-decision.line-2"},
+        {"speaker_text_id": "speaker.quoin", "text_id": "cin.overprint-decision.line-3"},
+        {"speaker_text_id": "speaker.sol", "text_id": "cin.overprint-decision.line-4"},
+        {"speaker_text_id": "speaker.arden", "text_id": "cin.overprint-decision.line-5"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.overprint-decision",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 1,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.overprint-world-shift",
+      "order": 4,
+      "trigger_id": "scene.overprint-world-shift",
+      "replay_key": "cinematic.overprint-world-shift",
+      "title_text_id": "cin.overprint-world-shift.title",
+      "chapter_text_id": "cin.overprint-world-shift.chapter",
+      "location_text_id": "cin.overprint-world-shift.location",
+      "alt_text_id": "cin.overprint-world-shift.alt",
+      "script": [
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.overprint-world-shift.line-1"},
+        {"speaker_text_id": "speaker.mira", "text_id": "cin.overprint-world-shift.line-2"},
+        {"speaker_text_id": "speaker.sol", "text_id": "cin.overprint-world-shift.line-3"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.overprint-world-shift",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 1,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.manyroad-overview",
+      "order": 5,
+      "trigger_id": "chapter.manyroad",
+      "replay_key": "cinematic.manyroad-overview",
+      "title_text_id": "cin.manyroad-overview.title",
+      "chapter_text_id": "cin.manyroad-overview.chapter",
+      "location_text_id": "cin.manyroad-overview.location",
+      "alt_text_id": "cin.manyroad-overview.alt",
+      "script": [
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.manyroad-overview.line-1"},
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.manyroad-overview.line-2"},
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.manyroad-overview.line-3"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.manyroad-overview",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 0,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.rootward-consent",
+      "order": 6,
+      "trigger_id": "scene.rootward-consent",
+      "replay_key": "cinematic.rootward-consent",
+      "title_text_id": "cin.rootward-consent.title",
+      "chapter_text_id": "cin.rootward-consent.chapter",
+      "location_text_id": "cin.rootward-consent.location",
+      "alt_text_id": "cin.rootward-consent.alt",
+      "script": [
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.rootward-consent.line-1"},
+        {"speaker_text_id": "speaker.cairn", "text_id": "cin.rootward-consent.line-2"},
+        {"speaker_text_id": "speaker.fen", "text_id": "cin.rootward-consent.line-3"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.rootward-consent",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 0,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.tideward-witness",
+      "order": 7,
+      "trigger_id": "scene.tideward-witness",
+      "replay_key": "cinematic.tideward-witness",
+      "title_text_id": "cin.tideward-witness.title",
+      "chapter_text_id": "cin.tideward-witness.chapter",
+      "location_text_id": "cin.tideward-witness.location",
+      "alt_text_id": "cin.tideward-witness.alt",
+      "script": [
+        {"speaker_text_id": "speaker.nyra", "text_id": "cin.tideward-witness.line-1"},
+        {"speaker_text_id": "speaker.oru", "text_id": "cin.tideward-witness.line-2"},
+        {"speaker_text_id": "speaker.sol", "text_id": "cin.tideward-witness.line-3"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.tideward-witness",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 0,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.skyward-revision",
+      "order": 8,
+      "trigger_id": "scene.skyward-revision",
+      "replay_key": "cinematic.skyward-revision",
+      "title_text_id": "cin.skyward-revision.title",
+      "chapter_text_id": "cin.skyward-revision.chapter",
+      "location_text_id": "cin.skyward-revision.location",
+      "alt_text_id": "cin.skyward-revision.alt",
+      "script": [
+        {"speaker_text_id": "speaker.ione", "text_id": "cin.skyward-revision.line-1"},
+        {"speaker_text_id": "speaker.mira", "text_id": "cin.skyward-revision.line-2"},
+        {"speaker_text_id": "speaker.rue", "text_id": "cin.skyward-revision.line-3"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.skyward-revision",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 3,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.pale-orchard-reunion",
+      "order": 9,
+      "trigger_id": "scene.pale-orchard-reunion",
+      "replay_key": "cinematic.pale-orchard-reunion",
+      "title_text_id": "cin.pale-orchard-reunion.title",
+      "chapter_text_id": "cin.pale-orchard-reunion.chapter",
+      "location_text_id": "cin.pale-orchard-reunion.location",
+      "alt_text_id": "cin.pale-orchard-reunion.alt",
+      "script": [
+        {"speaker_text_id": "speaker.tamsin", "text_id": "cin.pale-orchard-reunion.line-1"},
+        {"speaker_text_id": "speaker.kiva", "text_id": "cin.pale-orchard-reunion.line-2"},
+        {"speaker_text_id": "speaker.tamsin", "text_id": "cin.pale-orchard-reunion.line-3"},
+        {"speaker_text_id": "speaker.ione", "text_id": "cin.pale-orchard-reunion.line-4"},
+        {"speaker_text_id": "speaker.rue", "text_id": "cin.pale-orchard-reunion.line-5"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.pale-orchard-reunion",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 0,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.last-atlas-confrontation",
+      "order": 10,
+      "trigger_id": "scene.last-atlas-confrontation",
+      "replay_key": "cinematic.last-atlas-confrontation",
+      "title_text_id": "cin.last-atlas-confrontation.title",
+      "chapter_text_id": "cin.last-atlas-confrontation.chapter",
+      "location_text_id": "cin.last-atlas-confrontation.location",
+      "alt_text_id": "cin.last-atlas-confrontation.alt",
+      "script": [
+        {"speaker_text_id": "speaker.quoin", "text_id": "cin.last-atlas-confrontation.line-1"},
+        {"speaker_text_id": "speaker.mira", "text_id": "cin.last-atlas-confrontation.line-2"},
+        {"speaker_text_id": "speaker.arden", "text_id": "cin.last-atlas-confrontation.line-3"},
+        {"speaker_text_id": "speaker.tamsin", "text_id": "cin.last-atlas-confrontation.line-4"},
+        {"speaker_text_id": "speaker.nyra", "text_id": "cin.last-atlas-confrontation.line-5"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.last-atlas-confrontation",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 3,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    },
+    {
+      "id": "cin.lumen-crossroads-ending",
+      "order": 11,
+      "trigger_id": "scene.lumen-crossroads-ending",
+      "replay_key": "cinematic.lumen-crossroads-ending",
+      "title_text_id": "cin.lumen-crossroads-ending.title",
+      "chapter_text_id": "cin.lumen-crossroads-ending.chapter",
+      "location_text_id": "cin.lumen-crossroads-ending.location",
+      "alt_text_id": "cin.lumen-crossroads-ending.alt",
+      "script": [
+        {"speaker_text_id": "speaker.narrator", "text_id": "cin.lumen-crossroads-ending.line-1"},
+        {"speaker_text_id": "speaker.ione", "text_id": "cin.lumen-crossroads-ending.line-2"},
+        {"speaker_text_id": "speaker.rue", "text_id": "cin.lumen-crossroads-ending.line-3"},
+        {"speaker_text_id": "speaker.mira", "text_id": "cin.lumen-crossroads-ending.line-4"},
+        {"speaker_text_id": "speaker.tamsin", "text_id": "cin.lumen-crossroads-ending.line-5"}
+      ],
+      "requires_world_flags": 0,
+      "on_complete": {
+        "id": "post.lumen-crossroads-ending",
+        "world_flags": 0,
+        "quest_stage_minimum": 0,
+        "message_text_id": "cinematic.replay-complete"
+      },
+      "fallback_zone": 1,
+      "dialogue_safe_bottom": 0.28,
+      "skippable": true
+    }
+  ]
+}

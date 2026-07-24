@@ -19,25 +19,36 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   consequences, and multi-part bosses with phase changes and area attacks.
 - An original graphics pack with party animation, nine enemy families,
   thirty-two environment tiles, items/spells/statuses, portraits, interface
-  components, and four encounter backdrops. Grid-exact PNG atlases and
-  320x180 PNG backdrops live under `assets/graphics/`, with P6-PPM compatibility
-  exports retained for tooling. `kilix-assets` validates the versioned manifest,
-  owns the shared PNG cache, and slices atlas cells used for world actors,
-  animated battles, target/spell cues, inventory icons, equipment portraits,
-  and dialogue portraits. World heroes are foot-anchored; downward walking
+  components, four encounter backdrops, and eleven illustrated story scenes.
+  Grid-exact PNG atlases and 320x180 runtime images live under
+  `assets/graphics/`, with P6-PPM compatibility exports retained for tooling
+  and approved 640x360 cinematic options included in packages. A semantic
+  cinematic index binds each illustration to a stable trigger, transcript,
+  localized English text, replay key, fallback, and explicit postcondition.
+  `kilix-assets` validates the versioned manifest, owns the shared PNG cache,
+  and slices atlas cells used for world actors, animated battles,
+  target/spell cues, inventory icons, equipment portraits, and dialogue
+  portraits. World heroes are foot-anchored; downward walking
   preserves the idle upper body byte-for-byte while alternately lifting the
   straight frontal legs, keeping Arden centered and forward-facing. Upward
   steps likewise keep equipment stable. Programmatic rendering remains the
-  deterministic missing-asset fallback, including high-contrast and
-  reduced-motion presentation.
-- Crash-safe 512-byte version-3 saves preserve the complete campaign state and
-  explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
-  formats through the shared bounded dispatcher. Golden fixtures exercise both
-  migrations.
+  deterministic missing-asset fallback. Cinematics support skip-equivalent
+  story completion, stable-node save/resume, high contrast, reduced motion,
+  and transcript replay through the Chronicle.
+  The current Crystal Road chapter triggers and records `cin.crown-unbound`;
+  the other ten approved scenes are packaged for their authored later-campaign
+  hooks and remain absent from the Chronicle until those hooks are added.
+- Crash-safe 512-byte version-4 saves preserve the complete campaign and
+  cinematic state and explicitly migrate version 3 plus the shipped 160-byte
+  version-2 and 40-byte version-1 formats through the shared bounded
+  dispatcher. Golden fixtures exercise the two legacy payloads, while the
+  in-process suite verifies version-3 migration.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
-The game-local compiler validates its schema and cross-references, then emits a
-deterministic header under `build/`; generated output is never checked in.
+The game-local campaign and cinematic compilers validate their schemas,
+cross-references, localized copy, derivative checksums, and trigger links,
+then emit deterministic headers under `build/`; generated output is never
+checked in.
 `kilix-content` remains responsible only for immutable distribution metadata,
 not game logic or campaign schemas.
 
@@ -78,23 +89,29 @@ rejection, byte-reproducible packaging, and extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
-semantic grids, provenance, safe paths, and SHA-256 checksums. The headless
-runtime test additionally decodes all manifest-selected PNG resources, renders five
-screen modes plus the missing-asset fallback, and enforces their aggregate
-golden. Packages include the cleaned runtime graphics and omit the larger
-generated source masters.
+semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
+The headless runtime test additionally decodes all 21 manifest-selected PNG
+resources, renders nine screen states including cinematic, Chronicle,
+high-contrast, and two missing-asset fallbacks, and enforces aggregate and
+standalone cinematic goldens. Packages include approved 640x360 and 320x180
+cinematic derivatives while omitting the larger source masters.
 
 ## Controls
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `I` opens party equipment,
-  `H` cycles standard/high-contrast/reduced-motion presentation, `B` starts
-  a local encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
+  `C` opens recorded illustrated scenes, `H` cycles
+  standard/high-contrast/reduced-motion presentation, `B` starts a local
+  encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
   `1` attacks, `2` casts/uses the selected job art, `3` uses a context-sensitive
   item on the selected ally, `4` defends, and `5` changes row once unlocked.
 - Shop/menu: number keys purchase listed stock, arrows select party members,
   Enter equips the next compatible owned item, and Escape closes the panel.
+- Cinematic/Chronicle: Enter or Space advances, Escape performs the same
+  postcondition while skipping, and F5/F9 save or resume the stable text node.
+  In the Chronicle, left/right chooses a recorded scene, up/down reads its
+  transcript, and Enter replays it without changing story state.
 
 The terminal must support Kitty graphics for interactive play. Every automated
 test is headless.

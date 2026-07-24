@@ -314,7 +314,8 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
     limits.max_dimension = 4096u;
 
     if (!kilix_asset_cache_init(&graphics->cache,
-                                (size_t)GAME_GRAPHICS_RESOURCE_COUNT,
+                                (size_t)(GAME_GRAPHICS_RESOURCE_COUNT +
+                                         GAME_CINEMATIC_CAPACITY),
                                 GRAPHICS_CACHE_BYTES))
         return false;
     graphics->cache_ready = true;
@@ -357,12 +358,33 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
             continue;
         graphics->backdrops[index] = image;
     }
+    for (index = 0; index < game_cinematic_count(); ++index) {
+        const fantasy_cinematic_data *cinematic = game_cinematic_at(index);
+        const kilix_asset_manifest_bitmap *record =
+            cinematic ?
+            kilix_asset_manifest_find_bitmap(&graphics->manifest,
+                                             cinematic->id) : NULL;
+        const kilix_asset_image *image = NULL;
+        if (!cinematic || !record ||
+            strcmp(record->path, cinematic->runtime_path) != 0 ||
+            record->width != 320u || record->height != 180u ||
+            !resolve_png(&locator, &graphics->cache, &limits, record->path,
+                         &image) ||
+            image->width != record->width || image->height != record->height)
+            continue;
+        graphics->cinematics[index] = image;
+    }
     if (!build_hero_motion_cells(graphics)) {
         game_graphics_shutdown(graphics);
         return false;
     }
-    return game_graphics_loaded_count(graphics) ==
-           (size_t)GAME_GRAPHICS_RESOURCE_COUNT;
+    for (index = 0; index < GAME_GRAPHICS_ATLAS_COUNT; ++index)
+        if (!kilix_asset_image_is_valid(graphics->atlas_images[index]))
+            return false;
+    for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
+        if (!kilix_asset_image_is_valid(graphics->backdrops[index]))
+            return false;
+    return true;
 }
 
 void game_graphics_shutdown(game_graphics *graphics)
@@ -384,6 +406,9 @@ size_t game_graphics_loaded_count(const game_graphics *graphics)
             ++count;
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
         if (kilix_asset_image_is_valid(graphics->backdrops[index]))
+            ++count;
+    for (index = 0; index < game_cinematic_count(); ++index)
+        if (kilix_asset_image_is_valid(graphics->cinematics[index]))
             ++count;
     return count;
 }
@@ -441,6 +466,24 @@ bool game_graphics_backdrop(const game_graphics *graphics, int index,
     return ki_td_rgba8_is_valid(image);
 }
 
+bool game_graphics_cinematic(const game_graphics *graphics, int index,
+                             ki_td_rgba8 *image)
+{
+    const kilix_asset_image *asset;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!graphics || !image || index < 0 ||
+        index >= game_cinematic_count())
+        return false;
+    asset = graphics->cinematics[index];
+    if (!kilix_asset_image_is_valid(asset) ||
+        asset->width != 320u || asset->height != 180u)
+        return false;
+    *image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
+                              (int)asset->height);
+    image->stride = asset->stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
 static bool image_has_visible_pixel(const ki_td_rgba8 *image)
 {
     int y;
@@ -462,8 +505,10 @@ bool game_graphics_selftest(size_t *loaded_resources)
     int index;
     bool complete = game_graphics_init(&graphics, ".");
     size_t loaded = game_graphics_loaded_count(&graphics);
+    size_t expected_loaded = (size_t)GAME_GRAPHICS_RESOURCE_COUNT +
+                             (size_t)game_cinematic_count();
     if (loaded_resources) *loaded_resources = loaded;
-    if (!complete || loaded != (size_t)GAME_GRAPHICS_RESOURCE_COUNT) {
+    if (!complete || loaded != expected_loaded) {
         game_graphics_shutdown(&graphics);
         return false;
     }
@@ -491,6 +536,14 @@ bool game_graphics_selftest(size_t *loaded_resources)
     }
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index) {
         if (!game_graphics_backdrop(&graphics, index, &image) ||
+            image.width != 320 || image.height != 180 ||
+            !image_has_visible_pixel(&image)) {
+            game_graphics_shutdown(&graphics);
+            return false;
+        }
+    }
+    for (index = 0; index < game_cinematic_count(); ++index) {
+        if (!game_graphics_cinematic(&graphics, index, &image) ||
             image.width != 320 || image.height != 180 ||
             !image_has_visible_pixel(&image)) {
             game_graphics_shutdown(&graphics);
