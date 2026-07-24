@@ -2,7 +2,9 @@
 
 This directory contains the first original production graphics pack for Kilix Fantasy. It was generated on 2026-07-22 with OpenAI's built-in image generator exclusively from original Kilix Fantasy descriptions and visual direction. The resulting pack contains original setting, character, interface, and environment designs.
 
-`source/` preserves immutable atlas masters, including magenta chroma sheets.
+`source/` preserves immutable atlas masters, including magenta chroma sheets;
+new roster revisions use sibling masters rather than rewriting earlier source
+generations.
 `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell
 grids. `bitmaps/backdrops/` contains each battle scene as both a 320×180 PNG
 and a P6 PPM. `cinematics/` contains eleven approved 640×360 PNGs, matching

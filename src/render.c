@@ -250,6 +250,25 @@ static void draw_bar(ki_td_soft_renderer *renderer, const ki_td_view *view,
                         &style, (float)value, (float)maximum, NULL);
 }
 
+static void draw_thin_bar(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view, float x, float y,
+                          float width, int value, int maximum,
+                          uint32_t color)
+{
+    float fill = maximum > 0 ?
+        width * (float)value / (float)maximum : 0.0f;
+    if (fill < 0.0f) fill = 0.0f;
+    if (fill > width) fill = width;
+    ki_td_soft_fill_rect(renderer, view, x, y, width, 3.0f,
+                         GAME_PROFILE.wall, 1.0f);
+    ki_td_soft_fill_rect(renderer, view, x + 1.0f, y + 1.0f,
+                         width - 2.0f, 1.0f,
+                         UINT32_C(0x080d18), 1.0f);
+    if (fill > 2.0f)
+        ki_td_soft_fill_rect(renderer, view, x + 1.0f, y + 1.0f,
+                             fill - 2.0f, 1.0f, color, 1.0f);
+}
+
 static void draw_tile_detail(ki_td_soft_renderer *renderer,
                              const ki_td_view *view, const game_state *game,
                              char tile, float px, float py)
@@ -432,23 +451,32 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
     const fantasy_party_member *member = &game->party[index];
     bool attacking = game->standard_attack_ticks > 0 &&
                      game->standard_attack_actor == index;
-    uint32_t border = index == game->active_member ?
+    bool hit = game->enemy_attack_ticks > 0 &&
+               (game->enemy_attack_target == index ||
+                game->enemy_attack_target == -2);
+    uint32_t border =
+        index == game->active_member &&
+        game->party_atb[index].phase == FANTASY_ATB_SELECTING ?
         present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)) :
         GAME_PROFILE.wall;
     char label[96];
-    ki_td_soft_fill_rect(renderer, view, 22.0f, y, 165.0f, 28.0f,
+    ki_td_soft_fill_rect(renderer, view, 22.0f, y, 165.0f, 24.0f,
                          border, 1.0f);
-    ki_td_soft_fill_rect(renderer, view, 24.0f, y + 2.0f, 161.0f, 24.0f,
+    ki_td_soft_fill_rect(renderer, view, 24.0f, y + 2.0f, 161.0f, 20.0f,
                          GAME_PROFILE.background, 1.0f);
     (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_CHARACTERS,
                           member->hp > 0 ?
-                          (attacking ? 6 : 0) :
+                          (hit ? 7 : (attacking ? 6 : 0)) :
                           7, index,
-                          22.0f, y + 1.0f, 23, 25,
+                          22.0f +
+                          (hit ?
+                           (float)((game->enemy_attack_ticks & 1) * 2 - 1) :
+                           0.0f),
+                          y + 1.0f, 20, 22,
                           member->hp > 0 ? 1.0f : 0.45f);
     if (attacking && index == FANTASY_JOB_KNIGHT)
         draw_arden_extension_at(
-            renderer, view, graphics, 22.0f, y + 1.0f, 23, 25);
+            renderer, view, graphics, 22.0f, y + 1.0f, 20, 22);
     (void)snprintf(label, sizeof label, "%c%s L%d %c %.5s",
                    index == game->selected_party ? '>' : ' ',
                    game_party_name(index), member->level,
@@ -456,13 +484,19 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
                    game_status_name(member->status));
     text_at(canvas, view,
             attacking && index == FANTASY_JOB_KNIGHT ? 51.0f : 45.0f,
-            y + 4.0f, label, GAME_PROFILE.text, 1);
-    draw_bar(renderer, view, 47.0f, y + 16.0f, 57.0f,
+            y + 2.0f, label, GAME_PROFILE.text, 1);
+    draw_bar(renderer, view, 45.0f, y + 11.0f, 58.0f,
              member->hp, member->max_hp, GAME_PROFILE.player);
-    draw_bar(renderer, view, 108.0f, y + 16.0f, 35.0f,
+    draw_bar(renderer, view, 106.0f, y + 11.0f, 37.0f,
              member->mp, member->max_mp, GAME_PROFILE.accent);
+    draw_bar(renderer, view, 45.0f, y + 17.0f, 98.0f,
+             (int)game->party_atb[index].gauge,
+             (int)FANTASY_ATB_GAUGE_MAX,
+             game->party_atb[index].phase == FANTASY_ATB_SELECTING ||
+             game->party_atb[index].phase == FANTASY_ATB_READY ?
+             GAME_PROFILE.accent : UINT32_C(0xe8d157));
     (void)snprintf(label, sizeof label, "%d/%d", member->hp, member->mp);
-    text_at(canvas, view, 147.0f, y + 14.0f, label,
+    text_at(canvas, view, 147.0f, y + 11.0f, label,
             member->hp > 0 ? GAME_PROFILE.text : GAME_PROFILE.enemy, 1);
 }
 
@@ -480,8 +514,15 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
     char label[80];
     float x = 246.0f;
     float radius = enemy->part != 0 ? 10.0f : 12.0f;
+    bool attacking =
+        (game->enemy_attack_ticks > 0 &&
+         game->enemy_attack_actor == index) ||
+        (game->battle_action.active &&
+         game->battle_action.side == FANTASY_ACTOR_ENEMY &&
+         game->battle_action.actor == index &&
+         game->battle_action.phase >= FANTASY_ACTION_PREPARING);
     int sprite_column = enemy->hp <= 0 ? 2 :
-        (enemy->phase != 0 ? 1 :
+        (attacking || enemy->phase != 0 ? 1 :
          (((game->tick / UINT32_C(18)) + (uint32_t)index) % UINT32_C(3) == 1u ?
           1 : 0));
     if (index == game->selected_enemy)
@@ -505,8 +546,92 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
                    index == game->selected_enemy ? '>' : ' ',
                    game_enemy_name(enemy->kind), state);
     text_at(canvas, view, 194.0f, y + 25.0f, label, GAME_PROFILE.text, 1);
-    draw_bar(renderer, view, 198.0f, y + 34.0f, 91.0f,
-             enemy->hp, enemy->max_hp, body);
+    draw_thin_bar(renderer, view, 198.0f, y + 32.0f, 91.0f,
+                  enemy->hp, enemy->max_hp, body);
+    draw_thin_bar(renderer, view, 198.0f, y + 36.0f, 91.0f,
+                  (int)game->enemy_atb[index].gauge,
+                  (int)FANTASY_ATB_GAUGE_MAX, UINT32_C(0xe8d157));
+}
+
+static void draw_enemy_attack(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view,
+                              sr_canvas *canvas,
+                              const game_state *game)
+{
+    int actor = game->enemy_attack_ticks > 0 ?
+                game->enemy_attack_actor :
+                (game->battle_action.active &&
+                 game->battle_action.side == FANTASY_ACTOR_ENEMY ?
+                 game->battle_action.actor : -1);
+    float source_x;
+    float source_y;
+    uint32_t warning =
+        present_color(game, UINT32_C(0xff6078), UINT32_C(0xff6078));
+    int first_target;
+    int last_target;
+    int target;
+
+    if (actor < 0 || actor >= game->enemy_count) return;
+    source_x = 246.0f;
+    source_y = 49.0f + (float)actor * 36.0f;
+    if (game->enemy_attack_ticks <= 0) {
+        float pulse =
+            (float)((game->battle_action.phase_ticks / 2u) & 1u);
+        ki_td_soft_fill_circle(renderer, view, source_x, source_y,
+                               16.0f + pulse * 2.0f,
+                               warning, 0.18f);
+        ki_td_soft_line(renderer, view, source_x - 13.0f,
+                        source_y - 13.0f, source_x + 13.0f,
+                        source_y + 13.0f, 1.5f, warning, 0.92f);
+        ki_td_soft_line(renderer, view, source_x - 13.0f,
+                        source_y + 13.0f, source_x + 13.0f,
+                        source_y - 13.0f, 1.5f, warning, 0.92f);
+        text_at(canvas, view, 202.0f, source_y - 21.0f,
+                "ENEMY ACTION", warning, 1);
+        return;
+    }
+
+    first_target = game->enemy_attack_target == -2 ?
+                   0 : game->enemy_attack_target;
+    last_target = game->enemy_attack_target == -2 ?
+                  FANTASY_PARTY_COUNT - 1 :
+                  game->enemy_attack_target;
+    for (target = first_target; target <= last_target; ++target) {
+        float target_x;
+        float target_y;
+        float progress;
+        float bolt_x;
+        float bolt_y;
+        char damage[16];
+        if (target < 0 || target >= FANTASY_PARTY_COUNT) continue;
+        target_x = 32.0f;
+        target_y = 48.0f + (float)target * 27.0f;
+        progress =
+            (float)(FANTASY_ENEMY_ATTACK_TICKS -
+                    game->enemy_attack_ticks + 3) / 9.0f;
+        if (progress > 1.0f) progress = 1.0f;
+        bolt_x = source_x + (target_x - source_x) * progress;
+        bolt_y = source_y + (target_y - source_y) * progress;
+        ki_td_soft_line(renderer, view, source_x, source_y,
+                        target_x, target_y, 3.0f,
+                        UINT32_C(0x130912), 0.76f);
+        ki_td_soft_line(renderer, view, source_x, source_y,
+                        target_x, target_y, 1.25f,
+                        warning, 0.94f);
+        ki_td_soft_fill_circle(renderer, view, bolt_x, bolt_y,
+                               3.0f, UINT32_C(0xffe5a0), 1.0f);
+        ki_td_soft_fill_circle(
+            renderer, view, target_x, target_y,
+            7.0f + (float)(game->enemy_attack_ticks % 3),
+            warning, 0.22f);
+        if (game->enemy_attack_target != -2) {
+            (void)snprintf(damage, sizeof damage, "-%d",
+                           game->enemy_attack_damage);
+            text_at(canvas, view, target_x + 12.0f,
+                    target_y - 11.0f, damage,
+                    UINT32_C(0xffe5a0), 1);
+        }
+    }
 }
 
 static void draw_encounter(ki_td_soft_renderer *renderer,
@@ -533,10 +658,11 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                          0.995f);
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         draw_party_card(renderer, world_view, canvas, game, graphics, index,
-                        42.0f + (float)index * 32.0f);
+                        36.0f + (float)index * 27.0f);
     for (index = 0; index < game->enemy_count; ++index)
         draw_enemy(renderer, world_view, canvas, game, graphics, index,
                    37.0f + (float)index * 36.0f);
+    draw_enemy_attack(renderer, world_view, canvas, game);
     {
         static const int spell_icons[FANTASY_SPELL_COUNT] = {0, 1, 2, 3, 3, 5};
         (void)draw_atlas_cell(renderer, ui_view, graphics,
@@ -544,19 +670,27 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                               spell_icons[game->selected_spell], 2,
                               278.0f, 140.0f, 20, 20, 0.95f);
     }
-    if (game->boss_phase != 0)
-        (void)snprintf(label, sizeof label,
-                       "R%d BOSS-%d // %s: 1 HIT 2 %s 3 ITEM 4 DEF 5 ROW",
-                       game->battle_round, game->boss_phase,
-                       game_party_name(game->active_member),
-                       game_spell_name(game->selected_spell));
-    else
-        (void)snprintf(label, sizeof label,
-                       "R%d // %s: 1 HIT 2 %s 3 ITEM 4 DEF 5 ROW",
-                       game->battle_round, game_party_name(game->active_member),
-                       game_spell_name(game->selected_spell));
-    text_at(canvas, ui_view, 22.0f, 151.0f, label,
+    {
+        static const char *const speed_names[FANTASY_BATTLE_SPEED_COUNT] = {
+            "RELAXED", "SLOW", "STANDARD", "FAST", "URGENT"
+        };
+        (void)snprintf(
+            label, sizeof label, "A%u %s/%s%s // QUEUE %d // %s",
+            game->atb_tick,
+            game->atb_mode == FANTASY_ATB_ACTIVE ? "ACTIVE" : "WAIT",
+            speed_names[game->battle_speed],
+            game->manual_pause != 0 || game->focused == 0 ? "/PAUSED" : "",
+            game->ready_count,
+            game->ready_count > 0 ?
+            game_party_name(game->active_member) : "FILLING");
+    }
+    text_at(canvas, ui_view, 22.0f, 145.0f, label,
             present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
+    (void)snprintf(label, sizeof label,
+                   "1 HIT 2 %s 3 ITEM 4 DEF 5 ROW  UP/DN ALLY",
+                   game_spell_name(game->selected_spell));
+    text_at(canvas, ui_view, 22.0f, 155.0f, label,
+            GAME_PROFILE.text, 1);
 }
 
 static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -589,7 +723,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       sr_canvas *canvas, const game_state *game,
                       const game_graphics *graphics)
 {
-    static const int portrait_columns[FANTASY_PARTY_COUNT] = {0, 2, 1};
+    static const int portrait_columns[FANTASY_PARTY_COUNT] = {0, 2, 1, 3};
     const fantasy_party_member *member = &game->party[game->menu_index];
     char line[112];
     int index;
@@ -647,7 +781,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const game_state *game,
                           const game_graphics *graphics)
 {
-    static const int party_portraits[FANTASY_PARTY_COUNT] = {0, 2, 1};
+    static const int party_portraits[FANTASY_PARTY_COUNT] = {0, 2, 1, 3};
     char header[40];
     char first[32];
     char second[32];

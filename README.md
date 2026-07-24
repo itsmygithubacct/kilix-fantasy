@@ -1,7 +1,7 @@
 # Kilix Fantasy
 
 Kilix Fantasy is an original, data-driven party RPG campaign foundation built
-on the Kilix shared terminal-game stack. Version 0.3.0 contains a coherent
+on the Kilix shared terminal-game stack. Version 0.4.0 contains a coherent
 Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
 Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
 
@@ -12,11 +12,19 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   shops, treasure, save points, checkpoints, dialogue, and cutscenes.
 - Persistent quests and world flags that unlock routes, spells, equipment,
   formation commands, boss encounters, and changed event presentation.
-- Arden, Mira, and Sol have distinct jobs, rows, equipment slots, owned gear,
-  inventories, spell-learning masks, HP/MP/XP growth, and five conditions.
+- Arden, Mira, Sol, and Tamsin have distinct jobs, rows, equipment slots,
+  owned gear, inventories, spell-learning masks, HP/MP/XP growth, time
+  ratings, and five conditions.
 - Target-selectable three-enemy formations, front/back-row modifiers,
-  elemental weakness and resistance, patterned enemy AI, defend/item/escape
-  consequences, and multi-part bosses with phase changes and area attacks.
+  elemental weakness and resistance, patterned enemy AI, defend/item
+  consequences, repeated team escape, and multi-part bosses with phase
+  changes and area attacks. A deterministic 60 Hz ATB clock drives party and
+  enemy gauges, a selectable ready queue, snapshotted preparation/execution/
+  recovery actions, Active/Wait timing, five battle speeds, focus/manual
+  pauses, and record/replay verification independently of rendering. Enemy
+  turns now visibly raise the matching attack pose, trace the impact to the
+  affected ally or party, and hold the ally's authored hurt pose long enough
+  to read the damage.
 - An original graphics pack with party animation, nine enemy families,
   thirty-two environment tiles, items/spells/statuses, portraits, interface
   components, four encounter backdrops, and eleven illustrated story scenes.
@@ -38,13 +46,14 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   The current Crystal Road chapter triggers and records `cin.crown-unbound`;
   the other ten approved scenes are packaged for their authored later-campaign
   hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 4 KiB version-5 saves preserve the complete campaign and
-  cinematic state while reserving zeroed, validated space for the roster,
-  ATB, action-queue, world-variant, and vehicle expansions. The bounded
-  dispatcher explicitly migrates the 512-byte version-4 and version-3
-  formats plus the shipped 160-byte version-2 and 40-byte version-1 formats.
+- Crash-safe 4 KiB version-6 saves preserve the complete campaign, cinematic,
+  four-member roster, ATB gauges/ready order, in-flight action, and timing
+  settings while retaining zeroed, validated expansion space. The bounded
+  dispatcher explicitly migrates the 4 KiB version-5, 512-byte version-4 and
+  version-3 formats plus the shipped 160-byte version-2 and 40-byte version-1
+  formats.
   Golden fixtures exercise the two shipped legacy payloads, while the
-  in-process suite verifies version-3 and version-4 migration.
+  in-process suite verifies version-3, version-4, and version-5 migration.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -114,8 +123,11 @@ cinematic derivatives while omitting the larger source masters.
   standard/high-contrast/reduced-motion presentation, `B` starts a local
   encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
-  `1` attacks, `2` casts/uses the selected job art, `3` uses a context-sensitive
-  item on the selected ally, `4` defends, and `5` changes row once unlocked.
+  up/down switches among ready allies, `1` attacks, `2` casts/uses the
+  selected job art, `3` uses a context-sensitive item on the selected ally,
+  `4` defends, and `5` changes row once unlocked. `M` toggles Active/Wait,
+  `P` pauses, `[`/`]` changes battle speed, `,`/`.` changes message speed,
+  and repeated Escape attempts commit ready allies to withdrawing.
 - Shop/menu: number keys purchase listed stock, arrows select party members,
   Enter equips the next compatible owned item, and Escape closes the panel.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same

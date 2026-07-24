@@ -13,7 +13,7 @@ The version-2 schema requires:
   each event anchor or an adjacent tile;
 - enemy definitions with combat stats, elemental metadata, AI patterns, and
   rewards;
-- one-to-three-member encounter formations; and
+- one-to-three-enemy encounter formations; and
 - one-to-four shop entries granting exactly one in-range item stack or gear
   unlock.
 

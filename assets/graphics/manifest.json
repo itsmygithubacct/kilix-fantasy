@@ -27,13 +27,13 @@
     {
       "id": "characters",
       "path": "assets/graphics/atlases/characters.png",
-      "source": "assets/graphics/source/characters-chroma.png",
-      "sha256": "2255744c5ea502e0cca812a3f6aa3c731595fb12ba610a1d5fa5077129a552ef",
+      "source": "assets/graphics/source/characters-tamsin-chroma.png",
+      "sha256": "6039cf233c51ffabe0d02caad530e6c35c2060a68aa083b6c6f396e1990e57c1",
       "alpha_required": true,
       "grid": {"columns": 8, "rows": 4, "width": 1776, "height": 888, "cell_width": 222, "cell_height": 222},
-      "row_labels": ["arden", "mira", "sol", "keeper-ione"],
+      "row_labels": ["arden", "mira", "sol", "tamsin"],
       "column_labels": ["front-idle", "front-walk-a", "front-walk-b", "back-idle", "left-idle", "left-walk", "right-action", "hurt"],
-      "prompt_brief": "Original crystal-wilderness party and archive keeper with travel/action poses."
+      "prompt_brief": "Original four-member field party with identity-consistent travel, rigging, action, and hurt poses."
     },
     {
       "id": "enemies",
@@ -82,13 +82,13 @@
     {
       "id": "portraits",
       "path": "assets/graphics/atlases/portraits.png",
-      "source": "assets/graphics/source/portraits-chroma.png",
-      "sha256": "6a94519a7bf2b9a036a6ce171c49abfad139e40b5778e4e962c4a81d4dbc313c",
+      "source": "assets/graphics/source/portraits-tamsin-chroma.png",
+      "sha256": "c28ec591d10c5aef333456bd24b32a4c42da5ad41c55b6280b5365b53769ef5b",
       "alpha_required": true,
       "grid": {"columns": 4, "rows": 2, "width": 1776, "height": 888, "cell_width": 444, "cell_height": 444},
       "row_labels": ["neutral", "story-expression"],
-      "column_labels": ["arden", "sol", "mira", "keeper-ione"],
-      "prompt_brief": "Identity-consistent party and keeper dialogue portraits."
+      "column_labels": ["arden", "sol", "mira", "tamsin"],
+      "prompt_brief": "Identity-consistent four-member party dialogue portraits."
     }
   ],
   "bitmaps": [

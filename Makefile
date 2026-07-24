@@ -41,6 +41,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
+RELEASE_VERSION := 0.4.0
 SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
@@ -202,14 +203,14 @@ package: all test-graphics test-profiles
 
 test-package: package
 	$(PYTHON) tools/verify_package.py \
-		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
+		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 	$(PYTHON) tools/test_package_rejection.py \
-		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
+		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 	$(PYTHON) tools/test_package_reproducible.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
 		--rules $(RULES_MANIFEST)
 	$(PYTHON) tools/test_package_runtime.py \
-		$(RELEASE_DIR)/kilix-fantasy-0.3.0-linux-$$(uname -m).zip
+		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 
 clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)

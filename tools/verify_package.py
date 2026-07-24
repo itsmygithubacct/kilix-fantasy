@@ -73,7 +73,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail(f"invalid package manifest: {exc}")
         if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
             fail("package manifest schema mismatch")
-        if manifest.get("game") != "kilix-fantasy" or manifest.get("version") != "0.3.0":
+        if manifest.get("game") != "kilix-fantasy" or manifest.get("version") != "0.4.0":
             fail("package manifest identity mismatch")
         manifest_files = manifest.get("files")
         expected_manifest_names = names - {"release-manifest.json", "SHA256SUMS"}
@@ -121,7 +121,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
         if (
             profile_report["requirements"] != 95
             or profile_report["stable_ids"] != 141
-            or profile_report["save_version"] != 5
+            or profile_report["save_version"] != 6
             or profile_report["save_bytes"] != 4096
         ):
             fail("packaged profile report mismatch")

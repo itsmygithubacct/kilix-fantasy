@@ -62,7 +62,7 @@ COLLECTION_COUNTS = {
     "event": 28,
 }
 LEGACY_BINDINGS = {
-    "roster": 3,
+    "roster": 4,
     "spell": 6,
     "gear": 9,
     "item": 4,
@@ -546,18 +546,18 @@ def validate_rules(data: Any, campaign: Any | None = None,
         },
         "save contract",
     )
-    require(save["version"] == 5, "current save version must be 5")
+    require(save["version"] == 6, "current save version must be 6")
     require(save["payload_bytes"] == 4096,
             "current save payload must be 4096 bytes")
-    require(save["serialized_fields_bytes"] == 368,
-            "serialized save fields must occupy 368 bytes")
+    require(save["serialized_fields_bytes"] == 632,
+            "serialized save fields must occupy 632 bytes")
     require(save["byte_order"] == "little", "save byte order must be little")
     require(save["zero_reserved_bytes"] is True,
             "reserved save bytes must be zero")
     require(save["atomic_write_required"] is True,
             "save writes must remain atomic")
     require(save["legacy_payload_bytes"] ==
-            {"1": 40, "2": 160, "3": 512, "4": 512},
+            {"1": 40, "2": 160, "3": 512, "4": 512, "5": 4096},
             "legacy save sizes differ from the frozen contract")
     require_exact_list(save["stable_boundaries"], SAVE_BOUNDARIES,
                        "stable save boundaries")
@@ -574,16 +574,16 @@ def validate_rules(data: Any, campaign: Any | None = None,
         source_version = parse_define(
             source_text, "GAME_SAVE_VERSION", r"UINT32_C\(([0-9]+)\)"
         )
-        legacy_bytes = parse_define(source_text, "GAME_V4_BYTES", r"([0-9]+)u")
+        legacy_bytes = parse_define(source_text, "GAME_V5_BYTES", r"([0-9]+)u")
         fields_bytes = parse_define(
-            source_text, "GAME_V4_FIELDS_BYTES", r"([0-9]+)u"
+            source_text, "GAME_V6_FIELDS_BYTES", r"([0-9]+)u"
         )
         require(source_version == save["version"],
                 "GAME_SAVE_VERSION differs from the save contract")
-        require(legacy_bytes == save["legacy_payload_bytes"]["4"],
-                "GAME_V4_BYTES differs from the save contract")
+        require(legacy_bytes == save["legacy_payload_bytes"]["5"],
+                "GAME_V5_BYTES differs from the save contract")
         require(fields_bytes == save["serialized_fields_bytes"],
-                "GAME_V4_FIELDS_BYTES differs from the save contract")
+                "GAME_V6_FIELDS_BYTES differs from the save contract")
     return len(all_ids)
 
 

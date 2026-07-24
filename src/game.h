@@ -25,18 +25,21 @@
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
-#define FANTASY_PARTY_COUNT 3
+#define FANTASY_PARTY_COUNT 4
 #define FANTASY_ENEMY_COUNT 3
 #define FANTASY_INVENTORY_COUNT 4
 #define FANTASY_SPELL_COUNT 6
 #define FANTASY_GEAR_COUNT 9
+#define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
+#define FANTASY_BATTLE_SPEED_COUNT 5
+#define FANTASY_ENEMY_ATTACK_TICKS 14
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x13eea9ef)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5c4494cb)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x654994d2)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x8ce9d021)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xe5ff16b1)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xcb7eaf3b)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4a710c39)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x1e714f1d)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -116,7 +119,8 @@ typedef enum game_graphics_atlas {
 typedef enum fantasy_job {
     FANTASY_JOB_KNIGHT = 0,
     FANTASY_JOB_BLACK_MAGE = 1,
-    FANTASY_JOB_WHITE_MAGE = 2
+    FANTASY_JOB_WHITE_MAGE = 2,
+    FANTASY_JOB_RIGGER = 3
 } fantasy_job;
 
 typedef enum fantasy_command {
@@ -134,6 +138,56 @@ typedef enum fantasy_status {
     FANTASY_STATUS_BLIND = 3,
     FANTASY_STATUS_SLEEP = 4
 } fantasy_status;
+
+typedef enum fantasy_time_status {
+    FANTASY_TIME_NORMAL = 0,
+    FANTASY_TIME_HASTE = 1,
+    FANTASY_TIME_SLOW = 2,
+    FANTASY_TIME_STOP = 3
+} fantasy_time_status;
+
+typedef enum fantasy_atb_mode {
+    FANTASY_ATB_ACTIVE = 0,
+    FANTASY_ATB_WAIT = 1
+} fantasy_atb_mode;
+
+typedef enum fantasy_atb_phase {
+    FANTASY_ATB_FILLING = 0,
+    FANTASY_ATB_READY = 1,
+    FANTASY_ATB_SELECTING = 2,
+    FANTASY_ATB_QUEUED = 3,
+    FANTASY_ATB_PREPARING = 4,
+    FANTASY_ATB_EXECUTING = 5,
+    FANTASY_ATB_RECOVERY = 6,
+    FANTASY_ATB_REMOVED = 7
+} fantasy_atb_phase;
+
+typedef enum fantasy_atb_context {
+    FANTASY_ATB_CONTEXT_NONE = 0,
+    FANTASY_ATB_CONTEXT_COMMAND_ROOT = 1,
+    FANTASY_ATB_CONTEXT_ABILITY_LIST = 2,
+    FANTASY_ATB_CONTEXT_ITEM_LIST = 3,
+    FANTASY_ATB_CONTEXT_TARGET_SELECT = 4,
+    FANTASY_ATB_CONTEXT_EXECUTION_LOCK = 5,
+    FANTASY_ATB_CONTEXT_MANUAL_PAUSE = 6,
+    FANTASY_ATB_CONTEXT_FOCUS_LOST = 7,
+    FANTASY_ATB_CONTEXT_SETTINGS = 8
+} fantasy_atb_context;
+
+typedef enum fantasy_action_phase {
+    FANTASY_ACTION_SELECTED = 0,
+    FANTASY_ACTION_PREPARING = 1,
+    FANTASY_ACTION_EXECUTING = 2,
+    FANTASY_ACTION_RESOLVING = 3,
+    FANTASY_ACTION_RECOVERING = 4,
+    FANTASY_ACTION_COMPLETE = 5,
+    FANTASY_ACTION_CANCELLED = 6
+} fantasy_action_phase;
+
+typedef enum fantasy_actor_side {
+    FANTASY_ACTOR_PARTY = 0,
+    FANTASY_ACTOR_ENEMY = 1
+} fantasy_actor_side;
 
 typedef enum fantasy_element {
     FANTASY_ELEMENT_NONE = 0,
@@ -248,6 +302,8 @@ typedef struct fantasy_party_member {
     int armor;
     int accessory;
     uint32_t learned_spells;
+    int speed;
+    fantasy_time_status time_status;
 } fantasy_party_member;
 
 typedef struct fantasy_enemy {
@@ -257,7 +313,36 @@ typedef struct fantasy_enemy {
     int phase;
     fantasy_status status;
     int part;
+    int speed;
+    fantasy_time_status time_status;
 } fantasy_enemy;
+
+typedef struct fantasy_atb_actor {
+    uint32_t gauge;
+    fantasy_atb_phase phase;
+    uint32_t phase_ticks;
+} fantasy_atb_actor;
+
+typedef struct fantasy_battle_action {
+    bool active;
+    fantasy_actor_side side;
+    int actor;
+    fantasy_command command;
+    int target_enemy;
+    int target_party;
+    int spell;
+    fantasy_action_phase phase;
+    uint32_t phase_ticks;
+} fantasy_battle_action;
+
+typedef struct fantasy_battle_input {
+    uint32_t tick;
+    int actor;
+    fantasy_command command;
+    int target_enemy;
+    int target_party;
+    int spell;
+} fantasy_battle_input;
 
 typedef struct fantasy_cinematic_page {
     const char *speaker_text_id;
@@ -340,6 +425,24 @@ typedef struct game_state {
     int standard_attack_ticks;
     int standard_attack_actor;
     int standard_attack_target;
+    int enemy_attack_ticks;
+    int enemy_attack_actor;
+    int enemy_attack_target;
+    int enemy_attack_damage;
+    fantasy_atb_actor party_atb[FANTASY_PARTY_COUNT];
+    fantasy_atb_actor enemy_atb[FANTASY_ENEMY_COUNT];
+    int ready_queue[FANTASY_PARTY_COUNT];
+    int ready_count;
+    fantasy_battle_action battle_action;
+    fantasy_atb_mode atb_mode;
+    int battle_speed;
+    int message_speed;
+    fantasy_atb_context atb_context;
+    int manual_pause;
+    int focused;
+    uint32_t atb_tick;
+    int escape_progress;
+    game_event pending_event;
     bool quit;
     char message[128];
 } game_state;
@@ -386,6 +489,12 @@ void game_update(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_battle_command(game_state *game, fantasy_command command);
+game_event game_battle_command_record(game_state *game,
+                                      fantasy_command command,
+                                      fantasy_battle_input *record);
+bool game_battle_replay(game_state *game,
+                        const fantasy_battle_input *inputs,
+                        size_t input_count, uint32_t through_tick);
 game_event game_standard_attack(game_state *game);
 int game_standard_attack_damage(game_state *game, int party_index);
 game_event game_begin_encounter(game_state *game);
@@ -393,6 +502,13 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
 game_event game_cycle_target(game_state *game, int direction);
 game_event game_cycle_spell(game_state *game, int direction);
+game_event game_cycle_ready_actor(game_state *game, int direction);
+game_event game_toggle_atb_mode(game_state *game);
+game_event game_adjust_battle_speed(game_state *game, int direction);
+game_event game_adjust_message_speed(game_state *game, int direction);
+game_event game_toggle_battle_pause(game_state *game);
+void game_set_focus(game_state *game, bool focused);
+game_event game_take_pending_event(game_state *game);
 game_event game_shop_buy(game_state *game, int slot);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_begin_cinematic_id(game_state *game, const char *id);

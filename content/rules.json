@@ -394,7 +394,7 @@
       ]
     },
     "legacy_index_bindings": {
-      "roster": 3,
+      "roster": 4,
       "spell": 6,
       "gear": 9,
       "item": 4,
@@ -406,9 +406,9 @@
     }
   },
   "save": {
-    "version": 5,
+    "version": 6,
     "payload_bytes": 4096,
-    "serialized_fields_bytes": 368,
+    "serialized_fields_bytes": 632,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
@@ -416,7 +416,8 @@
       "1": 40,
       "2": 160,
       "3": 512,
-      "4": 512
+      "4": 512,
+      "5": 4096
     },
     "stable_boundaries": [
       "world",

@@ -130,6 +130,7 @@ static int render_test(const char *path)
     game_state game;
     uint8_t *rgba;
     uint32_t hash;
+    uint32_t enemy_attack_hash;
     int tick;
     if (!path || !game_graphics_init(&graphics, "."))
         return EXIT_FAILURE;
@@ -166,8 +167,28 @@ static int render_test(const char *path)
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
-    (void)printf("PASS render game=%s size=%dx%d crc=%08x file=%s\n",
-                 GAME_PROFILE.id, renderer.width, renderer.height, hash, path);
+    game.enemy_attack_ticks = FANTASY_ENEMY_ATTACK_TICKS;
+    game.enemy_attack_actor = 0;
+    game.enemy_attack_target = 0;
+    game.enemy_attack_damage = 7;
+    if (!game_render(&renderer, &game, &graphics)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    enemy_attack_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (enemy_attack_hash == hash) {
+        (void)fprintf(stderr,
+                      "FAIL render: enemy attack has no visible frame\n");
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS render game=%s size=%dx%d crc=%08x enemy-attack=%08x file=%s\n",
+        GAME_PROFILE.id, renderer.width, renderer.height, hash,
+        enemy_attack_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
@@ -524,9 +545,27 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game->mode == GAME_MODE_ENCOUNTER ?
                  game_cycle_target(game, 1) : game_move(game, 1, 0);
     else if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
-        result = game_move(game, 0, -1);
+        result = game->mode == GAME_MODE_ENCOUNTER ?
+                 game_cycle_ready_actor(game, -1) :
+                 game_move(game, 0, -1);
     else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
-        result = game_move(game, 0, 1);
+        result = game->mode == GAME_MODE_ENCOUNTER ?
+                 game_cycle_ready_actor(game, 1) :
+                 game_move(game, 0, 1);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'm'))
+        result = game_toggle_atb_mode(game);
+    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
+             event_letter(event, 'p'))
+        result = game_toggle_battle_pause(game);
+    else if (!repeat && event->key == (uint32_t)'[')
+        result = game_adjust_battle_speed(game, -1);
+    else if (!repeat && event->key == (uint32_t)']')
+        result = game_adjust_battle_speed(game, 1);
+    else if (!repeat && event->key == (uint32_t)',')
+        result = game_adjust_message_speed(game, -1);
+    else if (!repeat && event->key == (uint32_t)'.')
+        result = game_adjust_message_speed(game, 1);
     else if (!repeat && kittykb_event_matches_key(event, '1'))
         result = game_standard_attack(game);
     else if (!repeat && kittykb_event_matches_key(event, '2'))
@@ -604,6 +643,7 @@ static int run_interactive(void)
     terminal_options.framebuffer.min_height = 400;
     terminal_options.framebuffer.max_width = 1280;
     terminal_options.framebuffer.max_height = 800;
+    terminal_options.focus_events = true;
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                       &terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
@@ -640,7 +680,7 @@ static int run_interactive(void)
         int64_t now;
         kilix_game_frame frame;
         uint32_t step;
-        kittykb_event event;
+        kittyin_event input_event;
 
         if (kittyts_check_resize(&terminal_session, &resized_width,
                                  &resized_height) &&
@@ -655,13 +695,21 @@ static int run_interactive(void)
             failed = true;
             break;
         }
-        while (kittyts_next_key_event(&terminal_session, &event))
-            handle_key(&event, &game, &audio, &store, store_ready);
+        while (kittyts_next_event(&terminal_session, &input_event)) {
+            if (input_event.kind == KITTYIN_EVENT_KEY)
+                handle_key(&input_event.data.key, &game, &audio,
+                           &store, store_ready);
+            else if (input_event.kind == KITTYIN_EVENT_FOCUS)
+                game_set_focus(&game, input_event.data.focus.focused);
+        }
 
         now = kilix_game_monotonic_ns();
         frame = kilix_game_clock_advance(&clock, now);
         for (step = 0u; step < frame.steps; ++step) {
+            game_event pending;
             game_update(&game);
+            pending = game_take_pending_event(&game);
+            if (pending != GAME_EVENT_NONE) play_event(&audio, pending);
             game_audio_update(
                 &audio, (float)kilix_game_clock_step_seconds(&clock));
         }
@@ -720,7 +768,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.3.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.4.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);
