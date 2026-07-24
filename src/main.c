@@ -441,7 +441,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
         result = game_move(game, 0, 1);
     else if (!repeat && kittykb_event_matches_key(event, '1'))
-        result = game_battle_command(game, FANTASY_COMMAND_ATTACK);
+        result = game_standard_attack(game);
     else if (!repeat && kittykb_event_matches_key(event, '2'))
         result = game_battle_command(game, FANTASY_COMMAND_SKILL);
     else if (!repeat && kittykb_event_matches_key(event, '3'))

@@ -9,6 +9,8 @@
 #define MAP_Y 37.0f
 #define TILE_W 14.0f
 #define TILE_H 10.0f
+#define CHARACTER_CELL 222
+#define ARDEN_ACTION_EXTENSION 44
 
 static uint32_t present_color(const game_state *game, uint32_t normal,
                               uint32_t contrast)
@@ -74,6 +76,164 @@ static bool draw_atlas_cell(ki_td_soft_renderer *renderer,
         return false;
     ki_td_soft_rgba_resized(renderer, view, x, y, &image, width, height, alpha);
     return true;
+}
+
+static bool sprite_anchor(const ki_td_rgba8 *image, float *anchor_x,
+                          float *anchor_y)
+{
+    uint64_t head_x_total = 0u;
+    uint64_t head_pixels = 0u;
+    int top;
+    int bottom;
+    int y;
+    if (!ki_td_rgba8_is_valid(image) || !anchor_x || !anchor_y)
+        return false;
+    top = image->height;
+    bottom = -1;
+    for (y = 0; y < image->height; ++y) {
+        const uint8_t *row =
+            image->pixels + (size_t)y * image->stride;
+        int x;
+        for (x = 0; x < image->width; ++x) {
+            if (row[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+    }
+    if (bottom < top) return false;
+    {
+        int head_bottom = top + (bottom - top + 1) * 2 / 5;
+        for (y = top; y <= head_bottom; ++y) {
+            const uint8_t *row =
+                image->pixels + (size_t)y * image->stride;
+            int x;
+            for (x = 0; x < image->width; ++x) {
+                if (row[(size_t)x * 4u + 3u] < UINT8_C(8)) continue;
+                head_x_total += (uint64_t)(unsigned int)x;
+                ++head_pixels;
+            }
+        }
+    }
+    *anchor_x = head_pixels > 0u ?
+        (float)((double)head_x_total / (double)head_pixels) :
+        (float)image->width * 0.5f;
+    *anchor_y = (float)bottom;
+    return true;
+}
+
+static bool draw_foot_anchored(ki_td_soft_renderer *renderer,
+                               const ki_td_view *view,
+                               const ki_td_rgba8 *image,
+                               float foot_x, float foot_y,
+                               int width, int height, float alpha)
+{
+    float anchor_x;
+    float anchor_y;
+    if (!sprite_anchor(image, &anchor_x, &anchor_y)) return false;
+    ki_td_soft_rgba_resized(
+        renderer, view,
+        foot_x - anchor_x * (float)width / (float)image->width,
+        foot_y - anchor_y * (float)height / (float)image->height,
+        image, width, height, alpha);
+    return true;
+}
+
+static bool arden_action_extension(const game_graphics *graphics,
+                                   ki_td_rgba8 *image)
+{
+    const kilix_asset_image *atlas;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!graphics || !image) return false;
+    atlas = graphics->atlas_images[GAME_ATLAS_CHARACTERS];
+    if (!kilix_asset_image_is_valid(atlas) ||
+        atlas->width < (uint32_t)(CHARACTER_CELL * 7 +
+                                  ARDEN_ACTION_EXTENSION) ||
+        atlas->height < (uint32_t)CHARACTER_CELL)
+        return false;
+    *image = ki_td_rgba8_make(
+        atlas->pixels + (size_t)(CHARACTER_CELL * 7) * 4u,
+        ARDEN_ACTION_EXTENSION, CHARACTER_CELL);
+    image->stride = atlas->stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+static void draw_arden_extension_at(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_graphics *graphics, float base_x, float base_y,
+    int base_width, int height)
+{
+    ki_td_rgba8 extension;
+    int extension_width;
+    if (!arden_action_extension(graphics, &extension)) return;
+    extension_width =
+        (ARDEN_ACTION_EXTENSION * base_width + CHARACTER_CELL / 2) /
+        CHARACTER_CELL;
+    ki_td_soft_rgba_resized(renderer, view,
+                            base_x + (float)base_width, base_y,
+                            &extension, extension_width, height, 1.0f);
+}
+
+static void draw_arden_extension_foot_anchored(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_graphics *graphics, float foot_x, float foot_y,
+    int width, int height)
+{
+    ki_td_rgba8 base;
+    float anchor_x;
+    float anchor_y;
+    if (!game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
+                            6, FANTASY_JOB_KNIGHT, &base) ||
+        !sprite_anchor(&base, &anchor_x, &anchor_y))
+        return;
+    draw_arden_extension_at(
+        renderer, view, graphics,
+        foot_x - anchor_x * (float)width / (float)CHARACTER_CELL,
+        foot_y - anchor_y * (float)height / (float)CHARACTER_CELL,
+        width, height);
+}
+
+static bool player_motion_cell(const game_state *game,
+                               const game_graphics *graphics, int row,
+                               ki_td_rgba8 *image)
+{
+    static const int side_columns[] = {4, 5, 4, 5};
+    bool moving = game->walk_ticks > 0u;
+    int phase = (int)((game->walk_phase / 3u) % 4u);
+    int column;
+    bool mirrored = false;
+    game_hero_motion_variant variant = GAME_HERO_MOTION_DOWN_A;
+    if (row == FANTASY_JOB_KNIGHT &&
+        game->standard_attack_ticks > 0 &&
+        game->standard_attack_actor == FANTASY_JOB_KNIGHT)
+        return game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
+                                  6, row, image);
+    if (game->player_facing == GAME_PLAYER_DOWN) {
+        if (!moving || (phase & 1) == 0)
+            column = 0;
+        else
+            return game_graphics_hero_motion_cell(
+                graphics, row,
+                phase == 1 ? GAME_HERO_MOTION_DOWN_A :
+                             GAME_HERO_MOTION_DOWN_B,
+                image);
+    }
+    else if (game->player_facing == GAME_PLAYER_UP) {
+        column = 3;
+        if (moving && (phase & 1) != 0)
+            return game_graphics_hero_motion_cell(
+                graphics, row, GAME_HERO_MOTION_UP_STEP, image);
+    } else {
+        column = moving ? side_columns[phase] : 4;
+        mirrored = game->player_facing == GAME_PLAYER_LEFT;
+    }
+    if (mirrored) {
+        variant = column == 4 ? GAME_HERO_MOTION_MIRRORED_SIDE :
+                                GAME_HERO_MOTION_MIRRORED_WALK;
+        return game_graphics_hero_motion_cell(
+            graphics, row, variant, image);
+    }
+    return game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
+                              column, row, image);
 }
 
 static void draw_bar(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -237,12 +397,13 @@ static void draw_world(ki_td_soft_renderer *renderer,
             MAP_Y + (float)game->player_y * TILE_H + TILE_H * 0.5f;
         uint32_t body = present_color(game, GAME_PROFILE.player,
                                       UINT32_C(0xffffff));
-        int animation = (game->tick / UINT32_C(12)) % UINT32_C(2) == 0u ? 1 : 2;
+        ki_td_rgba8 player;
         ki_td_soft_fill_ellipse(renderer, view, px, py + 5.0f, 7.0f, 2.5f,
                                 UINT32_C(0x05070c), 0.65f);
-        if (!draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_CHARACTERS,
-                             animation, game->active_member,
-                             px - 11.0f, py - 15.0f, 22, 22, 1.0f)) {
+        if (!player_motion_cell(game, graphics, game->active_member,
+                                &player) ||
+            !draw_foot_anchored(renderer, view, &player, px, py + 5.0f,
+                                22, 22, 1.0f)) {
             ki_td_soft_fill_circle(renderer, view, px, py - 1.0f, 4.0f,
                                    body, 1.0f);
             ki_td_soft_fill_circle(renderer, view, px - 4.0f, py + 3.0f, 2.5f,
@@ -250,6 +411,11 @@ static void draw_world(ki_td_soft_renderer *renderer,
             ki_td_soft_fill_circle(renderer, view, px + 4.0f, py + 3.0f, 2.5f,
                                    GAME_PROFILE.enemy, 1.0f);
         }
+        if (game->standard_attack_ticks > 0 &&
+            game->standard_attack_actor == FANTASY_JOB_KNIGHT &&
+            game->active_member == FANTASY_JOB_KNIGHT)
+            draw_arden_extension_foot_anchored(
+                renderer, view, graphics, px, py + 5.0f, 22, 22);
         if (game->vehicle_mode != 0)
             ki_td_soft_line(renderer, view, px - 7.0f, py + 6.0f,
                             px + 7.0f, py + 6.0f, 2.0f,
@@ -264,6 +430,8 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
                             int index, float y)
 {
     const fantasy_party_member *member = &game->party[index];
+    bool attacking = game->standard_attack_ticks > 0 &&
+                     game->standard_attack_actor == index;
     uint32_t border = index == game->active_member ?
         present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)) :
         GAME_PROFILE.wall;
@@ -273,15 +441,22 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
     ki_td_soft_fill_rect(renderer, view, 24.0f, y + 2.0f, 161.0f, 24.0f,
                          GAME_PROFILE.background, 1.0f);
     (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_CHARACTERS,
-                          member->hp > 0 ? 0 : 7, index,
+                          member->hp > 0 ?
+                          (attacking ? 6 : 0) :
+                          7, index,
                           22.0f, y + 1.0f, 23, 25,
                           member->hp > 0 ? 1.0f : 0.45f);
+    if (attacking && index == FANTASY_JOB_KNIGHT)
+        draw_arden_extension_at(
+            renderer, view, graphics, 22.0f, y + 1.0f, 23, 25);
     (void)snprintf(label, sizeof label, "%c%s L%d %c %.5s",
                    index == game->selected_party ? '>' : ' ',
                    game_party_name(index), member->level,
                    member->row == 0 ? 'F' : 'B',
                    game_status_name(member->status));
-    text_at(canvas, view, 45.0f, y + 4.0f, label, GAME_PROFILE.text, 1);
+    text_at(canvas, view,
+            attacking && index == FANTASY_JOB_KNIGHT ? 51.0f : 45.0f,
+            y + 4.0f, label, GAME_PROFILE.text, 1);
     draw_bar(renderer, view, 47.0f, y + 16.0f, 57.0f,
              member->hp, member->max_hp, GAME_PROFILE.player);
     draw_bar(renderer, view, 108.0f, y + 16.0f, 35.0f,
@@ -568,7 +743,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     text_at(canvas, &ui_view, 22.0f, 185.0f, status, accent, 1);
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "WASD MOVE ENTER ACT I PARTY H ACCESS B BATTLE F5/F9 Q",
+                "WASD MOVE ENTER ACT 1 SWING I PARTY H ACCESS B BATTLE F5/F9 Q",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

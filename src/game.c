@@ -14,6 +14,7 @@
 
 #define WORLD_FLAG_SKIFF UINT32_C(2)
 #define WORLD_FLAG_FORMATION UINT32_C(64)
+#define FANTASY_STANDARD_ATTACK_TICKS 12
 
 typedef struct fantasy_spell_data {
     const char *name;
@@ -62,6 +63,14 @@ static void set_message(game_state *game, const char *message)
 {
     if (!game) return;
     (void)snprintf(game->message, sizeof game->message, "%s", message);
+}
+
+static void clear_standard_attack(game_state *game)
+{
+    if (!game) return;
+    game->standard_attack_ticks = 0;
+    game->standard_attack_actor = -1;
+    game->standard_attack_target = -1;
 }
 
 static bool fail_test(char *error, size_t error_size, const char *message)
@@ -367,6 +376,42 @@ static int physical_power(const fantasy_party_member *member)
     return power;
 }
 
+int game_standard_attack_damage(game_state *game, int party_index)
+{
+    static const int base_power[FANTASY_PARTY_COUNT] = {13, 7, 8};
+    const fantasy_party_member *member;
+    int damage;
+    if (!game || party_index < 0 ||
+        party_index >= FANTASY_PARTY_COUNT)
+        return 0;
+    member = &game->party[party_index];
+    damage = base_power[party_index] + member->level * 2 +
+             physical_power(member) +
+             (int)(next_random(game) % UINT32_C(3));
+    if (member->row != 0) damage = (damage + 1) / 2;
+    if (member->status == FANTASY_STATUS_BLIND)
+        damage = (damage + 1) / 2;
+    return damage;
+}
+
+game_event game_standard_attack(game_state *game)
+{
+    if (!game) return GAME_EVENT_NONE;
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        return game_battle_command(game, FANTASY_COMMAND_ATTACK);
+    if (game->mode != GAME_MODE_WORLD ||
+        game->standard_attack_ticks > 0 ||
+        game->party[FANTASY_JOB_KNIGHT].hp <= 0)
+        return GAME_EVENT_NONE;
+    game->standard_attack_ticks = FANTASY_STANDARD_ATTACK_TICKS;
+    game->standard_attack_actor = FANTASY_JOB_KNIGHT;
+    game->standard_attack_target = -1;
+    game->active_member = FANTASY_JOB_KNIGHT;
+    set_message(game,
+                "Arden swings the Bronze Blade through a complete practice arc.");
+    return GAME_EVENT_ATTACK;
+}
+
 static bool level_member(fantasy_party_member *member, int index)
 {
     bool leveled = false;
@@ -421,6 +466,7 @@ static void recover_party(game_state *game)
     game->enemy_count = 0;
     game->defend_mask = 0u;
     game->boss_phase = 0;
+    clear_standard_attack(game);
     game->gil = game->gil > 12 ? game->gil - 12 : 0;
     set_message(game, "The checkpoint crystal recalls the defeated party.");
 }
@@ -458,6 +504,7 @@ static void complete_battle(game_state *game)
     game->enemy_count = 0;
     game->defend_mask = 0u;
     game->boss_phase = 0;
+    clear_standard_attack(game);
     if (game->inventory[FANTASY_ITEM_POTION] < 99 &&
         game->quest_stage % 2 == 0)
         game->inventory[FANTASY_ITEM_POTION]++;
@@ -634,6 +681,7 @@ void game_init(game_state *game)
     game->selected_spell = FANTASY_SPELL_CRESCENT;
     game->dialogue_event = -1;
     game->shop_id = -1;
+    clear_standard_attack(game);
     set_message(game, GAME_PROFILE.objective);
 }
 
@@ -642,6 +690,15 @@ void game_update(game_state *game)
     if (!game) return;
     game->tick++;
     if (game->flash_ticks > 0) game->flash_ticks--;
+    if (game->standard_attack_ticks > 0) {
+        game->standard_attack_ticks--;
+        if (game->standard_attack_ticks == 0)
+            clear_standard_attack(game);
+    }
+    if (game->walk_ticks > 0u) {
+        game->walk_ticks--;
+        game->walk_phase++;
+    }
 }
 
 game_event game_begin_encounter_id(game_state *game, int encounter_id)
@@ -653,6 +710,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
         return GAME_EVENT_NONE;
     encounter = &FANTASY_ENCOUNTERS[encounter_id];
     game->mode = GAME_MODE_ENCOUNTER;
+    clear_standard_attack(game);
     game->battle_round = 1;
     game->defend_mask = 0u;
     game->active_member = first_living_party(game);
@@ -700,6 +758,20 @@ game_event game_begin_encounter(game_state *game)
     return game_begin_encounter_id(game, index);
 }
 
+static void face_movement(game_state *game, int dx, int dy)
+{
+    game_player_facing facing = game->player_facing;
+    if (dx < 0) facing = GAME_PLAYER_LEFT;
+    else if (dx > 0) facing = GAME_PLAYER_RIGHT;
+    else if (dy < 0) facing = GAME_PLAYER_UP;
+    else if (dy > 0) facing = GAME_PLAYER_DOWN;
+    if (facing != game->player_facing) {
+        game->player_facing = facing;
+        game->walk_ticks = 0u;
+        game->walk_phase = 0u;
+    }
+}
+
 game_event game_move(game_state *game, int dx, int dy)
 {
     const fantasy_zone_data *zone;
@@ -709,6 +781,7 @@ game_event game_move(game_state *game, int dx, int dy)
     if (game->mode == GAME_MODE_MENU)
         return game_menu_action(game, dy != 0 ? dy : dx);
     if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
+    face_movement(game, dx, dy);
     next_x = game->player_x + dx;
     next_y = game->player_y + dy;
     if (!tile_walkable(game, next_x, next_y)) {
@@ -720,6 +793,7 @@ game_event game_move(game_state *game, int dx, int dy)
     game->player_x = next_x;
     game->player_y = next_y;
     game->steps++;
+    game->walk_ticks = 12u;
     zone = zone_data(game);
     if (event_at_or_near(game) >= 0)
         set_message(game, "An event is nearby. Press Enter to interact.");
@@ -930,18 +1004,16 @@ game_event game_battle_command(game_state *game, fantasy_command command)
                        actor->row == 0 ? "front" : "back");
         result = GAME_EVENT_ROW;
     } else {
-        static const int base_power[FANTASY_PARTY_COUNT] = {13, 7, 8};
         int target = game->selected_enemy;
         int damage;
         if (target < 0 || target >= game->enemy_count ||
             game->enemies[target].hp <= 0)
             target = first_living_enemy(game);
         if (target < 0) return GAME_EVENT_NONE;
-        damage = base_power[actor_index] + actor->level * 2 +
-                 physical_power(actor) +
-                 (int)(next_random(game) % UINT32_C(3));
-        if (actor->row != 0) damage = (damage + 1) / 2;
-        if (actor->status == FANTASY_STATUS_BLIND) damage = (damage + 1) / 2;
+        damage = game_standard_attack_damage(game, actor_index);
+        game->standard_attack_ticks = FANTASY_STANDARD_ATTACK_TICKS;
+        game->standard_attack_actor = actor_index;
+        game->standard_attack_target = target;
         (void)damage_enemy(game, target, damage, FANTASY_ELEMENT_NONE);
         if (game->mode == GAME_MODE_ENCOUNTER)
             (void)snprintf(game->message, sizeof game->message,
@@ -1224,6 +1296,7 @@ game_event game_back(game_state *game)
         game->mode = GAME_MODE_WORLD;
         game->enemy_count = 0;
         game->defend_mask = 0u;
+        clear_standard_attack(game);
         game->gil = game->gil > 8 ? game->gil - 8 : 0;
         game->steps += 3u;
         set_message(game, "The party escapes, losing gil and route time.");
@@ -1310,6 +1383,11 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         message = "campaign counters are invalid";
     if (!message && (game->mode < GAME_MODE_WORLD || game->mode > GAME_MODE_MENU))
         message = "game mode is invalid";
+    if (!message &&
+        (game->player_facing < GAME_PLAYER_DOWN ||
+         game->player_facing > GAME_PLAYER_UP ||
+         game->walk_ticks > 12u))
+        message = "player movement presentation is invalid";
     if (!message && (game->enemy_count < 0 ||
                      game->enemy_count > FANTASY_ENEMY_COUNT))
         message = "enemy count is invalid";
@@ -1319,6 +1397,22 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      (game->mode != GAME_MODE_ENCOUNTER &&
                       game->boss_phase != 0)))
         message = "boss phase is invalid";
+    if (!message &&
+        (game->standard_attack_ticks < 0 ||
+         game->standard_attack_ticks > FANTASY_STANDARD_ATTACK_TICKS ||
+         (game->standard_attack_ticks == 0 &&
+          (game->standard_attack_actor != -1 ||
+           game->standard_attack_target != -1)) ||
+         (game->standard_attack_ticks > 0 &&
+          (game->standard_attack_actor < 0 ||
+           game->standard_attack_actor >= FANTASY_PARTY_COUNT ||
+           !((game->mode == GAME_MODE_WORLD &&
+              game->standard_attack_actor == FANTASY_JOB_KNIGHT &&
+              game->standard_attack_target == -1) ||
+             (game->mode == GAME_MODE_ENCOUNTER &&
+              game->standard_attack_target >= 0 &&
+              game->standard_attack_target < game->enemy_count))))))
+        message = "standard attack presentation is invalid";
     for (index = 0; !message && index < FANTASY_INVENTORY_COUNT; ++index)
         if (game->inventory[index] < 0 || game->inventory[index] > 99)
             message = "inventory count is invalid";
@@ -1847,6 +1941,29 @@ bool game_genre_selftest(char *error, size_t error_size)
     int hp;
     int gil;
     int old_target;
+    int index;
+
+    game_init(&game);
+    for (index = 0; index < 8; ++index) {
+        int damage = game_standard_attack_damage(
+            &game, FANTASY_JOB_KNIGHT);
+        if (damage < 19 || damage > 21)
+            return fail_test(error, error_size,
+                             "Bronze Blade standard-attack range drifted");
+    }
+    if (game_standard_attack(&game) != GAME_EVENT_ATTACK ||
+        game.mode != GAME_MODE_WORLD ||
+        game.standard_attack_ticks != FANTASY_STANDARD_ATTACK_TICKS ||
+        game.standard_attack_actor != FANTASY_JOB_KNIGHT ||
+        game.standard_attack_target != -1 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(error, error_size,
+                         "world Bronze Blade practice swing failed");
+    game_update(&game);
+    if (game.standard_attack_ticks !=
+        FANTASY_STANDARD_ATTACK_TICKS - 1)
+        return fail_test(error, error_size,
+                         "world Bronze Blade swing did not animate");
 
     game_init(&game);
     game.party[FANTASY_JOB_KNIGHT].learned_spells |=
@@ -1899,6 +2016,23 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.active_member = FANTASY_JOB_KNIGHT;
     if (game_battle_command(&game, FANTASY_COMMAND_ROW) != GAME_EVENT_ROW)
         return fail_test(error, error_size, "formation row failed");
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(error, error_size,
+                         "standard-attack pose setup failed");
+    hp = game.enemies[game.selected_enemy].hp;
+    if (game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
+            GAME_EVENT_ATTACK ||
+        game.enemies[0].hp >= hp ||
+        game.standard_attack_ticks != 12 ||
+        game.standard_attack_actor != FANTASY_JOB_KNIGHT)
+        return fail_test(error, error_size,
+                         "standard-attack pose did not start");
+    game_update(&game);
+    if (game.standard_attack_ticks != 11)
+        return fail_test(error, error_size,
+                         "standard-attack pose did not advance");
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)

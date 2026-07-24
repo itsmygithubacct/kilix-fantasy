@@ -24,9 +24,12 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   exports retained for tooling. `kilix-assets` validates the versioned manifest,
   owns the shared PNG cache, and slices atlas cells used for world actors,
   animated battles, target/spell cues, inventory icons, equipment portraits,
-  and dialogue portraits. Programmatic rendering remains the deterministic
-  missing-asset fallback, including high-contrast and reduced-motion
-  presentation.
+  and dialogue portraits. World heroes are foot-anchored; downward walking
+  preserves the idle upper body byte-for-byte while alternately lifting the
+  straight frontal legs, keeping Arden centered and forward-facing. Upward
+  steps likewise keep equipment stable. Programmatic rendering remains the
+  deterministic missing-asset fallback, including high-contrast and
+  reduced-motion presentation.
 - Crash-safe 512-byte version-3 saves preserve the complete campaign state and
   explicitly migrate the shipped 160-byte version-2 and 40-byte version-1
   formats through the shared bounded dispatcher. Golden fixtures exercise both
@@ -83,9 +86,10 @@ generated source masters.
 
 ## Controls
 
-- World: WASD/arrows move, Enter/Space interacts, `I` opens party equipment,
-  `H` cycles standard/high-contrast/reduced-motion presentation, `B` starts a
-  local encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
+- World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
+  visible Bronze Blade practice swing anywhere, `I` opens party equipment,
+  `H` cycles standard/high-contrast/reduced-motion presentation, `B` starts
+  a local encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
   `1` attacks, `2` casts/uses the selected job art, `3` uses a context-sensitive
   item on the selected ally, `4` defends, and `5` changes row once unlocked.

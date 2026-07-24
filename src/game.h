@@ -22,6 +22,7 @@
 #define GAME_GRAPHICS_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_RESOURCE_COUNT \
     (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
+#define GAME_HERO_MOTION_VARIANT_COUNT 5
 #define FANTASY_PARTY_COUNT 3
 #define FANTASY_ENEMY_COUNT 3
 #define FANTASY_INVENTORY_COUNT 4
@@ -32,7 +33,7 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xfaee54ba)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x5118a9eb)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x654994d2)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xfa24b9da)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xa73b7f0d)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -41,6 +42,21 @@ typedef enum game_mode {
     GAME_MODE_SHOP = 3,
     GAME_MODE_MENU = 4
 } game_mode;
+
+typedef enum game_player_facing {
+    GAME_PLAYER_DOWN = 0,
+    GAME_PLAYER_LEFT = 1,
+    GAME_PLAYER_RIGHT = 2,
+    GAME_PLAYER_UP = 3
+} game_player_facing;
+
+typedef enum game_hero_motion_variant {
+    GAME_HERO_MOTION_DOWN_A = 0,
+    GAME_HERO_MOTION_DOWN_B = 1,
+    GAME_HERO_MOTION_UP_STEP = 2,
+    GAME_HERO_MOTION_MIRRORED_SIDE = 3,
+    GAME_HERO_MOTION_MIRRORED_WALK = 4
+} game_hero_motion_variant;
 
 typedef enum game_event {
     GAME_EVENT_NONE = 0,
@@ -248,6 +264,9 @@ typedef struct game_state {
     uint32_t event_flags;
     uint32_t steps;
     uint32_t tick;
+    game_player_facing player_facing;
+    uint32_t walk_ticks;
+    uint32_t walk_phase;
     uint32_t rng;
     game_mode mode;
     fantasy_party_member party[FANTASY_PARTY_COUNT];
@@ -270,6 +289,9 @@ typedef struct game_state {
     int vehicle_mode;
     int accessibility_mode;
     int flash_ticks;
+    int standard_attack_ticks;
+    int standard_attack_actor;
+    int standard_attack_target;
     bool quit;
     char message[128];
 } game_state;
@@ -284,6 +306,9 @@ typedef struct game_graphics {
     const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    uint8_t *hero_motion_pixels;
+    ki_td_rgba8 hero_motion_cells[
+        FANTASY_PARTY_COUNT][GAME_HERO_MOTION_VARIANT_COUNT];
     bool cache_ready;
 } game_graphics;
 
@@ -309,6 +334,8 @@ void game_update(game_state *game);
 game_event game_move(game_state *game, int dx, int dy);
 game_event game_action(game_state *game);
 game_event game_battle_command(game_state *game, fantasy_command command);
+game_event game_standard_attack(game_state *game);
+int game_standard_attack_damage(game_state *game, int party_index);
 game_event game_begin_encounter(game_state *game);
 game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
@@ -344,6 +371,9 @@ size_t game_graphics_loaded_count(const game_graphics *graphics);
 bool game_graphics_cell(const game_graphics *graphics,
                         game_graphics_atlas atlas, int column, int row,
                         ki_td_rgba8 *image);
+bool game_graphics_hero_motion_cell(
+    const game_graphics *graphics, int row,
+    game_hero_motion_variant variant, ki_td_rgba8 *image);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
