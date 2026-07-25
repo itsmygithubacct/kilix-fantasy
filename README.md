@@ -185,10 +185,16 @@ traversable postgame. Broader content-scale production remains in progress.
   dispatcher explicitly migrates version 10 and every retained version 1–9
   format.
   `--save-boundary-test` freezes all eleven runtime modes, all seven committed
-  action phases, six nested authored-event resumptions, and twenty-five
-  required state domains at CRC `d6dc00c5`. Every case must
+  action phases, seven nested authored-event resumptions, and twenty-five
+  required state domains at CRC `e23c10ef`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
+  `--event-boundary-test DIR` additionally freezes authored party selection,
+  map transition, battle, formation, shop, dialogue, wait, choice, and
+  cinematic handoffs together with manual load, quit/restart, and
+  last-committed recovery at CRC `dfe09edf`. The Census of Rain now hands its
+  running event to the Route Exchange shop and resumes it exactly when that
+  service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
   in-process suite verifies every migration path through version 10.
 - Optional session telemetry is written only when the player launches with
@@ -268,7 +274,8 @@ save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
-atomic save-boundary and event-state vectors, an 85-case compiler rejection corpus covering
+atomic save-boundary, storage-backed event-boundary, and event-state vectors,
+an 85-case compiler rejection corpus covering
 all 26 authored record families, 43 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
@@ -340,7 +347,8 @@ View/Menu/Home, L3/R3 arrangement:
   transcript, and Enter replays it without changing story state.
 - Authored events: arrows choose between presented branches, Enter/Space
   confirms dialogue or choices, and Escape atomically applies the canonical
-  skip postcondition. F5/F9 can save and resume any stable event boundary.
+  skip postcondition. F5/F9 can save and resume any stable event boundary,
+  including a running event handed to a battle, party formation, or shop.
 
 Edit `controls.cfg` to replace defaults for any semantic action. Keyboard
 values use names such as `UP`, `ENTER`, or `CTRL+C`; controller values use

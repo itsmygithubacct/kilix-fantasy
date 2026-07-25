@@ -224,8 +224,15 @@ SAVE_GAME_MODES = [
     "event-choice", "protected-ledger",
 ]
 SAVE_EVENT_RESUME_MODES = [
-    "dialogue", "wait", "choice", "formation-service", "encounter",
-    "cinematic",
+    "dialogue", "wait", "choice", "formation-service", "shop-service",
+    "encounter", "cinematic",
+]
+EVENT_SUSPENSION_BOUNDARIES = SAVE_EVENT_RESUME_MODES
+EVENT_TRANSITION_BOUNDARIES = [
+    "party-switch", "map-transition",
+]
+EVENT_RECOVERY_BOUNDARIES = [
+    "manual-save-load", "quit-restart", "last-committed-recovery",
 ]
 WORLD_TRANSFORM_STATES = [
     "world.crowned", "world.overprint", "world.manyroad",
@@ -555,8 +562,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 8,
-            "rules contract version must be 8")
+    require(document["contract_version"] == 9,
+            "rules contract version must be 9")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -833,6 +840,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "condition_types", "state_inspection_types", "operation_types",
             "local_variable_count", "continuation_step_limit",
             "inspection_result", "state_round_trip",
+            "suspension_boundaries", "transition_boundaries",
+            "recovery_boundaries",
         },
         "event contract",
     )
@@ -859,6 +868,21 @@ def validate_rules(data: Any, campaign: Any | None = None,
     require(
         events["state_round_trip"] == "version-11-event-continuation",
         "event state round-trip contract differs",
+    )
+    require_exact_list(
+        events["suspension_boundaries"],
+        EVENT_SUSPENSION_BOUNDARIES,
+        "event suspension boundaries",
+    )
+    require_exact_list(
+        events["transition_boundaries"],
+        EVENT_TRANSITION_BOUNDARIES,
+        "event transition boundaries",
+    )
+    require_exact_list(
+        events["recovery_boundaries"],
+        EVENT_RECOVERY_BOUNDARIES,
+        "event recovery boundaries",
     )
     if campaign is not None:
         scripts = campaign.get("scripts")
@@ -1172,7 +1196,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "save boundary domain count differs",
     )
     require(
-        boundary_matrix["case_count"] == 18,
+        boundary_matrix["case_count"] == 19,
         "save boundary case count differs",
     )
     require(save["serialized_fields_bytes"] < save["payload_bytes"],

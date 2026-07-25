@@ -16,12 +16,20 @@ condition, bestiary, battle-log, transformed-world, vehicle, party-location,
 encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`d6dc00c5`. It covers all eleven runtime modes, all seven action phases, and
-six nested authored-event resume forms. Twenty-five required domains must
+`e23c10ef`. It covers all eleven runtime modes, all seven action phases, and
+seven nested authored-event resume forms, including an authored shop service.
+Twenty-five required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
 equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
 VM, story, checkpoint, and settings markers; source and restored states then
 advance through the next transition in lockstep.
+
+`test_event_boundaries.py` runs the storage-backed continuation matrix twice
+against CRC `dfe09edf`. It freezes authored party-switch and map-transition
+handoffs, resumes their next encounter identically after manual load, recovers
+the last committed boundary after an uncommitted advance, and proves that a
+quit/restart inside the Census of Rain Route Exchange returns to the same shop
+and completes the event identically after the service closes.
 
 `test_compiler_negative.py` freezes the 85-case malformed-content corpus at
 CRC `079589a5`. Every one of 26 campaign/cinematic record families, 43
@@ -88,7 +96,7 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `d490815f`. It freezes all eight condition families, six inspection
+against CRC `0db093f3`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.

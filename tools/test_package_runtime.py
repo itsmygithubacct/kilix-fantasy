@@ -21,6 +21,7 @@ def main() -> int:
             archive.extractall(root)
         binary = root / "kilix-fantasy"
         binary.chmod(0o755)
+        (root / "event-boundary-test").mkdir()
         for arguments in (
             ("--version",),
             ("--selftest",),
@@ -33,6 +34,10 @@ def main() -> int:
             ("--enemy-ai-test",),
             ("--cadence-test",),
             ("--save-boundary-test",),
+            (
+                "--event-boundary-test",
+                str(root / "event-boundary-test"),
+            ),
             ("--magic-contract-test",),
             ("--event-state-test",),
             ("--world-transform-test",),
@@ -54,7 +59,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=14 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=15 controls=1 telemetry=1 "
         "audio=1 graphics=1 render=2"
     )
     return 0

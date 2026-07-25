@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (53, 30, 0),
+            (54, 29, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 496)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 8)
+        self.assertEqual(report["contract_version"], 9)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -125,7 +125,7 @@ class ProfileContractTests(unittest.TestCase):
         ):
             self.validate(rules=rules)
         rules = deepcopy(self.rules)
-        rules["save"]["boundary_matrix"]["case_count"] = 17
+        rules["save"]["boundary_matrix"]["case_count"] = 18
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "save boundary case count"
         ):
@@ -186,6 +186,24 @@ class ProfileContractTests(unittest.TestCase):
         rules["events"]["operation_types"].remove("inspect")
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "event operation types"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["events"]["suspension_boundaries"].remove("shop-service")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "event suspension boundaries"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["events"]["transition_boundaries"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "event transition boundaries"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["events"]["recovery_boundaries"].remove("quit-restart")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "event recovery boundaries"
         ):
             self.validate(rules=rules)
         campaign = deepcopy(self.campaign)

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 8,
+  "contract_version": 9,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -365,7 +365,25 @@
     "local_variable_count": 4,
     "continuation_step_limit": 32,
     "inspection_result": "signed-integer-local-variable",
-    "state_round_trip": "version-11-event-continuation"
+    "state_round_trip": "version-11-event-continuation",
+    "suspension_boundaries": [
+      "dialogue",
+      "wait",
+      "choice",
+      "formation-service",
+      "shop-service",
+      "encounter",
+      "cinematic"
+    ],
+    "transition_boundaries": [
+      "party-switch",
+      "map-transition"
+    ],
+    "recovery_boundaries": [
+      "manual-save-load",
+      "quit-restart",
+      "last-committed-recovery"
+    ]
   },
   "formations": {
     "kinds": ["normal", "preemptive", "back", "pincer", "side"],
@@ -1064,13 +1082,14 @@
         "wait",
         "choice",
         "formation-service",
+        "shop-service",
         "encounter",
         "cinematic"
       ],
       "round_trip": "encode-decode-reencode-byte-identical",
       "continuation": "source-and-restored-lockstep",
       "required_domains": 25,
-      "case_count": 18
+      "case_count": 19
     }
   }
 }

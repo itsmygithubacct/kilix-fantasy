@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "d6dc00c5"
+EXPECTED_CRC = "e23c10ef"
 
 
 class SaveBoundaryTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class SaveBoundaryTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS save-boundary game=kilix-fantasy boundaries=11 "
-            "phases=7 domains=25 event-resume=6 "
+            "phases=7 domains=25 event-resume=7 "
             f"hash={EXPECTED_CRC}\n",
         )
 

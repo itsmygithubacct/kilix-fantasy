@@ -271,7 +271,31 @@ static int save_boundary_test(void)
     }
     (void)printf(
         "PASS save-boundary game=%s boundaries=11 phases=7 "
-        "domains=25 event-resume=6 hash=%08x\n",
+        "domains=25 event-resume=7 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
+static int event_boundary_test(const char *base_directory)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_event_boundary_selftest(
+            base_directory, &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL event-boundary: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_EVENT_BOUNDARY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL event-boundary hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_EVENT_BOUNDARY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS event-boundary game=%s authored=9 storage=3 "
+        "recovery=last-commit hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1328,7 +1352,8 @@ static void usage(const char *program)
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
-        "--save-boundary-test | --magic-contract-test | "
+        "--save-boundary-test | --event-boundary-test DIR | "
+        "--magic-contract-test | "
         "--event-state-test | --world-transform-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
@@ -1362,6 +1387,8 @@ int main(int argc, char **argv)
         return cadence_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
         return save_boundary_test();
+    if (argc == 3 && strcmp(argv[1], "--event-boundary-test") == 0)
+        return event_boundary_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--magic-contract-test") == 0)
         return magic_contract_test();
     if (argc == 2 && strcmp(argv[1], "--event-state-test") == 0)

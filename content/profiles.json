@@ -76,7 +76,7 @@
     {"id": "KF-EQUIP-008", "profile": "primary", "priority": "P2", "status": "done", "phase": 4, "suite": "roster-property", "evidence": ["src/game.h", "src/game.c", "src/render.c", "tests/test_protected_goods.py", "runtime:protected-goods-test"]},
 
     {"id": "KF-CAMP-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "tests/test_campaign_compiler.py", "runtime:selftest"]},
-    {"id": "KF-CAMP-002", "profile": "primary", "priority": "P0", "status": "partial", "phase": 5, "suite": "event-boundary", "evidence": ["src/game.c", "runtime:selftest"]},
+    {"id": "KF-CAMP-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "src/main.c", "tests/test_save_boundaries.py", "tests/test_event_boundaries.py", "runtime:save-boundary-test", "runtime:event-boundary-test"]},
     {"id": "KF-CAMP-003", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
     {"id": "KF-CAMP-004", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "campaign-headless", "evidence": ["content/campaign.json", "src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
     {"id": "KF-CAMP-005", "profile": "primary", "priority": "P1", "status": "partial", "phase": 5, "suite": "campaign-headless", "evidence": ["content/campaign.json", "runtime:campaign-test"]},

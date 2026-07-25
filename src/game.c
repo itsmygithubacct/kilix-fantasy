@@ -18036,9 +18036,9 @@ bool game_cadence_selftest(
 enum {
     TEST_SAVE_BOUNDARY_COUNT = 11,
     TEST_SAVE_ACTION_PHASE_COUNT = 7,
-    TEST_SAVE_EVENT_RESUME_COUNT = 6,
+    TEST_SAVE_EVENT_RESUME_COUNT = 7,
     TEST_SAVE_DOMAIN_COUNT = 25,
-    TEST_SAVE_ROUND_TRIP_COUNT = 18
+    TEST_SAVE_ROUND_TRIP_COUNT = 19
 };
 
 typedef enum test_save_domain {
@@ -18074,8 +18074,9 @@ typedef enum test_save_event_resume {
     TEST_SAVE_EVENT_WAIT = 1,
     TEST_SAVE_EVENT_CHOICE = 2,
     TEST_SAVE_EVENT_FORMATION = 3,
-    TEST_SAVE_EVENT_ENCOUNTER = 4,
-    TEST_SAVE_EVENT_CINEMATIC = 5
+    TEST_SAVE_EVENT_SHOP = 4,
+    TEST_SAVE_EVENT_ENCOUNTER = 5,
+    TEST_SAVE_EVENT_CINEMATIC = 6
 } test_save_event_resume;
 
 static uint32_t test_save_bit(unsigned int index)
@@ -18577,6 +18578,8 @@ static bool test_save_event_domains_equal(
     const game_state *event_restored,
     const game_state *cinematic_source,
     const game_state *cinematic_restored,
+    const game_state *shop_source,
+    const game_state *shop_restored,
     const game_state *encounter_source,
     const game_state *encounter_restored,
     uint32_t *domain_mask)
@@ -18584,6 +18587,7 @@ static bool test_save_event_domains_equal(
     int index;
     if (!event_source || !event_restored ||
         !cinematic_source || !cinematic_restored ||
+        !shop_source || !shop_restored ||
         !encounter_source || !encounter_restored ||
         !domain_mask)
         return false;
@@ -18612,6 +18616,13 @@ static bool test_save_event_domains_equal(
             cinematic_restored->event_pc ||
         cinematic_source->cinematic_id !=
             cinematic_restored->cinematic_id ||
+        shop_source->mode != GAME_MODE_SHOP ||
+        shop_source->event_script < 0 ||
+        shop_source->event_script !=
+            shop_restored->event_script ||
+        shop_source->event_pc !=
+            shop_restored->event_pc ||
+        shop_source->shop_id != shop_restored->shop_id ||
         encounter_source->mode != GAME_MODE_ENCOUNTER ||
         encounter_source->event_script < 0 ||
         encounter_source->event_script !=
@@ -18702,6 +18713,10 @@ bool game_save_boundary_selftest(
     game_state cinematic_restored;
     game_state chronicle;
     game_state formation;
+    game_state event_shop;
+    game_state event_shop_restored;
+    game_state event_shop_continued;
+    game_state event_shop_restored_continued;
     game_state event;
     game_state event_restored;
     game_state event_encounter;
@@ -18710,6 +18725,8 @@ bool game_save_boundary_selftest(
     uint8_t world_payload[GAME_SAVE_BYTES];
     uint8_t battle_payload[GAME_SAVE_BYTES];
     uint8_t event_payload[GAME_SAVE_BYTES];
+    uint8_t event_shop_source_payload[GAME_SAVE_BYTES];
+    uint8_t event_shop_restored_payload[GAME_SAVE_BYTES];
     uint8_t report[64] = {0};
     size_t report_offset = 0u;
     uint32_t boundary_mask = 0u;
@@ -18991,6 +19008,48 @@ bool game_save_boundary_selftest(
         test_save_bit(TEST_SAVE_EVENT_FORMATION);
 
     if (!test_prepare_save_event(
+            &event_shop, "event.census-of-rain") ||
+        event_shop.mode != GAME_MODE_DIALOGUE ||
+        game_action(&event_shop) == GAME_EVENT_ERROR ||
+        event_shop.mode != GAME_MODE_DIALOGUE ||
+        game_action(&event_shop) == GAME_EVENT_ERROR ||
+        event_shop.mode != GAME_MODE_SHOP ||
+        event_shop.shop_id != 2 ||
+        !test_save_round_trip_boundary(
+            &event_shop, GAME_MODE_SHOP,
+            &boundary_mask, &payload_digest,
+            &continuation_digest, &case_count,
+            &event_shop_restored))
+        return fail_test(
+            error, error_size,
+            "event shop-service save boundary diverged");
+    event_shop_continued = event_shop;
+    event_shop_restored_continued = event_shop_restored;
+    if (game_back(&event_shop_continued) == GAME_EVENT_ERROR ||
+        game_back(&event_shop_restored_continued) == GAME_EVENT_ERROR ||
+        event_shop_continued.event_script >= 0 ||
+        event_shop_restored_continued.event_script >= 0 ||
+        event_shop_continued.mode != GAME_MODE_WORLD ||
+        event_shop_restored_continued.mode != GAME_MODE_WORLD ||
+        game_save_encode(
+            &event_shop_continued,
+            event_shop_source_payload) !=
+            GAME_SAVE_BYTES ||
+        game_save_encode(
+            &event_shop_restored_continued,
+            event_shop_restored_payload) !=
+            GAME_SAVE_BYTES ||
+        memcmp(
+            event_shop_source_payload,
+            event_shop_restored_payload,
+            GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "event shop service did not resume exactly after close");
+    event_resume_mask |=
+        test_save_bit(TEST_SAVE_EVENT_SHOP);
+
+    if (!test_prepare_save_event(
             &event_encounter, "event.crowned-wyrm") ||
         event_encounter.mode != GAME_MODE_DIALOGUE ||
         game_action(&event_encounter) != GAME_EVENT_ENCOUNTER ||
@@ -19021,6 +19080,7 @@ bool game_save_boundary_selftest(
     if (!test_save_event_domains_equal(
             &event, &event_restored,
             &cinematic, &cinematic_restored,
+            &event_shop, &event_shop_restored,
             &event_encounter, &event_encounter_restored,
             &domain_mask))
         return fail_test(
@@ -19079,6 +19139,333 @@ bool game_save_boundary_selftest(
         return fail_test(
             error, error_size,
             "save boundary report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+enum {
+    TEST_EVENT_BOUNDARY_PARTY_SWITCH = 0,
+    TEST_EVENT_BOUNDARY_MAP_TRANSITION = 1,
+    TEST_EVENT_BOUNDARY_MANUAL_SAVE_LOAD = 2,
+    TEST_EVENT_BOUNDARY_LAST_COMMIT_RECOVERY = 3,
+    TEST_EVENT_BOUNDARY_TRANSITION_CONTINUATION = 4,
+    TEST_EVENT_BOUNDARY_SHOP_SERVICE = 5,
+    TEST_EVENT_BOUNDARY_QUIT_RESTART = 6,
+    TEST_EVENT_BOUNDARY_COUNT = 7
+};
+
+static bool test_event_boundary_store_init(
+    kilixstate_store *store, const char *base_directory)
+{
+    kilixstate_options options;
+    if (!store || !base_directory || base_directory[0] != '/')
+        return false;
+    kilixstate_options_init(&options);
+    options.app_id = GAME_PROFILE.id;
+    options.filename = "event-boundary.save";
+    options.max_payload = GAME_SAVE_BYTES;
+    options.base_directory = base_directory;
+    return kilixstate_store_init(store, &options) == KILIXSTATE_OK;
+}
+
+static bool test_event_boundary_payload(
+    const game_state *game,
+    uint8_t payload[GAME_SAVE_BYTES],
+    uint32_t *crc)
+{
+    if (!game || !payload ||
+        game_save_encode(game, payload) != GAME_SAVE_BYTES)
+        return false;
+    if (crc)
+        *crc = kilixstate_crc32(payload, GAME_SAVE_BYTES);
+    return true;
+}
+
+bool game_event_boundary_selftest(
+    const char *base_directory, uint32_t *hash,
+    char *error, size_t error_size)
+{
+    game_state transition;
+    game_state transition_recovered;
+    game_state transition_continued;
+    game_state transition_recovered_continued;
+    game_state shop;
+    game_state shop_recovered;
+    game_state shop_continued;
+    game_state shop_recovered_continued;
+    kilixstate_store store;
+    const fantasy_event_data *event;
+    const char *failure = NULL;
+    uint8_t committed_payload[GAME_SAVE_BYTES];
+    uint8_t loaded_payload[GAME_SAVE_BYTES];
+    uint8_t continued_payload[GAME_SAVE_BYTES];
+    uint8_t recovered_continued_payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    uint32_t save_boundary_hash = 0u;
+    uint32_t boundary_mask = 0u;
+    uint32_t transition_crc = 0u;
+    uint32_t transition_continued_crc = 0u;
+    uint32_t shop_crc = 0u;
+    uint32_t shop_continued_crc = 0u;
+    size_t report_offset = 0u;
+    kilixstate_result result;
+    bool store_ready = false;
+    int transition_event;
+    int shop_event;
+
+    (void)memset(&store, 0, sizeof store);
+    if (!base_directory || base_directory[0] != '/')
+        return fail_test(
+            error, error_size,
+            "event boundary store needs an absolute test directory");
+    if (!game_save_boundary_selftest(
+            &save_boundary_hash, error, error_size))
+        return false;
+    if (!test_prepare_save_world(&transition, NULL)) {
+        failure = "event transition fixture setup failed";
+        goto cleanup;
+    }
+    transition_event =
+        test_event_index_by_id("event.rootward-consent");
+    if (transition_event < 0) {
+        failure = "event transition fixture is absent";
+        goto cleanup;
+    }
+    event = &FANTASY_EVENTS[transition_event];
+    if (!game_set_world_state(
+            &transition, FANTASY_WORLD_OVERPRINT,
+            event->zone, event->x, event->y) ||
+        start_event_script(
+            &transition, transition_event) == GAME_EVENT_ERROR ||
+        transition.mode != GAME_MODE_DIALOGUE ||
+        transition.event_script != transition_event ||
+        transition.event_pc != 3 ||
+        transition.active_party_group != 0 ||
+        transition.zone != 11 ||
+        transition.player_x != 8 ||
+        transition.player_y != 4 ||
+        !game_validate(&transition, NULL, 0u)) {
+        failure = "party-switch and map-transition boundary did not suspend";
+        goto cleanup;
+    }
+    boundary_mask |=
+        test_save_bit(TEST_EVENT_BOUNDARY_PARTY_SWITCH) |
+        test_save_bit(TEST_EVENT_BOUNDARY_MAP_TRANSITION);
+
+    if (!test_event_boundary_store_init(
+            &store, base_directory)) {
+        failure = "event boundary store initialization failed";
+        goto cleanup;
+    }
+    store_ready = true;
+    result = kilixstate_remove(&store);
+    if (result != KILIXSTATE_OK &&
+        result != KILIXSTATE_NOT_FOUND) {
+        failure = "event boundary stale state could not be cleared";
+        goto cleanup;
+    }
+    if (game_save_store(&store, &transition) != KILIXSTATE_OK ||
+        !test_event_boundary_payload(
+            &transition, committed_payload,
+            &transition_crc)) {
+        failure = "manual event boundary save failed";
+        goto cleanup;
+    }
+    game_init(&transition_recovered);
+    if (game_load_store(
+            &store, &transition_recovered) != KILIXSTATE_OK ||
+        !test_event_boundary_payload(
+            &transition_recovered, loaded_payload, NULL) ||
+        memcmp(
+            committed_payload, loaded_payload,
+            GAME_SAVE_BYTES) != 0) {
+        failure = "manual event boundary load diverged";
+        goto cleanup;
+    }
+    boundary_mask |=
+        test_save_bit(TEST_EVENT_BOUNDARY_MANUAL_SAVE_LOAD);
+
+    transition_continued = transition;
+    if (game_action(&transition_continued) !=
+            GAME_EVENT_ENCOUNTER ||
+        transition_continued.mode != GAME_MODE_ENCOUNTER) {
+        failure = "event transition fixture could not advance";
+        goto cleanup;
+    }
+    kilixstate_store_close(&store);
+    store_ready = false;
+    if (!test_event_boundary_store_init(
+            &store, base_directory)) {
+        failure = "event boundary recovery store could not reopen";
+        goto cleanup;
+    }
+    store_ready = true;
+    game_init(&transition_recovered);
+    if (game_load_store(
+            &store, &transition_recovered) != KILIXSTATE_OK ||
+        !test_event_boundary_payload(
+            &transition_recovered, loaded_payload, NULL) ||
+        memcmp(
+            committed_payload, loaded_payload,
+            GAME_SAVE_BYTES) != 0) {
+        failure = "last committed event boundary was not recovered";
+        goto cleanup;
+    }
+    boundary_mask |=
+        test_save_bit(TEST_EVENT_BOUNDARY_LAST_COMMIT_RECOVERY);
+
+    transition_recovered_continued = transition_recovered;
+    if (game_action(&transition_recovered_continued) !=
+            GAME_EVENT_ENCOUNTER ||
+        transition_recovered_continued.mode !=
+            GAME_MODE_ENCOUNTER ||
+        !test_event_boundary_payload(
+            &transition_continued, continued_payload,
+            &transition_continued_crc) ||
+        !test_event_boundary_payload(
+            &transition_recovered_continued,
+            recovered_continued_payload, NULL) ||
+        memcmp(
+            continued_payload,
+            recovered_continued_payload,
+            GAME_SAVE_BYTES) != 0) {
+        failure = "recovered transition did not continue in lockstep";
+        goto cleanup;
+    }
+    boundary_mask |=
+        test_save_bit(TEST_EVENT_BOUNDARY_TRANSITION_CONTINUATION);
+
+    if (!test_prepare_save_event(
+            &shop, "event.census-of-rain") ||
+        shop.mode != GAME_MODE_DIALOGUE ||
+        game_action(&shop) == GAME_EVENT_ERROR ||
+        shop.mode != GAME_MODE_DIALOGUE ||
+        game_action(&shop) == GAME_EVENT_ERROR ||
+        shop.mode != GAME_MODE_SHOP ||
+        shop.shop_id != 2 ||
+        !game_validate(&shop, NULL, 0u)) {
+        failure = "authored event shop boundary did not suspend";
+        goto cleanup;
+    }
+    shop_event = shop.event_script;
+    shop.quit = true;
+    if (game_save_store(&store, &shop) != KILIXSTATE_OK ||
+        !test_event_boundary_payload(
+            &shop, committed_payload, &shop_crc)) {
+        failure = "event quit boundary could not commit";
+        goto cleanup;
+    }
+    kilixstate_store_close(&store);
+    store_ready = false;
+    if (!test_event_boundary_store_init(
+            &store, base_directory)) {
+        failure = "event quit boundary store could not reopen";
+        goto cleanup;
+    }
+    store_ready = true;
+    game_init(&shop_recovered);
+    if (game_load_store(
+            &store, &shop_recovered) != KILIXSTATE_OK ||
+        shop_recovered.quit ||
+        shop_recovered.mode != GAME_MODE_SHOP ||
+        shop_recovered.event_script != shop_event ||
+        shop_recovered.event_pc != shop.event_pc ||
+        shop_recovered.shop_id != shop.shop_id ||
+        !test_event_boundary_payload(
+            &shop_recovered, loaded_payload, NULL) ||
+        memcmp(
+            committed_payload, loaded_payload,
+            GAME_SAVE_BYTES) != 0) {
+        failure = "event quit boundary did not restart exactly";
+        goto cleanup;
+    }
+    boundary_mask |=
+        test_save_bit(TEST_EVENT_BOUNDARY_SHOP_SERVICE) |
+        test_save_bit(TEST_EVENT_BOUNDARY_QUIT_RESTART);
+
+    shop_continued = shop;
+    shop_continued.quit = false;
+    shop_recovered_continued = shop_recovered;
+    if (game_back(&shop_continued) == GAME_EVENT_ERROR ||
+        game_back(&shop_recovered_continued) == GAME_EVENT_ERROR ||
+        shop_continued.event_script >= 0 ||
+        shop_recovered_continued.event_script >= 0 ||
+        shop_continued.mode != GAME_MODE_WORLD ||
+        shop_recovered_continued.mode != GAME_MODE_WORLD ||
+        !test_event_boundary_payload(
+            &shop_continued, continued_payload,
+            &shop_continued_crc) ||
+        !test_event_boundary_payload(
+            &shop_recovered_continued,
+            recovered_continued_payload, NULL) ||
+        memcmp(
+            continued_payload,
+            recovered_continued_payload,
+            GAME_SAVE_BYTES) != 0) {
+        failure = "restarted event shop did not resume exactly";
+        goto cleanup;
+    }
+
+cleanup:
+    if (store_ready) {
+        result = kilixstate_remove(&store);
+        if (!failure && result != KILIXSTATE_OK)
+            failure = "event boundary test state could not be removed";
+        kilixstate_store_close(&store);
+    }
+    if (failure)
+        return fail_test(error, error_size, failure);
+    if (boundary_mask !=
+        test_save_bit(TEST_EVENT_BOUNDARY_COUNT) -
+            UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "event boundary coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x45564231));
+    test_special_report_field(
+        report, &report_offset, boundary_mask);
+    test_special_report_field(
+        report, &report_offset, TEST_EVENT_BOUNDARY_COUNT);
+    test_special_report_field(
+        report, &report_offset, save_boundary_hash);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)transition_event);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)transition.event_pc);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)transition.world_state << 24u |
+        (uint32_t)transition.zone << 16u |
+        (uint32_t)transition.player_x << 8u |
+        (uint32_t)transition.player_y);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)transition.active_party_group);
+    test_special_report_field(
+        report, &report_offset, transition_crc);
+    test_special_report_field(
+        report, &report_offset, transition_continued_crc);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)shop_event);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)shop.event_pc);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)shop.mode << 16u |
+        (uint32_t)shop.shop_id);
+    test_special_report_field(
+        report, &report_offset, shop_crc);
+    test_special_report_field(
+        report, &report_offset, shop_continued_crc);
+    test_special_report_field(
+        report, &report_offset, GAME_SAVE_VERSION);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "event boundary report length drifted");
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

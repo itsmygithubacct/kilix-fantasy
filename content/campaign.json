@@ -2231,6 +2231,7 @@
         {"op": "flag", "args": [0, "recruit.ione", 0], "text": ""},
         {"op": "objective", "args": [15, 0, 0], "text": "Objective: disclose the missing names at the Meridian records desk."},
         {"op": "dialogue", "args": [7, 1, 0], "text": "Fen: Then the ward crews, the pilots, and I will stand in the record together."},
+        {"op": "service", "args": [2, 0, 0], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [

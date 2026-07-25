@@ -119,6 +119,9 @@ test-headless: $(BIN) | build
 	./$(BIN) --enemy-ai-test
 	./$(BIN) --cadence-test
 	./$(BIN) --save-boundary-test
+	mkdir -p build/event-boundary-test
+	./$(BIN) --event-boundary-test \
+		"$(abspath build/event-boundary-test)"
 	./$(BIN) --magic-contract-test
 	./$(BIN) --event-state-test
 	./$(BIN) --world-transform-test

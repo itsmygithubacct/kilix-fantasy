@@ -87,9 +87,10 @@
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xd6dc00c5)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xe23c10ef)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0xdfe09edf)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xd490815f)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x0db093f3)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xd8c33e54)
 
 typedef enum game_mode {
@@ -1591,6 +1592,9 @@ bool game_cadence_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_save_boundary_selftest(
     uint32_t *hash, char *error, size_t error_size);
+bool game_event_boundary_selftest(
+    const char *base_directory, uint32_t *hash,
+    char *error, size_t error_size);
 bool game_magic_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_event_state_contract_selftest(
