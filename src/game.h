@@ -49,6 +49,7 @@
 #define FANTASY_COVENANT_RECORD_COUNT 10
 #define FANTASY_SPELL_COUNT 24
 #define FANTASY_GEAR_COUNT 24
+#define FANTASY_GEAR_NONE (-1)
 #define FANTASY_GEAR_MASK_ALL \
     ((UINT32_C(1) << FANTASY_GEAR_COUNT) - UINT32_C(1))
 #define FANTASY_SUMMON_COUNT 18
@@ -70,15 +71,16 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x59640c51)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x193530f7)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x4cab613b)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xf848058f)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5e04da3a)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x8935f3ef)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0xbd1ecc20)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xac74a058)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x8d69ce0c)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
+#define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -566,6 +568,28 @@ enum {
 };
 #define FANTASY_GEAR_HOOK_MASK_ALL \
     ((UINT32_C(1) << 13) - UINT32_C(1))
+
+typedef enum fantasy_weapon_style {
+    FANTASY_WEAPON_UNARMED = 0,
+    FANTASY_WEAPON_ONE_HAND = 1,
+    FANTASY_WEAPON_TWO_HAND = 2,
+    FANTASY_WEAPON_DUAL_WIELD = 3,
+    FANTASY_WEAPON_RANGED = 4,
+    FANTASY_WEAPON_STYLE_COUNT = 5
+} fantasy_weapon_style;
+
+typedef struct fantasy_gear_preview {
+    int gear;
+    int attack_delta;
+    int defense_delta;
+    int magic_delta;
+    int magic_defense_delta;
+    int speed_delta;
+    int hit_delta;
+    int evasion_delta;
+    fantasy_weapon_style weapon_style;
+    bool clears_offhand;
+} fantasy_gear_preview;
 
 enum {
     FANTASY_SPELL_FLAG_PHYSICAL = UINT32_C(1) << 0,
@@ -1471,6 +1495,16 @@ game_event game_shop_move(game_state *game, int direction);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_menu_move_slot(game_state *game, int direction);
 game_event game_menu_cycle_spell(game_state *game, int direction);
+fantasy_weapon_style game_weapon_style(
+    const fantasy_party_member *member);
+const char *game_weapon_style_name(fantasy_weapon_style style);
+bool game_gear_eligible(
+    const game_state *game, int roster_id, int slot, int gear);
+bool game_next_eligible_gear(
+    const game_state *game, int roster_id, int slot, int *gear);
+bool game_gear_preview(
+    const game_state *game, int roster_id, int slot, int gear,
+    fantasy_gear_preview *preview);
 bool game_equip_gear(game_state *game, int roster_id, int slot, int gear);
 bool game_equip_summon(game_state *game, int roster_id, int summon);
 bool game_remove_all_gear(game_state *game, int roster_id);
@@ -1505,6 +1539,8 @@ bool game_protected_goods_selftest(uint32_t *hash, char *error,
                                    size_t error_size);
 bool game_row_rules_selftest(uint32_t *hash, char *error,
                              size_t error_size);
+bool game_equipment_eligibility_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES]);

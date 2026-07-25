@@ -45,6 +45,12 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
+`test_equipment_eligibility.py` runs the explicit compatibility matrix twice
+against CRC `c109320d`. It covers member and slot masks, a locked alternate
+form, one-hand, two-hand/offhand clearing, dual-wield activation, ranged and
+unarmed styles, invalid candidates, and exact agreement between the visible
+next-choice stat preview and the gear committed on confirmation.
+
 `test_protected_goods.py` runs the protected lifecycle twice against CRC
 `618a774e`. It fills every ordinary item stack before granting the three
 principle keys and ten covenant leaves, proves duplicate grants are
@@ -105,8 +111,8 @@ cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
 enforces one fifteen-scene aggregate CRC. Standalone render goldens cover the
-high-contrast multipart boss, the Phase 4 loadout panel, and the Crown Unbound
-presentation.
+high-contrast multipart boss, the Phase 4 loadout compatibility preview, and
+the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait semantics, stable namespaces,

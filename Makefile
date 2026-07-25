@@ -109,6 +109,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --special-sequence-test
 	./$(BIN) --protected-goods-test
 	./$(BIN) --row-rules-test
+	./$(BIN) --equipment-eligibility-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

@@ -972,6 +972,16 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     size_t source_offset = 0u;
     uint32_t source_mask =
         game_spell_sources(member, game->menu_spell);
+    fantasy_gear_preview preview;
+    int preview_gear = FANTASY_GEAR_NONE;
+    bool has_preview =
+        game->menu_slot < FANTASY_LOADOUT_SLOT_COUNT &&
+        game_next_eligible_gear(
+            game, member->roster_id, game->menu_slot,
+            &preview_gear) &&
+        game_gear_preview(
+            game, member->roster_id, game->menu_slot,
+            preview_gear, &preview);
     int index;
     kilix_ui_style style =
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
@@ -999,7 +1009,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
             "%sL", source_offset > 0u ? "+" : "");
     if (sources[0] == '\0')
         (void)snprintf(sources, sizeof sources, "-");
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){14, 34, 292, 129},
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){14, 34, 292, 140},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
                    "LOADOUT // <%s> %s // L%d XP%d",
@@ -1054,12 +1064,26 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
         game_spell_cost(member, game->menu_spell),
         (unsigned int)member->spell_progress[game->menu_spell]);
     text_at(canvas, view, 22.0f, 133.0f, line, GAME_PROFILE.accent, 1);
+    if (has_preview)
+        (void)snprintf(
+            line, sizeof line,
+            "NEXT %.12s // %s A%+d D%+d M%+d S%+d",
+            preview.gear >= 0 ?
+            game_gear_name(preview.gear) : "NONE",
+            game_weapon_style_name(preview.weapon_style),
+            preview.attack_delta, preview.defense_delta,
+            preview.magic_delta, preview.speed_delta);
+    else
+        (void)snprintf(
+            line, sizeof line,
+            "NEXT // NO COMPATIBLE OWNED OPTION");
+    text_at(canvas, view, 22.0f, 146.0f, line, GAME_PROFILE.accent, 1);
     (void)snprintf(
         line, sizeof line,
         "SUMMON GROWTH  HP+%d MP+%d ATK+%d MAG+%d SPD+%d",
         member->bonus_hp, member->bonus_mp, member->bonus_attack,
         member->bonus_magic, member->bonus_speed);
-    text_at(canvas, view, 22.0f, 146.0f, line, GAME_PROFILE.text, 1);
+    text_at(canvas, view, 22.0f, 158.0f, line, GAME_PROFILE.text, 1);
 }
 
 static void draw_formation(ki_td_soft_renderer *renderer,

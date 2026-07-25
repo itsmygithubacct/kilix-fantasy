@@ -65,7 +65,12 @@ traversable postgame. Broader content-scale production remains in progress.
   dual wield, cover/counter, reduced MP costs, encounter control, and
   command addition or replacement. Relic conflicts resolve deterministically
   in loadout order and never duplicate or discard inventory through roster
-  and save transitions.
+  and save transitions. The selected loadout slot previews its exact next
+  compatible owned option, weapon style, and attack/defense/magic/speed
+  deltas before confirmation; cycling also exposes an explicit unarmed/empty
+  choice. `--equipment-eligibility-test` freezes member, slot, form, one-hand,
+  two-hand, dual-wield, ranged, unarmed, and preview/commit behavior at CRC
+  `c109320d`.
 - The Consent, Witness, and Revision keys and ten optional settlement
   covenant leaves live in protected semantic catalogs outside the ordinary
   99-item stacks. Acquisition is idempotent, consumes no inventory capacity,
@@ -218,7 +223,8 @@ the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
-lifecycle checks, row-rule vectors, telemetry privacy checks, two-device action walks, remap
+lifecycle checks, row-rule and equipment-eligibility vectors, telemetry privacy
+checks, two-device action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and
@@ -276,8 +282,9 @@ View/Menu/Home, L3/R3 arrangement:
   repeated Escape attempts commit ready allies to withdrawing.
 - Shop/menu: number keys purchase listed stock. In the loadout panel,
   left/right selects an ally, up/down selects one of six gear slots or the
-  summon slot, Enter equips the next compatible owned choice, and `R` cycles
-  that ally's learned or in-progress spells. Escape closes the panel.
+  summon slot, Enter applies the displayed next compatible owned choice
+  (including `NONE`), and `R` cycles that ally's learned or in-progress
+  spells. Escape closes the panel.
   In formation, up/down selects an eligible roster member, left/right selects
   an active slot, Enter assigns it, and `R` changes that slot's row.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same

@@ -761,6 +761,32 @@ uint32_t game_member_gear_hooks(const fantasy_party_member *member)
     return hooks;
 }
 
+fantasy_weapon_style game_weapon_style(
+    const fantasy_party_member *member)
+{
+    const fantasy_gear_data *weapon = member_gear(member, 0);
+    const fantasy_gear_data *offhand = member_gear(member, 1);
+    if (!weapon) return FANTASY_WEAPON_UNARMED;
+    if ((weapon->hooks & FANTASY_GEAR_HOOK_RANGED) != 0u)
+        return FANTASY_WEAPON_RANGED;
+    if ((weapon->hooks & FANTASY_GEAR_HOOK_TWO_HAND) != 0u)
+        return FANTASY_WEAPON_TWO_HAND;
+    if (offhand &&
+        offhand->slot == FANTASY_GEAR_SLOT_WEAPON)
+        return FANTASY_WEAPON_DUAL_WIELD;
+    return FANTASY_WEAPON_ONE_HAND;
+}
+
+const char *game_weapon_style_name(fantasy_weapon_style style)
+{
+    static const char *const names[FANTASY_WEAPON_STYLE_COUNT] = {
+        "UNARMED", "ONE-HAND", "TWO-HAND", "DUAL-WIELD", "RANGED"
+    };
+    return style >= FANTASY_WEAPON_UNARMED &&
+           style < FANTASY_WEAPON_STYLE_COUNT ?
+           names[style] : "?";
+}
+
 static int gear_stat_sum(const fantasy_party_member *member, int stat)
 {
     int total = 0;
@@ -7540,6 +7566,97 @@ static bool gear_slot_accepts(const fantasy_party_member *member,
     return item->slot == FANTASY_GEAR_SLOT_RELIC;
 }
 
+bool game_gear_eligible(
+    const game_state *game, int roster_id, int slot, int gear)
+{
+    const fantasy_party_member *member =
+        game_roster_member(game, roster_id);
+    if (!member || slot < 0 ||
+        slot >= FANTASY_LOADOUT_SLOT_COUNT ||
+        gear < FANTASY_GEAR_NONE || gear >= FANTASY_GEAR_COUNT ||
+        member_loadout_locked(member))
+        return false;
+    if (gear == FANTASY_GEAR_NONE) return true;
+    if (slot == 1 && member->weapon >= 0 &&
+        (FANTASY_GEAR[member->weapon].hooks &
+         FANTASY_GEAR_HOOK_TWO_HAND) != 0u)
+        return false;
+    return gear_slot_accepts(member, slot, gear);
+}
+
+bool game_next_eligible_gear(
+    const game_state *game, int roster_id, int slot, int *gear)
+{
+    const fantasy_party_member *member =
+        game_roster_member(game, roster_id);
+    int current;
+    int offset;
+    if (!game || !member || !gear ||
+        slot < 0 || slot >= FANTASY_LOADOUT_SLOT_COUNT ||
+        member_loadout_locked(member))
+        return false;
+    current = member_gear_index(member, slot);
+    for (offset = 1; offset < FANTASY_GEAR_COUNT + 1; ++offset) {
+        int candidate =
+            ((current + 1 + offset) %
+             (FANTASY_GEAR_COUNT + 1)) - 1;
+        if (!game_gear_eligible(
+                game, roster_id, slot, candidate))
+            continue;
+        if (candidate >= 0) {
+            uint32_t bit =
+                UINT32_C(1) << (unsigned int)candidate;
+            if ((game->gear_owned & bit) == 0u ||
+                game->gear_inventory[candidate] == 0u ||
+                equipped_gear_count(game, candidate) >=
+                    (int)game->gear_inventory[candidate])
+                continue;
+        }
+        *gear = candidate;
+        return true;
+    }
+    return false;
+}
+
+bool game_gear_preview(
+    const game_state *game, int roster_id, int slot, int gear,
+    fantasy_gear_preview *preview)
+{
+    game_state candidate;
+    const fantasy_party_member *before;
+    const fantasy_party_member *after;
+    if (!game || !preview ||
+        !game_gear_eligible(game, roster_id, slot, gear))
+        return false;
+    before = game_roster_member(game, roster_id);
+    candidate = *game;
+    if (!game_equip_gear(&candidate, roster_id, slot, gear))
+        return false;
+    after = game_roster_member(&candidate, roster_id);
+    if (!before || !after) return false;
+    *preview = (fantasy_gear_preview){
+        .gear = gear,
+        .attack_delta =
+            game_member_attack(after) - game_member_attack(before),
+        .defense_delta =
+            game_member_defense(after) - game_member_defense(before),
+        .magic_delta =
+            game_member_magic(after) - game_member_magic(before),
+        .magic_defense_delta =
+            game_member_magic_defense(after) -
+            game_member_magic_defense(before),
+        .speed_delta = after->speed - before->speed,
+        .hit_delta =
+            game_member_hit(after) - game_member_hit(before),
+        .evasion_delta =
+            game_member_evasion(after) - game_member_evasion(before),
+        .weapon_style = game_weapon_style(after),
+        .clears_offhand =
+            before->offhand >= 0 && after->offhand < 0
+    };
+    return true;
+}
+
 static void refresh_member_loadout(fantasy_party_member *member)
 {
     uint32_t immunities;
@@ -7576,7 +7693,7 @@ bool game_equip_gear(game_state *game, int roster_id, int slot, int gear)
     int *address;
     if (!game || game->mode == GAME_MODE_ENCOUNTER ||
         slot < 0 || slot >= FANTASY_LOADOUT_SLOT_COUNT ||
-        gear < -1 || gear >= FANTASY_GEAR_COUNT)
+        gear < FANTASY_GEAR_NONE || gear >= FANTASY_GEAR_COUNT)
         return false;
     member = game_roster_member_mut(game, roster_id);
     address = member_gear_address(member, slot);
@@ -7586,7 +7703,8 @@ bool game_equip_gear(game_state *game, int roster_id, int slot, int gear)
         uint32_t bit = UINT32_C(1) << (unsigned int)gear;
         if ((game->gear_owned & bit) == 0u ||
             game->gear_inventory[gear] == 0u ||
-            !gear_slot_accepts(member, slot, gear) ||
+            !game_gear_eligible(
+                game, roster_id, slot, gear) ||
             equipped_gear_count(game, gear) >=
                 (int)game->gear_inventory[gear])
             return false;
@@ -7720,7 +7838,7 @@ game_event game_menu_cycle_spell(game_state *game, int direction)
 
 game_event game_menu_action(game_state *game, int direction)
 {
-    int offset;
+    int next_gear;
     fantasy_party_member *member;
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_WORLD) {
@@ -7750,6 +7868,7 @@ game_event game_menu_action(game_state *game, int direction)
     }
     if (game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT) {
         const fantasy_roster_data *data = member_roster_data(member);
+        int offset;
         for (offset = 1; offset <= FANTASY_SUMMON_COUNT; ++offset) {
             int summon =
                 (member->equipped_summon < 0 ? -1 :
@@ -7770,23 +7889,26 @@ game_event game_menu_action(game_state *game, int direction)
         set_message(game, "No other eligible summon is available.");
         return GAME_EVENT_ERROR;
     }
-    for (offset = 1; offset <= FANTASY_GEAR_COUNT; ++offset) {
-        int current = member_gear_index(member, game->menu_slot);
-        int gear = current + offset;
-        uint32_t bit;
-        while (gear < 0) gear += FANTASY_GEAR_COUNT;
-        gear %= FANTASY_GEAR_COUNT;
-        bit = UINT32_C(1) << (unsigned int)gear;
-        if ((game->gear_owned & bit) != 0u &&
-            game_equip_gear(
-                game, member->roster_id, game->menu_slot, gear)) {
-            (void)snprintf(game->message, sizeof game->message,
-                           "%s equips %s in %s.",
-                           game_active_party_name(game, game->menu_index),
-                           game_gear_name(gear),
-                           game_gear_slot_name(game->menu_slot));
-            return GAME_EVENT_EQUIP;
-        }
+    if (game_next_eligible_gear(
+            game, member->roster_id, game->menu_slot,
+            &next_gear) &&
+        game_equip_gear(
+            game, member->roster_id, game->menu_slot,
+            next_gear)) {
+        if (next_gear == FANTASY_GEAR_NONE)
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s clears %s.",
+                game_active_party_name(game, game->menu_index),
+                game_gear_slot_name(game->menu_slot));
+        else
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s equips %s in %s.",
+                game_active_party_name(game, game->menu_index),
+                game_gear_name(next_gear),
+                game_gear_slot_name(game->menu_slot));
+        return GAME_EVENT_EQUIP;
     }
     set_message(game, "No other compatible owned equipment is available.");
     return GAME_EVENT_ERROR;
@@ -14892,6 +15014,221 @@ bool game_row_rules_selftest(
     if (report_offset != sizeof report)
         return fail_test(
             error, error_size, "row rules report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_equipment_eligibility_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    fantasy_gear_preview two_hand_preview;
+    fantasy_gear_preview remove_preview;
+    fantasy_gear_preview menu_preview;
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t style_mask = 0u;
+    uint32_t checks = 0u;
+    int eligible_count = 0;
+    int roster;
+    int slot;
+    int gear;
+    int next_gear;
+
+    game_init(&game);
+    test_unlock_all_gear(&game);
+    for (roster = 0; roster < FANTASY_ROSTER_COUNT; ++roster)
+        for (slot = 0;
+             slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+            for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear)
+                if (game_gear_eligible(
+                        &game, roster, slot, gear))
+                    eligible_count++;
+    if (eligible_count <= 0 ||
+        !game_gear_eligible(
+            &game, FANTASY_ROSTER_ARDEN, 0, 0) ||
+        game_gear_eligible(
+            &game, FANTASY_ROSTER_MIRA, 0, 0) ||
+        !game_gear_eligible(
+            &game, FANTASY_ROSTER_SOL, 0, 2))
+        return fail_test(
+            error, error_size,
+            "member equipment eligibility matrix failed");
+    checks |= UINT32_C(1);
+    if (game_gear_eligible(
+            &game, FANTASY_ROSTER_ARDEN, 2, 0) ||
+        game_gear_eligible(
+            &game, FANTASY_ROSTER_ARDEN,
+            FANTASY_LOADOUT_SLOT_COUNT, 0))
+        return fail_test(
+            error, error_size,
+            "equipment slot eligibility matrix failed");
+    checks |= UINT32_C(2);
+    style_mask |= UINT32_C(1) <<
+        (unsigned int)game_weapon_style(
+            game_roster_member(&game, FANTASY_ROSTER_ARDEN));
+
+    if (!game_remove_all_gear(&game, FANTASY_ROSTER_SOL) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_SOL, 1, 9) ||
+        !game_gear_preview(
+            &game, FANTASY_ROSTER_SOL, 0, 5,
+            &two_hand_preview) ||
+        !two_hand_preview.clears_offhand ||
+        two_hand_preview.weapon_style !=
+            FANTASY_WEAPON_TWO_HAND ||
+        !game_equip_gear(
+            &game, FANTASY_ROSTER_SOL, 0, 5) ||
+        game_roster_member(
+            &game, FANTASY_ROSTER_SOL)->offhand !=
+            FANTASY_GEAR_NONE)
+        return fail_test(
+            error, error_size,
+            "two-hand eligibility or preview failed");
+    style_mask |= UINT32_C(1) <<
+        (unsigned int)game_weapon_style(
+            game_roster_member(&game, FANTASY_ROSTER_SOL));
+
+    if (!game_remove_all_gear(&game, FANTASY_ROSTER_ARDEN) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_ARDEN, 0, 3) ||
+        game_gear_eligible(
+            &game, FANTASY_ROSTER_ARDEN, 1, 3) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_ARDEN, 4, 15) ||
+        !game_gear_eligible(
+            &game, FANTASY_ROSTER_ARDEN, 1, 3) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_ARDEN, 1, 3) ||
+        game_weapon_style(
+            game_roster_member(&game, FANTASY_ROSTER_ARDEN)) !=
+            FANTASY_WEAPON_DUAL_WIELD)
+        return fail_test(
+            error, error_size,
+            "dual-wield eligibility matrix failed");
+    style_mask |= UINT32_C(1) <<
+        (unsigned int)game_weapon_style(
+            game_roster_member(&game, FANTASY_ROSTER_ARDEN));
+
+    if (!game_remove_all_gear(&game, FANTASY_ROSTER_SOL) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_SOL, 0, 2) ||
+        game_weapon_style(
+            game_roster_member(&game, FANTASY_ROSTER_SOL)) !=
+            FANTASY_WEAPON_RANGED ||
+        !game_gear_eligible(
+            &game, FANTASY_ROSTER_SOL, 0,
+            FANTASY_GEAR_NONE) ||
+        !game_gear_preview(
+            &game, FANTASY_ROSTER_SOL, 0,
+            FANTASY_GEAR_NONE, &remove_preview) ||
+        remove_preview.weapon_style != FANTASY_WEAPON_UNARMED ||
+        !game_equip_gear(
+            &game, FANTASY_ROSTER_SOL, 0,
+            FANTASY_GEAR_NONE))
+        return fail_test(
+            error, error_size,
+            "ranged or unarmed eligibility matrix failed");
+    style_mask |=
+        (UINT32_C(1) << FANTASY_WEAPON_RANGED) |
+        (UINT32_C(1) << FANTASY_WEAPON_UNARMED);
+    checks |= UINT32_C(16);
+
+    game_init(&game);
+    test_unlock_all_gear(&game);
+    if (!game_apply_form(&game, FANTASY_ROSTER_MIRA, 0) ||
+        game_gear_eligible(
+            &game, FANTASY_ROSTER_MIRA, 0, 4) ||
+        game_gear_preview(
+            &game, FANTASY_ROSTER_MIRA, 0, 4,
+            &menu_preview) ||
+        game_equip_gear(
+            &game, FANTASY_ROSTER_MIRA, 0, 4))
+        return fail_test(
+            error, error_size,
+            "form equipment lock was not explicit");
+    checks |= UINT32_C(4);
+
+    game_init(&game);
+    test_unlock_all_gear(&game);
+    if (game_menu_action(&game, 0) != GAME_EVENT_MENU ||
+        !game_next_eligible_gear(
+            &game, FANTASY_ROSTER_ARDEN, 0,
+            &next_gear) ||
+        !game_gear_preview(
+            &game, FANTASY_ROSTER_ARDEN, 0,
+            next_gear, &menu_preview) ||
+        game_menu_action(&game, 0) != GAME_EVENT_EQUIP ||
+        member_gear_index(
+            game_roster_member(
+                &game, FANTASY_ROSTER_ARDEN), 0) !=
+            menu_preview.gear)
+        return fail_test(
+            error, error_size,
+            "loadout preview and committed choice diverged");
+    checks |= UINT32_C(8);
+    if (game_next_eligible_gear(
+            &game, FANTASY_ROSTER_ARDEN, -1,
+            &next_gear) ||
+        game_gear_preview(
+            &game, FANTASY_ROSTER_ARDEN, 0,
+            FANTASY_GEAR_COUNT, &menu_preview))
+        return fail_test(
+            error, error_size,
+            "invalid equipment preview input was accepted");
+    checks |= UINT32_C(32);
+    if (style_mask !=
+            (UINT32_C(1) << FANTASY_WEAPON_STYLE_COUNT) -
+            UINT32_C(1) ||
+        checks != UINT32_C(63))
+        return fail_test(
+            error, error_size,
+            "weapon style or eligibility coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x45514950));
+    test_special_report_field(
+        report, &report_offset, (uint32_t)eligible_count);
+    test_special_report_field(
+        report, &report_offset, style_mask);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)two_hand_preview.gear);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)two_hand_preview.attack_delta);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)two_hand_preview.magic_delta);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)two_hand_preview.weapon_style);
+    test_special_report_field(
+        report, &report_offset,
+        two_hand_preview.clears_offhand ? UINT32_C(1) : UINT32_C(0));
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_WEAPON_DUAL_WIELD);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_WEAPON_RANGED);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)remove_preview.weapon_style);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)menu_preview.gear);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)menu_preview.attack_delta);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)menu_preview.hit_delta);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)member_gear_index(
+            game_roster_member(
+                &game, FANTASY_ROSTER_ARDEN), 0));
+    test_special_report_field(
+        report, &report_offset, checks);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "equipment eligibility report length drifted");
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
