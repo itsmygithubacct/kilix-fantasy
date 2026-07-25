@@ -23,6 +23,16 @@ const game_profile GAME_PROFILE = {
         "assets/audio/core/fantasy/battle/victory.wav",
         "assets/audio/core/fantasy/battle/defeat.wav"
     },
+    .music_paths = {
+        "assets/audio/core/fantasy/music/crystal-road.wav",
+        "assets/audio/core/fantasy/music/lumen-hearth.wav",
+        "assets/audio/core/fantasy/music/rootglass-depths.wav",
+        "assets/audio/core/fantasy/music/sky-ledger.wav",
+        "assets/audio/core/fantasy/music/crown-crater.wav",
+        "assets/audio/core/fantasy/music/lantern-current.wav",
+        "assets/audio/core/fantasy/music/overprint.wav",
+        "assets/audio/core/fantasy/music/manyroad.wav"
+    },
     .background = UINT32_C(0x11182b),
     .panel = UINT32_C(0x263554),
     .ground = UINT32_C(0x4f7f42),

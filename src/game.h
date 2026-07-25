@@ -18,6 +18,9 @@
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 4096u
 #define GAME_AUDIO_CUE_COUNT 16u
+#define GAME_MUSIC_TRACK_COUNT 8u
+#define GAME_AUDIO_BANK_COUNT \
+    (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
 #define GAME_GRAPHICS_ATLAS_COUNT 6
 #define GAME_GRAPHICS_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_RESOURCE_COUNT \
@@ -70,10 +73,10 @@
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c4f0698)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x193530f7)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2438aba4)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x7543adaf)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x38ed4b97)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xb8f608d8)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
@@ -87,6 +90,7 @@
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xd6dc00c5)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xd490815f)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xd8c33e54)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -162,6 +166,17 @@ typedef enum game_audio_cue {
     GAME_AUDIO_VICTORY = 14,
     GAME_AUDIO_DEFEAT = 15
 } game_audio_cue;
+
+typedef enum game_music_scene {
+    GAME_MUSIC_CRYSTAL_ROAD = 0,
+    GAME_MUSIC_LUMEN_HEARTH = 1,
+    GAME_MUSIC_ROOTGLASS_DEPTHS = 2,
+    GAME_MUSIC_SKY_LEDGER = 3,
+    GAME_MUSIC_CROWN_CRATER = 4,
+    GAME_MUSIC_LANTERN_CURRENT = 5,
+    GAME_MUSIC_OVERPRINT = 6,
+    GAME_MUSIC_MANYROAD = 7
+} game_music_scene;
 
 typedef enum game_graphics_atlas {
     GAME_ATLAS_CHARACTERS = 0,
@@ -739,6 +754,7 @@ typedef struct game_profile {
     const char *tagline;
     const char *objective;
     const char *audio_paths[GAME_AUDIO_CUE_COUNT];
+    const char *music_paths[GAME_MUSIC_TRACK_COUNT];
     uint32_t background;
     uint32_t panel;
     uint32_t ground;
@@ -1371,6 +1387,7 @@ typedef struct game_state {
 
 typedef struct game_audio {
     kilix_game_audio runtime;
+    int world_music;
 } game_audio;
 
 typedef struct game_graphics {
@@ -1452,6 +1469,9 @@ game_event game_protected_record_dispose(
     game_state *game, fantasy_protected_record_kind kind, int index,
     fantasy_protected_disposition disposition);
 const char *game_world_state_name(const game_state *game);
+int game_world_music(const game_state *game);
+int game_world_backdrop(const game_state *game);
+int game_encounter_backdrop(const game_state *game);
 const char *game_vehicle_name(const game_state *game);
 const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
@@ -1575,6 +1595,8 @@ bool game_magic_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_event_state_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
+bool game_world_transform_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES]);
@@ -1591,6 +1613,7 @@ bool game_telemetry_selftest(game_state *game, char *error,
 
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
+bool game_audio_sync_world(game_audio *audio, const game_state *game);
 void game_audio_update(game_audio *audio, float seconds);
 void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);

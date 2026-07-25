@@ -93,6 +93,14 @@ kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
+`test_world_transform.py` runs the major transformation matrix twice against
+CRC `d8c33e54`. It visits and walks all 51 world/zone variants, freezes
+distinct topology, settlement, encounter, service, visual, and music
+signatures, replays both authored transformations, retains eight meaningful
+campaign domains, and checks current and version-10 transformed saves plus the
+safe legacy-world default for version 9. It also binds encounter-region
+backdrops and all eight authored music scenes to the runtime.
+
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
 against CRC `c109320d`. It covers member and slot masks, a locked alternate
 form, one-hand, two-hand/offhand clearing, dual-wield activation, ranged and

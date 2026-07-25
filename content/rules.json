@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 7,
+  "contract_version": 8,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -397,6 +397,36 @@
       "protect-failure",
       "objective-victory"
     ]
+  },
+  "world_transformation": {
+    "states": [
+      "world.crowned",
+      "world.overprint",
+      "world.manyroad"
+    ],
+    "domains": [
+      "topology",
+      "settlements",
+      "encounters",
+      "services",
+      "visuals",
+      "music"
+    ],
+    "zone_variant_count": 51,
+    "retained_domains": [
+      "inventory-and-currency",
+      "roster-state",
+      "party-formations",
+      "equipment",
+      "magic-learning",
+      "story-flags",
+      "vehicles",
+      "checkpoint-world"
+    ],
+    "migration_versions": [9, 10, 11],
+    "traversal_proof": "authored-world-graph-plus-runtime-matrix",
+    "music_scene_count": 8,
+    "backdrop_count": 4
   },
   "stable_ids": {
     "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+(?:-[a-z0-9]+)*$",

@@ -20,6 +20,13 @@ traversable postgame. Broader content-scale production remains in progress.
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
   world availability, boarding, parking, and landing behavior.
+- Every world/zone variant selects its authored topology, settlement name,
+  encounter region, service set, backdrop, and one of eight original
+  procedural music loops. `--world-transform-test` walks all 51 variants,
+  replays both major transformations, and freezes eight retained state domains
+  at CRC `d8c33e54`; current and version-10 saves retain the transformed world,
+  while version 9 defaults its absent world field safely and preserves the
+  compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, atomic wagers, battles, transitions, vehicles, services, world
@@ -236,9 +243,11 @@ not game logic or campaign schemas.
 - `kilix-story`: transactional world/event flag progression.
 - `kilix-content`: validates the pinned launch/catalog fragment.
 - `kilix-game-tools`: shared catalog, audio, and graphics release validation.
-- `python_sound_generator`: external authoring provider for the approved
-  fantasy bank. The runtime and portable release gate validate all 64 bundled
-  WAVs and their CC0 provenance without requiring the generator checkout.
+- `python_sound_generator`: external synthesis provider for the approved
+  fantasy bank and eight project-authored looping arrangements. The runtime
+  loads the 16 bound effects and eight music scenes; the portable release gate
+  validates all 72 bundled WAVs and their provenance without requiring the
+  generator checkout.
 
 ## Build, test, and package
 
@@ -252,7 +261,8 @@ make package
 ```
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
-the 95-requirement profile report, the data-derived pre/post world solver,
+the 95-requirement profile report, the data-derived pre/post world solver and
+51-variant runtime transformation/migration matrix,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods

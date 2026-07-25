@@ -1188,7 +1188,200 @@
       "rms_dbfs": -16.681,
       "sha256": "1dd4bc42b7fa1fa16b9d398e17afd6d823f3a1c89d19d8c51aae89f64185d423",
       "loop": false
+    },
+    {
+      "file": "music/crystal-road.wav",
+      "cue": "music_crystal_road",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "The Crystal Road",
+        "bpm": 96.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 9.999819,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.742,
+      "sha256": "ffa43eb0777722d16465661f6344803f2598e2962c66fbe188fb80d50ee377ae",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 440992,
+      "procedural_only": true
+    },
+    {
+      "file": "music/lumen-hearth.wav",
+      "cue": "music_lumen_hearth",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Lumen Hearth",
+        "bpm": 84.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 11.428571,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.676,
+      "sha256": "4d8dbb6a4e96117e74799105ff84bd6a0c4017cb8d72eb1e1bda7d280949e9a6",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 504000,
+      "procedural_only": true
+    },
+    {
+      "file": "music/rootglass-depths.wav",
+      "cue": "music_rootglass_depths",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Rootglass Depths",
+        "bpm": 76.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 12.631655,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.934,
+      "sha256": "62e549a38cdc913ca1cae4dd38f52d5adb2001ca5781df0cea57bfff73914bcb",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 557056,
+      "procedural_only": true
+    },
+    {
+      "file": "music/sky-ledger.wav",
+      "cue": "music_sky_ledger",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Sky Ledger",
+        "bpm": 108.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 8.888889,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.725,
+      "sha256": "e79ae7e8cfc24f82437227c46c78870404680865e5bf7c97b7a1bc6bcfd9c1dc",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 392000,
+      "procedural_only": true
+    },
+    {
+      "file": "music/crown-crater.wav",
+      "cue": "music_crown_crater",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Crown Crater",
+        "bpm": 124.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 7.741678,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.705,
+      "sha256": "054f33623f5759db8580679c8a9e0d1f9aed889ea668c7fda54f0c1d34a499d8",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 341408,
+      "procedural_only": true
+    },
+    {
+      "file": "music/lantern-current.wav",
+      "cue": "music_lantern_current",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Lantern Current",
+        "bpm": 102.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 9.412063,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.624,
+      "sha256": "c96db499107ba85b7e06de5e137c4d837f86e2707b8bc2f7bd9aa56887d696c9",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 415072,
+      "procedural_only": true
+    },
+    {
+      "file": "music/overprint.wav",
+      "cue": "music_overprint",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "Storm-Written Overprint",
+        "bpm": 88.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 10.909025,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.771,
+      "sha256": "73d2f1239297dec359907da3fbc86d6fa3351318fd1fd0541d57c05559952a0a",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 481088,
+      "procedural_only": true
+    },
+    {
+      "file": "music/manyroad.wav",
+      "cue": "music_manyroad",
+      "group": "music",
+      "seed": 0,
+      "variation": 1,
+      "options": {
+        "title": "The Manyroad",
+        "bpm": 112.0,
+        "composition_version": 1,
+        "synthesis": "triangle-pulse-sine"
+      },
+      "sources": [],
+      "duration_seconds": 8.571066,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -14.573,
+      "sha256": "b53e352b8467cf2043868e0f18c14841a4247d4d569a0975935283b9b4d31ea6",
+      "loop": true,
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 377984,
+      "procedural_only": true
     }
   ],
-  "asset_catalog": "assets/catalog.json"
+  "asset_catalog": "assets/catalog.json",
+  "music_generation": {
+    "composition": "original-kilix-fantasy",
+    "composition_version": 1,
+    "generator": "tools/generate_music.py",
+    "provider": "python_sound_generator._audio",
+    "pure_synthesis": true,
+    "source_recordings": [],
+    "track_count": 8
+  }
 }

@@ -33,6 +33,9 @@ def main() -> int:
             ("--enemy-ai-test",),
             ("--cadence-test",),
             ("--save-boundary-test",),
+            ("--magic-contract-test",),
+            ("--event-state-test",),
+            ("--world-transform-test",),
             ("--input-test",),
             ("--controls-check", str(root / "controls.cfg")),
             ("--telemetry-test", str(root / "runtime-telemetry.json")),
@@ -51,7 +54,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=11 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=14 controls=1 telemetry=1 "
         "audio=1 graphics=1 render=2"
     )
     return 0

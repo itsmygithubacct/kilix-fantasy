@@ -964,8 +964,7 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
     ki_td_rgba8 backdrop;
     char label[112];
     int index;
-    int backdrop_index = game->zone == 2 ? 1 :
-                         (game->zone == 3 ? 2 : (game->zone == 4 ? 3 : 0));
+    int backdrop_index = game_encounter_backdrop(game);
     bool has_backdrop = game_graphics_backdrop(graphics, backdrop_index,
                                                &backdrop);
     if (has_backdrop)

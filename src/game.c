@@ -1841,6 +1841,52 @@ const char *game_world_state_name(const game_state *game)
            FANTASY_WORLDS[world].name : "?";
 }
 
+int game_world_music(const game_state *game)
+{
+    const fantasy_zone_variant_data *variant;
+    int world;
+    int music;
+    if (!game) return -1;
+    variant = zone_variant_data(game);
+    music = variant->music;
+    if (music >= 0 && music < (int)GAME_MUSIC_TRACK_COUNT)
+        return music;
+    world = (int)game->world_state;
+    if (world < 0 || world >= FANTASY_WORLD_STATE_COUNT)
+        return -1;
+    music = FANTASY_WORLDS[world].music;
+    return music >= 0 && music < (int)GAME_MUSIC_TRACK_COUNT ?
+           music : -1;
+}
+
+int game_world_backdrop(const game_state *game)
+{
+    const fantasy_zone_variant_data *variant;
+    int world;
+    int backdrop;
+    if (!game) return -1;
+    variant = zone_variant_data(game);
+    backdrop = variant->backdrop;
+    if (backdrop >= 0 && backdrop < GAME_GRAPHICS_BACKDROP_COUNT)
+        return backdrop;
+    world = (int)game->world_state;
+    if (world < 0 || world >= FANTASY_WORLD_STATE_COUNT)
+        return -1;
+    backdrop = FANTASY_WORLDS[world].backdrop;
+    return backdrop >= 0 && backdrop < GAME_GRAPHICS_BACKDROP_COUNT ?
+           backdrop : -1;
+}
+
+int game_encounter_backdrop(const game_state *game)
+{
+    const fantasy_encounter_region_data *region =
+        current_encounter_region(game);
+    if (region && region->backdrop >= 0 &&
+        region->backdrop < GAME_GRAPHICS_BACKDROP_COUNT)
+        return region->backdrop;
+    return game_world_backdrop(game);
+}
+
 const char *game_vehicle_name(const game_state *game)
 {
     int vehicle = game ? game->vehicle_mode - 1 : -1;
@@ -20695,6 +20741,488 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (!game_save_decode(&restored, legacy, sizeof legacy) ||
         restored.gil != 120 || restored.quest_stage != 3)
         return fail_test(error, error_size, "version-1 migration failed");
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static uint32_t test_world_topology_crc(int world)
+{
+    uint8_t rows[
+        FANTASY_ZONE_COUNT * GAME_WORLD_ROWS * GAME_WORLD_COLUMNS];
+    size_t offset = 0u;
+    int zone;
+    int y;
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone)
+        for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+            (void)memcpy(
+                rows + offset,
+                FANTASY_ZONES[zone].variants[world].rows[y],
+                GAME_WORLD_COLUMNS);
+            offset += GAME_WORLD_COLUMNS;
+        }
+    return kilixstate_crc32(rows, sizeof rows);
+}
+
+static uint32_t test_world_names_crc(int world)
+{
+    uint8_t names[FANTASY_ZONE_COUNT * 64u] = {0};
+    int zone;
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone)
+        (void)snprintf(
+            (char *)names + (size_t)zone * 64u, 64u, "%s",
+            FANTASY_ZONES[zone].variants[world].name);
+    return kilixstate_crc32(names, sizeof names);
+}
+
+static uint32_t test_world_encounters_crc(
+    int world, int *available_count)
+{
+    uint8_t records[FANTASY_ZONE_COUNT * 8u * 4u] = {0};
+    size_t offset = 0u;
+    int count = 0;
+    int zone;
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone) {
+        int region_index =
+            FANTASY_ZONES[zone].variants[world].encounter_region;
+        uint32_t values[8] = {
+            UINT32_MAX, 0u, 0u, 0u, UINT32_MAX, 0u, UINT32_MAX, UINT32_MAX
+        };
+        int field;
+        if (region_index >= 0 &&
+            region_index < FANTASY_ENCOUNTER_REGION_COUNT) {
+            const fantasy_encounter_region_data *region =
+                &FANTASY_ENCOUNTER_REGIONS[region_index];
+            values[0] = (uint32_t)region_index;
+            values[1] = (uint32_t)region->step_min;
+            values[2] = (uint32_t)region->step_max;
+            values[3] = region->terrain_mask;
+            values[4] = (uint32_t)region->backdrop;
+            values[5] = (uint32_t)region->encounter_count;
+            values[6] = region->encounter_count > 0 ?
+                (uint32_t)region->encounters[0] : UINT32_MAX;
+            values[7] = region->encounter_count > 0 ?
+                (uint32_t)region->encounters[
+                    region->encounter_count - 1] : UINT32_MAX;
+            count++;
+        }
+        for (field = 0; field < 8; ++field) {
+            put_u32(records + offset, values[field]);
+            offset += 4u;
+        }
+    }
+    if (available_count) *available_count = count;
+    return kilixstate_crc32(records, sizeof records);
+}
+
+static uint32_t test_world_services_crc(
+    int world, int *available_count)
+{
+    uint8_t records[FANTASY_SERVICE_COUNT * 6u * 4u] = {0};
+    size_t offset = 0u;
+    uint32_t world_bit = UINT32_C(1) << (unsigned int)world;
+    int count = 0;
+    int service;
+    for (service = 0; service < FANTASY_SERVICE_COUNT; ++service) {
+        const fantasy_service_data *data = &FANTASY_SERVICES[service];
+        uint32_t available =
+            (data->world_mask & world_bit) != 0u ? 1u : 0u;
+        uint32_t values[6] = {
+            (uint32_t)service,
+            available,
+            (uint32_t)data->kind,
+            (uint32_t)data->cost,
+            data->shop_start >= 0 ?
+                (uint32_t)data->shop_start : UINT32_MAX,
+            (uint32_t)data->shop_count
+        };
+        int field;
+        if (available != 0u) count++;
+        for (field = 0; field < 6; ++field) {
+            put_u32(records + offset, values[field]);
+            offset += 4u;
+        }
+    }
+    if (available_count) *available_count = count;
+    return kilixstate_crc32(records, sizeof records);
+}
+
+static uint32_t test_world_visual_crc(int world)
+{
+    uint8_t records[(FANTASY_ZONE_COUNT + 1u) * 4u] = {0};
+    int zone;
+    put_u32(
+        records,
+        (uint32_t)FANTASY_WORLDS[world].backdrop);
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone)
+        put_u32(
+            records + ((size_t)zone + 1u) * 4u,
+            (uint32_t)FANTASY_ZONES[zone]
+                .variants[world].backdrop);
+    return kilixstate_crc32(records, sizeof records);
+}
+
+static uint32_t test_world_music_crc(int world)
+{
+    uint8_t records[(FANTASY_ZONE_COUNT + 1u) * 4u] = {0};
+    int zone;
+    put_u32(
+        records,
+        (uint32_t)FANTASY_WORLDS[world].music);
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone)
+        put_u32(
+            records + ((size_t)zone + 1u) * 4u,
+            (uint32_t)FANTASY_ZONES[zone]
+                .variants[world].music);
+    return kilixstate_crc32(records, sizeof records);
+}
+
+static bool test_world_signatures_are_distinct(
+    const uint32_t values[FANTASY_WORLD_STATE_COUNT])
+{
+    return values[0] != values[1] &&
+           values[0] != values[2] &&
+           values[1] != values[2];
+}
+
+static bool test_transform_prior_state_equal(
+    const game_state *before, const game_state *after)
+{
+    int party_group;
+    if (!before || !after ||
+        before->active_party_group != after->active_party_group ||
+        memcmp(
+            before->party_required, after->party_required,
+            sizeof before->party_required) != 0 ||
+        memcmp(
+            before->party_minimum, after->party_minimum,
+            sizeof before->party_minimum) != 0 ||
+        before->party_position_mask != after->party_position_mask)
+        return false;
+    for (party_group = 0;
+         party_group < FANTASY_PARTY_GROUP_COUNT; ++party_group)
+        if (party_group != before->active_party_group &&
+            (before->party_zone[party_group] !=
+                 after->party_zone[party_group] ||
+             before->party_x[party_group] !=
+                 after->party_x[party_group] ||
+             before->party_y[party_group] !=
+                 after->party_y[party_group] ||
+             before->party_vehicle[party_group] !=
+                 after->party_vehicle[party_group]))
+            return false;
+    return before->gil == after->gil &&
+           before->quest_stage == after->quest_stage &&
+           before->world_flags == after->world_flags &&
+           before->event_flags == after->event_flags &&
+           memcmp(
+               before->extended_flags, after->extended_flags,
+               sizeof before->extended_flags) == 0 &&
+           memcmp(
+               before->inventory, after->inventory,
+               sizeof before->inventory) == 0 &&
+           before->gear_owned == after->gear_owned &&
+           memcmp(
+               before->gear_inventory, after->gear_inventory,
+               sizeof before->gear_inventory) == 0 &&
+           memcmp(
+               before->party, after->party,
+               sizeof before->party) == 0 &&
+           before->vehicle_unlocked == after->vehicle_unlocked &&
+           memcmp(
+               before->vehicle_zone, after->vehicle_zone,
+               sizeof before->vehicle_zone) == 0 &&
+           memcmp(
+               before->vehicle_x, after->vehicle_x,
+               sizeof before->vehicle_x) == 0 &&
+           memcmp(
+               before->vehicle_y, after->vehicle_y,
+               sizeof before->vehicle_y) == 0 &&
+           before->checkpoint_world == after->checkpoint_world &&
+           before->checkpoint_zone == after->checkpoint_zone &&
+           before->checkpoint_x == after->checkpoint_x &&
+           before->checkpoint_y == after->checkpoint_y &&
+           before->atb_mode == after->atb_mode &&
+           before->battle_speed == after->battle_speed &&
+           before->message_speed == after->message_speed &&
+           before->accessibility_mode == after->accessibility_mode;
+}
+
+static void test_world_transform_report_field(
+    uint8_t report[128], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 128u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+bool game_world_transform_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state before;
+    game_state restored;
+    uint8_t current[GAME_SAVE_BYTES];
+    uint8_t v10[GAME_SAVE_BYTES];
+    uint8_t v9[GAME_SAVE_BYTES];
+    uint8_t report[128] = {0};
+    uint32_t topology[FANTASY_WORLD_STATE_COUNT];
+    uint32_t names[FANTASY_WORLD_STATE_COUNT];
+    uint32_t encounters[FANTASY_WORLD_STATE_COUNT];
+    uint32_t services[FANTASY_WORLD_STATE_COUNT];
+    uint32_t visuals[FANTASY_WORLD_STATE_COUNT];
+    uint32_t music[FANTASY_WORLD_STATE_COUNT];
+    int encounter_counts[FANTASY_WORLD_STATE_COUNT] = {0};
+    int service_counts[FANTASY_WORLD_STATE_COUNT] = {0};
+    uint32_t world_changes_before;
+    size_t offset = 0u;
+    int traversal_cases = 0;
+    int world;
+    int zone;
+
+    if (!test_phase5_world_events(error, error_size))
+        return false;
+
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+        topology[world] = test_world_topology_crc(world);
+        names[world] = test_world_names_crc(world);
+        encounters[world] = test_world_encounters_crc(
+            world, &encounter_counts[world]);
+        services[world] = test_world_services_crc(
+            world, &service_counts[world]);
+        visuals[world] = test_world_visual_crc(world);
+        music[world] = test_world_music_crc(world);
+    }
+    if (!test_world_signatures_are_distinct(topology) ||
+        !test_world_signatures_are_distinct(names) ||
+        !test_world_signatures_are_distinct(encounters) ||
+        !test_world_signatures_are_distinct(services) ||
+        !test_world_signatures_are_distinct(visuals) ||
+        !test_world_signatures_are_distinct(music))
+        return fail_test(
+            error, error_size,
+            "transformed world domain signatures are not distinct");
+
+    game_init(&game);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+        for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone) {
+            const fantasy_zone_variant_data *variant =
+                &FANTASY_ZONES[zone].variants[world];
+            int start_x = -1;
+            int start_y = -1;
+            int dx = 0;
+            int dy = 0;
+            int y;
+            int x;
+            for (y = 0; y < GAME_WORLD_ROWS && start_x < 0; ++y)
+                for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+                    static const int directions[4][2] = {
+                        {1, 0}, {-1, 0}, {0, 1}, {0, -1}
+                    };
+                    int direction;
+                    if (tile_terrain(variant->rows[y][x]) !=
+                        FANTASY_TERRAIN_LAND)
+                        continue;
+                    for (direction = 0; direction < 4; ++direction) {
+                        int next_x = x + directions[direction][0];
+                        int next_y = y + directions[direction][1];
+                        if (next_x < 0 ||
+                            next_x >= GAME_WORLD_COLUMNS ||
+                            next_y < 0 ||
+                            next_y >= GAME_WORLD_ROWS ||
+                            tile_terrain(
+                                variant->rows[next_y][next_x]) !=
+                                FANTASY_TERRAIN_LAND)
+                            continue;
+                        start_x = x;
+                        start_y = y;
+                        dx = directions[direction][0];
+                        dy = directions[direction][1];
+                        break;
+                    }
+                    if (start_x >= 0) break;
+                }
+            if (start_x < 0 ||
+                !game_set_world_state(
+                    &game, (fantasy_world_state)world,
+                    zone, start_x, start_y))
+                return fail_test(
+                    error, error_size,
+                    "world variant has no traversable runtime position");
+            if (strcmp(game_zone_name(&game), variant->name) != 0 ||
+                game.encounter_region != variant->encounter_region ||
+                game_world_music(&game) != variant->music ||
+                game_world_backdrop(&game) != variant->backdrop ||
+                game_encounter_backdrop(&game) !=
+                    (variant->encounter_region >= 0 ?
+                     FANTASY_ENCOUNTER_REGIONS[
+                         variant->encounter_region].backdrop :
+                     variant->backdrop) ||
+                game_move(&game, dx, dy) != GAME_EVENT_CONFIRM ||
+                !game_validate(&game, NULL, 0u))
+                return fail_test(
+                    error, error_size,
+                    "world variant traversal or presentation binding failed");
+            traversal_cases++;
+        }
+    }
+    if (traversal_cases !=
+        FANTASY_WORLD_STATE_COUNT * FANTASY_ZONE_COUNT)
+        return fail_test(
+            error, error_size,
+            "world traversal matrix did not visit every variant");
+
+    if (!test_prepare_save_world(&game, NULL))
+        return fail_test(
+            error, error_size,
+            "transformation retention fixture setup failed");
+    before = game;
+    world_changes_before = game.telemetry.world_changes;
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_MANYROAD, 0, 2, 2) ||
+        game.world_state != FANTASY_WORLD_MANYROAD ||
+        game.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
+        game.vehicle_mode != 0 ||
+        game.party_zone[game.active_party_group] != 0 ||
+        game.party_x[game.active_party_group] != 2 ||
+        game.party_y[game.active_party_group] != 2 ||
+        game.party_vehicle[game.active_party_group] != 0 ||
+        game.encounter_region !=
+            FANTASY_ZONES[0]
+                .variants[FANTASY_WORLD_MANYROAD].encounter_region ||
+        game_world_music(&game) != GAME_MUSIC_MANYROAD ||
+        game_world_backdrop(&game) != 3 ||
+        game.telemetry.world_changes != world_changes_before + 1u ||
+        !test_transform_prior_state_equal(&before, &game) ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "major transformation did not retain prior campaign state");
+
+    if (game_save_encode(&game, current) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, current, sizeof current) ||
+        restored.world_state != FANTASY_WORLD_MANYROAD ||
+        restored.zone != 0 ||
+        restored.player_x != 2 ||
+        restored.player_y != 2 ||
+        restored.encounter_region != game.encounter_region ||
+        !test_transform_prior_state_equal(&game, &restored) ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "current transformed save did not round-trip retained state");
+
+    if (encode_save_version(&game, v10, UINT32_C(10)) !=
+            GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, v10, sizeof v10) ||
+        restored.world_state != FANTASY_WORLD_MANYROAD ||
+        restored.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
+        restored.gil != game.gil ||
+        restored.quest_stage != game.quest_stage ||
+        restored.world_flags != game.world_flags ||
+        memcmp(
+            restored.inventory, game.inventory,
+            sizeof game.inventory) != 0 ||
+        restored.gear_owned != game.gear_owned ||
+        memcmp(
+            restored.gear_inventory, game.gear_inventory,
+            sizeof game.gear_inventory) != 0 ||
+        memcmp(
+            restored.party, game.party,
+            sizeof game.party) != 0 ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "version-10 transformed save migration lost retained state");
+
+    if (encode_save_version(&game, v9, UINT32_C(9)) !=
+            GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, v9, sizeof v9) ||
+        restored.world_state != FANTASY_WORLD_CROWNED ||
+        restored.checkpoint_world != FANTASY_WORLD_CROWNED ||
+        restored.gil != game.gil ||
+        restored.quest_stage != game.quest_stage ||
+        restored.world_flags != game.world_flags ||
+        memcmp(
+            restored.inventory, game.inventory,
+            sizeof game.inventory) != 0 ||
+        restored.gear_owned != game.gear_owned ||
+        memcmp(
+            restored.gear_inventory, game.gear_inventory,
+            sizeof game.gear_inventory) != 0 ||
+        memcmp(
+            restored.party, game.party,
+            sizeof game.party) != 0 ||
+        restored.encounter_region !=
+            FANTASY_ZONES[restored.zone]
+                .variants[FANTASY_WORLD_CROWNED].encounter_region ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "version-9 world migration lost meaningful prior state");
+
+    test_world_transform_report_field(
+        report, &offset, UINT32_C(0x57545231));
+    test_world_transform_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_WORLD_STATE_COUNT << 16u |
+        (uint32_t)FANTASY_ZONE_COUNT);
+    test_world_transform_report_field(
+        report, &offset, (uint32_t)traversal_cases);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, topology[world]);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, names[world]);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, encounters[world]);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, services[world]);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, visuals[world]);
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        test_world_transform_report_field(
+            report, &offset, music[world]);
+    test_world_transform_report_field(report, &offset, UINT32_C(1));
+    test_world_transform_report_field(report, &offset, UINT32_C(0xff));
+    test_world_transform_report_field(report, &offset, UINT32_C(0x7));
+    test_world_transform_report_field(
+        report, &offset,
+        kilixstate_crc32(current, sizeof current));
+    test_world_transform_report_field(
+        report, &offset, kilixstate_crc32(v10, sizeof v10));
+    test_world_transform_report_field(
+        report, &offset, kilixstate_crc32(v9, sizeof v9));
+    test_world_transform_report_field(
+        report, &offset,
+        (uint32_t)game.world_state << 24u |
+        (uint32_t)game_world_music(&game) << 16u |
+        (uint32_t)game_world_backdrop(&game) << 8u |
+        (uint32_t)game.encounter_region);
+    test_world_transform_report_field(
+        report, &offset,
+        (uint32_t)service_counts[0] << 16u |
+        (uint32_t)service_counts[1] << 8u |
+        (uint32_t)service_counts[2]);
+    test_world_transform_report_field(
+        report, &offset,
+        (uint32_t)encounter_counts[0] << 16u |
+        (uint32_t)encounter_counts[1] << 8u |
+        (uint32_t)encounter_counts[2]);
+    test_world_transform_report_field(
+        report, &offset, game.telemetry.world_changes);
+    test_world_transform_report_field(
+        report, &offset,
+        (uint32_t)GAME_MUSIC_TRACK_COUNT << 16u |
+        (uint32_t)GAME_GRAPHICS_BACKDROP_COUNT);
+    if (offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "world transformation report field count is incomplete");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
 }

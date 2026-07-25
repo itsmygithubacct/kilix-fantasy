@@ -227,6 +227,18 @@ SAVE_EVENT_RESUME_MODES = [
     "dialogue", "wait", "choice", "formation-service", "encounter",
     "cinematic",
 ]
+WORLD_TRANSFORM_STATES = [
+    "world.crowned", "world.overprint", "world.manyroad",
+]
+WORLD_TRANSFORM_DOMAINS = [
+    "topology", "settlements", "encounters", "services", "visuals", "music",
+]
+WORLD_TRANSFORM_RETAINED = [
+    "inventory-and-currency", "roster-state", "party-formations",
+    "equipment", "magic-learning", "story-flags", "vehicles",
+    "checkpoint-world",
+]
+WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11]
 
 
 class ContractError(ValueError):
@@ -536,15 +548,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
-            "formations", "objectives",
+            "formations", "objectives", "world_transformation",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 7,
-            "rules contract version must be 7")
+    require(document["contract_version"] == 8,
+            "rules contract version must be 8")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -918,6 +930,141 @@ def validate_rules(data: Any, campaign: Any | None = None,
         ["party-defeat", "protect-failure", "objective-victory"],
         "battle end priority",
     )
+
+    transformation = require_keys(
+        document["world_transformation"],
+        {
+            "states", "domains", "zone_variant_count", "retained_domains",
+            "migration_versions", "traversal_proof", "music_scene_count",
+            "backdrop_count",
+        },
+        "world transformation contract",
+    )
+    require_exact_list(
+        transformation["states"], WORLD_TRANSFORM_STATES,
+        "world transformation states",
+    )
+    require_exact_list(
+        transformation["domains"], WORLD_TRANSFORM_DOMAINS,
+        "world transformation domains",
+    )
+    require(
+        transformation["zone_variant_count"] == 51,
+        "world transformation variant count differs",
+    )
+    require_exact_list(
+        transformation["retained_domains"], WORLD_TRANSFORM_RETAINED,
+        "world transformation retained domains",
+    )
+    require_exact_list(
+        transformation["migration_versions"], WORLD_TRANSFORM_MIGRATIONS,
+        "world transformation migration versions",
+    )
+    require(
+        transformation["traversal_proof"] ==
+        "authored-world-graph-plus-runtime-matrix",
+        "world transformation traversal proof differs",
+    )
+    require(
+        transformation["music_scene_count"] == 8,
+        "world transformation music scene count differs",
+    )
+    require(
+        transformation["backdrop_count"] == 4,
+        "world transformation backdrop count differs",
+    )
+    if campaign is not None:
+        worlds = campaign.get("world_states")
+        zones = campaign.get("zones")
+        services = campaign.get("services")
+        require(
+            isinstance(worlds, list) and
+            [entry.get("id") for entry in worlds
+             if isinstance(entry, dict)] == WORLD_TRANSFORM_STATES,
+            "campaign world states differ from the transformation contract",
+        )
+        require(
+            isinstance(zones, list) and len(zones) == 17 and
+            sum(
+                len(zone.get("variants", []))
+                for zone in zones if isinstance(zone, dict)
+            ) == transformation["zone_variant_count"],
+            "campaign zone variants differ from the transformation contract",
+        )
+        require(
+            isinstance(services, list),
+            "campaign services are absent from the transformation contract",
+        )
+        domain_values: dict[str, list[object]] = {
+            domain: [] for domain in transformation["domains"]
+        }
+        for world_index, world_id in enumerate(WORLD_TRANSFORM_STATES):
+            variants = []
+            for zone in zones:
+                require(
+                    isinstance(zone, dict) and
+                    isinstance(zone.get("variants"), list) and
+                    len(zone["variants"]) == len(WORLD_TRANSFORM_STATES),
+                    "campaign world variant matrix is incomplete",
+                )
+                variant = zone["variants"][world_index]
+                require(
+                    isinstance(variant, dict) and
+                    variant.get("world") == world_id,
+                    "campaign world variant order differs",
+                )
+                variants.append(variant)
+            domain_values["topology"].append(
+                tuple(tuple(variant["rows"]) for variant in variants)
+            )
+            domain_values["settlements"].append(
+                tuple(variant["name"] for variant in variants)
+            )
+            domain_values["encounters"].append(
+                tuple(variant["encounter_region"] for variant in variants)
+            )
+            domain_values["services"].append(
+                tuple(
+                    service["id"]
+                    for service in services
+                    if world_id in service.get("worlds", [])
+                )
+            )
+            domain_values["visuals"].append(
+                (
+                    worlds[world_index]["backdrop"],
+                    tuple(variant["backdrop"] for variant in variants),
+                )
+            )
+            domain_values["music"].append(
+                (
+                    worlds[world_index]["music"],
+                    tuple(variant["music"] for variant in variants),
+                )
+            )
+            require(
+                all(
+                    isinstance(variant["music"], int) and
+                    0 <= variant["music"] <
+                    transformation["music_scene_count"]
+                    for variant in variants
+                ),
+                "campaign world music scene is outside the contract",
+            )
+            require(
+                all(
+                    isinstance(variant["backdrop"], int) and
+                    0 <= variant["backdrop"] <
+                    transformation["backdrop_count"]
+                    for variant in variants
+                ),
+                "campaign world backdrop is outside the contract",
+            )
+        for domain, values in domain_values.items():
+            require(
+                len(set(values)) == len(WORLD_TRANSFORM_STATES),
+                f"campaign transformed {domain} are not distinct",
+            )
 
     stable = require_keys(
         document["stable_ids"],

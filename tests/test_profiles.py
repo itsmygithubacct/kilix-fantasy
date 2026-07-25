@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (52, 31, 0),
+            (53, 30, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 496)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 7)
+        self.assertEqual(report["contract_version"], 8)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -160,6 +160,20 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "spell animation indices"
         ):
             self.validate(campaign=campaign)
+
+    def test_world_transformation_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["world_transformation"]["domains"].remove("music")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "world transformation domains"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["world_transformation"]["migration_versions"] = [10, 11]
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "world transformation migration versions"
+        ):
+            self.validate(rules=rules)
 
     def test_event_state_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

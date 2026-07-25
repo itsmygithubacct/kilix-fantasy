@@ -71,6 +71,7 @@ AUDIO_FOLEY_MIX ?= 0.35
 AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
+MUSIC_GENERATOR := tools/generate_music.py
 GRAPHICS_MANIFEST := assets/graphics/manifest.json
 
 all: $(BIN)
@@ -120,6 +121,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --save-boundary-test
 	./$(BIN) --magic-contract-test
 	./$(BIN) --event-state-test
+	./$(BIN) --world-transform-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json
@@ -184,6 +186,10 @@ audio-check:
 		$(AUDIO_STYLE_FLAG) $(AUDIO_STYLE) >/dev/null
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) sources >/dev/null
+	$(PYTHON) $(MUSIC_GENERATOR) \
+		--generator-root "$(SOUND_GENERATOR_DIR)" \
+		--manifest "$(AUDIO_MANIFEST)" \
+		--audio-root "$(AUDIO_OUTPUT_DIR)" --check
 	@echo "PASS: $(AUDIO_PROVIDER) audio provider ($(AUDIO_STYLE))"
 
 audio:
@@ -193,6 +199,17 @@ audio:
 		--foley-mix $(AUDIO_FOLEY_MIX) --out assets/audio
 	PYTHONPATH="$(SOUND_GENERATOR_DIR)" $(PYTHON) -m python_sound_generator \
 		$(AUDIO_PROVIDER) sources --json > $(AUDIO_LEDGER)
+	$(PYTHON) $(MUSIC_GENERATOR) \
+		--generator-root "$(SOUND_GENERATOR_DIR)" \
+		--manifest "$(AUDIO_MANIFEST)" \
+		--audio-root "$(AUDIO_OUTPUT_DIR)"
+
+music:
+	test -d "$(SOUND_GENERATOR_DIR)/python_sound_generator"
+	$(PYTHON) $(MUSIC_GENERATOR) \
+		--generator-root "$(SOUND_GENERATOR_DIR)" \
+		--manifest "$(AUDIO_MANIFEST)" \
+		--audio-root "$(AUDIO_OUTPUT_DIR)"
 
 test-shared:
 	$(MAKE) -C $(KILIX_GAME_KIT_ROOT) test
@@ -250,7 +267,7 @@ clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-profiles test-world-graph \
-	test-scale test-compiler-negative test-audio test-graphics test-link audio \
+	test-scale test-compiler-negative test-audio test-graphics test-link audio music \
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package

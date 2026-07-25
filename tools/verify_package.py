@@ -151,9 +151,20 @@ def verify(archive_path: Path) -> tuple[int, int]:
         if not isinstance(audio_manifest, dict) or audio_manifest.get("schema_version") != 1:
             fail("audio manifest schema mismatch")
         artifacts = audio_manifest.get("artifacts", [])
-        if not isinstance(artifacts, list):
+        if not isinstance(artifacts, list) or len(artifacts) != 72:
             fail("audio artifact list is invalid")
+        if audio_manifest.get("music_generation") != {
+            "composition": "original-kilix-fantasy",
+            "composition_version": 1,
+            "generator": "tools/generate_music.py",
+            "provider": "python_sound_generator._audio",
+            "pure_synthesis": True,
+            "source_recordings": [],
+            "track_count": 8,
+        }:
+            fail("audio music-generation contract mismatch")
         audio_paths: set[str] = set()
+        music_paths: set[str] = set()
         for artifact in artifacts:
             if not isinstance(artifact, dict) or not isinstance(artifact.get("file"), str):
                 fail("audio artifact entry is invalid")
@@ -171,12 +182,22 @@ def verify(archive_path: Path) -> tuple[int, int]:
                 fail(f"package audio checksum is invalid: {path}")
             if sha256(archive.read(path)) != expected:
                 fail(f"package audio checksum mismatch: {path}")
+            if artifact.get("group") == "music":
+                if (
+                    artifact.get("loop") is not True
+                    or artifact.get("sources") != []
+                    or artifact.get("procedural_only") is not True
+                ):
+                    fail(f"package music provenance mismatch: {path}")
+                music_paths.add(path)
         packaged_audio = {
             name for name in names
             if name.startswith("assets/audio/core/fantasy/") and name.endswith(".wav")
         }
         if audio_paths != packaged_audio:
             fail("package audio file set mismatch")
+        if len(music_paths) != 8:
+            fail("package music scene count mismatch")
 
         try:
             graphics_manifest = json.loads(archive.read("assets/graphics/manifest.json"))

@@ -325,6 +325,31 @@ static int event_state_contract_test(void)
     return EXIT_SUCCESS;
 }
 
+static int world_transform_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_world_transform_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL world-transform: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_WORLD_TRANSFORM_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL world-transform hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_WORLD_TRANSFORM_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS world-transform game=%s states=3 variants=51 "
+        "domains=6 retention=8 migrations=v9-v11 music=8 "
+        "hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -662,8 +687,11 @@ static int audio_test(void)
         (void)fprintf(stderr, "FAIL: offline PCM mixer integration\n");
         return EXIT_FAILURE;
     }
-    (void)printf("PASS audio game=%s mixer=offline bank=variant assets=%zu\n",
-                 GAME_PROFILE.id, loaded_cues);
+    (void)printf(
+        "PASS audio game=%s mixer=offline bank=variant "
+        "assets=%zu music=%u\n",
+        GAME_PROFILE.id, loaded_cues,
+        (unsigned int)GAME_MUSIC_TRACK_COUNT);
     return EXIT_SUCCESS;
 }
 
@@ -1140,6 +1168,7 @@ static int run_interactive(const char *telemetry_path,
     store_ready = init_state_store(&store, NULL);
     if (store_ready) (void)game_load_store(&store, &game);
     (void)game_audio_init(&audio, true);
+    (void)game_audio_sync_world(&audio, &game);
     (void)game_graphics_init(&graphics, ".");
 
     kittyts_session_init(&terminal_session);
@@ -1249,6 +1278,7 @@ static int run_interactive(const char *telemetry_path,
             if (pending != GAME_EVENT_NONE)
                 play_event(&audio, &game, pending);
             play_authored_audio(&audio, &game);
+            (void)game_audio_sync_world(&audio, &game);
             game_audio_update(
                 &audio, (float)kilix_game_clock_step_seconds(&clock));
         }
@@ -1299,7 +1329,7 @@ static void usage(const char *program)
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
         "--save-boundary-test | --magic-contract-test | "
-        "--event-state-test | --input-test | "
+        "--event-state-test | --world-transform-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1336,6 +1366,8 @@ int main(int argc, char **argv)
         return magic_contract_test();
     if (argc == 2 && strcmp(argv[1], "--event-state-test") == 0)
         return event_state_contract_test();
+    if (argc == 2 && strcmp(argv[1], "--world-transform-test") == 0)
+        return world_transform_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)
