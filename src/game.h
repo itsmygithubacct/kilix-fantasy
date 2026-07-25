@@ -27,7 +27,7 @@
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
 #define GAME_TELEMETRY_REPORT_CAPACITY 8192u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
-#define GAME_SYSTEM_MENU_COUNT 5
+#define GAME_SYSTEM_MENU_COUNT 6
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
 #define FANTASY_PERMANENT_ROSTER_COUNT 12
@@ -45,6 +45,8 @@
 #define FANTASY_COMMAND_SEQUENCE_CAPACITY 4
 #define FANTASY_ENEMY_COUNT 3
 #define FANTASY_INVENTORY_COUNT 4
+#define FANTASY_KEY_GOOD_COUNT 3
+#define FANTASY_COVENANT_RECORD_COUNT 10
 #define FANTASY_SPELL_COUNT 24
 #define FANTASY_GEAR_COUNT 24
 #define FANTASY_GEAR_MASK_ALL \
@@ -70,11 +72,12 @@
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x4cab613b)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe7c0cbfe)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5e04da3a)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0xbd1ecc20)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x546e338b)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xac74a058)
+#define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -86,7 +89,8 @@ typedef enum game_mode {
     GAME_MODE_CHRONICLE = 6,
     GAME_MODE_FORMATION = 7,
     GAME_MODE_EVENT = 8,
-    GAME_MODE_CHOICE = 9
+    GAME_MODE_CHOICE = 9,
+    GAME_MODE_PROTECTED_LEDGER = 10
 } game_mode;
 
 typedef enum game_prompt_device {
@@ -597,6 +601,18 @@ typedef enum fantasy_inventory_item {
     FANTASY_ITEM_ANTIDOTE = 2,
     FANTASY_ITEM_PHOENIX = 3
 } fantasy_inventory_item;
+
+typedef enum fantasy_protected_record_kind {
+    FANTASY_PROTECTED_KEY_GOOD = 0,
+    FANTASY_PROTECTED_COVENANT = 1,
+    FANTASY_PROTECTED_RECORD_KIND_COUNT = 2
+} fantasy_protected_record_kind;
+
+typedef enum fantasy_protected_disposition {
+    FANTASY_PROTECTED_DROP = 0,
+    FANTASY_PROTECTED_SELL = 1,
+    FANTASY_PROTECTED_DISPOSITION_COUNT = 2
+} fantasy_protected_disposition;
 
 typedef enum fantasy_world_state {
     FANTASY_WORLD_CROWNED = 0,
@@ -1376,6 +1392,20 @@ const fantasy_battle_log_entry *game_battle_log_recent(
     const game_state *game, int offset);
 const char *game_item_name(int index);
 const char *game_gear_name(int index);
+int game_protected_record_count(fantasy_protected_record_kind kind);
+const char *game_protected_record_name(
+    fantasy_protected_record_kind kind, int index);
+const char *game_protected_record_description(
+    fantasy_protected_record_kind kind, int index);
+bool game_protected_record_owned(
+    const game_state *game, fantasy_protected_record_kind kind, int index);
+int game_protected_record_owned_count(
+    const game_state *game, fantasy_protected_record_kind kind);
+bool game_protected_record_grant(
+    game_state *game, fantasy_protected_record_kind kind, int index);
+game_event game_protected_record_dispose(
+    game_state *game, fantasy_protected_record_kind kind, int index,
+    fantasy_protected_disposition disposition);
 const char *game_world_state_name(const game_state *game);
 const char *game_vehicle_name(const game_state *game);
 const char *game_zone_name(const game_state *game);
@@ -1421,6 +1451,8 @@ const char *game_system_menu_name(int index);
 game_event game_open_system_menu(game_state *game);
 game_event game_close_system_menu(game_state *game);
 game_event game_move_system_menu(game_state *game, int direction);
+game_event game_open_protected_ledger(game_state *game);
+game_event game_move_protected_ledger(game_state *game, int dx, int dy);
 game_event game_cycle_ready_actor(game_state *game, int direction);
 game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);
@@ -1468,6 +1500,8 @@ bool game_genre_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size);
 bool game_special_sequence_selftest(uint32_t *hash, char *error,
                                     size_t error_size);
+bool game_protected_goods_selftest(uint32_t *hash, char *error,
+                                   size_t error_size);
 
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES]);

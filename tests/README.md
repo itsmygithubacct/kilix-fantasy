@@ -45,6 +45,13 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
+`test_protected_goods.py` runs the protected lifecycle twice against CRC
+`618a774e`. It fills every ordinary item stack before granting the three
+principle keys and ten covenant leaves, proves duplicate grants are
+idempotent, rejects every sell and drop attempt without changing flags or
+currency, navigates the separate ledger through semantic input, and
+round-trips its ownership and cursor through the version-11 save codec.
+
 The Phase 5 fixture executes all 29 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
@@ -88,9 +95,10 @@ converge plus exactly one eligible ending.
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
-cinematic, Chronicle, timed authored-event, scripted-cinematic, and
+cinematic, Chronicle, Protected Ledger, timed authored-event,
+scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one fourteen-scene aggregate CRC. Standalone render goldens cover the
+enforces one fifteen-scene aggregate CRC. Standalone render goldens cover the
 high-contrast multipart boss, the Phase 4 loadout panel, and the Crown Unbound
 presentation.
 

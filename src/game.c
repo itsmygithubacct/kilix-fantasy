@@ -51,6 +51,85 @@ static const char *const ITEM_NAMES[FANTASY_INVENTORY_COUNT] = {
     "POTION", "ETHER", "ANTIDOTE", "PHOENIX FEATHER"
 };
 
+typedef struct fantasy_protected_record_data {
+    const char *name;
+    const char *description;
+    const char *flag_id;
+} fantasy_protected_record_data;
+
+static const fantasy_protected_record_data
+PROTECTED_KEY_GOODS[FANTASY_KEY_GOOD_COUNT] = {
+    {
+        "Consent Key",
+        "A shared route marked by residents and migrating lives.",
+        "principle.consent"
+    },
+    {
+        "Witness Key",
+        "Protected names restored without replacing living testimony.",
+        "principle.witness"
+    },
+    {
+        "Revision Key",
+        "Published corrections that keep every forecast answerable.",
+        "principle.revision"
+    }
+};
+
+static const fantasy_protected_record_data
+PROTECTED_COVENANTS[FANTASY_COVENANT_RECORD_COUNT] = {
+    {
+        "Lumen Road Covenant",
+        "Maintain the road and publish its next review.",
+        "covenant.lumen"
+    },
+    {
+        "Sky Archive Covenant",
+        "Preserve rejected forecasts beside accepted ones.",
+        "covenant.archive"
+    },
+    {
+        "Bracken Ferry Covenant",
+        "Let each flood revise the ferry chart.",
+        "covenant.bracken"
+    },
+    {
+        "Sable Beacon Covenant",
+        "Sound the beacon for arrivals missing from every ledger.",
+        "covenant.sable"
+    },
+    {
+        "Bellweather Covenant",
+        "Give every emergency exception an expiry.",
+        "covenant.bellweather"
+    },
+    {
+        "Mosswake Covenant",
+        "Let migrating lives redraw a settled boundary.",
+        "covenant.mosswake"
+    },
+    {
+        "Emberstep Covenant",
+        "Keep builders answerable after the kiln cools.",
+        "covenant.emberstep"
+    },
+    {
+        "Orrery Covenant",
+        "Print uncertainty beside every safe route.",
+        "covenant.orrery"
+    },
+    {
+        "Pale Orchard Covenant",
+        "Host dissent without treating it as delay.",
+        "covenant.orchard"
+    },
+    {
+        "Meridian Covenant",
+        "Publish omissions before calling any census complete.",
+        "covenant.meridian"
+    }
+};
+
 static int minimum_int(int left, int right);
 static const fantasy_roster_data *member_roster_data(
     const fantasy_party_member *member);
@@ -1826,6 +1905,98 @@ int game_story_flag_find(const char *id)
 bool game_story_flag(const game_state *game, const char *id)
 {
     return story_flag_index_is_set(game, game_story_flag_find(id));
+}
+
+static const fantasy_protected_record_data *protected_record_data(
+    fantasy_protected_record_kind kind, int index)
+{
+    if (kind == FANTASY_PROTECTED_KEY_GOOD)
+        return index >= 0 && index < FANTASY_KEY_GOOD_COUNT ?
+               &PROTECTED_KEY_GOODS[index] : NULL;
+    if (kind == FANTASY_PROTECTED_COVENANT)
+        return index >= 0 && index < FANTASY_COVENANT_RECORD_COUNT ?
+               &PROTECTED_COVENANTS[index] : NULL;
+    return NULL;
+}
+
+int game_protected_record_count(fantasy_protected_record_kind kind)
+{
+    if (kind == FANTASY_PROTECTED_KEY_GOOD)
+        return FANTASY_KEY_GOOD_COUNT;
+    if (kind == FANTASY_PROTECTED_COVENANT)
+        return FANTASY_COVENANT_RECORD_COUNT;
+    return 0;
+}
+
+const char *game_protected_record_name(
+    fantasy_protected_record_kind kind, int index)
+{
+    const fantasy_protected_record_data *record =
+        protected_record_data(kind, index);
+    return record ? record->name : "?";
+}
+
+const char *game_protected_record_description(
+    fantasy_protected_record_kind kind, int index)
+{
+    const fantasy_protected_record_data *record =
+        protected_record_data(kind, index);
+    return record ? record->description : "Unknown protected record.";
+}
+
+bool game_protected_record_owned(
+    const game_state *game, fantasy_protected_record_kind kind, int index)
+{
+    const fantasy_protected_record_data *record =
+        protected_record_data(kind, index);
+    return game && record && game_story_flag(game, record->flag_id);
+}
+
+int game_protected_record_owned_count(
+    const game_state *game, fantasy_protected_record_kind kind)
+{
+    int count = game_protected_record_count(kind);
+    int owned = 0;
+    int index;
+    for (index = 0; index < count; ++index)
+        if (game_protected_record_owned(game, kind, index))
+            owned++;
+    return owned;
+}
+
+bool game_protected_record_grant(
+    game_state *game, fantasy_protected_record_kind kind, int index)
+{
+    const fantasy_protected_record_data *record =
+        protected_record_data(kind, index);
+    int flag;
+    if (!game || !record) return false;
+    flag = game_story_flag_find(record->flag_id);
+    return flag >= 0 &&
+           (story_flag_index_is_set(game, flag) ||
+            story_flag_assign(game, flag, true));
+}
+
+game_event game_protected_record_dispose(
+    game_state *game, fantasy_protected_record_kind kind, int index,
+    fantasy_protected_disposition disposition)
+{
+    const fantasy_protected_record_data *record =
+        protected_record_data(kind, index);
+    if (!game || !record ||
+        disposition < FANTASY_PROTECTED_DROP ||
+        disposition >= FANTASY_PROTECTED_DISPOSITION_COUNT)
+        return GAME_EVENT_ERROR;
+    if (!game_protected_record_owned(game, kind, index)) {
+        set_message(game, "That protected record has not been acquired.");
+        return GAME_EVENT_ERROR;
+    }
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s is protected and cannot be %s.",
+        record->name,
+        disposition == FANTASY_PROTECTED_SELL ? "sold" : "dropped");
+    return GAME_EVENT_ERROR;
 }
 
 bool game_world_event_completed(const game_state *game, int x, int y)
@@ -4785,6 +4956,8 @@ game_event game_move(game_state *game, int dx, int dy)
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_CHRONICLE)
         return move_chronicle(game, dx, dy);
+    if (game->mode == GAME_MODE_PROTECTED_LEDGER)
+        return game_move_protected_ledger(game, dx, dy);
     if (game->mode == GAME_MODE_FORMATION)
         return dx != 0 ?
                game_formation_select_slot(game, dx) :
@@ -5049,7 +5222,8 @@ void game_set_prompt_device(game_state *game, game_prompt_device device)
 const char *game_system_menu_name(int index)
 {
     static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
-        "RESUME", "SAVE", "LOAD", "ACCESSIBILITY", "QUIT"
+        "RESUME", "SAVE", "LOAD", "PROTECTED LEDGER",
+        "ACCESSIBILITY", "QUIT"
     };
 
     return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
@@ -5087,6 +5261,51 @@ game_event game_move_system_menu(game_state *game, int direction)
     (void)snprintf(
         game->message, sizeof game->message, "System: %s.",
         game_system_menu_name(game->input_system_cursor));
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_open_protected_ledger(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->input_system_open = 0;
+    game->input_system_cursor = 0;
+    game->mode = GAME_MODE_PROTECTED_LEDGER;
+    game->menu_index = 0;
+    game->menu_slot = 0;
+    set_message(
+        game,
+        "Protected ledger opened; left/right change records.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_protected_ledger(game_state *game, int dx, int dy)
+{
+    fantasy_protected_record_kind kind;
+    int count;
+    if (!game || game->mode != GAME_MODE_PROTECTED_LEDGER ||
+        (dx == 0 && dy == 0))
+        return GAME_EVENT_NONE;
+    if (dx != 0) {
+        game->menu_index += dx < 0 ? -1 : 1;
+        if (game->menu_index < 0)
+            game->menu_index = FANTASY_PROTECTED_RECORD_KIND_COUNT - 1;
+        game->menu_index %= FANTASY_PROTECTED_RECORD_KIND_COUNT;
+        game->menu_slot = 0;
+    }
+    kind = (fantasy_protected_record_kind)game->menu_index;
+    count = game_protected_record_count(kind);
+    if (dy != 0 && count > 0) {
+        game->menu_slot += dy < 0 ? -1 : 1;
+        if (game->menu_slot < 0) game->menu_slot = count - 1;
+        game->menu_slot %= count;
+    }
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Protected ledger: %s.",
+        game_protected_record_owned(game, kind, game->menu_slot) ?
+        game_protected_record_name(kind, game->menu_slot) :
+        "undiscovered record");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -7091,6 +7310,17 @@ game_event game_action(game_state *game)
         return continue_cinematic(game);
     if (game->mode == GAME_MODE_CHRONICLE)
         return begin_cinematic(game, game->chronicle_cursor, true);
+    if (game->mode == GAME_MODE_PROTECTED_LEDGER) {
+        fantasy_protected_record_kind kind =
+            (fantasy_protected_record_kind)game->menu_index;
+        set_message(
+            game,
+            game_protected_record_owned(game, kind, game->menu_slot) ?
+            game_protected_record_description(
+                kind, game->menu_slot) :
+            "That protected record has not been discovered.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_DIALOGUE)
         return game->event_script >= 0 ?
                run_event_script(game) : continue_dialogue(game);
@@ -7755,6 +7985,13 @@ game_event game_back(game_state *game)
         set_message(game, "Chronicle closed; exploration resumed.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_PROTECTED_LEDGER) {
+        game->mode = GAME_MODE_WORLD;
+        game->menu_index = 0;
+        game->menu_slot = 0;
+        set_message(game, "Protected ledger closed; exploration resumed.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         int required_attempts = required_escape_attempts(game);
         int gil_before;
@@ -8036,7 +8273,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             message = "unused story flag bits are not clear";
     }
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_CHOICE))
+                     game->mode > GAME_MODE_PROTECTED_LEDGER))
         message = "game mode is invalid";
     if (!message &&
         (game->prompt_device < GAME_PROMPT_KEYBOARD ||
@@ -8351,6 +8588,13 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->menu_spell < 0 ||
          game->menu_spell >= FANTASY_SPELL_COUNT))
         message = "equipment menu cursor is invalid";
+    if (!message && game->mode == GAME_MODE_PROTECTED_LEDGER &&
+        (game->menu_index < 0 ||
+         game->menu_index >= FANTASY_PROTECTED_RECORD_KIND_COUNT ||
+         game->menu_slot < 0 ||
+         game->menu_slot >= game_protected_record_count(
+             (fantasy_protected_record_kind)game->menu_index)))
+        message = "protected ledger cursor is invalid";
     if (!message && game->mode == GAME_MODE_FORMATION &&
         (game->world_flags & GAME_WORLD_FLAG_FORMATION) == 0u)
         message = "formation menu is locked";
@@ -14247,6 +14491,159 @@ bool game_special_sequence_selftest(
     return true;
 }
 
+bool game_protected_goods_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t protected_flags[FANTASY_STORY_FLAG_WORD_COUNT];
+    int index;
+    int kind_index;
+
+    game_init(&game);
+    game.gil = 777;
+    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+        game.inventory[index] = 99;
+    if (game_protected_record_count(FANTASY_PROTECTED_KEY_GOOD) !=
+            FANTASY_KEY_GOOD_COUNT ||
+        game_protected_record_count(FANTASY_PROTECTED_COVENANT) !=
+            FANTASY_COVENANT_RECORD_COUNT ||
+        game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_KEY_GOOD) != 0 ||
+        game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_COVENANT) != 0)
+        return fail_test(
+            error, error_size,
+            "protected catalogs did not begin independently empty");
+
+    for (kind_index = FANTASY_PROTECTED_KEY_GOOD;
+         kind_index < FANTASY_PROTECTED_RECORD_KIND_COUNT;
+         ++kind_index) {
+        fantasy_protected_record_kind kind =
+            (fantasy_protected_record_kind)kind_index;
+        int count = game_protected_record_count(kind);
+        for (index = 0; index < count; ++index)
+            if (!game_protected_record_grant(&game, kind, index) ||
+                !game_protected_record_grant(&game, kind, index) ||
+                !game_protected_record_owned(&game, kind, index))
+                return fail_test(
+                    error, error_size,
+                    "protected grant was not idempotent");
+    }
+    if (game_protected_record_grant(
+            &game, FANTASY_PROTECTED_KEY_GOOD,
+            FANTASY_KEY_GOOD_COUNT) ||
+        game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_KEY_GOOD) !=
+            FANTASY_KEY_GOOD_COUNT ||
+        game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_COVENANT) !=
+            FANTASY_COVENANT_RECORD_COUNT)
+        return fail_test(
+            error, error_size,
+            "protected ownership counts are invalid");
+    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+        if (game.inventory[index] != 99)
+            return fail_test(
+                error, error_size,
+                "protected grant consumed ordinary inventory capacity");
+
+    protected_flags[0] = game.world_flags;
+    protected_flags[1] = game.extended_flags[0];
+    protected_flags[2] = game.extended_flags[1];
+    for (kind_index = FANTASY_PROTECTED_KEY_GOOD;
+         kind_index < FANTASY_PROTECTED_RECORD_KIND_COUNT;
+         ++kind_index) {
+        fantasy_protected_record_kind kind =
+            (fantasy_protected_record_kind)kind_index;
+        int count = game_protected_record_count(kind);
+        for (index = 0; index < count; ++index)
+            if (game_protected_record_dispose(
+                    &game, kind, index, FANTASY_PROTECTED_DROP) !=
+                    GAME_EVENT_ERROR ||
+                game_protected_record_dispose(
+                    &game, kind, index, FANTASY_PROTECTED_SELL) !=
+                    GAME_EVENT_ERROR ||
+                !game_protected_record_owned(&game, kind, index))
+                return fail_test(
+                    error, error_size,
+                    "protected record disposition changed ownership");
+    }
+    if (game.gil != 777 ||
+        game.world_flags != protected_flags[0] ||
+        game.extended_flags[0] != protected_flags[1] ||
+        game.extended_flags[1] != protected_flags[2])
+        return fail_test(
+            error, error_size,
+            "protected disposition changed currency or durable flags");
+
+    if (game_open_protected_ledger(&game) != GAME_EVENT_MENU ||
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game_move(&game, 0, 1) != GAME_EVENT_CONFIRM ||
+        game_move(&game, 0, 1) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_PROTECTED_LEDGER ||
+        game.menu_index != FANTASY_PROTECTED_COVENANT ||
+        game.menu_slot != 2 ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_PROTECTED_LEDGER ||
+        restored.menu_index != FANTASY_PROTECTED_COVENANT ||
+        restored.menu_slot != 2 ||
+        game_protected_record_owned_count(
+            &restored, FANTASY_PROTECTED_KEY_GOOD) !=
+            FANTASY_KEY_GOOD_COUNT ||
+        game_protected_record_owned_count(
+            &restored, FANTASY_PROTECTED_COVENANT) !=
+            FANTASY_COVENANT_RECORD_COUNT ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "protected ledger did not survive save and load");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x50474f44));
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_KEY_GOOD_COUNT);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_COVENANT_RECORD_COUNT);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)game_protected_record_owned_count(
+            &restored, FANTASY_PROTECTED_KEY_GOOD));
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)game_protected_record_owned_count(
+            &restored, FANTASY_PROTECTED_COVENANT));
+    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+        test_special_report_field(
+            report, &report_offset,
+            (uint32_t)restored.inventory[index]);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)restored.gil);
+    test_special_report_field(
+        report, &report_offset, restored.world_flags);
+    test_special_report_field(
+        report, &report_offset, restored.extended_flags[0]);
+    test_special_report_field(
+        report, &report_offset, restored.extended_flags[1]);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)restored.mode);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)restored.menu_index);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)restored.menu_slot);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size, "protected goods report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static bool telemetry_test_command(
     game_state *game, int actor, fantasy_command command)
 {
@@ -16048,6 +16445,14 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "campaign path: Manyroad or Last Atlas spine failed");
+    if (game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_KEY_GOOD) !=
+            FANTASY_KEY_GOOD_COUNT ||
+        game_protected_record_owned_count(
+            &game, FANTASY_PROTECTED_COVENANT) != 6)
+        return fail_test(
+            error, error_size,
+            "campaign path: protected key or covenant records diverged");
     if (game.world_state != FANTASY_WORLD_MANYROAD ||
         game.zone != 1 || game.quest_stage != 99 ||
         !game_story_flag(&game, "story.last-atlas-complete") ||

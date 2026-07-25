@@ -1123,9 +1123,9 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
 
     style.panel_alpha = 0.995f;
     kilix_ui_draw_panel(
-        renderer, view, (ki_td_rect){76, 35, 168, 126},
+        renderer, view, (ki_td_rect){58, 30, 204, 140},
         &style, NULL);
-    text_at(canvas, view, 87.0f, 43.0f, "SYSTEM",
+    text_at(canvas, view, 69.0f, 38.0f, "SYSTEM",
             GAME_PROFILE.accent, 1);
     for (index = 0; index < GAME_SYSTEM_MENU_COUNT; ++index) {
         (void)snprintf(
@@ -1133,12 +1133,12 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
             index == game->input_system_cursor ? '>' : ' ',
             game_system_menu_name(index));
         text_at(
-            canvas, view, 91.0f, 60.0f + (float)index * 15.0f,
+            canvas, view, 73.0f, 55.0f + (float)index * 15.0f,
             line, index == game->input_system_cursor ?
             GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     text_at(
-        canvas, view, 87.0f, 143.0f,
+        canvas, view, 69.0f, 151.0f,
         game->prompt_device == GAME_PROMPT_CONTROLLER ?
         "DPAD CHOOSE  A SELECT  B CLOSE" :
         "ARROWS CHOOSE  ENTER SELECT  ESC CLOSE",
@@ -1446,6 +1446,84 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
         GAME_PROFILE.wall, 1);
 }
 
+static void draw_protected_ledger(ki_td_soft_renderer *renderer,
+                                  const ki_td_view *view,
+                                  const game_state *game)
+{
+    fantasy_protected_record_kind kind =
+        (fantasy_protected_record_kind)game->menu_index;
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    const int count = game_protected_record_count(kind);
+    const int owned = game_protected_record_owned_count(game, kind);
+    const bool selected_owned =
+        game_protected_record_owned(game, kind, game->menu_slot);
+    const char *description =
+        selected_owned ?
+        game_protected_record_description(kind, game->menu_slot) :
+        "This protected record has not been discovered.";
+    char label[72];
+    char lines[3][40] = {{0}};
+    size_t line_count;
+    size_t line_index;
+    int index;
+    uint32_t accent =
+        present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
+    uint32_t text_color =
+        present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
+
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    style.panel_alpha = game->accessibility_mode == 0 ? 0.95f : 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){8, 7, 304, 163}, &style, NULL);
+    (void)snprintf(
+        label, sizeof label, "PROTECTED LEDGER // %d/%d RECORDED",
+        owned, count);
+    text_at(canvas, view, 15.0f, 13.0f, label, accent, 1);
+    text_at(
+        canvas, view, 15.0f, 30.0f,
+        kind == FANTASY_PROTECTED_KEY_GOOD ?
+        "[ KEY GOODS ]   COVENANT LEAVES" :
+        "KEY GOODS   [ COVENANT LEAVES ]",
+        GAME_PROFILE.wall, 1);
+    for (index = 0; index < count; ++index) {
+        bool record_owned =
+            game_protected_record_owned(game, kind, index);
+        const char *name =
+            record_owned ?
+            game_protected_record_name(kind, index) :
+            (kind == FANTASY_PROTECTED_KEY_GOOD ?
+             "Undiscovered key good" : "Undiscovered covenant");
+        (void)snprintf(
+            label, sizeof label, "%c %s %s",
+            index == game->menu_slot ? '>' : ' ',
+            record_owned ? "[HELD]" : "[ -- ]", name);
+        text_at(
+            canvas, view, 18.0f, 49.0f + (float)index * 11.0f,
+            label, index == game->menu_slot ? accent : text_color, 1);
+    }
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){8, 175, 304, 58}, &style, NULL);
+    (void)snprintf(
+        label, sizeof label, "%s // PERMANENT",
+        selected_owned ?
+        game_protected_record_name(kind, game->menu_slot) :
+        "UNDISCOVERED");
+    text_at(canvas, view, 15.0f, 181.0f, label, accent, 1);
+    line_count = wrap_text(description, lines, 2u, 38u);
+    for (line_index = 0u; line_index < line_count; ++line_index)
+        text_at(
+            canvas, view, 15.0f, 196.0f + (float)line_index * 12.0f,
+            lines[line_index], text_color, 1);
+    text_at(
+        canvas, view, 15.0f, 220.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD TAB/RECORD  A READ  B CLOSE" :
+        "ARROWS TAB/RECORD  ENTER READ  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics)
 {
@@ -1474,6 +1552,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     }
     if (game->mode == GAME_MODE_CHRONICLE) {
         draw_chronicle(renderer, &ui_view, game, graphics);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_PROTECTED_LEDGER) {
+        draw_protected_ledger(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     world_view = ui_view;

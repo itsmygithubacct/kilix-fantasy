@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (42, 40, 1),
+            (43, 40, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]

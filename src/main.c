@@ -146,6 +146,29 @@ static int special_sequence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int protected_goods_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_protected_goods_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL protected-goods: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_PROTECTED_GOODS_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL protected-goods hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_PROTECTED_GOODS_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS protected-goods game=%s keys=%d covenants=%d "
+        "capacity=separate disposal=blocked hash=%08x\n",
+        GAME_PROFILE.id, FANTASY_KEY_GOOD_COUNT,
+        FANTASY_COVENANT_RECORD_COUNT, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -513,7 +536,7 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[56];
+    uint8_t scene_hashes[60];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -665,6 +688,19 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 52u, hash);
 
+    game_init(&game);
+    if (!game_protected_record_grant(
+            &game, FANTASY_PROTECTED_KEY_GOOD, 0) ||
+        !game_protected_record_grant(
+            &game, FANTASY_PROTECTED_COVENANT, 0) ||
+        !game_protected_record_grant(
+            &game, FANTASY_PROTECTED_COVENANT, 9) ||
+        game_open_protected_ledger(&game) != GAME_EVENT_MENU ||
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        !render_scene_hash(&renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 56u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -675,7 +711,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=14 fallback=2 crc=%08x\n",
+                 "cinematics=%d scenes=15 fallback=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(), hash);
@@ -1074,7 +1110,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | "
-        "--special-sequence-test | --input-test | "
+        "--special-sequence-test | --protected-goods-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1091,6 +1127,8 @@ int main(int argc, char **argv)
         return campaign_test();
     if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
         return special_sequence_test();
+    if (argc == 2 && strcmp(argv[1], "--protected-goods-test") == 0)
+        return protected_goods_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

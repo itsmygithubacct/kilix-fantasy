@@ -66,6 +66,14 @@ traversable postgame. Broader content-scale production remains in progress.
   command addition or replacement. Relic conflicts resolve deterministically
   in loadout order and never duplicate or discard inventory through roster
   and save transitions.
+- The Consent, Witness, and Revision keys and ten optional settlement
+  covenant leaves live in protected semantic catalogs outside the ordinary
+  99-item stacks. Acquisition is idempotent, consumes no inventory capacity,
+  persists through the existing story-flag save envelope, and rejects both
+  sell and drop attempts. The system menu opens a dedicated Protected Ledger
+  with separate key-good and covenant tabs. `--protected-goods-test` freezes
+  the full-capacity, duplicate-grant, disposition, navigation, and save/load
+  lifecycle at CRC `618a774e`.
 - Twenty-four spells cover elemental and non-elemental damage, recovery,
   revival, condition removal, buffs and debuffs, drain, percentage damage,
   scan, travel, and resource effects. The runtime tracks innate, equipment,
@@ -204,8 +212,9 @@ make package
 the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
-schema-negative tests, deterministic special-sequence replay and telemetry privacy checks,
-two-device action walks, remap rejection, prompt-render goldens, controller
+schema-negative tests, deterministic special-sequence replay, protected-goods
+lifecycle checks, telemetry privacy checks, two-device action walks, remap
+rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and
 extracted-package smoke tests.
@@ -214,8 +223,8 @@ pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders fourteen screen states including formation, cinematic,
-Chronicle, authored event, scripted cinematic, transformed world,
+resources, renders fifteen screen states including formation, cinematic,
+Chronicle, Protected Ledger, authored event, scripted cinematic, transformed world,
 high-contrast, and two
 missing-asset fallbacks, and enforces aggregate and standalone cinematic
 goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
@@ -237,8 +246,10 @@ View/Menu/Home, L3/R3 arrangement:
   selected they instead arm its four authored inputs.
 - Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
   detail/spell/row, and B close or apply the canonical scene skip. The field
-  system menu exposes save, load, accessibility, and quit without requiring
-  a keyboard.
+  system menu exposes the Protected Ledger, save, load, accessibility, and
+  quit without requiring a keyboard. In the Protected Ledger, left/right
+  changes between key goods and covenant leaves while up/down selects a
+  record.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby

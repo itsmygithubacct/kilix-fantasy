@@ -712,8 +712,11 @@ static game_input_outcome apply_system_menu(
             (void)game_close_system_menu(game);
             outcome.request = GAME_INPUT_REQUEST_LOAD;
         } else if (selected == 3) {
-            outcome.event = game_toggle_accessibility(game);
+            (void)game_close_system_menu(game);
+            outcome.event = game_open_protected_ledger(game);
         } else if (selected == 4) {
+            outcome.event = game_toggle_accessibility(game);
+        } else if (selected == 5) {
             (void)game_close_system_menu(game);
             outcome.request = GAME_INPUT_REQUEST_QUIT;
         }
@@ -913,6 +916,36 @@ static bool input_action_walk(kittyin_device_kind device,
         game.input_system_open != 0)
         return fail_input_test(
             error, error_size, "system menu save action was unreachable");
+
+    action = test_action(GAME_INPUT_CANCEL, device);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_DOWN, device);
+    (void)game_input_apply(&game, &action);
+    (void)game_input_apply(&game, &action);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_CONFIRM, device);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.mode != GAME_MODE_PROTECTED_LEDGER ||
+        game.input_system_open != 0)
+        return fail_input_test(
+            error, error_size,
+            "system menu protected ledger was unreachable");
+    action = test_action(GAME_INPUT_RIGHT, device);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_DOWN, device);
+    (void)game_input_apply(&game, &action);
+    if (game.menu_index != FANTASY_PROTECTED_COVENANT ||
+        game.menu_slot != 1)
+        return fail_input_test(
+            error, error_size,
+            "protected ledger navigation did not use semantic input");
+    action = test_action(GAME_INPUT_CANCEL, device);
+    (void)game_input_apply(&game, &action);
+    if (game.mode != GAME_MODE_WORLD)
+        return fail_input_test(
+            error, error_size,
+            "protected ledger did not close through semantic input");
 
     action = test_action(GAME_INPUT_MENU, device);
     outcome = game_input_apply(&game, &action);
