@@ -203,6 +203,84 @@ class CampaignCompilerTests(unittest.TestCase):
         instruction["args"][1] = 0
         self.rejected(campaign, "instruction .* contract")
 
+    def test_event_state_inspections_are_complete_and_strict(self) -> None:
+        instructions = [
+            instruction
+            for script in self.campaign["scripts"]
+            for instruction in script["program"] + script["skip"]
+        ]
+        inspections = [
+            instruction
+            for instruction in instructions
+            if instruction["op"] == "inspect"
+        ]
+        self.assertEqual(
+            {instruction["op"] for instruction in instructions},
+            set(COMPILER.EVENT_OPCODES),
+        )
+        self.assertEqual(
+            {instruction["args"][1] for instruction in inspections},
+            set(COMPILER.EVENT_STATE_KINDS),
+        )
+
+        invalid_operands = {
+            "inventory": COMPILER.MAX_INVENTORY_ITEMS,
+            "party-owner": len(self.campaign["roster"]),
+            "roster-state": -1,
+            "boss-state": 0,
+            "world-state": 1,
+            "objective": 1,
+        }
+        for kind, invalid_operand in invalid_operands.items():
+            with self.subTest(kind=kind):
+                campaign = deepcopy(self.campaign)
+                instruction = next(
+                    instruction
+                    for script in campaign["scripts"]
+                    for instruction in script["program"] + script["skip"]
+                    if (
+                        instruction["op"] == "inspect"
+                        and instruction["args"][1] == kind
+                    )
+                )
+                instruction["args"][2] = invalid_operand
+                self.rejected(campaign, "instruction .* contract")
+
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"] + script["skip"]
+            if instruction["op"] == "inspect"
+        )
+        instruction["args"][0] = 4
+        self.rejected(campaign, "instruction .* contract")
+
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"] + script["skip"]
+            if instruction["op"] == "inspect"
+        )
+        instruction["args"][1] = "unknown-state"
+        self.rejected(campaign, "instruction .* contract")
+
+    def test_boss_state_inspection_requires_a_stable_completion_event(
+        self,
+    ) -> None:
+        campaign = deepcopy(self.campaign)
+        boss_event = next(
+            event
+            for event in campaign["events"]
+            if event["kind"] == "boss" and event["arg"] == 5
+        )
+        boss_event["flag"] = None
+        self.rejected(
+            campaign,
+            "boss-state inspection lacks a stable completion event",
+        )
+
     def test_runtime_domains_are_enforced(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["shop"][0]["item"] = COMPILER.MAX_INVENTORY_ITEMS

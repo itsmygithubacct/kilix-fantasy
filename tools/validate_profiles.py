@@ -188,6 +188,21 @@ SPELL_RECORD_FIELDS = [
 FIELD_SPELL_EFFECTS = [
     "heal", "revive", "remove-status", "modify-resource", "escape",
 ]
+EVENT_CONDITION_TYPES = [
+    "story-flag", "variable", "inventory", "party-owner", "roster-state",
+    "boss-state", "world-state", "objective",
+]
+EVENT_STATE_INSPECTIONS = [
+    "inventory", "party-owner", "roster-state", "boss-state", "world-state",
+    "objective",
+]
+EVENT_OPERATION_TYPES = [
+    "dialogue", "choice", "actor-spawn", "actor-move", "actor-pose", "party",
+    "roster", "camera", "wait", "audio", "effect", "flag", "variable",
+    "goods", "money", "battle", "transition", "vehicle", "branch", "service",
+    "world", "party-switch", "checkpoint", "end", "objective", "cinematic",
+    "form", "branch-flag", "wager", "inspect",
+]
 SAVE_BOUNDARIES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
     "formation-menu", "cinematic", "chronicle", "authored-event",
@@ -503,6 +518,16 @@ def parse_define(text: str, name: str, expression: str) -> int:
     return int(match.group(1))
 
 
+def parse_enum_value(text: str, name: str) -> int:
+    match = re.search(
+        rf"^[ \t]*{re.escape(name)}[ \t]*=[ \t]*([0-9]+),?[ \t]*$",
+        text,
+        re.MULTILINE,
+    )
+    require(match is not None, f"{name} definition is absent")
+    return int(match.group(1))
+
+
 def validate_rules(data: Any, campaign: Any | None = None,
                    header_text: str | None = None,
                    source_text: str | None = None) -> int:
@@ -510,7 +535,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         data,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
-            "actions", "enemy_ai", "targets", "effects", "magic",
+            "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives",
             "stable_ids", "save",
         },
@@ -790,6 +815,67 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "campaign field spell effects differ from the magic contract",
         )
 
+    events = require_keys(
+        document["events"],
+        {
+            "condition_types", "state_inspection_types", "operation_types",
+            "local_variable_count", "continuation_step_limit",
+            "inspection_result", "state_round_trip",
+        },
+        "event contract",
+    )
+    require_exact_list(
+        events["condition_types"], EVENT_CONDITION_TYPES,
+        "event condition types",
+    )
+    require_exact_list(
+        events["state_inspection_types"], EVENT_STATE_INSPECTIONS,
+        "event state inspection types",
+    )
+    require_exact_list(
+        events["operation_types"], EVENT_OPERATION_TYPES,
+        "event operation types",
+    )
+    require(events["local_variable_count"] == 4,
+            "event local variable count differs")
+    require(events["continuation_step_limit"] == 32,
+            "event continuation step limit differs")
+    require(
+        events["inspection_result"] == "signed-integer-local-variable",
+        "event inspection result contract differs",
+    )
+    require(
+        events["state_round_trip"] == "version-11-event-continuation",
+        "event state round-trip contract differs",
+    )
+    if campaign is not None:
+        scripts = campaign.get("scripts")
+        require(isinstance(scripts, list),
+                "campaign event scripts are absent")
+        instructions = [
+            instruction
+            for script in scripts
+            if isinstance(script, dict)
+            for part in ("program", "skip")
+            for instruction in script.get(part, [])
+            if isinstance(instruction, dict)
+        ]
+        require(
+            {instruction.get("op") for instruction in instructions} ==
+            set(events["operation_types"]),
+            "campaign event operation coverage differs from the event contract",
+        )
+        require(
+            {
+                instruction.get("args", [None, None])[1]
+                for instruction in instructions
+                if instruction.get("op") == "inspect"
+                and len(instruction.get("args", [])) >= 2
+            } == set(events["state_inspection_types"]),
+            "campaign event state inspection coverage differs from the "
+            "event contract",
+        )
+
     formations = require_keys(
         document["formations"],
         {
@@ -959,6 +1045,21 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "reaction depth differs from the runtime constant")
         require(effect_budget == actions["effect_budget_per_action"],
                 "effect budget differs from the runtime constant")
+        event_variable_count = parse_define(
+            header_text, "FANTASY_EVENT_VARIABLE_COUNT", r"([0-9]+)"
+        )
+        event_operation_count = parse_enum_value(
+            header_text, "FANTASY_EVENT_OP_COUNT"
+        )
+        event_state_count = parse_enum_value(
+            header_text, "FANTASY_EVENT_STATE_COUNT"
+        )
+        require(event_variable_count == events["local_variable_count"],
+                "event variable count differs from the runtime constant")
+        require(event_operation_count == len(events["operation_types"]),
+                "event operation count differs from the runtime constant")
+        require(event_state_count == len(events["state_inspection_types"]),
+                "event inspection count differs from the runtime constant")
     if source_text is not None:
         source_version = parse_define(
             source_text, "GAME_SAVE_VERSION", r"UINT32_C\(([0-9]+)\)"

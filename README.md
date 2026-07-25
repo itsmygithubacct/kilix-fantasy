@@ -20,11 +20,16 @@ traversable postgame. Broader content-scale production remains in progress.
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
   world availability, boarding, parking, and landing behavior.
-- A resumable event VM executes 29 bounded operations for dialogue, choices,
+- A resumable event VM executes 30 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, atomic wagers, battles, transitions, vehicles, services, world
   changes, party control, checkpoints, objectives, cinematics, temporary
-  forms, and semantic eligibility branches. Programs are limited to 32 steps
+  forms, semantic eligibility branches, and state inspection. Scripts can
+  inspect inventory, party ownership, roster lifecycle, stable boss
+  completion, world variant, and objective progress into four local variables;
+  story flags and local values provide the two direct branch families.
+  `--event-state-test` freezes all eight condition families, six inspection
+  kinds, 30 operations, and exact version-11 continuation. Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
 - Rootward, Tideward, and Skyward can be completed in different orders with
@@ -197,7 +202,8 @@ traversable postgame. Broader content-scale production remains in progress.
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
 [content/profiles.json](content/profiles.json), and the frozen clocks, action
-order, bounded target/effect records, stable IDs, and save policy are defined by
+order, bounded target/effect records, event-state vocabulary, stable IDs, and
+save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
@@ -252,7 +258,7 @@ save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
-atomic save-boundary vectors, an 85-case compiler rejection corpus covering
+atomic save-boundary and event-state vectors, an 85-case compiler rejection corpus covering
 all 26 authored record families, 43 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap

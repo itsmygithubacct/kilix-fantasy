@@ -7274,6 +7274,84 @@ static bool board_script_vehicle(game_state *game, int vehicle)
     return true;
 }
 
+static bool inspect_event_state(
+    game_state *game, const fantasy_event_instruction *instruction)
+{
+    const fantasy_party_member *member;
+    int event;
+    int flag;
+    int step;
+    int value;
+    if (!game || !instruction ||
+        instruction->a < 0 ||
+        instruction->a >= FANTASY_EVENT_VARIABLE_COUNT)
+        return false;
+    switch ((fantasy_event_state_kind)instruction->b) {
+    case FANTASY_EVENT_STATE_INVENTORY:
+        if (instruction->c < 0 ||
+            instruction->c >= FANTASY_INVENTORY_COUNT)
+            return false;
+        value = game->inventory[instruction->c];
+        break;
+    case FANTASY_EVENT_STATE_PARTY_OWNER:
+        member = game_roster_member(game, instruction->c);
+        if (!member) return false;
+        value = member->party_owner;
+        break;
+    case FANTASY_EVENT_STATE_ROSTER_STATE:
+        if (instruction->c < 0 ||
+            instruction->c >= FANTASY_ROSTER_COUNT)
+            return false;
+        value = (int)game_roster_state(game, instruction->c);
+        break;
+    case FANTASY_EVENT_STATE_BOSS_STATE:
+        if (instruction->c < 0 ||
+            instruction->c >= FANTASY_ENCOUNTER_COUNT)
+            return false;
+        flag = -1;
+        for (event = 0; event < FANTASY_EVENT_COUNT; ++event) {
+            const fantasy_event_data *candidate =
+                &FANTASY_EVENTS[event];
+            if (candidate->kind == FANTASY_EVENT_BOSS &&
+                candidate->arg == instruction->c &&
+                candidate->flag >= 0) {
+                flag = candidate->flag;
+                break;
+            }
+            if (candidate->kind != FANTASY_EVENT_SCRIPT ||
+                candidate->flag < 0)
+                continue;
+            for (step = 0;
+                 step < candidate->script_count; ++step) {
+                const fantasy_event_instruction *operation =
+                    &FANTASY_EVENT_INSTRUCTIONS[
+                        candidate->script_start + step];
+                if (operation->op == FANTASY_EVENT_OP_BATTLE &&
+                    operation->a == instruction->c) {
+                    flag = candidate->flag;
+                    break;
+                }
+            }
+            if (flag >= 0) break;
+        }
+        if (flag < 0) return false;
+        value = story_flag_index_is_set(game, flag) ? 1 : 0;
+        break;
+    case FANTASY_EVENT_STATE_WORLD_STATE:
+        if (instruction->c != 0) return false;
+        value = (int)game->world_state;
+        break;
+    case FANTASY_EVENT_STATE_OBJECTIVE:
+        if (instruction->c != 0) return false;
+        value = game->quest_stage;
+        break;
+    default:
+        return false;
+    }
+    game->event_variables[instruction->a] = value;
+    return true;
+}
+
 static bool apply_event_operation(
     game_state *game, const fantasy_event_instruction *instruction)
 {
@@ -7465,9 +7543,30 @@ static bool apply_event_operation(
                    game_apply_form(
                        game, instruction->a, instruction->b);
         }
+    case FANTASY_EVENT_OP_INSPECT:
+        return inspect_event_state(game, instruction);
     default:
         return false;
     }
+}
+
+static bool event_branch_condition(
+    const game_state *game,
+    const fantasy_event_instruction *instruction)
+{
+    if (!game || !instruction) return false;
+    if (instruction->op == FANTASY_EVENT_OP_BRANCH)
+        return instruction->a >= 0 &&
+               instruction->a < FANTASY_EVENT_VARIABLE_COUNT &&
+               game->event_variables[instruction->a] ==
+                   instruction->b;
+    if (instruction->op == FANTASY_EVENT_OP_BRANCH_FLAG)
+        return (instruction->a == 0 || instruction->a == 1) &&
+               instruction->b >= 0 &&
+               instruction->b < FANTASY_STORY_FLAG_COUNT &&
+               story_flag_index_is_set(game, instruction->b) ==
+                   (instruction->a == 1);
+    return false;
 }
 
 static game_event finish_event_script(game_state *game)
@@ -7574,15 +7673,13 @@ static game_event run_event_script(game_state *game)
         case FANTASY_EVENT_OP_BRANCH:
             mark_event_step(game, step);
             game->event_pc =
-                game->event_variables[instruction->a] ==
-                    instruction->b ?
+                event_branch_condition(game, instruction) ?
                 instruction->c : step + 1;
             break;
         case FANTASY_EVENT_OP_BRANCH_FLAG:
             mark_event_step(game, step);
             game->event_pc =
-                story_flag_index_is_set(game, instruction->b) ==
-                    (instruction->a == 1) ?
+                event_branch_condition(game, instruction) ?
                 instruction->c : step + 1;
             break;
         case FANTASY_EVENT_OP_SERVICE:
@@ -7688,15 +7785,13 @@ static game_event skip_event_script(game_state *game)
             return finish_event_script(game);
         if (instruction->op == FANTASY_EVENT_OP_BRANCH) {
             index =
-                game->event_variables[instruction->a] ==
-                    instruction->b ?
+                event_branch_condition(game, instruction) ?
                 instruction->c : index + 1;
             continue;
         }
         if (instruction->op == FANTASY_EVENT_OP_BRANCH_FLAG) {
             index =
-                story_flag_index_is_set(game, instruction->b) ==
-                    (instruction->a == 1) ?
+                event_branch_condition(game, instruction) ?
                 instruction->c : index + 1;
             continue;
         }
@@ -15322,6 +15417,236 @@ static int test_event_index_by_id(const char *id)
         if (strcmp(FANTASY_EVENTS[index].id, id) == 0)
             return index;
     return -1;
+}
+
+static int test_event_inspection(
+    game_state *game, int variable,
+    fantasy_event_state_kind kind, int operand)
+{
+    fantasy_event_instruction instruction = {
+        FANTASY_EVENT_OP_INSPECT,
+        variable,
+        (int)kind,
+        operand,
+        ""
+    };
+    if (!inspect_event_state(game, &instruction))
+        return INT_MIN;
+    return game->event_variables[variable];
+}
+
+static void test_event_state_report_field(
+    uint8_t report[64], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 64u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+bool game_event_state_contract_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    fantasy_event_instruction flag_condition = {
+        FANTASY_EVENT_OP_BRANCH_FLAG, 1, 0, 1, ""
+    };
+    fantasy_event_instruction variable_condition = {
+        FANTASY_EVENT_OP_BRANCH, 3, 23, 1, ""
+    };
+    game_state game;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t offset = 0u;
+    uint32_t opcode_mask = 0u;
+    uint32_t inspection_mask = 0u;
+    uint32_t condition_mask = 0u;
+    uint32_t expected_opcode_mask;
+    uint32_t expected_inspection_mask;
+    int boss_before;
+    int boss_after;
+    int boss_flag = -1;
+    int inventory;
+    int objective;
+    int owner;
+    int roster_state;
+    int script_event;
+    int variable;
+    int world;
+    int index;
+
+    if (FANTASY_EVENT_OP_COUNT >= 32 ||
+        FANTASY_EVENT_STATE_COUNT >= 32)
+        return fail_test(
+            error, error_size,
+            "event contract bit inventory exceeds its report");
+    for (index = 0;
+         index < FANTASY_EVENT_INSTRUCTION_COUNT; ++index) {
+        const fantasy_event_instruction *instruction =
+            &FANTASY_EVENT_INSTRUCTIONS[index];
+        if (instruction->op < 0 ||
+            instruction->op >= FANTASY_EVENT_OP_COUNT)
+            return fail_test(
+                error, error_size,
+                "authored event operation is outside the runtime contract");
+        opcode_mask |=
+            UINT32_C(1) << (unsigned int)instruction->op;
+        if (instruction->op == FANTASY_EVENT_OP_INSPECT) {
+            if (instruction->b < 0 ||
+                instruction->b >= FANTASY_EVENT_STATE_COUNT)
+                return fail_test(
+                    error, error_size,
+                    "authored event inspection kind is invalid");
+            inspection_mask |=
+                UINT32_C(1) << (unsigned int)instruction->b;
+        }
+    }
+    expected_opcode_mask =
+        (UINT32_C(1) <<
+         (unsigned int)FANTASY_EVENT_OP_COUNT) - UINT32_C(1);
+    expected_inspection_mask =
+        (UINT32_C(1) <<
+         (unsigned int)FANTASY_EVENT_STATE_COUNT) - UINT32_C(1);
+    if (opcode_mask != expected_opcode_mask ||
+        inspection_mask != expected_inspection_mask)
+        return fail_test(
+            error, error_size,
+            "authored event operation or inspection coverage is incomplete");
+
+    game_init(&game);
+    game.inventory[2] = 7;
+    game.event_variables[3] = 23;
+    if (!event_branch_condition(&game, &variable_condition))
+        return fail_test(
+            error, error_size,
+            "event variable condition did not match its local value");
+    variable_condition.b = 24;
+    if (event_branch_condition(&game, &variable_condition))
+        return fail_test(
+            error, error_size,
+            "event variable condition matched the wrong local value");
+    condition_mask |= UINT32_C(1) << 1u;
+    inventory = test_event_inspection(
+        &game, 0, FANTASY_EVENT_STATE_INVENTORY, 2);
+    owner = test_event_inspection(
+        &game, 1, FANTASY_EVENT_STATE_PARTY_OWNER,
+        FANTASY_ROSTER_ARDEN);
+    roster_state = test_event_inspection(
+        &game, 2, FANTASY_EVENT_STATE_ROSTER_STATE,
+        FANTASY_ROSTER_NYRA);
+    boss_before = test_event_inspection(
+        &game, 0, FANTASY_EVENT_STATE_BOSS_STATE, 5);
+    for (index = 0; index < FANTASY_EVENT_COUNT; ++index)
+        if (FANTASY_EVENTS[index].kind == FANTASY_EVENT_BOSS &&
+            FANTASY_EVENTS[index].arg == 5) {
+            boss_flag = FANTASY_EVENTS[index].flag;
+            break;
+        }
+    if (boss_flag < 0)
+        return fail_test(
+            error, error_size,
+            "boss-state condition has no stable completion flag");
+    flag_condition.b = boss_flag;
+    if (event_branch_condition(&game, &flag_condition) ||
+        !story_flag_assign(&game, boss_flag, true))
+        return fail_test(
+            error, error_size,
+            "boss-state completion flag did not start clear");
+    if (!event_branch_condition(&game, &flag_condition))
+        return fail_test(
+            error, error_size,
+            "event story-flag condition did not observe its stable flag");
+    condition_mask |= UINT32_C(1);
+    boss_after = test_event_inspection(
+        &game, 0, FANTASY_EVENT_STATE_BOSS_STATE, 5);
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_MANYROAD, 0, 2, 2))
+        return fail_test(
+            error, error_size,
+            "world-state condition fixture could not move safely");
+    world = test_event_inspection(
+        &game, 1, FANTASY_EVENT_STATE_WORLD_STATE, 0);
+    game.quest_stage = 42;
+    objective = test_event_inspection(
+        &game, 2, FANTASY_EVENT_STATE_OBJECTIVE, 0);
+    variable = game.event_variables[3];
+    if (inventory != 7 ||
+        owner != 0 ||
+        roster_state != FANTASY_ROSTER_STATE_UNRECRUITED ||
+        boss_before != 0 || boss_after != 1 ||
+        world != FANTASY_WORLD_MANYROAD ||
+        objective != 42 || variable != 23 ||
+        !story_flag_index_is_set(&game, boss_flag))
+        return fail_test(
+            error, error_size,
+            "event state conditions returned incorrect values");
+    condition_mask |=
+        ((UINT32_C(1) <<
+          (unsigned int)FANTASY_EVENT_STATE_COUNT) - UINT32_C(1)) << 2u;
+
+    script_event =
+        test_event_index_by_id("event.overprint-awakening");
+    if (script_event < 0)
+        return fail_test(
+            error, error_size,
+            "event state round-trip script is absent");
+    game.mode = GAME_MODE_EVENT;
+    game.event_script = script_event;
+    game.event_pc = 0;
+    game.event_variables[0] = inventory;
+    game.event_variables[1] = owner;
+    game.event_variables[2] = roster_state;
+    game.event_variables[3] = variable;
+    if (!game_validate(&game, NULL, 0u) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_EVENT ||
+        restored.event_script != script_event ||
+        restored.event_variables[0] != inventory ||
+        restored.event_variables[1] != owner ||
+        restored.event_variables[2] != roster_state ||
+        restored.event_variables[3] != variable ||
+        restored.inventory[2] != 7 ||
+        restored.world_state != FANTASY_WORLD_MANYROAD ||
+        restored.quest_stage != 42 ||
+        !story_flag_index_is_set(&restored, boss_flag) ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "event condition state did not round-trip exactly");
+
+    test_event_state_report_field(
+        report, &offset, UINT32_C(0x45565331));
+    test_event_state_report_field(report, &offset, opcode_mask);
+    test_event_state_report_field(report, &offset, inspection_mask);
+    test_event_state_report_field(report, &offset, condition_mask);
+    test_event_state_report_field(report, &offset, (uint32_t)inventory);
+    test_event_state_report_field(report, &offset, (uint32_t)owner);
+    test_event_state_report_field(
+        report, &offset, (uint32_t)roster_state);
+    test_event_state_report_field(
+        report, &offset,
+        (uint32_t)boss_before << 16u | (uint32_t)boss_after);
+    test_event_state_report_field(report, &offset, (uint32_t)world);
+    test_event_state_report_field(report, &offset, (uint32_t)objective);
+    test_event_state_report_field(report, &offset, (uint32_t)variable);
+    test_event_state_report_field(report, &offset, (uint32_t)boss_flag);
+    test_event_state_report_field(
+        report, &offset, kilixstate_crc32(payload, sizeof payload));
+    test_event_state_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_EVENT_OP_COUNT << 16u |
+        (uint32_t)FANTASY_EVENT_STATE_COUNT);
+    test_event_state_report_field(
+        report, &offset, (uint32_t)FANTASY_EVENT_INSTRUCTION_COUNT);
+    test_event_state_report_field(
+        report, &offset, (uint32_t)FANTASY_EVENT_COUNT);
+    if (offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "event state report field count is incomplete");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
 }
 
 static bool test_finish_encounter_immediately(game_state *game, int limit)

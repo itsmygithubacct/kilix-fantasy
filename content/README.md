@@ -28,8 +28,10 @@ The version-7 schema requires:
   pincer, or side formation, defeat-all, survival, protected-target, or
   scripted objective, escape policy, and optional reward suppression for
   reusable challenges;
-- finite event programs with atomic, balance-checked wager operations and
-  skip-safe durable postconditions; and
+- finite event programs with atomic, balance-checked wager operations,
+  skip-safe durable postconditions, and bounded inspection of inventory,
+  party ownership, roster lifecycle, stable boss completion, world variant,
+  and objective progress into four local variables; and
 - one-to-twenty-four shop entries granting exactly one in-range item stack or gear
   unlock.
 
@@ -53,7 +55,8 @@ all 95 requirement IDs have a profile, priority, status, implementation phase,
 verification suite, and evidence list. `rules.json` freezes the deterministic
 clock and pause policy, action resolution order, effect and target vocabulary,
 bounded target/effect record schemas, the spell rendering, cue, field-use,
-timing, and automatic-selection contract, stable content IDs, legacy index
+timing, and automatic-selection contract, all eight event condition families,
+six state inspection kinds, 30 operations, stable content IDs, legacy index
 bindings, and the versioned save envelope before the larger runtime systems
 consume them. Run `make test-profiles` after changing either contract,
 campaign index order, or save constants.

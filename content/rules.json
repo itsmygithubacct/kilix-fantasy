@@ -311,6 +311,62 @@
     "instant_execution_ticks": 1,
     "ordinary_execution_ticks": 4
   },
+  "events": {
+    "condition_types": [
+      "story-flag",
+      "variable",
+      "inventory",
+      "party-owner",
+      "roster-state",
+      "boss-state",
+      "world-state",
+      "objective"
+    ],
+    "state_inspection_types": [
+      "inventory",
+      "party-owner",
+      "roster-state",
+      "boss-state",
+      "world-state",
+      "objective"
+    ],
+    "operation_types": [
+      "dialogue",
+      "choice",
+      "actor-spawn",
+      "actor-move",
+      "actor-pose",
+      "party",
+      "roster",
+      "camera",
+      "wait",
+      "audio",
+      "effect",
+      "flag",
+      "variable",
+      "goods",
+      "money",
+      "battle",
+      "transition",
+      "vehicle",
+      "branch",
+      "service",
+      "world",
+      "party-switch",
+      "checkpoint",
+      "end",
+      "objective",
+      "cinematic",
+      "form",
+      "branch-flag",
+      "wager",
+      "inspect"
+    ],
+    "local_variable_count": 4,
+    "continuation_step_limit": 32,
+    "inspection_result": "signed-integer-local-variable",
+    "state_round_trip": "version-11-event-continuation"
+  },
   "formations": {
     "kinds": ["normal", "preemptive", "back", "pincer", "side"],
     "initial_gauge_fractions": {

@@ -301,6 +301,30 @@ static int magic_contract_test(void)
     return EXIT_SUCCESS;
 }
 
+static int event_state_contract_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_event_state_contract_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL event-state: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_EVENT_STATE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL event-state hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_EVENT_STATE_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS event-state game=%s conditions=8 inspections=6 "
+        "operations=30 roundtrip=v11 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -1274,7 +1298,8 @@ static void usage(const char *program)
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
-        "--save-boundary-test | --magic-contract-test | --input-test | "
+        "--save-boundary-test | --magic-contract-test | "
+        "--event-state-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1309,6 +1334,8 @@ int main(int argc, char **argv)
         return save_boundary_test();
     if (argc == 2 && strcmp(argv[1], "--magic-contract-test") == 0)
         return magic_contract_test();
+    if (argc == 2 && strcmp(argv[1], "--event-state-test") == 0)
+        return event_state_contract_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

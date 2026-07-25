@@ -75,7 +75,7 @@
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x7543adaf)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xb8f608d8)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
 #define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x052d69b7)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
@@ -86,6 +86,7 @@
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xd6dc00c5)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xd490815f)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -705,8 +706,19 @@ typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_FORM = 26,
     FANTASY_EVENT_OP_BRANCH_FLAG = 27,
     FANTASY_EVENT_OP_WAGER = 28,
-    FANTASY_EVENT_OP_COUNT = 29
+    FANTASY_EVENT_OP_INSPECT = 29,
+    FANTASY_EVENT_OP_COUNT = 30
 } fantasy_event_opcode;
+
+typedef enum fantasy_event_state_kind {
+    FANTASY_EVENT_STATE_INVENTORY = 0,
+    FANTASY_EVENT_STATE_PARTY_OWNER = 1,
+    FANTASY_EVENT_STATE_ROSTER_STATE = 2,
+    FANTASY_EVENT_STATE_BOSS_STATE = 3,
+    FANTASY_EVENT_STATE_WORLD_STATE = 4,
+    FANTASY_EVENT_STATE_OBJECTIVE = 5,
+    FANTASY_EVENT_STATE_COUNT = 6
+} fantasy_event_state_kind;
 
 typedef enum fantasy_event_kind {
     FANTASY_EVENT_DIALOGUE = 0,
@@ -1560,6 +1572,8 @@ bool game_cadence_selftest(
 bool game_save_boundary_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_magic_contract_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_event_state_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

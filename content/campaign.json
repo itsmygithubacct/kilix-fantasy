@@ -1986,6 +1986,12 @@
         {"op": "transition", "args": [0, 2, 2], "text": ""},
         {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
         {"op": "objective", "args": [19, 0, 0], "text": "Objective: survey the Overprint and keep every altered route answerable."},
+        {"op": "inspect", "args": [0, "inventory", 0], "text": ""},
+        {"op": "inspect", "args": [1, "party-owner", 4], "text": ""},
+        {"op": "inspect", "args": [2, "roster-state", 14], "text": ""},
+        {"op": "inspect", "args": [3, "boss-state", 5], "text": ""},
+        {"op": "inspect", "args": [0, "world-state", 0], "text": ""},
+        {"op": "inspect", "args": [1, "objective", 0], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [

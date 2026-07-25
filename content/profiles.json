@@ -9,7 +9,7 @@
   },
   "requirements": [
     {"id": "KF-WORLD-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "tools/validate_world_graph.py", "tests/test_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-002", "profile": "primary", "priority": "P0", "status": "partial", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "tests/test_campaign_compiler.py", "runtime:selftest"]},
+    {"id": "KF-WORLD-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.h", "src/game.c", "tests/test_campaign_compiler.py", "tests/test_event_state_contract.py", "runtime:event-state-test"]},
     {"id": "KF-WORLD-003", "profile": "primary", "priority": "P0", "status": "partial", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "src/game.c", "src/render.c", "tools/validate_world_graph.py", "runtime:selftest"]},
     {"id": "KF-WORLD-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "tools/validate_world_graph.py", "tests/test_world_graph.py", "runtime:selftest"]},
     {"id": "KF-WORLD-005", "profile": "primary", "priority": "P1", "status": "partial", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "tools/validate_world_graph.py"]},

@@ -104,7 +104,16 @@ EVENT_OPCODES = {
     "form": "FANTASY_EVENT_OP_FORM",
     "branch-flag": "FANTASY_EVENT_OP_BRANCH_FLAG",
     "wager": "FANTASY_EVENT_OP_WAGER",
+    "inspect": "FANTASY_EVENT_OP_INSPECT",
     "end": "FANTASY_EVENT_OP_END",
+}
+EVENT_STATE_KINDS = {
+    "inventory": "FANTASY_EVENT_STATE_INVENTORY",
+    "party-owner": "FANTASY_EVENT_STATE_PARTY_OWNER",
+    "roster-state": "FANTASY_EVENT_STATE_ROSTER_STATE",
+    "boss-state": "FANTASY_EVENT_STATE_BOSS_STATE",
+    "world-state": "FANTASY_EVENT_STATE_WORLD_STATE",
+    "objective": "FANTASY_EVENT_STATE_OBJECTIVE",
 }
 ELEMENTS = {
     "none": "FANTASY_ELEMENT_NONE",
@@ -1494,6 +1503,8 @@ def load_campaign(
     script_ids: set[str] = set()
     script_produced_flags: dict[str, set[str]] = {}
     represented_opcodes: set[str] = set()
+    represented_state_kinds: set[str] = set()
+    inspected_boss_encounters: set[int] = set()
     instruction_total = 0
     for script_index, script in enumerate(scripts):
         if not isinstance(script, dict) or set(script) != {
@@ -1539,7 +1550,19 @@ def load_campaign(
                         )
                     )
                     or (
-                        instruction.get("op") not in {"flag", "branch-flag"}
+                        instruction.get("op") == "inspect"
+                        and (
+                            not is_integer(instruction["args"][0])
+                            or not isinstance(
+                                instruction["args"][1], str
+                            )
+                            or not is_integer(instruction["args"][2])
+                        )
+                    )
+                    or (
+                        instruction.get("op") not in {
+                            "flag", "branch-flag", "inspect"
+                        }
                         and any(
                             not is_integer(value)
                             for value in instruction["args"]
@@ -1682,6 +1705,30 @@ def load_campaign(
                         or not instruction_index < c < len(instructions)
                         or text
                     ))
+                    or (op == "inspect" and (
+                        not 0 <= a < 4
+                        or b not in EVENT_STATE_KINDS
+                        or (
+                            b == "inventory"
+                            and not 0 <= c < MAX_INVENTORY_ITEMS
+                        )
+                        or (
+                            b in {"party-owner", "roster-state"}
+                            and not 0 <= c < len(roster)
+                        )
+                        or (
+                            b == "boss-state"
+                            and (
+                                not 0 <= c < len(encounters)
+                                or encounters[c]["boss"] != 1
+                            )
+                        )
+                        or (
+                            b in {"world-state", "objective"}
+                            and c != 0
+                        )
+                        or text
+                    ))
                     or (op == "end" and (
                         a != 0 or b != 0 or c != 0 or text
                     ))
@@ -1692,6 +1739,10 @@ def load_campaign(
                     )
                 if op == "cinematic":
                     cinematic_references.add(text)
+                if op == "inspect":
+                    represented_state_kinds.add(b)
+                    if b == "boss-state":
+                        inspected_boss_encounters.add(c)
                 if part_name == "skip" and op in {
                     "dialogue", "choice", "actor-spawn", "actor-move",
                     "actor-pose", "camera", "wait", "audio", "effect",
@@ -1712,6 +1763,8 @@ def load_campaign(
         fail("event scripts exceed the instruction capacity")
     if represented_opcodes != set(EVENT_OPCODES):
         fail("event scripts must exercise every retained opcode")
+    if represented_state_kinds != set(EVENT_STATE_KINDS):
+        fail("event scripts must exercise every state inspection kind")
     if (
         cinematic_ids is not None
         and cinematic_references != cinematic_ids
@@ -1882,6 +1935,25 @@ def load_campaign(
                     f"in {world}"
                 )
 
+    stable_boss_encounters: set[int] = set()
+    script_battles = {
+        script["id"]: {
+            instruction["args"][0]
+            for instruction in script["program"]
+            if instruction["op"] == "battle"
+        }
+        for script in scripts
+    }
+    for event in events:
+        if event["flag"] is None:
+            continue
+        if event["kind"] == "boss":
+            stable_boss_encounters.add(event["arg"])
+        elif event["kind"] == "script":
+            stable_boss_encounters.update(script_battles[event["script"]])
+    if inspected_boss_encounters - stable_boss_encounters:
+        fail("boss-state inspection lacks a stable completion event")
+
     externally_produced_flags = {
         "character.cairn-enabled",
         "world.route-anomalies",
@@ -2012,6 +2084,10 @@ def render_header(data: dict, source: Path) -> str:
                 normalized["args"][1] = story_flag_indexes[
                     instruction["args"][1]
                 ]
+            elif instruction["op"] == "inspect":
+                normalized["args"][1] = EVENT_STATE_KINDS[
+                    instruction["args"][1]
+                ]
             flattened_instructions.append(normalized)
         skip_start = len(flattened_instructions)
         for instruction in script["skip"]:
@@ -2019,6 +2095,10 @@ def render_header(data: dict, source: Path) -> str:
             normalized["args"] = list(instruction["args"])
             if instruction["op"] in {"flag", "branch-flag"}:
                 normalized["args"][1] = story_flag_indexes[
+                    instruction["args"][1]
+                ]
+            elif instruction["op"] == "inspect":
+                normalized["args"][1] = EVENT_STATE_KINDS[
                     instruction["args"][1]
                 ]
             flattened_instructions.append(normalized)

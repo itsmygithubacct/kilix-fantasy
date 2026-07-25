@@ -87,6 +87,12 @@ reflection, group effects, five representative field actions, authored
 animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
+`test_event_state_contract.py` runs the authored event-state matrix twice
+against CRC `d490815f`. It freezes all eight condition families, six inspection
+kinds, all 30 event operations, stable boss-completion binding, four local
+variables, and exact version-11 continuation of inventory, party ownership,
+roster lifecycle, boss, world, objective, and event-local state.
+
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
 against CRC `c109320d`. It covers member and slot masks, a locked alternate
 form, one-hand, two-hand/offhand clearing, dual-wield activation, ranged and
@@ -106,7 +112,7 @@ row-independent magic, incoming physical protection, front/back target
 eligibility, front-row cover eligibility, back-attack pressure, and both
 formation-screen and in-battle row changes.
 
-The Phase 5 fixture executes all 29 event operations, saves during a timed
+The Phase 5 fixture executes all 30 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands

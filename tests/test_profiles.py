@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (51, 32, 0),
+            (52, 31, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -158,6 +158,36 @@ class ProfileContractTests(unittest.TestCase):
         campaign["spells"][0]["animation"] = 1
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "spell animation indices"
+        ):
+            self.validate(campaign=campaign)
+
+    def test_event_state_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["events"]["condition_types"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "event condition types"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["events"]["operation_types"].remove("inspect")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "event operation types"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        inspection = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"] + script["skip"]
+            if (
+                instruction["op"] == "inspect"
+                and instruction["args"][1] == "objective"
+            )
+        )
+        inspection["args"][1] = "world-state"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "campaign event state inspection coverage",
         ):
             self.validate(campaign=campaign)
 
