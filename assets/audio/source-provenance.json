@@ -147,7 +147,11 @@
       "author": "Kenney",
       "license": "CC0 1.0",
       "logical_files": [
-        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_000.wav through kenney_impact_metal_light_004.wav"
+        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_000.wav",
+        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_001.wav",
+        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_002.wav",
+        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_003.wav",
+        "aircraft_spacecraft_generator/sources/kenney_impact_metal_light_004.wav"
       ],
       "name": "Impact Sounds",
       "owner_provenance": "generators/aircraft_spacecraft_generator/sources/provenance.json",

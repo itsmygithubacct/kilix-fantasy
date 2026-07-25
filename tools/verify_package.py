@@ -12,6 +12,10 @@ import zipfile
 
 from validate_profiles import ContractError, validate_contracts
 from validate_content_scale import ScaleError, validate_dashboard
+from validate_release_clean import (
+    ReleaseCleanError,
+    validate_archive as validate_clean_archive,
+)
 
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -56,11 +60,13 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "content/profiles.json",
             "content/rules.json",
             "content/scale.json",
+            "content/release-clean.json",
             "controls.cfg",
             "assets/audio/core/fantasy/manifest.json",
             "assets/audio/source-provenance.json",
             "assets/graphics/README.md",
             "assets/graphics/manifest.json",
+            "assets/graphics/source-manifest.json",
             "assets/graphics/cinematics/index.json",
             "assets/graphics/cinematics/derivatives.json",
             "content/locales/en-US/cinematics.json",
@@ -363,6 +369,10 @@ def verify(archive_path: Path) -> tuple[int, int]:
         mode = archive.getinfo("kilix-fantasy").external_attr >> 16
         if mode & 0o111 == 0:
             fail("package binary is not executable")
+        try:
+            validate_clean_archive(archive)
+        except ReleaseCleanError as exc:
+            fail(f"package release-clean validation failed: {exc}")
     return len(names), len(artifacts)
 
 

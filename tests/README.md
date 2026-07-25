@@ -15,6 +15,17 @@ scenario-party, alternate-form, command, ATB, formation, objective,
 condition, bestiary, battle-log, transformed-world, vehicle, party-location,
 encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
 
+`test_release_clean.py` freezes the release policy and scans the complete
+candidate public source inventory at CRC `31b92129`. Exactly 129 PNG, PPM, and
+WAV files must be declared and SHA-256 matched through the audio, graphics,
+graphics-source, and cinematic manifests; eight pinned submodules and sixteen
+source licenses must resolve. Mutation tests prevent weakening blocked
+formats, path classes, signatures, runtime options, dependency URLs, license
+mappings, media hashes, or provenance. The packaged rejection matrix then
+rebuilds nine checksum-consistent invalid archives and requires each path,
+signature, undeclared-media, provenance, license, policy, or runtime-option
+violation to remain release-blocking.
+
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
 `e23c10ef`. It covers all eleven runtime modes, all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.

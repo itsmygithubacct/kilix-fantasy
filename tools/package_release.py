@@ -12,30 +12,13 @@ import platform
 import tempfile
 import zipfile
 
-EPOCH = (1980, 1, 1, 0, 0, 0)
-LICENSE_FILES = (
-    ("third_party/kilix-game-kit/LICENSE", "licenses/kilix-game-kit.txt"),
-    ("third_party/kilix-top-down-engine/LICENSE", "licenses/kilix-top-down-engine.txt"),
-    ("third_party/kilix-world/LICENSE", "licenses/kilix-world.txt"),
-    ("third_party/kilix-assets/LICENSE", "licenses/kilix-assets.txt"),
-    ("third_party/kilix-ui/LICENSE", "licenses/kilix-ui.txt"),
-    ("third_party/kilix-story/LICENSE", "licenses/kilix-story.txt"),
-    ("third_party/kilix-game-kit/third_party/kilix-state/LICENSE",
-     "licenses/kilix-state.txt"),
-    ("third_party/kilix-game-kit/third_party/pcm-mixer/LICENSE",
-     "licenses/pcm-mixer.txt"),
-    ("third_party/kilix-game-kit/third_party/soft-raster/LICENSE",
-     "licenses/soft-raster.txt"),
-    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/LICENSE",
-     "licenses/kitty-terminal-session.txt"),
-    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
-     "third_party/kitty-framebuffer/LICENSE", "licenses/kitty-framebuffer.txt"),
-    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
-     "third_party/kitty-input/LICENSE", "licenses/kitty-input.txt"),
-    ("third_party/kilix-game-kit/third_party/kitty-terminal-session/"
-     "third_party/kitty-input/third_party/kitty_keyboard/LICENSE",
-     "licenses/kitty-keyboard.txt"),
+from validate_release_clean import (
+    ReleaseCleanError,
+    load_policy,
+    validate_source,
 )
+
+EPOCH = (1980, 1, 1, 0, 0, 0)
 
 
 def digest(data: bytes) -> str:
@@ -58,14 +41,22 @@ def main() -> int:
     parser.add_argument("--profiles", required=True, type=Path)
     parser.add_argument("--rules", required=True, type=Path)
     parser.add_argument("--scale", required=True, type=Path)
+    parser.add_argument("--release-policy", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
+    try:
+        policy = load_policy(args.release_policy)
+        validate_source(Path("."), policy)
+    except ReleaseCleanError as exc:
+        raise SystemExit(f"release policy validation failed: {exc}") from exc
+    graphics_sources = policy["source"]["declared_media"]["graphics_sources"]
     files = {
         "kilix-fantasy": args.binary.read_bytes(),
         "content/campaign.json": args.campaign.read_bytes(),
         "content/profiles.json": args.profiles.read_bytes(),
         "content/rules.json": args.rules.read_bytes(),
         "content/scale.json": args.scale.read_bytes(),
+        "content/release-clean.json": args.release_policy.read_bytes(),
         "controls.cfg": Path("controls.cfg").read_bytes(),
         "README.md": Path("README.md").read_bytes(),
         "LICENSE": Path("LICENSE").read_bytes(),
@@ -73,9 +64,10 @@ def main() -> int:
         "assets/audio/source-provenance.json": Path("assets/audio/source-provenance.json").read_bytes(),
         "assets/graphics/README.md": Path("assets/graphics/README.md").read_bytes(),
         "assets/graphics/manifest.json": Path("assets/graphics/manifest.json").read_bytes(),
+        graphics_sources: Path(graphics_sources).read_bytes(),
     }
-    for source, destination in LICENSE_FILES:
-        files[destination] = Path(source).read_bytes()
+    for mapping in policy["package"]["license_mappings"]:
+        files[mapping["package"]] = Path(mapping["source"]).read_bytes()
     for audio_path in sorted(Path("assets/audio/core/fantasy").rglob("*")):
         if audio_path.is_file():
             files[audio_path.as_posix()] = audio_path.read_bytes()

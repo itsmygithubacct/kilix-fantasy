@@ -53,6 +53,8 @@ COMPILER_NEGATIVE_VALIDATOR := tools/validate_compiler_negative.py
 PROFILE_MANIFEST := content/profiles.json
 RULES_MANIFEST := content/rules.json
 SCALE_MANIFEST := content/scale.json
+RELEASE_CLEAN_POLICY := content/release-clean.json
+RELEASE_CLEAN_VALIDATOR := tools/validate_release_clean.py
 PROFILE_VALIDATOR := tools/validate_profiles.py
 WORLD_GRAPH_VALIDATOR := tools/validate_world_graph.py
 SCALE_VALIDATOR := tools/validate_content_scale.py
@@ -106,7 +108,8 @@ $(CINEMATIC_HEADER): $(CINEMATIC_INDEX) $(CINEMATIC_LOCALE) \
 build:
 	mkdir -p $@
 
-test: $(BIN) test-headless test-content test-audio test-graphics test-link
+test: $(BIN) test-headless test-content test-audio test-graphics \
+	test-release-clean test-link
 
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
@@ -170,6 +173,10 @@ test-graphics:
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
+
+test-release-clean:
+	$(PYTHON) $(RELEASE_CLEAN_VALIDATOR) $(RELEASE_CLEAN_POLICY) \
+		--source-root .
 
 cinematic-assets:
 	test -n "$(CINEMATIC_SOURCE_INDEX)"
@@ -249,10 +256,11 @@ release-gate:
 
 authoring-gate: release-gate audio-check
 
-package: all test-graphics test-profiles test-scale
+package: all test-graphics test-profiles test-scale test-release-clean
 	$(PYTHON) tools/package_release.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
 		--rules $(RULES_MANIFEST) --scale $(SCALE_MANIFEST) \
+		--release-policy $(RELEASE_CLEAN_POLICY) \
 		--output $(RELEASE_DIR)
 
 test-package: package
@@ -262,7 +270,14 @@ test-package: package
 		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 	$(PYTHON) tools/test_package_reproducible.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
-		--rules $(RULES_MANIFEST) --scale $(SCALE_MANIFEST)
+		--rules $(RULES_MANIFEST) --scale $(SCALE_MANIFEST) \
+		--release-policy $(RELEASE_CLEAN_POLICY)
+	$(PYTHON) $(RELEASE_CLEAN_VALIDATOR) $(RELEASE_CLEAN_POLICY) \
+		--source-root . \
+		--archive \
+		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
+	$(PYTHON) tools/test_release_clean_rejection.py \
+		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 	$(PYTHON) tools/test_package_runtime.py \
 		$(RELEASE_DIR)/kilix-fantasy-$(RELEASE_VERSION)-linux-$$(uname -m).zip
 
@@ -270,7 +285,8 @@ clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-profiles test-world-graph \
-	test-scale test-compiler-negative test-audio test-graphics test-link audio music \
+	test-scale test-compiler-negative test-audio test-graphics \
+	test-release-clean test-link audio music \
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package

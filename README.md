@@ -227,6 +227,15 @@ The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
 `make test-scale` reports current progress without treating incomplete scale as
 a release failure; the dashboard is also validated inside portable packages.
+The release-blocking
+[content/release-clean.json](content/release-clean.json) policy inventories
+allowed media roots, disallowed opaque formats and path classes, pinned
+submodules, source and package licenses, and the provenance manifests that
+must account for every media hash. `make test-release-clean` scans all 214
+candidate public-source files, exactly 129 declared media files, eight
+submodules, and sixteen source licenses. Package verification repeats the
+policy over all 153 archive entries, 120 shipped media files, and fourteen
+shipped licenses.
 The game-local campaign and cinematic compilers validate their schemas,
 cross-references, localized copy, derivative checksums, and trigger links,
 then emit deterministic headers under `build/`; generated output is never
@@ -282,11 +291,17 @@ action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and
-extracted-package smoke tests.
+extracted-package smoke tests. The clean-release rejection matrix rebuilds
+internally consistent packages for nine forbidden path, signature, undeclared
+media, provenance, license, policy, and runtime-option mutations; each must be
+rejected after ordinary checksums pass.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
+The graphics source inventory separately records all nine retained original
+project inputs and their lineage into the seven runtime atlases; source images
+remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
 resources, renders seventeen screen states including formation, cinematic,
 Chronicle, Protected Ledger, authored event, scripted cinematic, transformed

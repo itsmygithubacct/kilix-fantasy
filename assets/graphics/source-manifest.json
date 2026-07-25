@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "provenance": {
+    "original_project_material_only": true,
+    "runtime_package_includes_sources": false
+  },
+  "assets": [
+    {
+      "path": "assets/graphics/source/backdrops.png",
+      "sha256": "c99502b3b8f7dd3885ce8122477fec1dfe2f40b2e940ebd8c0e64022b1f4996e",
+      "used_by": ["assets/graphics/atlases/backdrops.png"]
+    },
+    {
+      "path": "assets/graphics/source/characters-chroma.png",
+      "sha256": "125f395ab232ba337aa60027390ff741530b682da176cd83be0078d055077874",
+      "used_by": ["assets/graphics/source/characters-tamsin-chroma.png"]
+    },
+    {
+      "path": "assets/graphics/source/characters-tamsin-chroma.png",
+      "sha256": "964a9cc71de106e03eea4ff716c06987a93424b66141208e88cc8081e024cf80",
+      "used_by": ["assets/graphics/atlases/characters.png"]
+    },
+    {
+      "path": "assets/graphics/source/enemies-chroma.png",
+      "sha256": "93d7110412e33081482ed9ef1ba196f3c695761fb16e43e89f4ac9863ee12c84",
+      "used_by": ["assets/graphics/atlases/enemies.png"]
+    },
+    {
+      "path": "assets/graphics/source/environment.png",
+      "sha256": "91b082477a2933086d111c12a4e2d489fcae7d5089295bf5bb7002915491bc6e",
+      "used_by": ["assets/graphics/atlases/environment.png"]
+    },
+    {
+      "path": "assets/graphics/source/interface-chroma.png",
+      "sha256": "3aea0d3a1494385d9925c452dd6464609675dc615844502db5f519852835b443",
+      "used_by": ["assets/graphics/atlases/interface.png"]
+    },
+    {
+      "path": "assets/graphics/source/items-effects-chroma.png",
+      "sha256": "695573a1e85b572e90b9731e79eaa5c733edeb6fddf1d6f76f6ac1f07aca0d7a",
+      "used_by": ["assets/graphics/atlases/items-effects.png"]
+    },
+    {
+      "path": "assets/graphics/source/portraits-chroma.png",
+      "sha256": "840ee963d3bc605138f96d3c4ee344529fe19a114eb11c1a59a5fa1dca61cc7d",
+      "used_by": ["assets/graphics/source/portraits-tamsin-chroma.png"]
+    },
+    {
+      "path": "assets/graphics/source/portraits-tamsin-chroma.png",
+      "sha256": "0eba985ac8fe1efff50b7a76a3a60a4bf0bbc14f89cac0a188b5c20e9b669a7b",
+      "used_by": ["assets/graphics/atlases/portraits.png"]
+    }
+  ]
+}

@@ -18,8 +18,10 @@ Encounter and cinematic renderers fall back to code-native presentation when
 an optional image is unavailable. P6 PPM files remain compatibility exports
 for validation and external tooling.
 
-The machine-readable graphics contract is in `manifest.json`; cinematic
-semantics and localized string IDs are in `cinematics/index.json`. Cell
+The runtime graphics contract is in `manifest.json`; `source-manifest.json`
+hashes all nine retained atlas inputs and records each lineage edge to a
+current source or runtime atlas. Cinematic semantics and localized string IDs
+are in `cinematics/index.json`. Cell
 coordinates are zero-based: `x = column * cell_width`,
 `y = row * cell_height`. Transparent sheets use straight RGBA; environment,
 backdrop, and cinematic sheets are opaque. Use nearest-neighbor sampling for
