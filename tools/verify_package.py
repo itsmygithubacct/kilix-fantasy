@@ -128,15 +128,15 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail(f"invalid packaged content contract: {exc}")
         if (
             profile_report["requirements"] != 95
-            or profile_report["stable_ids"] != 385
+            or profile_report["stable_ids"] != 484
             or profile_report["save_version"] != 11
             or profile_report["save_bytes"] != 4096
         ):
             fail("packaged profile report mismatch")
         if (
-            scale_report["met"] != 5
+            scale_report["met"] != 7
             or scale_report["total"] != 17
-            or scale_report["subtargets_met"] != 1
+            or scale_report["subtargets_met"] != 2
             or scale_report["subtargets_total"] != 3
         ):
             fail("packaged scale report mismatch")

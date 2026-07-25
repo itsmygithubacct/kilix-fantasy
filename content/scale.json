@@ -30,9 +30,15 @@
   "classifications": {
     "hubs": [
       {"id": "hub.lumen-village", "zone": "lumen-village"},
+      {"id": "hub.sky-archive", "zone": "sky-archive"},
       {"id": "hub.bracken-ferry", "zone": "bracken-ferry"},
       {"id": "hub.sable-quay", "zone": "blackwake-lighthouse"},
-      {"id": "hub.meridian-commons", "zone": "meridian-commons"}
+      {"id": "hub.meridian-commons", "zone": "meridian-commons"},
+      {"id": "hub.mosswake-burrows", "zone": "mosswake-burrows"},
+      {"id": "hub.orrery-reach", "zone": "orrery-reach"},
+      {"id": "hub.pale-orchard", "zone": "pale-orchard"},
+      {"id": "hub.bellweather", "zone": "bellweather"},
+      {"id": "hub.emberstep", "zone": "emberstep"}
     ],
     "sites": [
       {"id": "site.verdant-march", "zone": "verdant-march", "event": "event.ione-call"},
@@ -43,7 +49,22 @@
       {"id": "site.reedmaze-weir", "zone": "bracken-ferry", "event": "event.reedmaze-weir"},
       {"id": "site.drowned-registry", "zone": "drowned-registry", "event": "event.drowned-registry"},
       {"id": "site.blackwake-lighthouse", "zone": "blackwake-lighthouse", "event": "event.blackwake-lighthouse"},
-      {"id": "site.census-engine", "zone": "meridian-commons", "event": "event.overprint-decision"}
+      {"id": "site.census-engine", "zone": "meridian-commons", "event": "event.overprint-decision"},
+      {"id": "site.mosswake-migration", "zone": "mosswake-burrows", "event": "event.tideward-witness"},
+      {"id": "site.parliament-root", "zone": "parliament-root", "event": "event.rootward-consent"},
+      {"id": "site.revised-orrery", "zone": "orrery-reach", "event": "event.skyward-revision"},
+      {"id": "site.pale-orchard-assembly", "zone": "pale-orchard", "event": "event.pale-orchard-reunion"},
+      {"id": "site.bellweather-ward", "zone": "bellweather", "event": "event.covenant-bellweather"},
+      {"id": "site.emberstep-kilns", "zone": "emberstep", "event": "event.covenant-emberstep"},
+      {"id": "site.last-atlas-threshold", "zone": "pale-orchard", "event": "event.last-atlas-opening"},
+      {"id": "site.atlas-needle", "zone": "last-atlas", "event": "event.atlas-needle"},
+      {"id": "site.atlas-measure", "zone": "last-atlas", "event": "event.atlas-measure"},
+      {"id": "site.atlas-seal", "zone": "last-atlas", "event": "event.atlas-seal"},
+      {"id": "site.authority-leaf", "zone": "last-atlas", "event": "event.last-atlas-confrontation"},
+      {"id": "site.lumen-covenant", "zone": "lumen-village", "event": "event.covenant-lumen"},
+      {"id": "site.sable-covenant", "zone": "blackwake-lighthouse", "event": "event.covenant-sable"},
+      {"id": "site.ten-covenant-federation", "zone": "pale-orchard", "event": "event.ten-covenant-federation"},
+      {"id": "site.meridian-covenant", "zone": "meridian-commons", "event": "event.covenant-meridian"}
     ],
     "interiors": [],
     "enemy_families": [
@@ -66,12 +87,29 @@
       {"id": "family.beacon-husk", "members": ["Beacon Husk"], "role": "transforming harbor tank"},
       {"id": "family.rain-census-drone", "members": ["Rain Census Drone"], "role": "elemental route control"},
       {"id": "family.route-collapse", "members": ["Route Collapse"], "role": "spawning environmental phase"},
-      {"id": "family.census-seal", "members": ["Census Seal"], "role": "transforming final-action boss"}
+      {"id": "family.census-seal", "members": ["Census Seal"], "role": "transforming final-action boss"},
+      {"id": "family.root-burrower", "members": ["Root Burrower"], "role": "countering root-route bruiser"},
+      {"id": "family.migration-knot", "members": ["Migration Knot"], "role": "witness-route attrition caster"},
+      {"id": "family.parliament-maw", "members": ["Parliament Maw"], "role": "transforming consent setpiece"},
+      {"id": "family.harbor-echo", "members": ["Harbor Echo"], "role": "elemental memory caster"},
+      {"id": "family.name-undertow", "members": ["Name Undertow"], "role": "transforming witness setpiece"},
+      {"id": "family.orrery-raptor", "members": ["Orrery Raptor"], "role": "fast forecast counter"},
+      {"id": "family.false-forecast", "members": ["False Forecast"], "role": "absorbing revision hazard"},
+      {"id": "family.constellation-loom", "members": ["Constellation Loom"], "role": "spawning revision setpiece"},
+      {"id": "family.bell-warden", "members": ["Bell Warden"], "role": "emergency-authority sentinel"},
+      {"id": "family.atlas-mechanism", "members": ["Atlas Mechanism"], "role": "transforming authority mechanism"},
+      {"id": "family.neral-quoin", "members": ["Neral Quoin"], "role": "answerable final authority"}
     ],
     "optional_sequences": [
       {"id": "optional.rootglass-cache", "event": "event.rootglass-ether-coffer"},
       {"id": "optional.archive-seal", "event": "event.archive-antidote-seal"},
-      {"id": "optional.crater-cache", "event": "event.crater-phoenix-cache"}
+      {"id": "optional.crater-cache", "event": "event.crater-phoenix-cache"},
+      {"id": "optional.bellweather-covenant", "event": "event.covenant-bellweather"},
+      {"id": "optional.emberstep-covenant", "event": "event.covenant-emberstep"},
+      {"id": "optional.orchard-covenant", "event": "event.covenant-orchard"},
+      {"id": "optional.meridian-covenant", "event": "event.covenant-meridian"},
+      {"id": "optional.open-margin-trial", "event": "event.phase-five-finale"},
+      {"id": "optional.ten-covenant-federation", "event": "event.ten-covenant-federation"}
     ]
   }
 }

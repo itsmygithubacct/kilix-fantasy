@@ -315,6 +315,46 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["forms"][0]["duration"] = 0
         self.rejected(campaign, "field duration")
 
+    def test_endgame_branch_form_and_reserve_contracts_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        branch = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "branch-flag"
+        )
+        branch["args"][1] = "story.not-authored"
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        branch = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "branch-flag"
+        )
+        branch["args"][2] = 0
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        form = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "form"
+            and instruction["args"][1] >= 0
+        )
+        form["args"][0] = 0
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        reserve = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "party"
+            and instruction["args"][2] == -1
+        )
+        reserve["args"][2] = -2
+        self.rejected(campaign, "instruction .* contract")
+
     def test_boolean_is_not_an_integer(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["encounters"][0]["boss"] = True

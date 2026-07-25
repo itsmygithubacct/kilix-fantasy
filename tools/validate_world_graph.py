@@ -188,6 +188,7 @@ def new_script_state(
         "parties": {},
         "quest_stage": 0,
         "cinematic_seen": set(),
+        "forms": {},
     }
 
 
@@ -209,6 +210,7 @@ def durable_script_signature(state: dict[str, Any]) -> tuple[Any, ...]:
         tuple(sorted(state["parties"].items())),
         state["quest_stage"],
         tuple(sorted(state["cinematic_seen"])),
+        tuple(sorted(state["forms"].items())),
     )
 
 
@@ -312,8 +314,17 @@ def execute_script(
             state["quest_stage"] = max(state["quest_stage"], a)
         elif op == "cinematic":
             state["cinematic_seen"].add(instruction["text"])
+        elif op == "form":
+            if b < 0:
+                state["forms"].pop(a, None)
+            else:
+                state["forms"][a] = b
         elif op == "branch":
             pc = c if variables[a] == b else pc + 1
+            continue
+        elif op == "branch-flag":
+            present = b in state["flags"]
+            pc = c if present == (a == 1) else pc + 1
             continue
         elif op == "end":
             return state, services, party_groups, checkpoint_needed
@@ -651,7 +662,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         data, reached, unlocked, cell_component
     )
 
-    finale_index = next(
+    route_trial_index = next(
         (
             index
             for index, event in enumerate(data["events"])
@@ -659,21 +670,112 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         ),
         -1,
     )
-    if finale_index < 0 or finale_index not in reached_events:
-        fail("the Phase 5 final encounter is unreachable")
-    finale = data["events"][finale_index]
-    finale_script = next(
+    if route_trial_index < 0 or route_trial_index not in reached_events:
+        fail("the Open Margin route trial is unreachable")
+    route_trial = data["events"][route_trial_index]
+    route_trial_script = next(
         script
         for script in data["scripts"]
-        if script["id"] == finale["script"]
+        if script["id"] == route_trial["script"]
     )
+    if not any(
+        instruction["op"] == "battle"
+        for instruction in route_trial_script["program"]
+    ):
+        fail("the Open Margin route trial does not enter an encounter")
+    if route_trial["flag"] not in flags:
+        fail("the Open Margin route completion flag is unattainable")
+
+    finale_index = next(
+        (
+            index
+            for index, event in enumerate(data["events"])
+            if event["id"] == "event.last-atlas-confrontation"
+        ),
+        -1,
+    )
+    if finale_index < 0 or finale_index not in reached_events:
+        fail("the Last Atlas game ending is unreachable")
+    finale = data["events"][finale_index]
+    finale_script = next(
+        (
+            script
+            for script in data["scripts"]
+            if script["id"] == finale["script"]
+        ),
+        None,
+    )
+    if finale_script is None:
+        fail("the Last Atlas game ending has no script")
     if not any(
         instruction["op"] == "battle"
         for instruction in finale_script["program"]
     ):
-        fail("the Phase 5 finale does not enter an encounter")
-    if finale["flag"] not in flags:
-        fail("the Phase 5 finale completion flag is unattainable")
+        fail("the Last Atlas confrontation has no manual battle path")
+    if not any(
+        instruction["op"] == "branch-flag"
+        and instruction["args"][1] == "quoin.surrender-available"
+        for instruction in finale_script["program"]
+    ):
+        fail("the Last Atlas confrontation has no surrender path")
+    if finale["flag"] != "story.last-atlas-complete" or \
+            finale["flag"] not in flags:
+        fail("the Last Atlas completion flag is unattainable")
+
+    ending_flags = {
+        "ending.common-road",
+        "ending.open-margin",
+        "ending.living-atlas",
+    }
+    ending_profiles = (
+        ("ending.common-road", set()),
+        ("ending.open-margin", {"story.phase-five-finale"}),
+        (
+            "ending.living-atlas",
+            {"story.phase-five-finale", "quoin.surrender-available"},
+        ),
+    )
+    for expected_ending, eligibility in ending_profiles:
+        initial = new_script_state(
+            "world.manyroad",
+            finale["zone"],
+            finale["x"],
+            finale["y"],
+            eligibility,
+            0,
+            0,
+            ("world.manyroad", finale["zone"], finale["x"], finale["y"]),
+        )
+        full, _, _, full_needs_save = execute_script(
+            data, finale["script"], "program", initial
+        )
+        skipped, _, _, skip_needs_save = execute_script(
+            data, finale["script"], "skip", initial
+        )
+        if durable_script_signature(full) != durable_script_signature(skipped):
+            fail(
+                f"{expected_ending} full and skip postconditions diverge"
+            )
+        actual_endings = full["flags"] & ending_flags
+        if actual_endings != {expected_ending}:
+            fail(
+                f"{expected_ending} eligibility selects "
+                f"{sorted(actual_endings)}"
+            )
+        if (
+            full_needs_save
+            or skip_needs_save
+            or full["world"] != "world.manyroad"
+            or full["zone"] != 1
+            or (full["x"], full["y"]) != (2, 1)
+            or full["checkpoint"] != ("world.manyroad", 1, 2, 1)
+            or full["quest_stage"] != 99
+            or {
+                "cin.last-atlas-confrontation",
+                "cin.lumen-crossroads-ending",
+            } - full["cinematic_seen"]
+        ):
+            fail(f"{expected_ending} does not settle into traversable postgame")
 
     symbols = {
         tile
@@ -719,6 +821,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         "services": len(services_seen),
         "encounter_regions": len(reached_regions),
         "features": len(REQUIRED_FEATURES),
+        "endings": len(ending_profiles),
     }
 
 

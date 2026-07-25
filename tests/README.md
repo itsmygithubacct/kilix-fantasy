@@ -45,21 +45,24 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
-The Phase 5 fixture executes all 26 event operations, saves during a timed
+The Phase 5 fixture executes all 28 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
-all four vehicles. `test_world_graph.py` independently proves all 30
-world/zone variants, 85 events, 25 encounter regions, every recovery route,
-and the final encounter from authored data; its negative cases reject a
-stranded traversal role, missing finale, or unsafe transformation checkpoint.
+all four vehicles. `test_world_graph.py` independently proves all 51
+world/zone variants, 126 events, 32 encounter regions, every recovery route,
+all three ending eligibility paths, and postgame reachability from authored
+data; its negative cases reject a stranded traversal role, missing finale,
+unsafe transformation checkpoint, or divergent ending postcondition.
 
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
-Open Margin, Census, missing-name, Quoin, Census Seal, and Overprint events as
-minimum-active-party, ordinary-formation, alternate-party/choice, and
-completionist profiles. They use real battles and cinematics, round-trip saves
-after the Registry and world shift, and require identical durable story state
-where routes converge.
+Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
+order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
+Atlas mechanisms, confrontation, and postgame as minimum-active-party,
+ordinary-formation, alternate-party/choice, and completionist profiles. They
+use real battles and all eleven cinematics, round-trip saves after the Registry,
+world shift, and ending, and require identical durable story state where routes
+converge plus exactly one eligible ending.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,

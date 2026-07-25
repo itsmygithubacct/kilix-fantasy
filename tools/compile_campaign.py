@@ -25,6 +25,7 @@ MAX_REGION_ENCOUNTERS = 4
 MAX_EVENT_RECORDS = 255
 MAX_EVENT_INSTRUCTIONS = 1024
 MAX_STORY_FLAGS = 96
+MAX_ZONES = 32
 WORLD_STATE_COUNT = 3
 VEHICLE_COUNT = 4
 SERVICE_COUNT_LIMIT = 16
@@ -100,6 +101,8 @@ EVENT_OPCODES = {
     "checkpoint": "FANTASY_EVENT_OP_CHECKPOINT",
     "objective": "FANTASY_EVENT_OP_OBJECTIVE",
     "cinematic": "FANTASY_EVENT_OP_CINEMATIC",
+    "form": "FANTASY_EVENT_OP_FORM",
+    "branch-flag": "FANTASY_EVENT_OP_BRANCH_FLAG",
     "end": "FANTASY_EVENT_OP_END",
 }
 ELEMENTS = {
@@ -1043,8 +1046,8 @@ def load_campaign(path: Path) -> dict:
         fail("vehicles must exercise every encounter policy")
 
     zones = data.get("zones")
-    if not isinstance(zones, list) or not 2 <= len(zones) <= 16:
-        fail("zones must contain 2..16 entries")
+    if not isinstance(zones, list) or not 2 <= len(zones) <= MAX_ZONES:
+        fail(f"zones must contain 2..{MAX_ZONES} entries")
     zone_ids: set[str] = set()
     for index, zone in enumerate(zones):
         if not isinstance(zone, dict) or set(zone) != {
@@ -1491,7 +1494,7 @@ def load_campaign(path: Path) -> dict:
                     or not isinstance(instruction.get("args"), list)
                     or len(instruction["args"]) != 3
                     or (
-                        instruction.get("op") == "flag"
+                        instruction.get("op") in {"flag", "branch-flag"}
                         and (
                             not is_integer(instruction["args"][0])
                             or not isinstance(
@@ -1501,7 +1504,7 @@ def load_campaign(path: Path) -> dict:
                         )
                     )
                     or (
-                        instruction.get("op") != "flag"
+                        instruction.get("op") not in {"flag", "branch-flag"}
                         and any(
                             not is_integer(value)
                             for value in instruction["args"]
@@ -1543,7 +1546,7 @@ def load_campaign(path: Path) -> dict:
                     or (op == "party" and (
                         not 0 <= a < len(roster)
                         or not 0 <= b < MAX_PARTY_GROUPS
-                        or not 0 <= c < 4 or text
+                        or not -1 <= c < 4 or text
                     ))
                     or (op == "roster" and (
                         not 0 <= a < len(roster)
@@ -1625,6 +1628,21 @@ def load_campaign(path: Path) -> dict:
                         a != 0 or b != 0 or c != 0
                         or CINEMATIC_ID.fullmatch(text) is None
                     ))
+                    or (op == "form" and (
+                        not 0 <= a < len(roster)
+                        or not -1 <= b < len(forms)
+                        or c != 0 or text
+                        or (
+                            b >= 0
+                            and forms[b]["roster"] != roster[a]["id"]
+                        )
+                    ))
+                    or (op == "branch-flag" and (
+                        a not in (0, 1)
+                        or b not in story_flag_indexes
+                        or not instruction_index < c < len(instructions)
+                        or text
+                    ))
                     or (op == "end" and (
                         a != 0 or b != 0 or c != 0 or text
                     ))
@@ -1636,7 +1654,7 @@ def load_campaign(path: Path) -> dict:
                 if part_name == "skip" and op in {
                     "dialogue", "choice", "actor-spawn", "actor-move",
                     "actor-pose", "camera", "wait", "audio", "effect",
-                    "battle", "branch", "service",
+                    "battle", "service", "form",
                 }:
                     fail(
                         f"script {script_index} skip instruction "
@@ -1941,7 +1959,7 @@ def render_header(data: dict, source: Path) -> str:
         for instruction in script["program"]:
             normalized = dict(instruction)
             normalized["args"] = list(instruction["args"])
-            if instruction["op"] == "flag":
+            if instruction["op"] in {"flag", "branch-flag"}:
                 normalized["args"][1] = story_flag_indexes[
                     instruction["args"][1]
                 ]
@@ -1950,7 +1968,7 @@ def render_header(data: dict, source: Path) -> str:
         for instruction in script["skip"]:
             normalized = dict(instruction)
             normalized["args"] = list(instruction["args"])
-            if instruction["op"] == "flag":
+            if instruction["op"] in {"flag", "branch-flag"}:
                 normalized["args"][1] = story_flag_indexes[
                     instruction["args"][1]
                 ]

@@ -4,27 +4,35 @@ Kilix Fantasy is an original, data-driven party RPG campaign foundation built
 on the Kilix shared terminal-game stack. Version 0.8.0 contains a coherent
 critical spine from the Verdant March through Lumen Village, Rootglass Hollow,
 the Sky Archive, and the multipart Crowned Wyrm, then through the Open Margin
-and Census of Rain to the persistent Overprint transformation. Full campaign
-production remains in progress.
+and Census of Rain into three Manyroad scenarios, ten settlement covenants,
+the Last Atlas confrontation, three eligibility-based endings, and a
+traversable postgame. Broader content-scale production remains in progress.
 
 ## Implemented campaign and RPG systems
 
-- Ten authored overworld, town, dungeon, and interior zones each have
-  Crowned, Overprint, and Manyroad variants. Collision, gated exits, 25
+- Seventeen authored overworld, town, dungeon, and interior zones each have
+  Crowned, Overprint, and Manyroad variants. Collision, gated exits, 32
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
-  puzzles, 11 services, waystones, dialogue, and scripted battles all come
+  puzzles, 16 services, waystones, dialogue, and scripted battles all come
   from campaign data.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
   world availability, boarding, parking, and landing behavior.
-- A resumable event VM executes 26 bounded operations for dialogue, choices,
+- A resumable event VM executes 28 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, battles, transitions, vehicles, services, world
-  changes, party control, checkpoints, objectives, and cinematics. Programs
-  are limited to 32 steps with forward-only branches; atomic skip programs
-  converge on the same durable postcondition without applying rewards twice.
+  changes, party control, checkpoints, objectives, cinematics, temporary
+  forms, and semantic eligibility branches. Programs are limited to 32 steps
+  with forward-only branches; atomic skip programs converge on the same
+  durable postcondition without applying rewards twice.
+- Rootward, Tideward, and Skyward can be completed in different orders with
+  independent four-member parties. Their consent, witness, and revision
+  outcomes reunite at the Pale Orchard, where six covenants open the Last
+  Atlas and all ten enable Quoin's surrender. The Common Road, Open Margin,
+  and Living Atlas endings are selected from durable route history, and each
+  returns the full roster to an explorable Manyroad.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
   guest, unavailable, separated, injured, and departed states preserve each
@@ -99,10 +107,10 @@ production remains in progress.
   deterministic missing-asset fallback. Cinematics support skip-equivalent
   story completion, stable-node save/resume, high contrast, reduced motion,
   and transcript replay through the Chronicle.
-  The current route triggers and records Crown Unbound, the Lantern Cut
-  rescue, the Overprint decision, and the transformed-world scene; later
-  illustrations remain absent from the Chronicle until their authored story
-  hooks are reached.
+  The critical route triggers and records all eleven scenes, including the
+  three Manyroad scenarios, Pale Orchard reunion, Last Atlas confrontation,
+  and Lumen crossroads ending. Each remains absent from the Chronicle until
+  its authored story hook is reached.
 - Crash-safe 4 KiB version-11 saves preserve the complete campaign, cinematic,
   fifteen-member roster, active and separated party ownership, alternate
   forms, observed arts, command continuation, ATB gauges/ready order,
@@ -125,7 +133,7 @@ order, bounded target/effect records, stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 385 stable IDs, including
+portable packages. The rules manifest freezes 484 stable IDs, including
 semantic story flags, worlds, vehicles, encounter regions, services, scripts,
 and authored events.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the

@@ -66,7 +66,8 @@
     "story.last-atlas-complete",
     "ending.common-road",
     "ending.open-margin",
-    "ending.living-atlas"
+    "ending.living-atlas",
+    "story.manyroad-briefing"
   ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -1424,7 +1425,7 @@
             "#..#.P^....#.N^....#",
             "#..#..^....#..^....#",
             "#..####....####....#",
-            "#........%.........#",
+            "#........%..N......#",
             "#.....C......S.V...#",
             "#..................#",
             "#.................>#",
@@ -1739,7 +1740,7 @@
             "#..~...=.^.=.P.~...#",
             "#..~~===...===~~...#",
             "#...........V......#",
-            "#.......P...+......#",
+            "#.......P..N+......#",
             "#...S.........C....#",
             "#.....~~==~~.......#",
             "#.................>#",
@@ -1767,7 +1768,7 @@
             "#..................#",
             "#....P...P.......P.#",
             "#..#####....#####..#",
-            "#..................#",
+            "#.................>#",
             "####################"
           ]
         },
@@ -1786,7 +1787,7 @@
             "#.......%..........#",
             "#....P...P.......P.#",
             "#..#####.==.#####..#",
-            "#..................#",
+            "#.................>#",
             "####################"
           ]
         },
@@ -1805,9 +1806,156 @@
             "#.......+..........#",
             "#....P...P.......P.#",
             "#..#####.~~.#####..#",
-            "#..................#",
+            "#.................>#",
             "####################"
           ]
+        }
+      ]
+    },
+    {
+      "id": "mosswake-burrows",
+      "kind": "town-field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Mosswake Burrows",
+          "encounter_region": "region.mosswake-routes", "music": 1, "backdrop": 0,
+          "rows": ["####################", "#>.................#", "#..~~~~.....~~~~...#", "#..~..~.....~..~...#", "#..~..~.P...~.N....#", "#..~~~~.....~~~~...#", "#..................#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Mosswake Migration",
+          "encounter_region": "region.mosswake-routes", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..====.....~~~~...#", "#..=..=..^^.~..~...#", "#..=..=.P...~.N....#", "#..====.....~~~~...#", "#........%.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Mosswake Shared Burrows",
+          "encounter_region": "region.mosswake-routes", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.N....#", "#..~~==.....==~~...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "parliament-root",
+      "kind": "root-dungeon",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Parliament Root",
+          "encounter_region": "region.parliament-root", "music": 2, "backdrop": 1,
+          "rows": ["####################", "#>.................#", "#..^^^^.....^^^^...#", "#..^..^.....^..^...#", "#..^..^.P...^..N...#", "#..^^^^.....^^^^...#", "#..................#", "#...N.........C....#", "#..................#", "#.....%....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Rootward Parliament",
+          "encounter_region": "region.parliament-root", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..^^^^.....====...#", "#..^..^.....=..=...#", "#..^..^.P...=..N...#", "#..^^^^.....====...#", "#........%.........#", "#...N.........C....#", "#..................#", "#.....^....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Parliament Commons",
+          "encounter_region": "region.parliament-root", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..^^^^.....~~~~...#", "#..^..^.....~..~...#", "#..^..^.P...~..N...#", "#..^^^^.....~~~~...#", "#........+.........#", "#...N.........C....#", "#..................#", "#.....^....!.......#", "#.................>#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "orrery-reach",
+      "kind": "sky-field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Orrery Reach",
+          "encounter_region": "region.orrery-reach", "music": 3, "backdrop": 1,
+          "rows": ["####################", "#>.................#", "#..^^^^.....^^^^...#", "#..^..^.....^..^...#", "#..^..^.P...^..N...#", "#..^^^^.....^^^^...#", "#..................#", "#...S.........C....#", "#..................#", "#.....A....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Skyward Orrery",
+          "encounter_region": "region.orrery-reach", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..^^^^.....====...#", "#..^..^.....=..=...#", "#..^..^.P...=..N...#", "#..^^^^.....====...#", "#........%.........#", "#...S.........C....#", "#..................#", "#.....A....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Revised Orrery",
+          "encounter_region": "region.orrery-reach", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..^^^^.....~~==...#", "#..^..^.....~..=...#", "#..^..^.P...~..N...#", "#..^^^^.....~~==...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....A....!.......#", "#.................>#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "pale-orchard",
+      "kind": "orchard-sanctuary",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Pale Orchard",
+          "encounter_region": "region.pale-orchard", "music": 1, "backdrop": 0,
+          "rows": ["####################", "#>.................#", "#..~~~~.....~~~~...#", "#..~..~.....~..~...#", "#..~..~.P...~.P....#", "#..~~~~.....~~~~...#", "#..................#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Orchard Between Routes",
+          "encounter_region": "region.pale-orchard", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..====.....~~~~...#", "#..=..=..^^.~..~...#", "#..=..=.P...~.P....#", "#..====.....~~~~...#", "#........%.........#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Pale Orchard Assembly",
+          "encounter_region": "region.pale-orchard", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.P....#", "#..~~==.....==~~...#", "#........+.........#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "last-atlas",
+      "kind": "final-dungeon",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Sealed Last Atlas",
+          "encounter_region": "region.last-atlas", "music": 4, "backdrop": 1,
+          "rows": ["####################", "#>.................#", "#..####......####..#", "#..#..#......#..#..#", "#...P....P....P....#", "#..#..#......#..#..#", "#..####......####..#", "#........P....P....#", "#..................#", "#.....^^^^^^.......#", "#..................#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Overprinted Last Atlas",
+          "encounter_region": "region.last-atlas", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..####..^^..####..#", "#..#..#..^^..#..#..#", "#...P....P....P....#", "#..#..#......#..#..#", "#..####......####..#", "#........P....P....#", "#........%.........#", "#.....======.......#", "#..................#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "The Last Atlas",
+          "encounter_region": "region.last-atlas", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..####..^^..####..#", "#..#..#..^^..#..#..#", "#...P....P....P....#", "#..#..#......#..#..#", "#..####......####..#", "#........P....P....#", "#........+.........#", "#.....~~==~~.......#", "#..................#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "bellweather",
+      "kind": "town-field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Bellweather",
+          "encounter_region": "region.bellweather-routes", "music": 1, "backdrop": 0,
+          "rows": ["####################", "#>.................#", "#..#####....#####..#", "#..#...#....#...#..#", "#..#.S.#....#.C.#..#", "#..##.##....##.##..#", "#..................#", "#....N.......N.....#", "#..................#", "#..#####....#####..#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Bellweather Echo",
+          "encounter_region": "region.bellweather-routes", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..#####.^^.#####..#", "#..#...#.^^.#...#..#", "#..#.S.#....#.C.#..#", "#..##.##....##.##..#", "#........%.........#", "#....N.......N.....#", "#..................#", "#..#####.==.#####..#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Bellweather Free Ward",
+          "encounter_region": "region.bellweather-routes", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..#####.^^.#####..#", "#..#...#.^^.#...#..#", "#..#.S.#....#.C.#..#", "#..##.##....##.##..#", "#........+.........#", "#....N.......N.....#", "#..................#", "#..#####.~~.#####..#", "#.................>#", "####################"]
+        }
+      ]
+    },
+    {
+      "id": "emberstep",
+      "kind": "town-field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Emberstep",
+          "encounter_region": "region.emberstep-routes", "music": 5, "backdrop": 0,
+          "rows": ["####################", "#>.................#", "#..^^^^.....^^^^...#", "#..^..^.....^..^...#", "#..^..^.P...^..N...#", "#..^^^^.....^^^^...#", "#..................#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.overprint", "name": "Emberstep Ash Line",
+          "encounter_region": "region.emberstep-routes", "music": 6, "backdrop": 2,
+          "rows": ["####################", "#>.................#", "#..^^^^.....====...#", "#..^..^.....=..=...#", "#..^..^.P...=..N...#", "#..^^^^.....====...#", "#........%.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+        },
+        {
+          "world": "world.manyroad", "name": "Emberstep Open Kilns",
+          "encounter_region": "region.emberstep-routes", "music": 7, "backdrop": 3,
+          "rows": ["####################", "#>.................#", "#..^^^^.....~~==...#", "#..^..^.....~..=...#", "#..^..^.P...~..N...#", "#..^^^^.....~~==...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
         }
       ]
     }
@@ -1930,14 +2078,16 @@
     {
       "id": "script.phase-five-finale",
       "program": [
-        {"op": "dialogue", "args": [0, 0, 0], "text": "The relay guardian tests whether every route still has a way home."},
+        {"op": "dialogue", "args": [0, 0, 0], "text": "The Open Margin asks whether an emergency route can expire without becoming a crown."},
         {"op": "battle", "args": [8, 0, 0], "text": ""},
-        {"op": "dialogue", "args": [2, 1, 0], "text": "The placeholder route reaches its final encounter with both worlds intact."},
+        {"op": "dialogue", "args": [2, 1, 0], "text": "Sol: We leave the margin open, reviewable, and answerable to every traveler."},
         {"op": "money", "args": [40, 0, 0], "text": ""},
+        {"op": "objective", "args": [23, 0, 0], "text": "Optional route complete: the Open Margin ending is now available."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [
         {"op": "money", "args": [40, 0, 0], "text": ""},
+        {"op": "objective", "args": [23, 0, 0], "text": "Optional route complete: the Open Margin ending is now available."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
     },
@@ -2143,6 +2293,299 @@
         {"op": "objective", "args": [18, 0, 0], "text": "Objective: activate the Census Engine under the chosen public constraint."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.manyroad-overview",
+      "program": [
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Three routes can test one atlas without making any party disposable."},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.manyroad-overview"},
+        {"op": "party", "args": [4, 1, -1], "text": ""},
+        {"op": "party", "args": [2, 1, 0], "text": ""},
+        {"op": "party", "args": [11, 1, 1], "text": ""},
+        {"op": "party", "args": [4, 1, 2], "text": ""},
+        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party", "args": [1, 2, 0], "text": ""},
+        {"op": "party", "args": [8, 2, 1], "text": ""},
+        {"op": "party", "args": [9, 2, 2], "text": ""},
+        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "party", "args": [3, 0, 1], "text": ""},
+        {"op": "party", "args": [7, 0, 2], "text": ""},
+        {"op": "party", "args": [12, 0, 3], "text": ""},
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "objective", "args": [20, 0, 0], "text": "Objective: complete Rootward, Tideward, and Skyward in any order."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.manyroad-overview"},
+        {"op": "party", "args": [4, 1, -1], "text": ""},
+        {"op": "party", "args": [2, 1, 0], "text": ""},
+        {"op": "party", "args": [11, 1, 1], "text": ""},
+        {"op": "party", "args": [4, 1, 2], "text": ""},
+        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party", "args": [1, 2, 0], "text": ""},
+        {"op": "party", "args": [8, 2, 1], "text": ""},
+        {"op": "party", "args": [9, 2, 2], "text": ""},
+        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "party", "args": [3, 0, 1], "text": ""},
+        {"op": "party", "args": [7, 0, 2], "text": ""},
+        {"op": "party", "args": [12, 0, 3], "text": ""},
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "objective", "args": [20, 0, 0], "text": "Objective: complete Rootward, Tideward, and Skyward in any order."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.rootward-consent",
+      "program": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [11, 8, 4], "text": ""},
+        {"op": "dialogue", "args": [12, 0, 0], "text": "Cairn: A route begins by asking the lives already rooted here."},
+        {"op": "battle", "args": [28, 0, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.rootward-consent"},
+        {"op": "flag", "args": [0, "principle.consent", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Rootward complete: Parliament Root records consent as a route condition."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [11, 8, 4], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.rootward-consent"},
+        {"op": "flag", "args": [0, "principle.consent", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Rootward complete: Parliament Root records consent as a route condition."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.tideward-witness",
+      "program": [
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "transition", "args": [10, 8, 4], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: We carry the drowned names beside the people still changing them."},
+        {"op": "battle", "args": [26, 0, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.tideward-witness"},
+        {"op": "flag", "args": [0, "principle.witness", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Tideward complete: Mosswake accepts memory only with living witnesses."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "transition", "args": [10, 8, 4], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.tideward-witness"},
+        {"op": "flag", "args": [0, "principle.witness", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Tideward complete: Mosswake accepts memory only with living witnesses."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.skyward-revision",
+      "program": [
+        {"op": "party-switch", "args": [2, 0, 0], "text": ""},
+        {"op": "transition", "args": [12, 8, 4], "text": ""},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: A forecast is useful only while everyone can correct its sky."},
+        {"op": "form", "args": [1, 0, 0], "text": ""},
+        {"op": "battle", "args": [31, 0, 0], "text": ""},
+        {"op": "form", "args": [1, -1, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.skyward-revision"},
+        {"op": "flag", "args": [0, "principle.revision", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Skyward complete: the Orrery publishes every forecast as a revision."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [2, 0, 0], "text": ""},
+        {"op": "transition", "args": [12, 8, 4], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.skyward-revision"},
+        {"op": "flag", "args": [0, "principle.revision", 0], "text": ""},
+        {"op": "objective", "args": [21, 0, 0], "text": "Skyward complete: the Orrery publishes every forecast as a revision."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.pale-orchard-reunion",
+      "program": [
+        {"op": "dialogue", "args": [0, 1, 0], "text": "Arden: Three routes return as one party, not one authorized answer."},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.pale-orchard-reunion"},
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "party", "args": [2, 0, -1], "text": ""},
+        {"op": "party", "args": [11, 0, -1], "text": ""},
+        {"op": "party", "args": [4, 0, -1], "text": ""},
+        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party", "args": [1, 0, -1], "text": ""},
+        {"op": "party", "args": [8, 0, -1], "text": ""},
+        {"op": "party", "args": [9, 0, -1], "text": ""},
+        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "world", "args": [2, 13, 2052], "text": ""},
+        {"op": "flag", "args": [0, "world.manyroad-stable", 0], "text": ""},
+        {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [22, 0, 0], "text": "Objective: ask the ten settlements to covenant before opening the Last Atlas."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.pale-orchard-reunion"},
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "party", "args": [2, 0, -1], "text": ""},
+        {"op": "party", "args": [11, 0, -1], "text": ""},
+        {"op": "party", "args": [4, 0, -1], "text": ""},
+        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party", "args": [1, 0, -1], "text": ""},
+        {"op": "party", "args": [8, 0, -1], "text": ""},
+        {"op": "party", "args": [9, 0, -1], "text": ""},
+        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "world", "args": [2, 13, 2052], "text": ""},
+        {"op": "flag", "args": [0, "world.manyroad-stable", 0], "text": ""},
+        {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [22, 0, 0], "text": "Objective: ask the ten settlements to covenant before opening the Last Atlas."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.last-atlas-opening",
+      "program": [
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Six covenants grant a visit, never permanent authority."},
+        {"op": "party", "args": [2, 1, 0], "text": ""},
+        {"op": "party", "args": [11, 1, 1], "text": ""},
+        {"op": "party", "args": [4, 1, 2], "text": ""},
+        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party", "args": [1, 2, 0], "text": ""},
+        {"op": "party", "args": [8, 2, 1], "text": ""},
+        {"op": "party", "args": [9, 2, 2], "text": ""},
+        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "objective", "args": [26, 0, 0], "text": "Objective: disable the Needle, Measure, and Seal mechanisms."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party", "args": [2, 1, 0], "text": ""},
+        {"op": "party", "args": [11, 1, 1], "text": ""},
+        {"op": "party", "args": [4, 1, 2], "text": ""},
+        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party", "args": [1, 2, 0], "text": ""},
+        {"op": "party", "args": [8, 2, 1], "text": ""},
+        {"op": "party", "args": [9, 2, 2], "text": ""},
+        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "objective", "args": [26, 0, 0], "text": "Objective: disable the Needle, Measure, and Seal mechanisms."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.atlas-needle",
+      "program": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 4, 4], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The Needle chooses a shortest road by cutting away everyone else."},
+        {"op": "battle", "args": [36, 0, 0], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Needle disabled: the Atlas can no longer erase a route for being longer."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 4, 4], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Needle disabled: the Atlas can no longer erase a route for being longer."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.atlas-measure",
+      "program": [
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 9, 4], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The Measure counts records. We count the people records missed."},
+        {"op": "battle", "args": [37, 0, 0], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Measure disabled: an absent record can no longer prove an absent life."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [1, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 9, 4], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Measure disabled: an absent record can no longer prove an absent life."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.atlas-seal",
+      "program": [
+        {"op": "party-switch", "args": [2, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 14, 4], "text": ""},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: The Seal confuses publication with the end of revision."},
+        {"op": "battle", "args": [38, 0, 0], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Seal disabled: every published route remains open to correction."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [2, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 14, 4], "text": ""},
+        {"op": "objective", "args": [27, 0, 0], "text": "Seal disabled: every published route remains open to correction."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.cairn-refusal",
+      "program": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 9, 7], "text": ""},
+        {"op": "dialogue", "args": [12, 0, 0], "text": "Cairn: I was made to inherit the Crown. I refuse the office and its excuse."},
+        {"op": "objective", "args": [28, 0, 0], "text": "Objective: meet Neral Quoin at the Authority Leaf."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "party-switch", "args": [0, 0, 0], "text": ""},
+        {"op": "transition", "args": [14, 9, 7], "text": ""},
+        {"op": "objective", "args": [28, 0, 0], "text": "Objective: meet Neral Quoin at the Authority Leaf."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.last-atlas-confrontation",
+      "program": [
+        {"op": "dialogue", "args": [14, 0, 0], "text": "Quoin: One final authority can still keep every road safe."},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.last-atlas-confrontation"},
+        {"op": "branch-flag", "args": [1, "quoin.surrender-available", 9], "text": ""},
+        {"op": "battle", "args": [39, 0, 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "story.phase-five-finale", 7], "text": ""},
+        {"op": "flag", "args": [0, "ending.common-road", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.common-road", 11], "text": ""},
+        {"op": "flag", "args": [0, "ending.open-margin", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.open-margin", 11], "text": ""},
+        {"op": "flag", "args": [0, "ending.living-atlas", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.living-atlas", 11], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lumen-crossroads-ending"},
+        {"op": "party", "args": [2, 0, -1], "text": ""},
+        {"op": "party", "args": [11, 0, -1], "text": ""},
+        {"op": "party", "args": [4, 0, -1], "text": ""},
+        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party", "args": [1, 0, -1], "text": ""},
+        {"op": "party", "args": [8, 0, -1], "text": ""},
+        {"op": "party", "args": [9, 0, -1], "text": ""},
+        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "world", "args": [2, 1, 513], "text": ""},
+        {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [99, 0, 0], "text": "The road remains open. Explore the Manyroad and review the Chronicle."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.last-atlas-confrontation"},
+        {"op": "branch-flag", "args": [1, "quoin.surrender-available", 7], "text": ""},
+        {"op": "branch-flag", "args": [1, "story.phase-five-finale", 5], "text": ""},
+        {"op": "flag", "args": [0, "ending.common-road", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.common-road", 9], "text": ""},
+        {"op": "flag", "args": [0, "ending.open-margin", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.open-margin", 9], "text": ""},
+        {"op": "flag", "args": [0, "ending.living-atlas", 0], "text": ""},
+        {"op": "branch-flag", "args": [1, "ending.living-atlas", 9], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lumen-crossroads-ending"},
+        {"op": "party", "args": [2, 0, -1], "text": ""},
+        {"op": "party", "args": [11, 0, -1], "text": ""},
+        {"op": "party", "args": [4, 0, -1], "text": ""},
+        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party", "args": [1, 0, -1], "text": ""},
+        {"op": "party", "args": [8, 0, -1], "text": ""},
+        {"op": "party", "args": [9, 0, -1], "text": ""},
+        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "world", "args": [2, 1, 513], "text": ""},
+        {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [99, 0, 0], "text": "The road remains open. Explore the Manyroad and review the Chronicle."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
@@ -2188,7 +2631,7 @@
     {"id": "event.relay-second-party", "zone": 2, "x": 3, "y": 9, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "scenario.relay-second-party", "requires": ["capability.lantern-barge", "capability.rootstrider"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.relay-second-party", "lines": ["The second relay switch transfers control to the third party.", "", ""]},
     {"id": "event.manyroad-crossing", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "world.manyroad-stable", "requires": ["scenario.relay-second-party"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.manyroad-crossing", "lines": ["The three relay routes reconcile into the Manyroad.", "", ""]},
     {"id": "event.starling-kite-dock", "zone": 3, "x": 15, "y": 8, "kind": "vehicle", "worlds": ["world.manyroad"], "arg": 3, "flag": "capability.starling-kite", "requires": ["world.manyroad-stable"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Starling Kite grants free flight and safe marked landings.", "", ""]},
-    {"id": "event.phase-five-finale", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.phase-five-finale", "requires": ["capability.starling-kite"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.phase-five-finale", "lines": ["The world-system fixture reaches its final encounter.", "", ""]},
+    {"id": "event.phase-five-finale", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.phase-five-finale", "requires": ["world.manyroad-stable"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.phase-five-finale", "lines": ["The Open Margin holds an optional trial of expiring authority.", "", ""]},
 
     {"id": "event.overprint-enter-lumen", "zone": 0, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 1, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Lumen.", "", ""]},
     {"id": "event.overprint-enter-rootglass", "zone": 0, "x": 3, "y": 8, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 2, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Rootglass.", "", ""]},
@@ -2243,7 +2686,53 @@
     {"id": "event.transformed-registry-forward", "zone": 7, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 8, "next_x": 2, "next_y": 1, "script": null, "lines": ["The restored names point toward Blackwake.", "", ""]},
     {"id": "event.transformed-blackwake-return", "zone": 8, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 7, "next_x": 17, "next_y": 10, "script": null, "lines": ["The shared harbor returns to the Registry.", "", ""]},
     {"id": "event.transformed-blackwake-forward", "zone": 8, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 9, "next_x": 2, "next_y": 1, "script": null, "lines": ["The beacon road enters transformed Meridian.", "", ""]},
-    {"id": "event.transformed-meridian-return", "zone": 9, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 8, "next_x": 17, "next_y": 10, "script": null, "lines": ["The public lines return to Blackwake.", "", ""]}
+    {"id": "event.transformed-meridian-return", "zone": 9, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 8, "next_x": 17, "next_y": 10, "script": null, "lines": ["The public lines return to Blackwake.", "", ""]},
+
+    {"id": "event.meridian-enter-mosswake", "zone": 9, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 10, "next_x": 2, "next_y": 1, "script": null, "lines": ["The eastern public road reaches Mosswake.", "", ""]},
+    {"id": "event.mosswake-return-meridian", "zone": 10, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 9, "next_x": 17, "next_y": 10, "script": null, "lines": ["The west burrow road returns to Meridian.", "", ""]},
+    {"id": "event.mosswake-enter-parliament", "zone": 10, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 11, "next_x": 2, "next_y": 1, "script": null, "lines": ["The rootward trail enters Parliament Root.", "", ""]},
+    {"id": "event.parliament-return-mosswake", "zone": 11, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 10, "next_x": 17, "next_y": 10, "script": null, "lines": ["The lower root returns to Mosswake.", "", ""]},
+    {"id": "event.parliament-enter-orrery", "zone": 11, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 12, "next_x": 2, "next_y": 1, "script": null, "lines": ["The upper root reaches Orrery Reach.", "", ""]},
+    {"id": "event.orrery-return-parliament", "zone": 12, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 11, "next_x": 17, "next_y": 10, "script": null, "lines": ["The descending star road returns to Parliament Root.", "", ""]},
+    {"id": "event.orrery-enter-bellweather", "zone": 12, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 15, "next_x": 2, "next_y": 1, "script": null, "lines": ["The forecast road descends into Bellweather.", "", ""]},
+    {"id": "event.bellweather-return-orrery", "zone": 15, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 12, "next_x": 17, "next_y": 10, "script": null, "lines": ["The north ward climbs back to the Orrery.", "", ""]},
+    {"id": "event.bellweather-enter-emberstep", "zone": 15, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 16, "next_x": 2, "next_y": 1, "script": null, "lines": ["The bell road continues to Emberstep.", "", ""]},
+    {"id": "event.emberstep-return-bellweather", "zone": 16, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 15, "next_x": 17, "next_y": 10, "script": null, "lines": ["The cool kiln road returns to Bellweather.", "", ""]},
+    {"id": "event.emberstep-enter-orchard", "zone": 16, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 13, "next_x": 2, "next_y": 1, "script": null, "lines": ["The ash path opens into the Pale Orchard.", "", ""]},
+    {"id": "event.orchard-return-emberstep", "zone": 13, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 16, "next_x": 17, "next_y": 10, "script": null, "lines": ["The western orchard path returns to Emberstep.", "", ""]},
+    {"id": "event.orchard-enter-atlas", "zone": 13, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 14, "next_x": 2, "next_y": 1, "script": null, "lines": ["The eastern orchard path reaches the Last Atlas.", "", ""]},
+    {"id": "event.atlas-return-orchard", "zone": 14, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 13, "next_x": 17, "next_y": 10, "script": null, "lines": ["The Atlas threshold returns to the Pale Orchard.", "", ""]},
+
+    {"id": "event.manyroad-overview", "zone": 9, "x": 9, "y": 8, "kind": "script", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": "story.manyroad-briefing", "requires": ["world.overprint-active", "story.open-margin-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.manyroad-overview", "lines": ["Ione opens a panorama across Rootward, Tideward, and Skyward.", "", ""]},
+    {"id": "event.rootward-consent", "zone": 11, "x": 8, "y": 4, "kind": "script", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": "scenario.rootward-complete", "requires": ["story.manyroad-briefing"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.rootward-consent", "lines": ["Parliament Root waits for an answer from the Rootward party.", "", ""]},
+    {"id": "event.tideward-witness", "zone": 10, "x": 8, "y": 4, "kind": "script", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": "scenario.tideward-complete", "requires": ["story.manyroad-briefing"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.tideward-witness", "lines": ["Mosswake's migrating harbor asks the Tideward party to witness both shores.", "", ""]},
+    {"id": "event.skyward-revision", "zone": 12, "x": 8, "y": 4, "kind": "script", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": "scenario.skyward-complete", "requires": ["story.manyroad-briefing"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.skyward-revision", "lines": ["The Orrery asks the Skyward party to revise a dangerous forecast.", "", ""]},
+    {"id": "event.pale-orchard-reunion", "zone": 13, "x": 8, "y": 4, "kind": "script", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": "story.pale-orchard-reunion", "requires": ["scenario.rootward-complete", "scenario.tideward-complete", "scenario.skyward-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.pale-orchard-reunion", "lines": ["Three parties arrive beneath one pale canopy.", "", ""]},
+
+    {"id": "event.covenant-lumen", "zone": 1, "x": 5, "y": 7, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.lumen", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Lumen covenants to maintain the road and publish its next review.", "Its assent grants no permanent authority.", "Covenant recorded: Lumen."]},
+    {"id": "event.covenant-archive", "zone": 3, "x": 11, "y": 7, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.archive", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Sky Archive covenants to preserve rejected forecasts beside accepted ones.", "Revision remains a public right.", "Covenant recorded: Sky Archive."]},
+    {"id": "event.covenant-bracken", "zone": 6, "x": 14, "y": 4, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.bracken", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Bracken covenants to let ferries revise the chart after each flood.", "No lock speaks for the next tide.", "Covenant recorded: Bracken."]},
+    {"id": "event.covenant-sable", "zone": 8, "x": 11, "y": 7, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.sable", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Sable covenants to sound the beacon for arrivals missing from every ledger.", "Witness outranks omission.", "Covenant recorded: Sable."]},
+    {"id": "event.covenant-bellweather", "zone": 15, "x": 5, "y": 7, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.bellweather", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Bellweather covenants to ring before an emergency route becomes ordinary law.", "Every exception receives an expiry.", "Covenant recorded: Bellweather."]},
+    {"id": "event.covenant-mosswake", "zone": 10, "x": 14, "y": 4, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.mosswake", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mosswake covenants that migrating lives may redraw a settled boundary.", "Memory travels with the living.", "Covenant recorded: Mosswake."]},
+    {"id": "event.covenant-emberstep", "zone": 16, "x": 14, "y": 4, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.emberstep", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Emberstep covenants that builders remain answerable after the kiln cools.", "A finished stone is still reviewable.", "Covenant recorded: Emberstep."]},
+    {"id": "event.covenant-orrery", "zone": 12, "x": 14, "y": 4, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.orrery", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Orrery covenants to print uncertainty beside every safe route.", "A forecast never becomes a command.", "Covenant recorded: Orrery."]},
+    {"id": "event.covenant-orchard", "zone": 13, "x": 4, "y": 7, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.orchard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Pale Orchard covenants to host dissent without treating it as delay.", "Assembly time belongs in every route.", "Covenant recorded: Pale Orchard."]},
+    {"id": "event.covenant-meridian", "zone": 9, "x": 9, "y": 2, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "covenant.meridian", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Meridian covenants to publish omissions before calling any census complete.", "The capital is one witness among ten.", "Covenant recorded: Meridian."]},
+    {"id": "event.ten-covenant-federation", "zone": 13, "x": 8, "y": 8, "kind": "cutscene", "worlds": ["world.manyroad"], "arg": 0, "flag": "quoin.surrender-available", "requires": ["covenant.lumen", "covenant.archive", "covenant.bracken", "covenant.sable", "covenant.bellweather", "covenant.mosswake", "covenant.emberstep", "covenant.orrery", "covenant.orchard", "covenant.meridian"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Ten settlements federate without surrendering their local voice.", "Quoin's emergency mandate now has a safe alternative.", "A nonviolent confrontation is available."]},
+
+    {"id": "event.mosswake-supply", "zone": 10, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.manyroad"], "arg": 11, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mosswake opens a traveling supply mat.", "", ""]},
+    {"id": "event.orrery-supply", "zone": 12, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.manyroad"], "arg": 12, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Orrery offers weather-tested equipment.", "", ""]},
+    {"id": "event.bellweather-supply", "zone": 15, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.manyroad"], "arg": 13, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Bellweather opens its ward chest.", "", ""]},
+    {"id": "event.emberstep-supply", "zone": 16, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.manyroad"], "arg": 14, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Emberstep offers kiln-tempered road gear.", "", ""]},
+    {"id": "event.orchard-recovery", "zone": 13, "x": 14, "y": 7, "kind": "save_point", "worlds": ["world.manyroad"], "arg": 15, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The orchard table restores the full roster and records the assembly.", "", ""]},
+
+    {"id": "event.last-atlas-opening", "zone": 13, "x": 14, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.last-atlas-open", "requires": ["covenant.lumen", "covenant.archive", "covenant.bracken", "covenant.sable", "covenant.mosswake", "covenant.orrery"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.last-atlas-opening", "lines": ["Six covenants open the Atlas for one answerable visit.", "", ""]},
+    {"id": "event.atlas-needle", "zone": 14, "x": 4, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.atlas-needle", "requires": ["story.last-atlas-open"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.atlas-needle", "lines": ["The Needle mechanism selects one shortest route.", "", ""]},
+    {"id": "event.atlas-measure", "zone": 14, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.atlas-measure", "requires": ["story.last-atlas-open"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.atlas-measure", "lines": ["The Measure mechanism rejects every unrecorded life.", "", ""]},
+    {"id": "event.atlas-seal", "zone": 14, "x": 14, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.atlas-seal", "requires": ["story.last-atlas-open"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.atlas-seal", "lines": ["The Seal mechanism closes every published revision.", "", ""]},
+    {"id": "event.cairn-refusal", "zone": 14, "x": 9, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "character.cairn-crown-refused", "requires": ["boss.atlas-needle", "boss.atlas-measure", "boss.atlas-seal"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.cairn-refusal", "lines": ["The empty Crown waits for Cairn to inherit it.", "", ""]},
+    {"id": "event.last-atlas-confrontation", "zone": 14, "x": 14, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.last-atlas-complete", "requires": ["character.cairn-crown-refused"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.last-atlas-confrontation", "lines": ["Neral Quoin waits at the Authority Leaf.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -2265,7 +2754,18 @@
     {"name": "Beacon Husk", "level": 13, "hp": 260, "attack": 23, "defense": 15, "magic_defense": 14, "element": "fire", "weakness": "water", "resists": ["fire", "holy"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["poison", "sleep", "stop"], "traits": ["transform"], "ai": 4, "xp": 84, "gil": 78, "magic_points": 12},
     {"name": "Rain Census Drone", "level": 13, "hp": 188, "attack": 22, "defense": 13, "magic_defense": 16, "element": "lightning", "weakness": "earth", "resists": ["lightning", "water"], "immune": ["wind"], "absorbs": [], "status_immunities": ["silence", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 76, "gil": 72, "magic_points": 11},
     {"name": "Route Collapse", "level": 14, "hp": 360, "attack": 26, "defense": 17, "magic_defense": 18, "element": "earth", "weakness": "wind", "resists": ["earth", "shadow"], "immune": ["lightning"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 112, "gil": 96, "magic_points": 15},
-    {"name": "Census Seal", "level": 15, "hp": 420, "attack": 28, "defense": 20, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 145, "gil": 120, "magic_points": 18}
+    {"name": "Census Seal", "level": 15, "hp": 420, "attack": 28, "defense": 20, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 145, "gil": 120, "magic_points": 18},
+    {"name": "Root Burrower", "level": 16, "hp": 278, "attack": 30, "defense": 19, "magic_defense": 14, "element": "earth", "weakness": "fire", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["poison", "slow"], "traits": ["counter"], "ai": 3, "xp": 108, "gil": 84, "magic_points": 12},
+    {"name": "Migration Knot", "level": 16, "hp": 246, "attack": 27, "defense": 15, "magic_defense": 22, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["wind"], "status_immunities": ["confusion", "charm"], "traits": ["final-action"], "ai": 2, "xp": 112, "gil": 88, "magic_points": 15},
+    {"name": "Parliament Maw", "level": 18, "hp": 620, "attack": 34, "defense": 26, "magic_defense": 20, "element": "earth", "weakness": "ice", "resists": ["earth"], "immune": ["shadow"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "counter"], "ai": 4, "xp": 210, "gil": 150, "magic_points": 24},
+    {"name": "Harbor Echo", "level": 17, "hp": 310, "attack": 29, "defense": 17, "magic_defense": 25, "element": "water", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 126, "gil": 96, "magic_points": 18},
+    {"name": "Name Undertow", "level": 19, "hp": 680, "attack": 36, "defense": 22, "magic_defense": 29, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 225, "gil": 165, "magic_points": 28},
+    {"name": "Orrery Raptor", "level": 18, "hp": 328, "attack": 35, "defense": 18, "magic_defense": 20, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": ["earth"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 2, "xp": 132, "gil": 104, "magic_points": 17},
+    {"name": "False Forecast", "level": 19, "hp": 354, "attack": 31, "defense": 16, "magic_defense": 30, "element": "lightning", "weakness": "earth", "resists": ["wind"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 142, "gil": 112, "magic_points": 22},
+    {"name": "Constellation Loom", "level": 21, "hp": 760, "attack": 39, "defense": 24, "magic_defense": 34, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["wind"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 248, "gil": 182, "magic_points": 32},
+    {"name": "Bell Warden", "level": 20, "hp": 418, "attack": 38, "defense": 28, "magic_defense": 25, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["water"], "absorbs": ["wind"], "status_immunities": ["sleep", "stop"], "traits": ["counter", "final-action"], "ai": 3, "xp": 158, "gil": 122, "magic_points": 20},
+    {"name": "Atlas Mechanism", "level": 24, "hp": 920, "attack": 44, "defense": 34, "magic_defense": 36, "element": "none", "weakness": "none", "resists": ["holy", "shadow"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 320, "gil": 220, "magic_points": 40},
+    {"name": "Neral Quoin", "level": 30, "hp": 1480, "attack": 52, "defense": 39, "magic_defense": 42, "element": "none", "weakness": "none", "resists": ["holy", "shadow", "earth"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "slow", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 520, "gil": 0, "magic_points": 60}
   ],
   "encounters": [
     {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1]},
@@ -2291,7 +2791,23 @@
     {"zone": 9, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [17, 10]},
     {"zone": 9, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [17, 13, 14]},
     {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [18, 17]},
-    {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [19]}
+    {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [19]},
+    {"zone": 10, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [20, 21]},
+    {"zone": 10, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 4, "target": -1}, "escape": "normal", "enemies": [21, 23]},
+    {"zone": 10, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [23, 24]},
+    {"zone": 11, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [20, 22]},
+    {"zone": 11, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [22]},
+    {"zone": 12, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [25, 26]},
+    {"zone": 12, "boss": 0, "formation": "side", "objective": {"kind": "protect", "value": 0, "target": 1}, "escape": "normal", "enemies": [25, 27]},
+    {"zone": 12, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [27, 26]},
+    {"zone": 13, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [21, 27]},
+    {"zone": 14, "boss": 0, "formation": "pincer", "objective": {"kind": "scripted", "value": 5, "target": -1}, "escape": "normal", "enemies": [29, 26]},
+    {"zone": 15, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [28, 10]},
+    {"zone": 16, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [9, 17]},
+    {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29]},
+    {"zone": 14, "boss": 1, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29, 29]},
+    {"zone": 14, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29, 26]},
+    {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [30]}
   ],
   "encounter_regions": [
     {
@@ -2451,6 +2967,55 @@
       "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "mountain"],
       "step_min": 11, "step_max": 17, "terrain": "holy",
       "backdrop": 3, "encounters": [20, 21]
+    },
+    {
+      "id": "region.mosswake-routes", "zone": 10,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 10, "step_max": 16, "terrain": "water",
+      "backdrop": 3, "encounters": [24, 25]
+    },
+    {
+      "id": "region.parliament-root", "zone": 11,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "mountain"],
+      "step_min": 9, "step_max": 15, "terrain": "earth",
+      "backdrop": 3, "encounters": [27]
+    },
+    {
+      "id": "region.orrery-reach", "zone": 12,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "deep", "mountain"],
+      "step_min": 9, "step_max": 14, "terrain": "wind",
+      "backdrop": 3, "encounters": [29, 30]
+    },
+    {
+      "id": "region.pale-orchard", "zone": 13,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 12, "step_max": 18, "terrain": "holy",
+      "backdrop": 3, "encounters": [32]
+    },
+    {
+      "id": "region.last-atlas", "zone": 14,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 8, "step_max": 12, "terrain": "shadow",
+      "backdrop": 3, "encounters": [33]
+    },
+    {
+      "id": "region.bellweather-routes", "zone": 15,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "deep", "mountain"],
+      "step_min": 11, "step_max": 17, "terrain": "wind",
+      "backdrop": 3, "encounters": [34]
+    },
+    {
+      "id": "region.emberstep-routes", "zone": 16,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 10, "step_max": 16, "terrain": "fire",
+      "backdrop": 3, "encounters": [35]
     }
   ],
   "services": [
@@ -2519,6 +3084,36 @@
       "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
       "message": "The clinic restores every available member and records a public checkpoint."
+    },
+    {
+      "id": "service.mosswake-supply", "name": "Mosswake Supply Mat",
+      "kind": "shop", "cost": 0, "shop_start": 16, "shop_count": 2,
+      "worlds": ["world.manyroad"],
+      "message": "Portable flood medicine and witness-marked tide gear."
+    },
+    {
+      "id": "service.orrery-supply", "name": "Orrery Weather Desk",
+      "kind": "shop", "cost": 0, "shop_start": 18, "shop_count": 2,
+      "worlds": ["world.manyroad"],
+      "message": "Forecast supplies revised after every storm."
+    },
+    {
+      "id": "service.bellweather-supply", "name": "Bellweather Ward Chest",
+      "kind": "shop", "cost": 0, "shop_start": 20, "shop_count": 2,
+      "worlds": ["world.manyroad"],
+      "message": "Emergency provisions whose authority expires with the alarm."
+    },
+    {
+      "id": "service.emberstep-supply", "name": "Emberstep Open Kiln",
+      "kind": "shop", "cost": 0, "shop_start": 22, "shop_count": 2,
+      "worlds": ["world.manyroad"],
+      "message": "Kiln-tested road gear with its makers named."
+    },
+    {
+      "id": "service.orchard-recovery", "name": "Pale Orchard Table",
+      "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.manyroad"],
+      "message": "The assembly restores every available member and records the current draft."
     }
   ],
   "shop": [
@@ -2537,6 +3132,14 @@
     {"name": "Tide Seal", "item": -1, "price": 190, "gear": 19},
     {"name": "Hush Bell", "item": -1, "price": 205, "gear": 20},
     {"name": "Ether", "item": 1, "price": 38, "gear": -1},
-    {"name": "Storm Circlet", "item": -1, "price": 220, "gear": 12}
+    {"name": "Storm Circlet", "item": -1, "price": 220, "gear": 12},
+    {"name": "Antidote", "item": 2, "price": 30, "gear": -1},
+    {"name": "Tide Seal", "item": -1, "price": 230, "gear": 19},
+    {"name": "Ether", "item": 1, "price": 44, "gear": -1},
+    {"name": "Storm Circlet", "item": -1, "price": 250, "gear": 12},
+    {"name": "Phoenix Feather", "item": 3, "price": 70, "gear": -1},
+    {"name": "Hush Bell", "item": -1, "price": 245, "gear": 20},
+    {"name": "Potion", "item": 0, "price": 24, "gear": -1},
+    {"name": "Ember Lens", "item": -1, "price": 240, "gear": 17}
   ]
 }

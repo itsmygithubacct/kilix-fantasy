@@ -63,11 +63,11 @@
 
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x59640c51)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x7ca225b6)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x193530f7)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x4cab613b)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x35c8f069)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe7c0cbfe)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -644,7 +644,9 @@ typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_END = 23,
     FANTASY_EVENT_OP_OBJECTIVE = 24,
     FANTASY_EVENT_OP_CINEMATIC = 25,
-    FANTASY_EVENT_OP_COUNT = 26
+    FANTASY_EVENT_OP_FORM = 26,
+    FANTASY_EVENT_OP_BRANCH_FLAG = 27,
+    FANTASY_EVENT_OP_COUNT = 28
 } fantasy_event_opcode;
 
 typedef enum fantasy_event_kind {

@@ -41,11 +41,29 @@ class WorldGraphTests(unittest.TestCase):
         data["events"] = [
             event
             for event in data["events"]
-            if event["id"] != "event.phase-five-finale"
+            if event["id"] != "event.last-atlas-confrontation"
         ]
         result = self.run_validator(data)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("final encounter", result.stderr)
+        self.assertIn("game ending", result.stderr)
+
+    def test_ending_eligibility_divergence_fails(self):
+        data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        script = next(
+            entry
+            for entry in data["scripts"]
+            if entry["id"] == "script.last-atlas-confrontation"
+        )
+        open_flag = next(
+            instruction
+            for instruction in script["skip"]
+            if instruction["op"] == "flag"
+            and instruction["args"][1] == "ending.open-margin"
+        )
+        open_flag["args"][1] = "ending.common-road"
+        result = self.run_validator(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("postconditions diverge", result.stderr)
 
     def test_stranded_deep_water_vehicle_fails(self):
         data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))

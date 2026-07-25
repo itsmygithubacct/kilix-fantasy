@@ -18,8 +18,8 @@
     {"id": "KF-WORLD-008", "profile": "primary", "priority": "P1", "status": "partial", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
     {"id": "KF-WORLD-009", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "roster-property", "evidence": ["src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
     {"id": "KF-WORLD-010", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.c", "src/main.c", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-011", "profile": "primary", "priority": "P2", "status": "missing", "phase": 6, "suite": "campaign-headless", "evidence": []},
-    {"id": "KF-WORLD-012", "profile": "primary", "priority": "P2", "status": "missing", "phase": 6, "suite": "campaign-headless", "evidence": []},
+    {"id": "KF-WORLD-011", "profile": "primary", "priority": "P2", "status": "partial", "phase": 6, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/scale.json", "src/game.c", "runtime:selftest"]},
+    {"id": "KF-WORLD-012", "profile": "primary", "priority": "P2", "status": "partial", "phase": 6, "suite": "campaign-headless", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
 
     {"id": "KF-PARTY-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "roster-property", "evidence": ["src/game.h", "src/game.c", "src/render.c", "runtime:selftest", "runtime:campaign-test"]},
     {"id": "KF-PARTY-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "runtime:selftest"]},

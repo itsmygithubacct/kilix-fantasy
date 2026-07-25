@@ -1087,6 +1087,8 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
     if (!member || !roster_member_can_battle(member) ||
         !roster_condition_can_form(member->condition))
         return false;
+    if (party_group == game->active_party_group && party_slot >= 0)
+        return game_formation_assign(game, party_slot, roster_id);
     position = (int)(member - game->party);
     if (party_slot >= 0)
         for (index = 0; index < FANTASY_ROSTER_COUNT; ++index)
@@ -1174,8 +1176,10 @@ bool game_switch_party_group(game_state *game, int party_group)
         game->party_position_mask |=
             UINT32_C(1) << (unsigned int)party_group;
     }
-    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].condition == FANTASY_ROSTER_READY)
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index)
+        if (game->party[index].condition == FANTASY_ROSTER_READY &&
+            game->party[index].party_owner ==
+                game->active_party_group)
             game->party[index].condition = FANTASY_ROSTER_SEPARATED;
     for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
         int position = roster_position(game, roster_ids[slot]);
@@ -1183,9 +1187,10 @@ bool game_switch_party_group(game_state *game, int party_group)
         swap_roster_positions(game, slot, position);
     }
     game->active_party_group = party_group;
-    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot)
-        if (game->party[slot].condition == FANTASY_ROSTER_SEPARATED)
-            game->party[slot].condition = FANTASY_ROSTER_READY;
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index)
+        if (game->party[index].condition == FANTASY_ROSTER_SEPARATED &&
+            game->party[index].party_owner == party_group)
+            game->party[index].condition = FANTASY_ROSTER_READY;
     game->active_member = 0;
     game->selected_party = 0;
     game->selected_unique = 0;
@@ -6469,6 +6474,18 @@ static bool apply_event_operation(
             set_message(game, cinematic->completion_message);
             return true;
         }
+    case FANTASY_EVENT_OP_FORM:
+        {
+            fantasy_party_member *member =
+                game_roster_member_mut(game, instruction->a);
+            if (!member) return false;
+            if (instruction->b < 0)
+                return member->form < 0 ||
+                       game_clear_form(game, instruction->a);
+            return member->form == instruction->b ||
+                   game_apply_form(
+                       game, instruction->a, instruction->b);
+        }
     default:
         return false;
     }
@@ -6577,6 +6594,13 @@ static game_event run_event_script(game_state *game)
                     instruction->b ?
                 instruction->c : step + 1;
             break;
+        case FANTASY_EVENT_OP_BRANCH_FLAG:
+            mark_event_step(game, step);
+            game->event_pc =
+                story_flag_index_is_set(game, instruction->b) ==
+                    (instruction->a == 1) ?
+                instruction->c : step + 1;
+            break;
         case FANTASY_EVENT_OP_SERVICE:
             mark_event_step(game, step);
             game->event_pc++;
@@ -6663,7 +6687,8 @@ static game_event start_event_script(game_state *game, int event_index)
 static game_event skip_event_script(game_state *game)
 {
     const fantasy_event_data *event = active_script_event(game);
-    int index;
+    int index = 0;
+    int guard = 0;
     if (!event || event->skip_start < 0 || event->skip_count < 1)
         return event_script_fault(game);
     game->mode = GAME_MODE_EVENT;
@@ -6671,15 +6696,32 @@ static game_event skip_event_script(game_state *game)
     game->dialogue_event = -1;
     game->dialogue_line = 0;
     game->shop_id = -1;
-    for (index = 0; index < event->skip_count; ++index) {
+    while (index >= 0 && index < event->skip_count &&
+           guard++ <= event->skip_count) {
         const fantasy_event_instruction *instruction =
             &FANTASY_EVENT_INSTRUCTIONS[event->skip_start + index];
         if (instruction->op == FANTASY_EVENT_OP_END)
             return finish_event_script(game);
-        if (skip_mutation_was_applied(game, event, instruction))
+        if (instruction->op == FANTASY_EVENT_OP_BRANCH) {
+            index =
+                game->event_variables[instruction->a] ==
+                    instruction->b ?
+                instruction->c : index + 1;
             continue;
-        if (!apply_event_operation(game, instruction))
+        }
+        if (instruction->op == FANTASY_EVENT_OP_BRANCH_FLAG) {
+            index =
+                story_flag_index_is_set(game, instruction->b) ==
+                    (instruction->a == 1) ?
+                instruction->c : index + 1;
+            continue;
+        }
+        if (skip_mutation_was_applied(game, event, instruction))
+            index++;
+        else if (!apply_event_operation(game, instruction))
             return event_script_fault(game);
+        else
+            index++;
     }
     return event_script_fault(game);
 }
@@ -13534,9 +13576,52 @@ static bool test_story_save_roundtrip(game_state *game)
 
 static bool test_phase6_story_profile(int profile, int *failed_stage)
 {
+    static const char *const scenario_orders[4][3] = {
+        {
+            "event.rootward-consent",
+            "event.tideward-witness",
+            "event.skyward-revision"
+        },
+        {
+            "event.tideward-witness",
+            "event.skyward-revision",
+            "event.rootward-consent"
+        },
+        {
+            "event.skyward-revision",
+            "event.rootward-consent",
+            "event.tideward-witness"
+        },
+        {
+            "event.skyward-revision",
+            "event.tideward-witness",
+            "event.rootward-consent"
+        }
+    };
+    static const char *const mechanism_orders[4][3] = {
+        {"event.atlas-needle", "event.atlas-measure", "event.atlas-seal"},
+        {"event.atlas-measure", "event.atlas-seal", "event.atlas-needle"},
+        {"event.atlas-seal", "event.atlas-needle", "event.atlas-measure"},
+        {"event.atlas-seal", "event.atlas-measure", "event.atlas-needle"}
+    };
+    static const char *const required_covenants[6] = {
+        "event.covenant-lumen",
+        "event.covenant-archive",
+        "event.covenant-bracken",
+        "event.covenant-sable",
+        "event.covenant-mosswake",
+        "event.covenant-orrery"
+    };
+    static const char *const optional_covenants[4] = {
+        "event.covenant-bellweather",
+        "event.covenant-emberstep",
+        "event.covenant-orchard",
+        "event.covenant-meridian"
+    };
     game_state game;
     bool skip = profile == 0;
     bool choose_second = profile == 2;
+    int index;
     int roster;
     game_init(&game);
     if (failed_stage) *failed_stage = 1;
@@ -13661,6 +13746,108 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
         (!game_story_flag(&game, "treasure.rootglass-ether") ||
          !game_story_flag(&game, "treasure.archive-antidote") ||
          !game_story_flag(&game, "treasure.crater-phoenix")))
+        return false;
+    if (failed_stage) *failed_stage = 15;
+    if (!test_run_script_event_id(
+            &game, "event.manyroad-overview", skip, false) ||
+        !test_story_save_roundtrip(&game))
+        return false;
+    if (failed_stage) *failed_stage = 16;
+    for (index = 0; index < 3; ++index) {
+        if (failed_stage) *failed_stage = 160 + index;
+        if (!test_run_script_event_id(
+                &game, scenario_orders[profile][index],
+                skip, false))
+            return false;
+    }
+    if (failed_stage) *failed_stage = 17;
+    if (!test_run_script_event_id(
+            &game, "event.pale-orchard-reunion", skip, false) ||
+        !test_story_save_roundtrip(&game) ||
+        game.world_state != FANTASY_WORLD_MANYROAD)
+        return false;
+    if (failed_stage) *failed_stage = 18;
+    for (index = 0; index < 6; ++index)
+        if (!test_run_plain_event_id(
+                &game, required_covenants[index]))
+            return false;
+    if (failed_stage) *failed_stage = 19;
+    if (profile == 1 &&
+        !test_run_script_event_id(
+            &game, "event.phase-five-finale", false, false))
+        return false;
+    if (profile == 3) {
+        for (index = 0; index < 4; ++index)
+            if (!test_run_plain_event_id(
+                    &game, optional_covenants[index]))
+                return false;
+        if (!test_run_plain_event_id(
+                &game, "event.ten-covenant-federation"))
+            return false;
+    }
+    if (failed_stage) *failed_stage = 20;
+    if (!test_run_script_event_id(
+            &game, "event.last-atlas-opening", skip, false))
+        return false;
+    for (index = 0; index < 3; ++index)
+        if (!test_run_script_event_id(
+                &game, mechanism_orders[profile][index],
+                skip, false))
+            return false;
+    if (!test_run_script_event_id(
+            &game, "event.cairn-refusal", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 21;
+    if (!test_run_script_event_id(
+            &game, "event.last-atlas-confrontation",
+            skip, false) ||
+        !test_story_save_roundtrip(&game))
+        return false;
+    if (failed_stage) *failed_stage = 22;
+    if (game.world_state != FANTASY_WORLD_MANYROAD ||
+        game.zone != 1 || game.player_x != 2 || game.player_y != 1 ||
+        game.quest_stage != 99 ||
+        game.cinematic_seen !=
+            ((UINT32_C(1) << 11u) - UINT32_C(1)) ||
+        !game_story_flag(&game, "story.manyroad-briefing") ||
+        !game_story_flag(&game, "scenario.rootward-complete") ||
+        !game_story_flag(&game, "scenario.tideward-complete") ||
+        !game_story_flag(&game, "scenario.skyward-complete") ||
+        !game_story_flag(&game, "story.pale-orchard-reunion") ||
+        !game_story_flag(&game, "principle.consent") ||
+        !game_story_flag(&game, "principle.witness") ||
+        !game_story_flag(&game, "principle.revision") ||
+        !game_story_flag(&game, "story.last-atlas-open") ||
+        !game_story_flag(&game, "boss.atlas-needle") ||
+        !game_story_flag(&game, "boss.atlas-measure") ||
+        !game_story_flag(&game, "boss.atlas-seal") ||
+        !game_story_flag(&game, "character.cairn-crown-refused") ||
+        !game_story_flag(&game, "story.last-atlas-complete") ||
+        game_roster_member(&game, FANTASY_ROSTER_MIRA)->form >= 0)
+        return false;
+    if (failed_stage) *failed_stage = 23;
+    for (roster = FANTASY_ROSTER_ARDEN;
+         roster <= FANTASY_ROSTER_EDDA; ++roster)
+        if (game_roster_state(&game, roster) ==
+                FANTASY_ROSTER_STATE_UNRECRUITED ||
+            game_roster_state(&game, roster) ==
+                FANTASY_ROSTER_STATE_DEPARTED ||
+            game_roster_state(&game, roster) ==
+                FANTASY_ROSTER_STATE_SEPARATED)
+            return false;
+    if (failed_stage) *failed_stage = 24;
+    if ((profile == 3) !=
+            game_story_flag(&game, "quoin.surrender-available") ||
+        (profile == 1) !=
+            game_story_flag(&game, "ending.open-margin") ||
+        (profile == 3) !=
+            game_story_flag(&game, "ending.living-atlas") ||
+        (profile == 0 || profile == 2) !=
+            game_story_flag(&game, "ending.common-road"))
+        return false;
+    if ((game_story_flag(&game, "ending.common-road") ? 1 : 0) +
+        (game_story_flag(&game, "ending.open-margin") ? 1 : 0) +
+        (game_story_flag(&game, "ending.living-atlas") ? 1 : 0) != 1)
         return false;
     return true;
 }
@@ -14881,6 +15068,48 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "campaign path: Overprint transition failed");
+    if (!test_run_script_event_id(
+            &game, "event.manyroad-overview", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.rootward-consent", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.tideward-witness", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.skyward-revision", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.pale-orchard-reunion", false, false) ||
+        !test_run_plain_event_id(&game, "event.covenant-lumen") ||
+        !test_run_plain_event_id(&game, "event.covenant-archive") ||
+        !test_run_plain_event_id(&game, "event.covenant-bracken") ||
+        !test_run_plain_event_id(&game, "event.covenant-sable") ||
+        !test_run_plain_event_id(&game, "event.covenant-mosswake") ||
+        !test_run_plain_event_id(&game, "event.covenant-orrery") ||
+        !test_run_script_event_id(
+            &game, "event.last-atlas-opening", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.atlas-needle", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.atlas-measure", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.atlas-seal", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.cairn-refusal", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.last-atlas-confrontation", false, false))
+        return fail_test(
+            error, error_size,
+            "campaign path: Manyroad or Last Atlas spine failed");
+    if (game.world_state != FANTASY_WORLD_MANYROAD ||
+        game.zone != 1 || game.quest_stage != 99 ||
+        !game_story_flag(&game, "story.last-atlas-complete") ||
+        !game_story_flag(&game, "ending.common-road") ||
+        game_story_flag(&game, "ending.open-margin") ||
+        game_story_flag(&game, "ending.living-atlas") ||
+        game.cinematic_seen !=
+            ((UINT32_C(1) << 11u) - UINT32_C(1)))
+        return fail_test(
+            error, error_size,
+            "campaign path: common ending or traversable postgame failed");
     for (tick = 0; tick < 24000; ++tick) {
         game_autopilot(&game);
         game_update(&game);

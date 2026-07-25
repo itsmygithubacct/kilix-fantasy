@@ -43,16 +43,16 @@ class ContentScaleTests(unittest.TestCase):
 
     def test_checked_in_dashboard_matches_authored_content(self) -> None:
         report = self.validate()
-        self.assertEqual((report["met"], report["total"]), (5, 17))
+        self.assertEqual((report["met"], report["total"]), (7, 17))
         self.assertEqual(
-            (report["subtargets_met"], report["subtargets_total"]), (1, 3)
+            (report["subtargets_met"], report["subtargets_total"]), (2, 3)
         )
-        self.assertEqual(report["metrics"]["major_hubs"], 4)
-        self.assertEqual(report["metrics"]["major_sites"], 9)
+        self.assertEqual(report["metrics"]["major_hubs"], 10)
+        self.assertEqual(report["metrics"]["major_sites"], 24)
         self.assertEqual(report["metrics"]["minor_interiors"], 0)
-        self.assertEqual(report["metrics"]["enemy_records"], 20)
-        self.assertEqual(report["metrics"]["encounter_formations"], 24)
-        self.assertEqual(report["submetrics"]["boss_setpieces"], 8)
+        self.assertEqual(report["metrics"]["enemy_records"], 31)
+        self.assertEqual(report["metrics"]["encounter_formations"], 40)
+        self.assertEqual(report["submetrics"]["boss_setpieces"], 15)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
         dashboard = deepcopy(self.dashboard)
