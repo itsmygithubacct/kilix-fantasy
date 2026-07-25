@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (69, 14, 0),
+            (70, 13, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 511)
+        self.assertEqual(report["stable_ids"], 517)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 16)
+        self.assertEqual(report["contract_version"], 17)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -255,6 +255,28 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "template roles"
         ):
             self.validate(rules=rules)
+
+    def test_town_service_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["town_services"]["roles"].remove("checkpoint")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "town service roles"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["town_services"]["price_rounding"] = "nearest"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "town price rounding"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["town_templates"][0]["roles"]["formation"] = (
+            "event.lumen-route-board"
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "town service role binding"
+        ):
+            self.validate(campaign=campaign)
 
     def test_air_travel_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

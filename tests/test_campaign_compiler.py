@@ -50,8 +50,8 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 8
-        self.rejected(campaign, "schema_version must be 9")
+        campaign["schema_version"] = 9
+        self.rejected(campaign, "schema_version must be 10")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -101,6 +101,36 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("#define FANTASY_DUNGEON_TEMPLATE_COUNT 1", header)
         self.assertIn("FANTASY_MAP_INTERACTIONS", header)
         self.assertIn("FANTASY_DUNGEON_TEMPLATES", header)
+
+    def test_town_services_and_template_bindings_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["services"][17]["requires"] = ["story.ione-call"]
+        self.rejected(
+            campaign,
+            "event 132 does not preserve service availability",
+        )
+        campaign = deepcopy(self.campaign)
+        campaign["town_templates"][0]["roles"]["formation"] = (
+            "event.lumen-route-board"
+        )
+        self.rejected(
+            campaign,
+            "town template 0 identity or roles are invalid",
+        )
+        campaign = deepcopy(self.campaign)
+        campaign["services"][2]["buy_percent"] = 201
+        self.rejected(campaign, "service 2 shop range is invalid")
+
+    def test_generated_header_contains_town_service_catalog(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_TOWN_TEMPLATE_COUNT 1", header)
+        self.assertIn("#define FANTASY_SERVICE_COUNT 19", header)
+        self.assertIn("FANTASY_TOWN_TEMPLATES", header)
+        self.assertIn("town.lumen-crowned", header)
 
     def test_air_destinations_and_safe_landing_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)

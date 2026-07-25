@@ -29,13 +29,14 @@ MAX_STORY_FLAGS = 96
 MAX_ZONES = 32
 WORLD_STATE_COUNT = 3
 VEHICLE_COUNT = 4
-SERVICE_COUNT_LIMIT = 16
+SERVICE_COUNT_LIMIT = 24
 MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
 MAX_COMMAND_KIT = 3
 MAX_COMMAND_SEQUENCE = 4
 MAX_MAP_INTERACTIONS = 64
 MAX_DUNGEON_TEMPLATES = 16
+MAX_TOWN_TEMPLATES = 16
 MAX_AIR_DESTINATIONS = 16
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
@@ -65,6 +66,13 @@ MAP_INTERACTION_ACTION_KINDS = {
 }
 MAP_INTERACTION_STEP_KINDS = {"hazard", "one-way"}
 DUNGEON_ROLE_KEYS = set(MAP_INTERACTION_KINDS)
+TOWN_SERVICE_ROLES = (
+    "shop",
+    "inn",
+    "information",
+    "formation",
+    "checkpoint",
+)
 WORLD_STATES = {
     "world.crowned": "FANTASY_WORLD_CROWNED",
     "world.overprint": "FANTASY_WORLD_OVERPRINT",
@@ -476,8 +484,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 9:
-        fail("schema_version must be 9")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 10:
+        fail("schema_version must be 10")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -1669,11 +1677,14 @@ def load_campaign(
     for index, service in enumerate(services):
         if not isinstance(service, dict) or set(service) != {
             "id", "name", "kind", "cost", "shop_start",
-            "shop_count", "worlds", "message"
+            "shop_count", "worlds", "requires", "forbids",
+            "buy_percent", "sell_percent", "message"
         }:
             fail(f"service {index} fields are invalid")
         service_id = service.get("id")
         worlds = service.get("worlds")
+        requires = service.get("requires")
+        forbids = service.get("forbids")
         if (
             not isinstance(service_id, str)
             or STABLE_ID.fullmatch(service_id) is None
@@ -1689,6 +1700,15 @@ def load_campaign(
             or not worlds
             or any(world not in WORLD_STATES for world in worlds)
             or len(worlds) != len(set(worlds))
+            or not isinstance(requires, list)
+            or not isinstance(forbids, list)
+            or any(flag not in story_flag_indexes for flag in requires)
+            or any(flag not in story_flag_indexes for flag in forbids)
+            or len(requires) != len(set(requires))
+            or len(forbids) != len(set(forbids))
+            or set(requires) & set(forbids)
+            or not is_integer(service.get("buy_percent"))
+            or not is_integer(service.get("sell_percent"))
             or not valid_text(service.get("message"), 94)
         ):
             fail(f"service {index} values are invalid")
@@ -1698,9 +1718,16 @@ def load_campaign(
                 or service["shop_start"] < 0
                 or service["shop_count"] < 1
                 or service["shop_start"] + service["shop_count"] > len(shop)
+                or not 50 <= service["buy_percent"] <= 200
+                or not 1 <= service["sell_percent"] <= 100
             ):
                 fail(f"service {index} shop range is invalid")
-        elif service["shop_start"] != -1 or service["shop_count"] != 0:
+        elif (
+            service["shop_start"] != -1
+            or service["shop_count"] != 0
+            or service["buy_percent"] != 100
+            or service["sell_percent"] != 0
+        ):
             fail(f"service {index} non-shop range is invalid")
         service_ids.add(service_id)
     if set(service["kind"] for service in services) != set(SERVICE_KINDS):
@@ -2120,6 +2147,11 @@ def load_campaign(
                 for world in worlds)
         ):
             fail(f"event {index} service is unavailable in one event world")
+        if kind in {"shop", "save_point", "service"} and (
+            not set(services[event["arg"]]["requires"]).issubset(requires)
+            or not set(services[event["arg"]]["forbids"]).issubset(forbids)
+        ):
+            fail(f"event {index} does not preserve service availability")
         if kind == "transition":
             next_zone = event["next_zone"]
             next_x = event["next_x"]
@@ -2181,6 +2213,11 @@ def load_campaign(
             set(event["requires"]) | set(event["forbids"])
         ) - produced_flags - externally_produced_flags:
             fail(f"event {index} references a flag no event produces")
+    for index, service in enumerate(services):
+        if (
+            set(service["requires"]) | set(service["forbids"])
+        ) - produced_flags - externally_produced_flags:
+            fail(f"service {index} references a flag no event produces")
     for index, interaction in enumerate(interactions):
         if (
             set(interaction["requires"]) | set(interaction["forbids"])
@@ -2548,6 +2585,72 @@ def load_campaign(
     if assigned_interactions != interaction_ids:
         fail("every map interaction must belong to one dungeon template")
 
+    town_templates = data.get("town_templates")
+    if (
+        not isinstance(town_templates, list)
+        or not 1 <= len(town_templates) <= MAX_TOWN_TEMPLATES
+    ):
+        fail(
+            "town_templates must contain "
+            f"1..{MAX_TOWN_TEMPLATES} records"
+        )
+    town_template_ids: set[str] = set()
+    assigned_town_events: set[str] = set()
+    expected_event_kinds = {
+        "shop": "shop",
+        "inn": "save_point",
+        "information": "service",
+        "formation": "service",
+        "checkpoint": "save_point",
+    }
+    for index, template in enumerate(town_templates):
+        if not isinstance(template, dict) or set(template) != {
+            "id", "zone", "world", "roles",
+        }:
+            fail(f"town template {index} fields are invalid")
+        template_id = template.get("id")
+        zone_id = template.get("zone")
+        world = template.get("world")
+        roles = template.get("roles")
+        if (
+            not isinstance(template_id, str)
+            or STABLE_ID.fullmatch(template_id) is None
+            or not template_id.startswith("town.")
+            or template_id in town_template_ids
+            or zone_id not in zone_indexes
+            or world not in WORLD_STATES
+            or zones[zone_indexes[zone_id]]["kind"] not in {"town", "capital"}
+            or not isinstance(roles, dict)
+            or set(roles) != set(TOWN_SERVICE_ROLES)
+            or any(
+                not isinstance(event_id, str)
+                or event_id not in event_by_id
+                for event_id in roles.values()
+            )
+            or len(set(roles.values())) != len(roles)
+        ):
+            fail(f"town template {index} identity or roles are invalid")
+        for role, event_id in roles.items():
+            event = event_by_id[event_id]
+            if (
+                event["zone"] != zone_indexes[zone_id]
+                or world not in event["worlds"]
+                or event["kind"] != expected_event_kinds[role]
+                or not 0 <= event["arg"] < len(services)
+                or services[event["arg"]]["kind"] != role
+                or not set(services[event["arg"]]["requires"]).issubset(
+                    event["requires"]
+                )
+                or not set(services[event["arg"]]["forbids"]).issubset(
+                    event["forbids"]
+                )
+            ):
+                fail(f"town template {index} service role is invalid")
+            if event_id in assigned_town_events:
+                fail("town service events may belong to only one template")
+            assigned_town_events.add(event_id)
+        town_template_ids.add(template_id)
+
     return data
 
 
@@ -2630,6 +2733,8 @@ def render_header(data: dict, source: Path) -> str:
         f"{len(data['map_interactions'])}",
         f"#define FANTASY_DUNGEON_TEMPLATE_COUNT "
         f"{len(data['dungeon_templates'])}",
+        f"#define FANTASY_TOWN_TEMPLATE_COUNT "
+        f"{len(data['town_templates'])}",
         f"#define FANTASY_AIR_DESTINATION_COUNT "
         f"{len(data['air_destinations'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
@@ -3043,6 +3148,14 @@ def render_header(data: dict, source: Path) -> str:
                 SERVICE_KINDS[service["kind"]], str(service["cost"]),
                 str(service["shop_start"]), str(service["shop_count"]),
                 world_mask_expression(service["worlds"]),
+                story_mask_initializer(
+                    service["requires"], story_flag_indexes
+                ),
+                story_mask_initializer(
+                    service["forbids"], story_flag_indexes
+                ),
+                str(service["buy_percent"]),
+                str(service["sell_percent"]),
                 c_string(service["message"]),
             )) + "},"
         )
@@ -3112,6 +3225,29 @@ def render_header(data: dict, source: Path) -> str:
                 str(event_indexes[template["checkpoint"]]),
                 str(story_flag_indexes[template["boss_flag"]]),
                 str(interaction_indexes[template["recovery"]]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_town_template_data "
+        "FANTASY_TOWN_TEMPLATES[FANTASY_TOWN_TEMPLATE_COUNT] = {",
+    ))
+    for template in data["town_templates"]:
+        role_events = [
+            event_indexes[template["roles"][role]]
+            for role in TOWN_SERVICE_ROLES
+        ]
+        role_services = [
+            data["events"][event_index]["arg"]
+            for event_index in role_events
+        ]
+        lines.append(
+            "    {" + ", ".join((
+                c_string(template["id"]),
+                str(zone_indexes[template["zone"]]),
+                WORLD_STATES[template["world"]],
+                "{" + ", ".join(map(str, role_events)) + "}",
+                "{" + ", ".join(map(str, role_services)) + "}",
             )) + "},"
         )
     lines.append("};")

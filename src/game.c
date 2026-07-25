@@ -143,6 +143,7 @@ static game_event run_event_script(game_state *game);
 static game_event skip_event_script(game_state *game);
 static void clear_event_runtime(game_state *game);
 static int member_gear_index(const fantasy_party_member *member, int slot);
+static int equipped_gear_count(const game_state *game, int gear);
 static void release_member_gear(fantasy_party_member *member);
 static bool story_mask_satisfied(
     const game_state *game,
@@ -2540,17 +2541,31 @@ int game_service_shop_count(const game_state *game)
            service->shop_count : 0;
 }
 
+static const fantasy_service_data *shop_service(const game_state *game)
+{
+    if (!game || game->shop_id < 0 ||
+        game->shop_id >= FANTASY_SERVICE_COUNT ||
+        FANTASY_SERVICES[game->shop_id].kind != FANTASY_SERVICE_SHOP)
+        return NULL;
+    return &FANTASY_SERVICES[game->shop_id];
+}
+
 static int service_shop_entry(const game_state *game, int slot)
 {
-    const fantasy_service_data *service;
-    if (!game || game->shop_id < 0 ||
-        game->shop_id >= FANTASY_SERVICE_COUNT)
-        return -1;
-    service = &FANTASY_SERVICES[game->shop_id];
-    if (service->kind != FANTASY_SERVICE_SHOP ||
-        slot < 0 || slot >= service->shop_count)
+    const fantasy_service_data *service = shop_service(game);
+    if (!service || slot < 0 || slot >= service->shop_count)
         return -1;
     return service->shop_start + slot;
+}
+
+static int adjusted_shop_price(int base_price, int percent, bool buying)
+{
+    int price;
+    if (base_price < 1 || percent < 1) return 0;
+    price = buying ?
+        (base_price * percent + 99) / 100 :
+        (base_price * percent) / 100;
+    return maximum_int(1, price);
 }
 
 const char *game_service_shop_name(const game_state *game, int slot)
@@ -2562,9 +2577,242 @@ const char *game_service_shop_name(const game_state *game, int slot)
 
 int game_service_shop_price(const game_state *game, int slot)
 {
+    const fantasy_service_data *service = shop_service(game);
     int entry = service_shop_entry(game, slot);
+    return service && entry >= 0 && entry < FANTASY_SHOP_COUNT ?
+           adjusted_shop_price(
+               FANTASY_SHOP[entry].price, service->buy_percent, true) : 0;
+}
+
+static int canonical_item_price(int item)
+{
+    int index;
+    int price = 0;
+    for (index = 0; index < FANTASY_SHOP_COUNT; ++index)
+        if (
+            FANTASY_SHOP[index].item == item &&
+            (price == 0 || FANTASY_SHOP[index].price < price)
+        )
+            price = FANTASY_SHOP[index].price;
+    return price;
+}
+
+static int canonical_gear_price(int gear)
+{
+    int index;
+    int price = 0;
+    for (index = 0; index < FANTASY_SHOP_COUNT; ++index)
+        if (
+            FANTASY_SHOP[index].gear == gear &&
+            (price == 0 || FANTASY_SHOP[index].price < price)
+        )
+            price = FANTASY_SHOP[index].price;
+    return price;
+}
+
+typedef struct game_shop_listing_data {
+    const char *name;
+    int item;
+    int gear;
+    int base_price;
+} game_shop_listing_data;
+
+static bool shop_sell_listing(
+    const game_state *game, int slot, game_shop_listing_data *listing)
+{
+    int cursor = 0;
+    int item;
+    int gear;
+    if (!game || slot < 0) return false;
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item) {
+        int price = canonical_item_price(item);
+        if (game->inventory[item] < 1 || price < 1) continue;
+        if (cursor++ == slot) {
+            if (listing)
+                *listing = (game_shop_listing_data){
+                    game_item_name(item), item, -1, price
+                };
+            return true;
+        }
+    }
+    for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear) {
+        int price = canonical_gear_price(gear);
+        if (
+            (int)game->gear_inventory[gear] <=
+                equipped_gear_count(game, gear) ||
+            price < 1
+        )
+            continue;
+        if (cursor++ == slot) {
+            if (listing)
+                *listing = (game_shop_listing_data){
+                    game_gear_name(gear), -1, gear, price
+                };
+            return true;
+        }
+    }
+    return false;
+}
+
+bool game_shop_is_selling(const game_state *game)
+{
+    return game && game->mode == GAME_MODE_SHOP && game->menu_slot == 1;
+}
+
+int game_shop_listing_count(const game_state *game)
+{
+    int count = 0;
+    int item;
+    int gear;
+    if (!shop_service(game)) return 0;
+    if (!game_shop_is_selling(game))
+        return game_service_shop_count(game);
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        if (game->inventory[item] > 0 && canonical_item_price(item) > 0)
+            count++;
+    for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear)
+        if (
+            (int)game->gear_inventory[gear] >
+                equipped_gear_count(game, gear) &&
+            canonical_gear_price(gear) > 0
+        )
+            count++;
+    return count;
+}
+
+const char *game_shop_listing_name(const game_state *game, int slot)
+{
+    game_shop_listing_data listing;
+    if (game_shop_is_selling(game))
+        return shop_sell_listing(game, slot, &listing) ?
+               listing.name : "No ordinary goods";
+    return game_service_shop_name(game, slot);
+}
+
+int game_shop_listing_price(const game_state *game, int slot)
+{
+    const fantasy_service_data *service = shop_service(game);
+    game_shop_listing_data listing;
+    if (!service) return 0;
+    if (!game_shop_is_selling(game))
+        return game_service_shop_price(game, slot);
+    return shop_sell_listing(game, slot, &listing) ?
+           adjusted_shop_price(
+               listing.base_price, service->sell_percent, false) : 0;
+}
+
+int game_shop_listing_item(const game_state *game, int slot)
+{
+    game_shop_listing_data listing;
+    int entry;
+    if (game_shop_is_selling(game))
+        return shop_sell_listing(game, slot, &listing) ?
+               listing.item : -1;
+    entry = service_shop_entry(game, slot);
     return entry >= 0 && entry < FANTASY_SHOP_COUNT ?
-           FANTASY_SHOP[entry].price : 0;
+           FANTASY_SHOP[entry].item : -1;
+}
+
+int game_shop_listing_gear(const game_state *game, int slot)
+{
+    game_shop_listing_data listing;
+    int entry;
+    if (game_shop_is_selling(game))
+        return shop_sell_listing(game, slot, &listing) ?
+               listing.gear : -1;
+    entry = service_shop_entry(game, slot);
+    return entry >= 0 && entry < FANTASY_SHOP_COUNT ?
+           FANTASY_SHOP[entry].gear : -1;
+}
+
+int game_shop_listing_owned(const game_state *game, int slot)
+{
+    int item = game_shop_listing_item(game, slot);
+    int gear = game_shop_listing_gear(game, slot);
+    if (!game) return 0;
+    if (item >= 0 && item < FANTASY_INVENTORY_COUNT)
+        return game->inventory[item];
+    if (gear >= 0 && gear < FANTASY_GEAR_COUNT)
+        return game->gear_inventory[gear];
+    return 0;
+}
+
+bool game_shop_listing_available(const game_state *game, int slot)
+{
+    int item;
+    int gear;
+    int price;
+    if (!game || slot < 0 || slot >= game_shop_listing_count(game))
+        return false;
+    if (game_shop_is_selling(game)) return true;
+    item = game_shop_listing_item(game, slot);
+    gear = game_shop_listing_gear(game, slot);
+    price = game_shop_listing_price(game, slot);
+    return game->gil >= price &&
+           (item < 0 || game->inventory[item] < 99) &&
+           (gear < 0 || game->gear_inventory[gear] < 99u);
+}
+
+bool game_shop_listing_preview(
+    const game_state *game, int slot, int *roster_id, int *loadout_slot,
+    fantasy_gear_preview *preview)
+{
+    game_state candidate_game;
+    int gear;
+    int member_index;
+    int candidate;
+    if (!game || game_shop_is_selling(game) || !preview)
+        return false;
+    gear = game_shop_listing_gear(game, slot);
+    if (gear < 0 || gear >= FANTASY_GEAR_COUNT) return false;
+    candidate_game = *game;
+    candidate_game.gear_owned |=
+        UINT32_C(1) << (unsigned int)gear;
+    if (
+        (int)candidate_game.gear_inventory[gear] <=
+            equipped_gear_count(&candidate_game, gear) &&
+        candidate_game.gear_inventory[gear] < 99u
+    )
+        candidate_game.gear_inventory[gear]++;
+    for (member_index = 0;
+         member_index < FANTASY_PARTY_COUNT; ++member_index) {
+        const fantasy_party_member *member =
+            &candidate_game.party[member_index];
+        int slots[2] = {0, 0};
+        int slot_count = 1;
+        switch (FANTASY_GEAR[gear].slot) {
+        case FANTASY_GEAR_SLOT_WEAPON:
+            slots[0] = 0;
+            break;
+        case FANTASY_GEAR_SLOT_OFFHAND:
+            slots[0] = 1;
+            break;
+        case FANTASY_GEAR_SLOT_HEAD:
+            slots[0] = 2;
+            break;
+        case FANTASY_GEAR_SLOT_BODY:
+            slots[0] = 3;
+            break;
+        default:
+            slots[0] = member_gear_index(member, 4) < 0 ? 4 : 5;
+            slots[1] = slots[0] == 4 ? 5 : 4;
+            slot_count = 2;
+            break;
+        }
+        for (candidate = 0; candidate < slot_count; ++candidate)
+            if (
+                member_gear_index(member, slots[candidate]) != gear &&
+                game_gear_preview(
+                    &candidate_game, member->roster_id,
+                    slots[candidate], gear, preview
+                )
+            ) {
+                if (roster_id) *roster_id = member->roster_id;
+                if (loadout_slot) *loadout_slot = slots[candidate];
+                return true;
+            }
+    }
+    return false;
 }
 
 const char *game_shop_name(int slot)
@@ -8952,10 +9200,18 @@ static game_event use_service(game_state *game, int service_index)
         set_message(game, "That service is closed in the current world state.");
         return GAME_EVENT_ERROR;
     }
+    if (
+        !story_mask_satisfied(game, service->requires) ||
+        story_mask_overlaps(game, service->forbids)
+    ) {
+        set_message(game, "That service is not available at this point in the story.");
+        return GAME_EVENT_ERROR;
+    }
     if (service->kind == FANTASY_SERVICE_SHOP) {
         game->mode = GAME_MODE_SHOP;
         game->shop_id = service_index;
         game->menu_index = 0;
+        game->menu_slot = 0;
         set_message(game, service->message);
         return GAME_EVENT_CONFIRM;
     }
@@ -9784,13 +10040,19 @@ game_event game_shop_buy(game_state *game, int slot)
     const fantasy_shop_data *entry;
     int entry_index;
     int gil_before;
+    int price;
     if (!game || game->mode != GAME_MODE_SHOP)
         return GAME_EVENT_NONE;
+    if (game_shop_is_selling(game)) {
+        set_message(game, "Switch to BUY before purchasing.");
+        return GAME_EVENT_ERROR;
+    }
     entry_index = service_shop_entry(game, slot);
     if (entry_index < 0 || entry_index >= FANTASY_SHOP_COUNT)
         return GAME_EVENT_NONE;
     entry = &FANTASY_SHOP[entry_index];
-    if (game->gil < entry->price) {
+    price = game_service_shop_price(game, slot);
+    if (game->gil < price) {
         set_message(game, "The party does not have enough gil.");
         return GAME_EVENT_ERROR;
     }
@@ -9804,7 +10066,7 @@ game_event game_shop_buy(game_state *game, int slot)
         return GAME_EVENT_ERROR;
     }
     gil_before = game->gil;
-    game->gil -= entry->price;
+    game->gil -= price;
     telemetry_record_gil_change(game, gil_before);
     telemetry_increment(&game->telemetry.purchases);
     if (entry->item >= 0) {
@@ -9817,8 +10079,88 @@ game_event game_shop_buy(game_state *game, int slot)
         telemetry_increment(&game->telemetry.gear_acquired);
     }
     (void)snprintf(game->message, sizeof game->message,
-                   "Purchased %s for %d gil.", entry->name, entry->price);
+                   "Purchased %s for %d gil.", entry->name, price);
     return GAME_EVENT_PURCHASE;
+}
+
+game_event game_shop_sell(game_state *game, int slot)
+{
+    game_shop_listing_data listing;
+    int price;
+    int gil_before;
+    int count;
+    if (!game || game->mode != GAME_MODE_SHOP)
+        return GAME_EVENT_NONE;
+    if (!game_shop_is_selling(game)) {
+        set_message(game, "Switch to SELL before offering goods.");
+        return GAME_EVENT_ERROR;
+    }
+    if (!shop_sell_listing(game, slot, &listing))
+        return GAME_EVENT_NONE;
+    price = game_shop_listing_price(game, slot);
+    if (price < 1 || game->gil > INT_MAX - price) {
+        set_message(game, "The party cannot carry any more gil.");
+        return GAME_EVENT_ERROR;
+    }
+    if (listing.item >= 0) {
+        if (game->inventory[listing.item] < 1)
+            return GAME_EVENT_ERROR;
+    } else if (listing.gear >= 0) {
+        if (
+            (int)game->gear_inventory[listing.gear] <=
+                equipped_gear_count(game, listing.gear)
+        )
+            return GAME_EVENT_ERROR;
+    } else {
+        return GAME_EVENT_ERROR;
+    }
+    gil_before = game->gil;
+    game->gil += price;
+    telemetry_record_gil_change(game, gil_before);
+    if (listing.item >= 0) {
+        game->inventory[listing.item]--;
+    } else {
+        game->gear_inventory[listing.gear]--;
+        if (game->gear_inventory[listing.gear] == 0u)
+            game->gear_owned &=
+                ~(UINT32_C(1) << (unsigned int)listing.gear);
+    }
+    count = game_shop_listing_count(game);
+    if (count < 1 || game->menu_index >= count)
+        game->menu_index = maximum_int(0, count - 1);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Sold %s for %d gil.", listing.name, price);
+    return GAME_EVENT_PURCHASE;
+}
+
+game_event game_shop_confirm(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_SHOP)
+        return GAME_EVENT_NONE;
+    if (game_shop_listing_count(game) < 1) {
+        set_message(game, "There are no ordinary goods available in this tab.");
+        return GAME_EVENT_ERROR;
+    }
+    return game_shop_is_selling(game) ?
+           game_shop_sell(game, game->menu_index) :
+           game_shop_buy(game, game->menu_index);
+}
+
+game_event game_shop_toggle_mode(game_state *game)
+{
+    int count;
+    if (!game || game->mode != GAME_MODE_SHOP)
+        return GAME_EVENT_NONE;
+    game->menu_slot = game_shop_is_selling(game) ? 0 : 1;
+    game->menu_index = 0;
+    count = game_shop_listing_count(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s tab: %d ordinary %s.",
+        game_shop_is_selling(game) ? "SELL" : "BUY",
+        count, count == 1 ? "entry" : "entries");
+    return GAME_EVENT_CONFIRM;
 }
 
 game_event game_shop_move(game_state *game, int direction)
@@ -9827,16 +10169,20 @@ game_event game_shop_move(game_state *game, int direction)
 
     if (!game || game->mode != GAME_MODE_SHOP || direction == 0)
         return GAME_EVENT_NONE;
-    count = game_service_shop_count(game);
-    if (count < 1) return GAME_EVENT_ERROR;
+    count = game_shop_listing_count(game);
+    if (count < 1) {
+        set_message(game, "There are no ordinary goods in this tab.");
+        return GAME_EVENT_ERROR;
+    }
     game->menu_index += direction < 0 ? -1 : 1;
     if (game->menu_index < 0) game->menu_index = count - 1;
     game->menu_index %= count;
     (void)snprintf(
         game->message, sizeof game->message,
-        "Shop focus: %s for %d gil.",
-        game_service_shop_name(game, game->menu_index),
-        game_service_shop_price(game, game->menu_index));
+        "%s focus: %s for %d gil.",
+        game_shop_is_selling(game) ? "Sell" : "Buy",
+        game_shop_listing_name(game, game->menu_index),
+        game_shop_listing_price(game, game->menu_index));
     return GAME_EVENT_CONFIRM;
 }
 
@@ -12621,8 +12967,13 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->shop_id >= FANTASY_SERVICE_COUNT ||
          FANTASY_SERVICES[game->shop_id].kind !=
              FANTASY_SERVICE_SHOP ||
+         game->menu_slot < 0 || game->menu_slot > 1 ||
          game->menu_index < 0 ||
-         game->menu_index >= game_service_shop_count(game)))
+         (
+             game_shop_listing_count(game) > 0 ?
+             game->menu_index >= game_shop_listing_count(game) :
+             game->menu_index != 0
+         )))
         message = "shop service cursor is invalid";
     if (!message && game->mode == GAME_MODE_MENU &&
         (game->menu_index < 0 ||
@@ -27463,6 +27814,625 @@ bool game_dungeon_kit_selftest(
             error, error_size,
             "dungeon deterministic replays diverged"
         );
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void test_town_service_report_field(
+    uint8_t report[128], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 128u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static int test_shop_item_slot(const game_state *game, int item)
+{
+    int slot;
+    for (slot = 0; slot < game_shop_listing_count(game); ++slot)
+        if (game_shop_listing_item(game, slot) == item)
+            return slot;
+    return -1;
+}
+
+static int test_shop_gear_slot(const game_state *game, int gear)
+{
+    int slot;
+    for (slot = 0; slot < game_shop_listing_count(game); ++slot)
+        if (game_shop_listing_gear(game, slot) == gear)
+            return slot;
+    return -1;
+}
+
+static bool test_town_service_fixture(
+    uint8_t report[128], char *error, size_t error_size)
+{
+    static const fantasy_service_kind expected_service_kinds[
+        FANTASY_TOWN_SERVICE_ROLE_COUNT
+    ] = {
+        FANTASY_SERVICE_SHOP,
+        FANTASY_SERVICE_INN,
+        FANTASY_SERVICE_INFORMATION,
+        FANTASY_SERVICE_FORMATION,
+        FANTASY_SERVICE_CHECKPOINT,
+    };
+    static const fantasy_event_kind expected_event_kinds[
+        FANTASY_TOWN_SERVICE_ROLE_COUNT
+    ] = {
+        FANTASY_EVENT_SHOP,
+        FANTASY_EVENT_SAVE_POINT,
+        FANTASY_EVENT_SERVICE,
+        FANTASY_EVENT_SERVICE,
+        FANTASY_EVENT_SAVE_POINT,
+    };
+    const fantasy_town_template_data *town;
+    game_state shop;
+    game_state regional;
+    game_state gear_shop;
+    game_state services;
+    game_state persisted;
+    game_state preview_state;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t roundtrip[GAME_SAVE_BYTES];
+    fantasy_gear_preview preview;
+    fantasy_gear_preview exact;
+    size_t report_offset = 0u;
+    uint32_t role_coverage = 0u;
+    uint32_t binding_digest = UINT32_C(2166136261);
+    uint32_t gate_vector;
+    uint32_t buy_vector;
+    uint32_t regional_vector;
+    uint32_t item_sell_vector;
+    uint32_t gear_sell_vector;
+    uint32_t preview_vector;
+    uint32_t service_vector;
+    uint32_t persistence_vector;
+    int formation_flag;
+    int item_slot;
+    int gear_slot;
+    int clear_gear = -1;
+    int roster_id = -1;
+    int loadout_slot = -1;
+    int gil_before;
+    int item_before;
+    int price;
+    int equipped_before;
+    int listing_count;
+    int index;
+    int member_slot;
+    int protected_kind;
+    int protected_index;
+
+    if (
+        FANTASY_TOWN_TEMPLATE_COUNT != 1 ||
+        FANTASY_TOWN_SERVICE_ROLE_COUNT != 5 ||
+        FANTASY_SERVICE_COUNT != 19
+    )
+        return fail_test(
+            error, error_size,
+            "town template, role, or service count drifted");
+    town = &FANTASY_TOWN_TEMPLATES[0];
+    if (
+        strcmp(town->id, "town.lumen-crowned") != 0 ||
+        town->zone != 1 ||
+        town->world != FANTASY_WORLD_CROWNED
+    )
+        return fail_test(
+            error, error_size, "town template identity is invalid");
+    for (index = 0; index < FANTASY_TOWN_SERVICE_ROLE_COUNT; ++index) {
+        int event_index = town->events[index];
+        int service_index = town->services[index];
+        const fantasy_event_data *event;
+        const fantasy_service_data *service;
+        if (
+            event_index < 0 || event_index >= FANTASY_EVENT_COUNT ||
+            service_index < 0 ||
+            service_index >= FANTASY_SERVICE_COUNT
+        )
+            return fail_test(
+                error, error_size, "town role index is invalid");
+        event = &FANTASY_EVENTS[event_index];
+        service = &FANTASY_SERVICES[service_index];
+        if (
+            event->arg != service_index ||
+            event->kind != expected_event_kinds[index] ||
+            service->kind != expected_service_kinds[index] ||
+            event->zone != town->zone ||
+            (event->world_mask &
+             (UINT32_C(1) << (unsigned int)town->world)) == 0u
+        )
+            return fail_test(
+                error, error_size, "town role binding is invalid");
+        role_coverage |= UINT32_C(1) << (unsigned int)index;
+        binding_digest =
+            (binding_digest ^
+             kilixstate_crc32(
+                 (const uint8_t *)event->id, strlen(event->id))) *
+            UINT32_C(16777619);
+        binding_digest =
+            (binding_digest ^
+             kilixstate_crc32(
+                 (const uint8_t *)service->id, strlen(service->id))) *
+            UINT32_C(16777619);
+    }
+    if (role_coverage != UINT32_C(0x1f))
+        return fail_test(
+            error, error_size, "town role coverage is incomplete");
+
+    formation_flag = game_story_flag_find("capability.formation-ledger");
+    game_init(&services);
+    if (
+        formation_flag < 0 ||
+        use_service(
+            &services,
+            town->services[FANTASY_TOWN_SERVICE_FORMATION]
+        ) != GAME_EVENT_ERROR ||
+        services.mode != GAME_MODE_WORLD ||
+        !story_flag_assign(&services, formation_flag, true) ||
+        use_service(
+            &services,
+            town->services[FANTASY_TOWN_SERVICE_FORMATION]
+        ) != GAME_EVENT_MENU ||
+        services.mode != GAME_MODE_FORMATION ||
+        game_back(&services) != GAME_EVENT_CONFIRM
+    )
+        return fail_test(
+            error, error_size,
+            "formation service progression gate is invalid");
+    gate_vector =
+        (uint32_t)formation_flag |
+        ((uint32_t)services.world_flags << 8u);
+
+    game_init(&shop);
+    shop.gil = 1000;
+    if (
+        use_service(
+            &shop, town->services[FANTASY_TOWN_SERVICE_SHOP]
+        ) != GAME_EVENT_CONFIRM ||
+        shop.mode != GAME_MODE_SHOP ||
+        game_shop_is_selling(&shop) ||
+        game_shop_listing_count(&shop) != 4 ||
+        game_shop_listing_price(&shop, 0) != 18
+    )
+        return fail_test(
+            error, error_size, "town shop buy tab is invalid");
+    item_before = shop.inventory[FANTASY_ITEM_POTION];
+    gil_before = shop.gil;
+    if (
+        game_shop_buy(&shop, 0) != GAME_EVENT_PURCHASE ||
+        shop.inventory[FANTASY_ITEM_POTION] != item_before + 1 ||
+        shop.gil != gil_before - 18
+    )
+        return fail_test(
+            error, error_size, "town shop purchase is not transactional");
+    buy_vector =
+        (uint32_t)shop.inventory[FANTASY_ITEM_POTION] |
+        ((uint32_t)(gil_before - shop.gil) << 8u) |
+        ((uint32_t)shop.telemetry.purchases << 24u);
+    gil_before = shop.gil;
+    shop.inventory[FANTASY_ITEM_ETHER] = 99;
+    if (
+        game_shop_buy(&shop, 1) != GAME_EVENT_ERROR ||
+        shop.gil != gil_before ||
+        shop.inventory[FANTASY_ITEM_ETHER] != 99
+    )
+        return fail_test(
+            error, error_size, "shop stack capacity is not transactional");
+    shop.inventory[FANTASY_ITEM_ETHER] = 0;
+    shop.gil = 0;
+    if (
+        game_shop_buy(&shop, 0) != GAME_EVENT_ERROR ||
+        shop.inventory[FANTASY_ITEM_POTION] !=
+            (int)(buy_vector & UINT32_C(0xff))
+    )
+        return fail_test(
+            error, error_size, "shop affordability is not transactional");
+    shop.gil = gil_before;
+    if (
+        !game_shop_listing_preview(
+            &shop, 2, &roster_id, &loadout_slot, &preview
+        ) ||
+        preview.gear != FANTASY_SHOP[2].gear
+    )
+        return fail_test(
+            error, error_size, "shop equipment preview is absent");
+    preview_state = shop;
+    preview_state.gear_owned |=
+        UINT32_C(1) << (unsigned int)preview.gear;
+    if (
+        (int)preview_state.gear_inventory[preview.gear] <=
+            equipped_gear_count(&preview_state, preview.gear)
+    )
+        preview_state.gear_inventory[preview.gear]++;
+    if (
+        !game_gear_preview(
+            &preview_state, roster_id, loadout_slot, preview.gear, &exact
+        ) ||
+        preview.attack_delta != exact.attack_delta ||
+        preview.defense_delta != exact.defense_delta ||
+        preview.magic_delta != exact.magic_delta ||
+        preview.magic_defense_delta != exact.magic_defense_delta ||
+        preview.speed_delta != exact.speed_delta ||
+        preview.hit_delta != exact.hit_delta ||
+        preview.evasion_delta != exact.evasion_delta ||
+        preview.clears_offhand != exact.clears_offhand
+    )
+        return fail_test(
+            error, error_size, "shop equipment preview is not exact");
+    preview_vector =
+        (uint32_t)(preview.gear & 0xff) |
+        ((uint32_t)(roster_id & 0xff) << 8u) |
+        ((uint32_t)(loadout_slot & 0xff) << 16u) |
+        ((uint32_t)(preview.attack_delta & 0xff) << 24u);
+
+    listing_count = game_shop_listing_count(&shop);
+    if (
+        !game_protected_record_grant(
+            &shop, FANTASY_PROTECTED_KEY_GOOD, 0
+        ) ||
+        !game_protected_record_grant(
+            &shop, FANTASY_PROTECTED_COVENANT, 0
+        ) ||
+        game_shop_listing_count(&shop) != listing_count ||
+        game_shop_toggle_mode(&shop) != GAME_EVENT_CONFIRM ||
+        !game_shop_is_selling(&shop)
+    )
+        return fail_test(
+            error, error_size,
+            "protected records leaked into the shop listing");
+    for (index = 0; index < game_shop_listing_count(&shop); ++index)
+        for (
+            protected_kind = FANTASY_PROTECTED_KEY_GOOD;
+            protected_kind < FANTASY_PROTECTED_RECORD_KIND_COUNT;
+            ++protected_kind
+        )
+            for (
+                protected_index = 0;
+                protected_index < game_protected_record_count(
+                    (fantasy_protected_record_kind)protected_kind);
+                ++protected_index
+            )
+                if (strcmp(
+                        game_shop_listing_name(&shop, index),
+                        game_protected_record_name(
+                            (fantasy_protected_record_kind)protected_kind,
+                            protected_index)
+                    ) == 0)
+                    return fail_test(
+                        error, error_size,
+                        "protected record appeared in the sell tab");
+    item_slot = test_shop_item_slot(&shop, FANTASY_ITEM_POTION);
+    price = item_slot >= 0 ?
+            game_shop_listing_price(&shop, item_slot) : 0;
+    item_before = shop.inventory[FANTASY_ITEM_POTION];
+    gil_before = shop.gil;
+    if (
+        item_slot < 0 || price != 9 ||
+        game_shop_sell(&shop, item_slot) != GAME_EVENT_PURCHASE ||
+        shop.inventory[FANTASY_ITEM_POTION] != item_before - 1 ||
+        shop.gil != gil_before + price
+    )
+        return fail_test(
+            error, error_size, "town shop item sale is not transactional");
+    item_sell_vector =
+        (uint32_t)price |
+        ((uint32_t)shop.inventory[FANTASY_ITEM_POTION] << 8u) |
+        ((uint32_t)game_protected_record_owned_count(
+            &shop, FANTASY_PROTECTED_KEY_GOOD) << 16u) |
+        ((uint32_t)game_protected_record_owned_count(
+            &shop, FANTASY_PROTECTED_COVENANT) << 24u);
+
+    game_init(&regional);
+    regional.gil = 1000;
+    if (
+        use_service(&regional, 2) != GAME_EVENT_CONFIRM ||
+        game_shop_listing_price(&regional, 0) != 60 ||
+        game_shop_buy(&regional, 0) != GAME_EVENT_PURCHASE ||
+        game_shop_toggle_mode(&regional) != GAME_EVENT_CONFIRM
+    )
+        return fail_test(
+            error, error_size, "regional price modifier is invalid");
+    item_slot =
+        test_shop_item_slot(&regional, FANTASY_ITEM_PHOENIX);
+    if (
+        item_slot < 0 ||
+        game_shop_listing_price(&regional, item_slot) != 29
+    )
+        return fail_test(
+            error, error_size, "regional sell price modifier is invalid");
+    regional_vector =
+        UINT32_C(60) | (UINT32_C(29) << 16u);
+
+    game_init(&gear_shop);
+    gear_shop.gil = 1000;
+    if (
+        use_service(&gear_shop, 0) != GAME_EVENT_CONFIRM ||
+        !game_shop_listing_preview(
+            &gear_shop, 2, &roster_id, &loadout_slot, &preview
+        )
+    )
+        return fail_test(
+            error, error_size, "gear sale preview setup failed");
+    equipped_before = equipped_gear_count(&gear_shop, preview.gear);
+    gear_shop.gear_inventory[preview.gear] =
+        (uint8_t)(equipped_before + 1);
+    gear_shop.gear_owned |=
+        UINT32_C(1) << (unsigned int)preview.gear;
+    if (
+        !game_equip_gear(
+            &gear_shop, roster_id, loadout_slot, preview.gear
+        ) ||
+        equipped_gear_count(&gear_shop, preview.gear) !=
+            equipped_before + 1 ||
+        game_shop_toggle_mode(&gear_shop) != GAME_EVENT_CONFIRM
+    )
+        return fail_test(
+            error, error_size, "equipped gear sale setup failed");
+    gear_slot = test_shop_gear_slot(&gear_shop, preview.gear);
+    if (gear_slot >= 0) {
+        if (error && error_size > 0u)
+            (void)snprintf(
+                error, error_size,
+                "equipped gear entered sell list: gear=%d total=%u "
+                "equipped=%d mode=%d tab=%d count=%d slot=%d",
+                preview.gear,
+                (unsigned int)gear_shop.gear_inventory[preview.gear],
+                equipped_gear_count(&gear_shop, preview.gear),
+                gear_shop.mode, gear_shop.menu_slot,
+                game_shop_listing_count(&gear_shop), gear_slot);
+        return false;
+    }
+    gear_shop.gear_inventory[preview.gear] =
+        (uint8_t)(equipped_before + 2);
+    gear_slot = test_shop_gear_slot(&gear_shop, preview.gear);
+    price = gear_slot >= 0 ?
+            game_shop_listing_price(&gear_shop, gear_slot) : 0;
+    if (
+        gear_slot < 0 ||
+        game_shop_sell(&gear_shop, gear_slot) != GAME_EVENT_PURCHASE ||
+        gear_shop.gear_inventory[preview.gear] !=
+            (uint8_t)(equipped_before + 1) ||
+        test_shop_gear_slot(&gear_shop, preview.gear) >= 0
+    )
+        return fail_test(
+            error, error_size,
+            "unequipped gear sale violated equipped ownership");
+    for (index = 0; index < FANTASY_GEAR_COUNT; ++index)
+        if (canonical_gear_price(index) > 0) {
+            clear_gear = index;
+            break;
+        }
+    if (clear_gear < 0)
+        return fail_test(
+            error, error_size, "no ordinary gear can exercise final sale");
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
+        bool changed = false;
+        for (member_slot = 0;
+             member_slot < FANTASY_LOADOUT_SLOT_COUNT; ++member_slot) {
+            int *address =
+                member_gear_address(&gear_shop.party[index], member_slot);
+            if (address && *address == clear_gear) {
+                *address = FANTASY_GEAR_NONE;
+                changed = true;
+            }
+        }
+        if (changed) refresh_member_loadout(&gear_shop.party[index]);
+    }
+    if (equipped_gear_count(&gear_shop, clear_gear) != 0)
+        return fail_test(
+            error, error_size, "ordinary gear could not be unequipped");
+    gear_shop.gear_inventory[clear_gear] = 1u;
+    gear_shop.gear_owned |=
+        UINT32_C(1) << (unsigned int)clear_gear;
+    gear_slot = test_shop_gear_slot(&gear_shop, clear_gear);
+    if (
+        gear_slot < 0 ||
+        game_shop_sell(&gear_shop, gear_slot) != GAME_EVENT_PURCHASE ||
+        gear_shop.gear_inventory[clear_gear] != 0u ||
+        (gear_shop.gear_owned &
+         (UINT32_C(1) << (unsigned int)clear_gear)) != 0u
+    )
+        return fail_test(
+            error, error_size,
+            "final unequipped gear sale retained stale ownership");
+    gear_sell_vector =
+        (uint32_t)(preview.gear & 0xff) |
+        ((uint32_t)(price & 0xffff) << 8u) |
+        ((uint32_t)(clear_gear & 0xff) << 24u);
+
+    game_init(&services);
+    services.gil = 100;
+    services.party[0].hp = 1;
+    services.party[0].mp = 0;
+    services.player_x = 7;
+    services.player_y = 6;
+    if (
+        use_service(
+            &services, town->services[FANTASY_TOWN_SERVICE_INN]
+        ) != GAME_EVENT_REST ||
+        services.gil != 76 ||
+        services.party[0].hp != services.party[0].max_hp ||
+        services.party[0].mp != services.party[0].max_mp ||
+        services.checkpoint_x != 7 ||
+        services.checkpoint_y != 6 ||
+        use_service(
+            &services,
+            town->services[FANTASY_TOWN_SERVICE_INFORMATION]
+        ) != GAME_EVENT_CONFIRM ||
+        strstr(services.message, "Rootglass") == NULL
+    )
+        return fail_test(
+            error, error_size, "inn or information service is invalid");
+    services.party[0].hp = 1;
+    services.player_x = 9;
+    services.player_y = 8;
+    if (
+        use_service(
+            &services,
+            town->services[FANTASY_TOWN_SERVICE_CHECKPOINT]
+        ) != GAME_EVENT_REST ||
+        services.party[0].hp != services.party[0].max_hp ||
+        services.checkpoint_x != 9 ||
+        services.checkpoint_y != 8 ||
+        services.gil != 76
+    )
+        return fail_test(
+            error, error_size, "checkpoint service is invalid");
+    service_vector =
+        (uint32_t)services.gil |
+        ((uint32_t)services.checkpoint_x << 8u) |
+        ((uint32_t)services.checkpoint_y << 16u) |
+        ((uint32_t)services.telemetry.inn_visits << 24u);
+
+    game_init(&shop);
+    shop.gil = 1000;
+    shop.inventory[FANTASY_ITEM_POTION] = 2;
+    shop.inventory[FANTASY_ITEM_ETHER] = 1;
+    if (
+        use_service(&shop, 0) != GAME_EVENT_CONFIRM ||
+        game_shop_toggle_mode(&shop) != GAME_EVENT_CONFIRM ||
+        game_shop_listing_count(&shop) < 2
+    )
+        return fail_test(
+            error, error_size, "shop persistence setup failed");
+    shop.menu_index = 1;
+    if (
+        !game_validate(&shop, error, error_size) ||
+        game_save_encode(&shop, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&persisted, payload, sizeof payload) ||
+        persisted.mode != GAME_MODE_SHOP ||
+        persisted.menu_slot != 1 ||
+        persisted.menu_index != 1 ||
+        !game_shop_is_selling(&persisted) ||
+        game_save_encode(&persisted, roundtrip) != GAME_SAVE_BYTES ||
+        memcmp(payload, roundtrip, sizeof payload) != 0
+    )
+        return fail_test(
+            error, error_size,
+            "shop mode or cursor did not round-trip through save v11");
+    persistence_vector =
+        (uint32_t)persisted.mode |
+        ((uint32_t)persisted.menu_slot << 8u) |
+        ((uint32_t)persisted.menu_index << 16u) |
+        UINT32_C(0x0b000000);
+
+    test_town_service_report_field(
+        report, &report_offset, UINT32_C(0x544f574e));
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_TOWN_TEMPLATE_COUNT |
+        ((uint32_t)FANTASY_TOWN_SERVICE_ROLE_COUNT << 8u) |
+        ((uint32_t)FANTASY_SERVICE_COUNT << 16u));
+    test_town_service_report_field(
+        report, &report_offset, role_coverage);
+    test_town_service_report_field(
+        report, &report_offset, binding_digest);
+    test_town_service_report_field(
+        report, &report_offset, gate_vector);
+    test_town_service_report_field(
+        report, &report_offset, buy_vector);
+    test_town_service_report_field(
+        report, &report_offset, regional_vector);
+    test_town_service_report_field(
+        report, &report_offset, item_sell_vector);
+    test_town_service_report_field(
+        report, &report_offset, gear_sell_vector);
+    test_town_service_report_field(
+        report, &report_offset, preview_vector);
+    test_town_service_report_field(
+        report, &report_offset, service_vector);
+    test_town_service_report_field(
+        report, &report_offset, persistence_vector);
+    test_town_service_report_field(
+        report, &report_offset,
+        kilixstate_crc32(payload, sizeof payload));
+    test_town_service_report_field(
+        report, &report_offset,
+        kilixstate_crc32(roundtrip, sizeof roundtrip));
+    test_town_service_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)FANTASY_SERVICES[
+                town->services[FANTASY_TOWN_SERVICE_INFORMATION]
+            ].message,
+            strlen(FANTASY_SERVICES[
+                town->services[FANTASY_TOWN_SERVICE_INFORMATION]
+            ].message)));
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_SHOP_COUNT |
+        ((uint32_t)FANTASY_EVENT_COUNT << 16u));
+    for (index = 0; index < FANTASY_TOWN_SERVICE_ROLE_COUNT; ++index) {
+        const fantasy_service_data *service =
+            &FANTASY_SERVICES[town->services[index]];
+        test_town_service_report_field(
+            report, &report_offset,
+            (uint32_t)service->kind |
+            ((uint32_t)service->buy_percent << 8u) |
+            ((uint32_t)service->sell_percent << 20u));
+    }
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)shop.telemetry.purchases);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)regional.telemetry.purchases);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)gear_shop.gil);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)game_protected_record_count(
+            FANTASY_PROTECTED_KEY_GOOD) |
+        ((uint32_t)game_protected_record_count(
+            FANTASY_PROTECTED_COVENANT) << 16u));
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_STORY_FLAG_COUNT);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)GAME_SAVE_VERSION);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)GAME_SAVE_BYTES);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_INVENTORY_COUNT |
+        ((uint32_t)FANTASY_GEAR_COUNT << 16u));
+    test_town_service_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)town->id, strlen(town->id)));
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)shop.gil);
+    test_town_service_report_field(
+        report, &report_offset,
+        (uint32_t)services.checkpoint_zone |
+        ((uint32_t)services.checkpoint_world << 16u));
+    if (report_offset != 128u)
+        return fail_test(
+            error, error_size, "town service report length drifted");
+    return true;
+}
+
+bool game_town_service_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[128] = {0};
+    uint8_t second[128] = {0};
+    if (
+        !test_town_service_fixture(
+            first, error, error_size) ||
+        !test_town_service_fixture(
+            second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "town service deterministic replays diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

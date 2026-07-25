@@ -972,28 +972,58 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       const game_graphics *graphics)
 {
     kilix_ui_focus focus;
-    kilix_ui_shop_item items[8];
-    int service_count = game_service_shop_count(game);
-    int count = service_count < 8 ? service_count : 8;
+    kilix_ui_shop_item
+        items[FANTASY_INVENTORY_COUNT + FANTASY_GEAR_COUNT];
+    fantasy_gear_preview preview;
+    int roster_id = -1;
+    int loadout_slot = -1;
+    int count = game_shop_listing_count(game);
     int index;
+    char detail[128];
     kilix_ui_style style =
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
-    (void)canvas;
     (void)graphics;
     for (index = 0; index < count; ++index) {
         items[index] = (kilix_ui_shop_item){
-            game_service_shop_name(game, index),
-            game_service_shop_price(game, index), 0,
-            game->gil >= game_service_shop_price(game, index)
+            game_shop_listing_name(game, index),
+            game_shop_listing_price(game, index),
+            game_shop_listing_owned(game, index),
+            game_shop_listing_available(game, index)
         };
     }
-    style.row_height = 18;
+    style.row_height = 14;
     style.padding = 4;
-    kilix_ui_focus_init(&focus, (size_t)count, (size_t)count);
+    kilix_ui_focus_init(&focus, (size_t)count, 5u);
     focus.selected = (size_t)game->menu_index;
     kilix_ui_draw_shop(renderer, view, (ki_td_rect){44, 45, 232, 112},
                        &style, NULL, &focus, items, (size_t)count,
-                       "GIL", game->gil);
+                       game_shop_is_selling(game) ? "SELL / GIL" :
+                       "BUY / GIL", game->gil);
+    if (
+        count > 0 &&
+        game_shop_listing_preview(
+            game, game->menu_index, &roster_id, &loadout_slot, &preview
+        )
+    ) {
+        (void)snprintf(
+            detail, sizeof detail,
+            "%.10s S%d ATK%+d DEF%+d MAG%+d MDF%+d SPD%+d",
+            game_party_name(roster_id), loadout_slot + 1,
+            preview.attack_delta, preview.defense_delta,
+            preview.magic_delta, preview.magic_defense_delta,
+            preview.speed_delta);
+    } else if (game_shop_is_selling(game)) {
+        (void)snprintf(
+            detail, sizeof detail,
+            "SELL: UNEQUIPPED GOODS ONLY // KEY GOODS STAY PROTECTED");
+    } else {
+        (void)snprintf(
+            detail, sizeof detail,
+            "X/R: BUY-SELL // PRICES FOLLOW THIS REGION");
+    }
+    text_at(
+        canvas, view, 49.0f, 146.0f, detail,
+        present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
 }
 
 static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -1888,7 +1918,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_SHOP)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
-                    "DPAD CHOOSE A BUY B CLOSE",
+                    "DPAD CHOOSE A TRADE X/Y BUY-SELL B CLOSE",
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_FORMATION)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1929,6 +1959,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->mode == GAME_MODE_EVENT)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "SCENE RUNNING  ESC SKIP TO AUTHORED POSTCONDITION  F5 SAVE",
+                GAME_PROFILE.text, 1);
+    else if (game->mode == GAME_MODE_SHOP)
+        text_at(canvas, &ui_view, 22.0f, 211.0f,
+                "ARROWS CHOOSE ENTER TRADE R BUY-SELL ESC CLOSE F5 SAVE",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 211.0f,

@@ -1,5 +1,5 @@
 {
-  "schema_version": 9,
+  "schema_version": 10,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -2147,6 +2147,20 @@
       "recovery": "interaction.rootglass-relay-shortcut"
     }
   ],
+  "town_templates": [
+    {
+      "id": "town.lumen-crowned",
+      "zone": "lumen-village",
+      "world": "world.crowned",
+      "roles": {
+        "shop": "event.lumen-travel-shop",
+        "inn": "event.lumen-inn",
+        "information": "event.lumen-route-board",
+        "formation": "event.lumen-formation",
+        "checkpoint": "event.lumen-waystone"
+      }
+    }
+  ],
   "scripts": [
     {
       "id": "script.overprint-awakening",
@@ -3003,7 +3017,10 @@
     {"id": "event.seedvault-guard", "zone": 10, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.seedvault-guard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.seedvault-guard", "lines": ["Mosswake asks the party to separate attackers from a living seedvault.", "", ""]},
     {"id": "event.gale-vigil", "zone": 12, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.gale-vigil", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.gale-vigil", "lines": ["The Revised Orrery opens a six-pulse storm vigil.", "", ""]},
     {"id": "event.rootglass-relay-waystone", "zone": 2, "x": 15, "y": 7, "kind": "save_point", "worlds": ["world.overprint"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The relay waystone records a route through the sealed divide.", "", ""]},
-    {"id": "event.rootglass-relay-warden", "zone": 2, "x": 18, "y": 10, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "boss.rootglass-relay-warden", "requires": ["puzzle.rootglass-relay-solved"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.rootglass-relay-warden", "lines": ["The Relay Warden gathers every rejected route into one body.", "", ""]}
+    {"id": "event.rootglass-relay-warden", "zone": 2, "x": 18, "y": 10, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "boss.rootglass-relay-warden", "requires": ["puzzle.rootglass-relay-solved"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.rootglass-relay-warden", "lines": ["The Relay Warden gathers every rejected route into one body.", "", ""]},
+    {"id": "event.lumen-route-board", "zone": 1, "x": 4, "y": 7, "kind": "service", "worlds": ["world.crowned"], "arg": 16, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The public route board lists open roads and named witnesses.", "", ""]},
+    {"id": "event.lumen-formation", "zone": 1, "x": 6, "y": 7, "kind": "service", "worlds": ["world.crowned"], "arg": 17, "flag": null, "requires": ["capability.formation-ledger"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The formation desk opens after the glass mural lesson.", "", ""]},
+    {"id": "event.lumen-waystone", "zone": 1, "x": 15, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 18, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The village waystone records position without charging for rest.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -3298,97 +3315,153 @@
       "id": "service.lumen-travel-shop", "name": "Mallow & Steel",
       "kind": "shop", "cost": 0, "shop_start": 0, "shop_count": 4,
       "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Travel goods for the original Crystal Road."
     },
     {
       "id": "service.lumen-inn", "name": "Lumen Inn",
       "kind": "inn", "cost": 24, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The inn restores every available roster member and records a checkpoint."
     },
     {
       "id": "service.route-exchange", "name": "Route Exchange",
       "kind": "shop", "cost": 0, "shop_start": 4, "shop_count": 4,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 110, "sell_percent": 55,
       "message": "Equipment salvaged from both world histories."
     },
     {
       "id": "service.archive-information", "name": "Archive Desk",
       "kind": "information", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The desk records vehicle, relay, and transformed-world clues."
     },
     {
       "id": "service.relay-formation", "name": "Relay Conclave",
       "kind": "formation", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "Assign the active formation before control passes to another party."
     },
     {
       "id": "service.waystone", "name": "Waystone",
       "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The waystone records position, party, vehicle, world, and event continuation."
     },
     {
       "id": "service.bracken-supply", "name": "Bracken Supply",
       "kind": "shop", "cost": 0, "shop_start": 8, "shop_count": 4,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Flood medicine and defensive gear for the Reedmaze crossings."
     },
     {
       "id": "service.bracken-rest", "name": "Bracken Ferryhouse",
       "kind": "inn", "cost": 32, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The ferryhouse restores the roster and records the current lock."
     },
     {
       "id": "service.sable-chandler", "name": "Sable Chandler",
       "kind": "shop", "cost": 0, "shop_start": 12, "shop_count": 4,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Harbor relics and storm gear tested along the Open Margin."
     },
     {
       "id": "service.meridian-records", "name": "Meridian Records",
       "kind": "information", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The public desk lists omissions, witnesses, and every submitted revision."
     },
     {
       "id": "service.meridian-clinic", "name": "Meridian Clinic",
       "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The clinic restores every available member and records a public checkpoint."
     },
     {
       "id": "service.mosswake-supply", "name": "Mosswake Supply Mat",
       "kind": "shop", "cost": 0, "shop_start": 16, "shop_count": 2,
       "worlds": ["world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Portable flood medicine and witness-marked tide gear."
     },
     {
       "id": "service.orrery-supply", "name": "Orrery Weather Desk",
       "kind": "shop", "cost": 0, "shop_start": 18, "shop_count": 2,
       "worlds": ["world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Forecast supplies revised after every storm."
     },
     {
       "id": "service.bellweather-supply", "name": "Bellweather Ward Chest",
       "kind": "shop", "cost": 0, "shop_start": 20, "shop_count": 2,
       "worlds": ["world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Emergency provisions whose authority expires with the alarm."
     },
     {
       "id": "service.emberstep-supply", "name": "Emberstep Open Kiln",
       "kind": "shop", "cost": 0, "shop_start": 22, "shop_count": 2,
       "worlds": ["world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
       "message": "Kiln-tested road gear with its makers named."
     },
     {
       "id": "service.orchard-recovery", "name": "Pale Orchard Table",
       "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.manyroad"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
       "message": "The assembly restores every available member and records the current draft."
+    },
+    {
+      "id": "service.lumen-route-board", "name": "Lumen Route Board",
+      "kind": "information", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
+      "message": "Open: Rootglass by the south trail. Sky Archive by the north stair."
+    },
+    {
+      "id": "service.lumen-formation", "name": "Lumen Formation Desk",
+      "kind": "formation", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned"],
+      "requires": ["capability.formation-ledger"], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
+      "message": "The desk opens the active formation and front/back row ledger."
+    },
+    {
+      "id": "service.lumen-waystone", "name": "Lumen Waystone",
+      "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 0,
+      "message": "The waystone restores the roster and records the village checkpoint."
     }
   ],
   "shop": [

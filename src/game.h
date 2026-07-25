@@ -84,13 +84,13 @@
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x633c6c7f)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x6a61acb8)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x6c5cf93b)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4bac4024)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x8fae11b3)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x170d66a3)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x618da23a)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x4b63112d)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -103,9 +103,10 @@
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x088af748)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x64ea9b2e)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xad7c5261)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xbf2a700f)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x9aa2a253)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x6a4b606f)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
+#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xc888761f)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x70c1a69b)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
@@ -801,6 +802,15 @@ typedef enum fantasy_service_kind {
     FANTASY_SERVICE_KIND_COUNT = 5
 } fantasy_service_kind;
 
+typedef enum fantasy_town_service_role {
+    FANTASY_TOWN_SERVICE_SHOP = 0,
+    FANTASY_TOWN_SERVICE_INN = 1,
+    FANTASY_TOWN_SERVICE_INFORMATION = 2,
+    FANTASY_TOWN_SERVICE_FORMATION = 3,
+    FANTASY_TOWN_SERVICE_CHECKPOINT = 4,
+    FANTASY_TOWN_SERVICE_ROLE_COUNT = 5
+} fantasy_town_service_role;
+
 typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_DIALOGUE = 0,
     FANTASY_EVENT_OP_CHOICE = 1,
@@ -962,6 +972,14 @@ typedef struct fantasy_dungeon_template_data {
     int recovery_interaction;
 } fantasy_dungeon_template_data;
 
+typedef struct fantasy_town_template_data {
+    const char *id;
+    int zone;
+    fantasy_world_state world;
+    int events[FANTASY_TOWN_SERVICE_ROLE_COUNT];
+    int services[FANTASY_TOWN_SERVICE_ROLE_COUNT];
+} fantasy_town_template_data;
+
 typedef struct fantasy_event_instruction {
     fantasy_event_opcode op;
     int a;
@@ -1025,6 +1043,10 @@ typedef struct fantasy_service_data {
     int shop_start;
     int shop_count;
     uint32_t world_mask;
+    uint32_t requires[FANTASY_STORY_FLAG_WORD_COUNT];
+    uint32_t forbids[FANTASY_STORY_FLAG_WORD_COUNT];
+    int buy_percent;
+    int sell_percent;
     const char *message;
 } fantasy_service_data;
 
@@ -1668,6 +1690,17 @@ int game_shop_price(int slot);
 int game_service_shop_count(const game_state *game);
 const char *game_service_shop_name(const game_state *game, int slot);
 int game_service_shop_price(const game_state *game, int slot);
+bool game_shop_is_selling(const game_state *game);
+int game_shop_listing_count(const game_state *game);
+const char *game_shop_listing_name(const game_state *game, int slot);
+int game_shop_listing_price(const game_state *game, int slot);
+int game_shop_listing_owned(const game_state *game, int slot);
+bool game_shop_listing_available(const game_state *game, int slot);
+int game_shop_listing_item(const game_state *game, int slot);
+int game_shop_listing_gear(const game_state *game, int slot);
+bool game_shop_listing_preview(
+    const game_state *game, int slot, int *roster_id, int *loadout_slot,
+    fantasy_gear_preview *preview);
 int game_cinematic_count(void);
 const fantasy_cinematic_data *game_cinematic_at(int index);
 int game_cinematic_find(const char *id);
@@ -1722,6 +1755,9 @@ void game_set_focus(game_state *game, bool focused);
 game_event game_take_pending_event(game_state *game);
 int game_audio_cue_for_event(const game_state *game, game_event event);
 game_event game_shop_buy(game_state *game, int slot);
+game_event game_shop_sell(game_state *game, int slot);
+game_event game_shop_confirm(game_state *game);
+game_event game_shop_toggle_mode(game_state *game);
 game_event game_shop_move(game_state *game, int direction);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_menu_move_slot(game_state *game, int direction);
@@ -1832,6 +1868,8 @@ bool game_event_state_contract_selftest(
 bool game_world_transform_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_dungeon_kit_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_town_service_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);

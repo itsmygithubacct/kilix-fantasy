@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 16,
+  "contract_version": 17,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -601,6 +601,27 @@
       "interaction_count": 8
     }
   },
+  "town_services": {
+    "roles": [
+      "shop",
+      "inn",
+      "information",
+      "formation",
+      "checkpoint"
+    ],
+    "minimum_authored_templates": 1,
+    "availability": "world-mask-and-semantic-flags",
+    "transactions": "ordinary-goods-and-unequipped-gear",
+    "protected_goods": "never-listed",
+    "price_rounding": "buy-ceil-sell-floor-minimum-one",
+    "equipment_preview": "first-compatible-active-member-exact-deltas",
+    "persistence": "save-v11-shop-mode-and-cursor",
+    "audit": {
+      "runtime_mode": "town-service-test",
+      "report_bytes": 128,
+      "role_count": 5
+    }
+  },
   "air_travel": {
     "vehicle": "vehicle.starling-kite",
     "selection_modes": [
@@ -1110,7 +1131,10 @@
         "service.orrery-supply",
         "service.bellweather-supply",
         "service.emberstep-supply",
-        "service.orchard-recovery"
+        "service.orchard-recovery",
+        "service.lumen-route-board",
+        "service.lumen-formation",
+        "service.lumen-waystone"
       ],
       "script": [
         "script.overprint-awakening",
@@ -1275,7 +1299,10 @@
         "event.seedvault-guard",
         "event.gale-vigil",
         "event.rootglass-relay-waystone",
-        "event.rootglass-relay-warden"
+        "event.rootglass-relay-warden",
+        "event.lumen-route-board",
+        "event.lumen-formation",
+        "event.lumen-waystone"
       ],
       "story_flag": [
         "story.ione-call",

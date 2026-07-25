@@ -61,9 +61,9 @@ COLLECTION_COUNTS = {
     "destination": 4,
     "world": 3,
     "region": 32,
-    "service": 16,
+    "service": 19,
     "script": 30,
-    "event": 131,
+    "event": 134,
     "story_flag": 76,
 }
 LEGACY_BINDINGS = {
@@ -306,6 +306,9 @@ DUNGEON_REQUIRED_BINDINGS = [
     "encounter-region", "scripted-boss", "checkpoint",
     "shortcut-recovery",
 ]
+TOWN_SERVICE_ROLES = [
+    "shop", "inn", "information", "formation", "checkpoint",
+]
 AIR_TRAVEL_SELECTION_MODES = [
     "free-traversal", "authored-destination", "local-safe-landing",
 ]
@@ -514,8 +517,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 9,
-            "campaign schema version must be 9")
+    require(campaign.get("schema_version") == 10,
+            "campaign schema version must be 10")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -537,6 +540,7 @@ def validate_campaign_bindings(campaign: Any,
     story_flags = campaign.get("story_flags")
     interactions = campaign.get("map_interactions")
     dungeon_templates = campaign.get("dungeon_templates")
+    town_templates = campaign.get("town_templates")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -561,6 +565,8 @@ def validate_campaign_bindings(campaign: Any,
             "campaign map interactions must be an array")
     require(isinstance(dungeon_templates, list),
             "campaign dungeon templates must be an array")
+    require(isinstance(town_templates, list),
+            "campaign town templates must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -676,7 +682,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
-            "dungeon_interactions", "air_travel", "party_information",
+            "dungeon_interactions", "town_services", "air_travel",
+            "party_information",
             "loadout_management", "world_transformation",
             "stable_ids", "save",
         },
@@ -684,8 +691,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 16,
-            "rules contract version must be 16")
+    require(document["contract_version"] == 17,
+            "rules contract version must be 17")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1453,6 +1460,163 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "FANTASY_MAP_INTERACTION_KIND_COUNT",
             ) == len(DUNGEON_INTERACTION_KINDS),
             "dungeon interaction runtime kind count differs",
+        )
+
+    town_services = require_keys(
+        document["town_services"],
+        {
+            "roles", "minimum_authored_templates", "availability",
+            "transactions", "protected_goods", "price_rounding",
+            "equipment_preview", "persistence", "audit",
+        },
+        "town service contract",
+    )
+    require_exact_list(
+        town_services["roles"], TOWN_SERVICE_ROLES,
+        "town service roles",
+    )
+    require(
+        town_services["minimum_authored_templates"] == 1,
+        "town authored-template minimum differs",
+    )
+    require(
+        town_services["availability"] ==
+        "world-mask-and-semantic-flags",
+        "town service availability differs",
+    )
+    require(
+        town_services["transactions"] ==
+        "ordinary-goods-and-unequipped-gear",
+        "town transaction policy differs",
+    )
+    require(
+        town_services["protected_goods"] == "never-listed",
+        "town protected-goods policy differs",
+    )
+    require(
+        town_services["price_rounding"] ==
+        "buy-ceil-sell-floor-minimum-one",
+        "town price rounding differs",
+    )
+    require(
+        town_services["equipment_preview"] ==
+        "first-compatible-active-member-exact-deltas",
+        "town equipment preview policy differs",
+    )
+    require(
+        town_services["persistence"] ==
+        "save-v11-shop-mode-and-cursor",
+        "town service persistence differs",
+    )
+    town_audit = require_keys(
+        town_services["audit"],
+        {"runtime_mode", "report_bytes", "role_count"},
+        "town service audit",
+    )
+    require(
+        town_audit == {
+            "runtime_mode": "town-service-test",
+            "report_bytes": 128,
+            "role_count": 5,
+        },
+        "town service audit differs",
+    )
+    if campaign is not None:
+        templates = campaign.get("town_templates")
+        campaign_events = campaign.get("events")
+        campaign_services = campaign.get("services")
+        campaign_zones = campaign.get("zones")
+        require(
+            isinstance(templates, list) and
+            isinstance(campaign_events, list) and
+            isinstance(campaign_services, list) and
+            isinstance(campaign_zones, list),
+            "campaign town service records are absent",
+        )
+        require(
+            len(templates) >=
+            town_services["minimum_authored_templates"],
+            "campaign has too few authored town templates",
+        )
+        events_by_id = {
+            event.get("id"): event
+            for event in campaign_events
+            if isinstance(event, dict)
+        }
+        zones_by_id = {
+            zone.get("id"): zone
+            for zone in campaign_zones
+            if isinstance(zone, dict)
+        }
+        expected_event_kinds = {
+            "shop": "shop",
+            "inn": "save_point",
+            "information": "service",
+            "formation": "service",
+            "checkpoint": "save_point",
+        }
+        require(
+            any(
+                service.get("kind") == "shop" and
+                (
+                    service.get("buy_percent") != 100 or
+                    service.get("sell_percent") != 50
+                )
+                for service in campaign_services
+                if isinstance(service, dict)
+            ),
+            "campaign lacks an authored regional price modifier",
+        )
+        for service in campaign_services:
+            require(
+                isinstance(service, dict) and
+                isinstance(service.get("requires"), list) and
+                isinstance(service.get("forbids"), list) and
+                isinstance(service.get("buy_percent"), int) and
+                isinstance(service.get("sell_percent"), int),
+                "campaign service availability or pricing is absent",
+            )
+        for template in templates:
+            require(
+                isinstance(template, dict) and
+                template.get("id", "").startswith("town.") and
+                template.get("zone") in zones_by_id and
+                zones_by_id[template["zone"]].get("kind") in
+                    {"town", "capital"} and
+                isinstance(template.get("roles"), dict) and
+                set(template["roles"]) == set(TOWN_SERVICE_ROLES),
+                "campaign town template identity or roles differ",
+            )
+            for role, event_id in template["roles"].items():
+                event = events_by_id.get(event_id)
+                require(
+                    isinstance(event, dict) and
+                    event.get("kind") == expected_event_kinds[role] and
+                    template.get("world") in event.get("worlds", []) and
+                    isinstance(event.get("arg"), int) and
+                    0 <= event["arg"] < len(campaign_services) and
+                    campaign_services[event["arg"]].get("kind") == role and
+                    set(
+                        campaign_services[event["arg"]].get("requires", [])
+                    ).issubset(event.get("requires", [])) and
+                    set(
+                        campaign_services[event["arg"]].get("forbids", [])
+                    ).issubset(event.get("forbids", [])),
+                    "campaign town service role binding differs",
+                )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text, "FANTASY_TOWN_SERVICE_ROLE_COUNT"
+            ) == len(TOWN_SERVICE_ROLES),
+            "town service runtime role count differs",
+        )
+    if source_text is not None:
+        require(
+            "game_town_service_selftest" in source_text and
+            "game_shop_sell" in source_text and
+            "game_shop_listing_preview" in source_text,
+            "town service runtime audit or transaction path is absent",
         )
 
     air_travel = require_keys(

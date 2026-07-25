@@ -13,7 +13,7 @@ traversable postgame. Broader content-scale production remains in progress.
 - Seventeen authored overworld, town, dungeon, and interior zones each have
   Crowned, Overprint, and Manyroad variants. Collision, gated exits, 32
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
-  puzzles, 16 services, waystones, dialogue, and scripted battles all come
+  puzzles, 19 services, waystones, dialogue, and scripted battles all come
   from campaign data.
 - The Rootglass Relay is the first reusable dungeon template: eight authored
   interaction roles bind a treasure, unprompted secret, switch, gated door,
@@ -22,6 +22,15 @@ traversable postgame. Broader content-scale production remains in progress.
   recovery route. Step and action semantics, persistence, collision changes,
   safe relocation, and save/load continuation are data-driven.
   `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `c5253be9`.
+- Lumen Crowned is the first reusable town template. Its five ordered roles
+  bind a shop, paid inn, information board, progression-gated formation desk,
+  and free waystone to authored map events and service records. Shops expose
+  BUY and SELL tabs, region-specific price percentages with fixed rounding,
+  owned quantities, capacity and affordability checks, and an exact
+  first-compatible-member equipment preview. Sales accept ordinary items and
+  unequipped shop gear only; equipped gear and protected records never enter
+  the listing. `--town-service-test` freezes the 128-byte transaction,
+  progression, recovery, and save-v11 cursor audit at CRC `c888761f`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -37,7 +46,7 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `bf2a700f`; current and version-10 saves retain the transformed world,
+  at CRC `6a4b606f`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -68,7 +77,7 @@ traversable postgame. Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `8fae11b3`, alongside
+  and scripted-outcome save/resume behavior at CRC `170d66a3`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -291,7 +300,7 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 511 stable IDs, including
+  portable packages. The rules manifest freezes 517 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, scripts, authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
@@ -302,8 +311,8 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 222
-candidate public-source files, exactly 129 declared media files, eight
+must account for every media hash. `make test-release-clean` scans all 225
+candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
 shipped licenses.
@@ -357,8 +366,8 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 105-case compiler rejection corpus covering
-all 29 authored record families, 60 cross-record relations, and 16 spell
+the 110-case compiler rejection corpus covering
+all 30 authored record families, 64 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
@@ -400,7 +409,7 @@ View/Menu/Home, L3/R3 arrangement:
   attempts escape.
   D-pad directions choose ready allies and targets; with a signature kit
   selected they instead arm its four authored inputs.
-- Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
+- Menus and story: D-pad navigation, A confirm/equip/trade/advance, X
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
   applies the canonical scene skip. L3 cycles the six party-information pages
   while loadout is open. The field system menu exposes the
@@ -432,7 +441,9 @@ View/Menu/Home, L3/R3 arrangement:
   pauses, `I` opens battle settings, `[`/`]` changes battle speed, `,`/`.`
   changes message speed, and repeated Escape attempts commit ready allies to
   withdrawing.
-- Shop/menu: number keys purchase listed stock. In the loadout panel,
+- Shop/menu: arrows choose listed stock, Enter trades, and `R` switches
+  between BUY and SELL. Shop rows show price and owned quantity; sale listings
+  omit equipped gear and protected records. In the loadout panel,
   left/right selects an ally, up/down selects one of six gear slots or the
   summon slot, Enter applies the displayed next compatible owned choice
   (including `NONE`), and `R` cycles that ally's learned or in-progress

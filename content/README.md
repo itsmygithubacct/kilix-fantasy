@@ -52,9 +52,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 29 authored record families, 60
-cross-record relations, and all 16 spell fields. Its 105 exact messages produce
-corpus CRC `a2832acc`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 30 authored record families, 64
+cross-record relations, and all 16 spell fields. Its 110 exact messages produce
+corpus CRC `cd3fb48e`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add

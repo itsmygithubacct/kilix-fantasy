@@ -643,6 +643,8 @@ static game_event apply_direction(game_state *game,
 static game_event apply_detail(game_state *game,
                                const kittyin_action_event *event)
 {
+    if (game->mode == GAME_MODE_SHOP)
+        return game_shop_toggle_mode(game);
     if (game->mode == GAME_MODE_WORLD &&
         event->device == KITTYIN_DEVICE_GAMEPAD)
         return game_begin_encounter(game);
@@ -665,6 +667,8 @@ static game_event apply_detail(game_state *game,
 
 static game_event apply_context(game_state *game)
 {
+    if (game->mode == GAME_MODE_SHOP)
+        return game_shop_toggle_mode(game);
     if (game->mode == GAME_MODE_WORLD)
         return game_open_formation(game);
     if (game->mode == GAME_MODE_ENCOUNTER)
@@ -681,7 +685,7 @@ static game_event apply_confirm(game_state *game,
 {
     (void)event;
     if (game->mode == GAME_MODE_SHOP)
-        return game_shop_buy(game, game->menu_index);
+        return game_shop_confirm(game);
     if (game->mode == GAME_MODE_ENCOUNTER)
         return game_confirm_battle_command(game);
     return game_action(game);
@@ -1175,6 +1179,7 @@ static bool input_action_walk(kittyin_device_kind device,
     game.mode = GAME_MODE_SHOP;
     game.shop_id = 0;
     game.menu_index = 0;
+    game.menu_slot = 0;
     game.gil = 10000;
     gil_before = game.gil;
     action = test_action(GAME_INPUT_DOWN, device);
@@ -1188,6 +1193,20 @@ static bool input_action_walk(kittyin_device_kind device,
         return fail_input_test(
             error, error_size, "controller shop purchase failed");
     fields[3] = (uint32_t)(gil_before - game.gil);
+    action = test_action(GAME_INPUT_DETAIL, device);
+    if (
+        game_input_apply(&game, &action).event != GAME_EVENT_CONFIRM ||
+        !game_shop_is_selling(&game)
+    )
+        return fail_input_test(
+            error, error_size, "shop sell tab was unreachable");
+    action = test_action(GAME_INPUT_DETAIL, device);
+    if (
+        game_input_apply(&game, &action).event != GAME_EVENT_CONFIRM ||
+        game_shop_is_selling(&game)
+    )
+        return fail_input_test(
+            error, error_size, "shop buy tab was unreachable");
     action = test_action(GAME_INPUT_CANCEL, device);
     (void)game_input_apply(&game, &action);
 

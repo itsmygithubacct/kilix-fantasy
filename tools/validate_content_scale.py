@@ -122,7 +122,7 @@ def validate_dashboard(
     require(document["targets"] == TARGETS, "scale targets differ")
     require(document["subtargets"] == SUBTARGETS, "scale subtargets differ")
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 9, "campaign schema must be 9")
+    require(campaign.get("schema_version") == 10, "campaign schema must be 10")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity differs")
     require(isinstance(rules, dict), "rules must be an object")

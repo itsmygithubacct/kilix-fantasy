@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 105-case malformed-content corpus at
-CRC `a2832acc`. Every one of 29 campaign/cinematic record families, 60
+`test_compiler_negative.py` freezes the 110-case malformed-content corpus at
+CRC `cd3fb48e`. Every one of 30 campaign/cinematic record families, 64
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -161,13 +161,13 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `ad7c5261`. It freezes all eight condition families, six inspection
+against CRC `9aa2a253`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `bf2a700f`. It visits and walks all 51 world/zone variants, freezes
+CRC `6a4b606f`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -182,6 +182,14 @@ travel, the waystone checkpoint, resumable scripted boss, reusable recovery
 shortcut, and version-11 persistence. The compiler and world-graph suites
 separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
+
+`test_town_services.py` runs the Lumen town/service audit twice against CRC
+`c888761f`. Its 128-byte report binds all five authored roles, rejects the
+formation desk before its semantic flag, freezes BUY/SELL rounding in two
+regions, and checks affordability, stack capacity, protected-record
+exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
+protection, exact equipment previews, paid recovery, information, waystone
+recovery, and byte-identical version-11 shop-mode and cursor persistence.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
@@ -215,7 +223,7 @@ camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 131 events, eight map interactions, four authored air
+world/zone variants, 134 events, eight map interactions, four authored air
 destinations, one air-accessible optional event, 32 encounter regions, every
 recovery route, all three ending eligibility paths, and postgame reachability
 from authored data; its negative cases reject a stranded traversal role,
@@ -232,7 +240,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `8fae11b3`. The in-process fixture rejects an underfunded Open
+against CRC `170d66a3`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,
@@ -241,7 +249,8 @@ repeat prizes, exercises protected-target failure, and completes endurance on
 exactly its sixth pulse.
 
 `test_input.py` runs the semantic device matrix and the same field, system,
-six-page party-information, formation, shop, air-route, and ATB action walk on
+six-page party-information, formation, shop BUY/SELL, air-route, and ATB
+action walk on
 keyboard and controller. It enforces deterministic repeat, disconnect release,
 runtime remapping, locked-route focus retention, free-flight cancellation,
 last-device prompt switching, and seven paired prompt-render goldens, including

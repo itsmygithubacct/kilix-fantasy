@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "updated_at": "2026-07-24",
+  "updated_at": "2026-07-25",
   "basis": "Primary-profile original content scale target",
   "targets": {
     "permanent_roster": 12,
@@ -76,7 +76,12 @@
       {"id": "interior.rootglass-answer-plate", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-puzzle"},
       {"id": "interior.rootglass-waystone-chamber", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-waystone"},
       {"id": "interior.rootglass-warden-vault", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-warden"},
-      {"id": "interior.rootglass-return-fold", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-shortcut"}
+      {"id": "interior.rootglass-return-fold", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-shortcut"},
+      {"id": "interior.lumen-mallow-and-steel", "zone": "lumen-village", "anchor": "event.lumen-travel-shop"},
+      {"id": "interior.lumen-hearth-room", "zone": "lumen-village", "anchor": "event.lumen-inn"},
+      {"id": "interior.lumen-route-board", "zone": "lumen-village", "anchor": "event.lumen-route-board"},
+      {"id": "interior.lumen-formation-desk", "zone": "lumen-village", "anchor": "event.lumen-formation"},
+      {"id": "interior.lumen-waystone-alcove", "zone": "lumen-village", "anchor": "event.lumen-waystone"}
     ],
     "enemy_families": [
       {"id": "family.slime-knight", "members": ["Slime Knight"], "role": "durable opening physical"},

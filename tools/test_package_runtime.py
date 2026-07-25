@@ -47,6 +47,7 @@ def main() -> int:
             ("--event-state-test",),
             ("--world-transform-test",),
             ("--dungeon-kit-test",),
+            ("--town-service-test",),
             ("--air-travel-test",),
             ("--party-information-test",),
             ("--loadout-safety-test",),
@@ -68,7 +69,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=24 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=25 controls=1 telemetry=1 "
         "audio=1 graphics=1 render=2"
     )
     return 0

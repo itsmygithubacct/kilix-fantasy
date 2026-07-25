@@ -26,6 +26,7 @@
     "events",
     "map-interactions",
     "dungeon-templates",
+    "town-templates",
     "cinematic-index",
     "cinematic-scenes",
     "cinematic-localization",
@@ -88,6 +89,10 @@
     "dungeon-checkpoint",
     "dungeon-boss-flag",
     "dungeon-recovery",
+    "town-zone",
+    "town-world",
+    "town-role",
+    "town-service",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -311,6 +316,14 @@
       "path": ["dungeon_templates", 0, "id"],
       "value": "invalid",
       "error": "dungeon template 0 identity or roles are invalid"
+    },
+    {
+      "id": "negative.record.town-templates",
+      "document": "campaign",
+      "coverage": "record:town-templates",
+      "path": ["town_templates", 0, "id"],
+      "value": "invalid",
+      "error": "town template 0 identity or roles are invalid"
     },
     {
       "id": "negative.record.cinematic-index",
@@ -791,6 +804,38 @@
       "path": ["dungeon_templates", 0, "recovery"],
       "value": "interaction.rootglass-relay-door",
       "error": "dungeon template 0 recovery route is invalid"
+    },
+    {
+      "id": "negative.relation.town-zone",
+      "document": "campaign",
+      "coverage": "relation:town-zone",
+      "path": ["town_templates", 0, "zone"],
+      "value": "unknown-town",
+      "error": "town template 0 identity or roles are invalid"
+    },
+    {
+      "id": "negative.relation.town-world",
+      "document": "campaign",
+      "coverage": "relation:town-world",
+      "path": ["town_templates", 0, "world"],
+      "value": "world.overprint",
+      "error": "town template 0 service role is invalid"
+    },
+    {
+      "id": "negative.relation.town-role",
+      "document": "campaign",
+      "coverage": "relation:town-role",
+      "path": ["town_templates", 0, "roles", "shop"],
+      "value": "event.unknown",
+      "error": "town template 0 identity or roles are invalid"
+    },
+    {
+      "id": "negative.relation.town-service",
+      "document": "campaign",
+      "coverage": "relation:town-service",
+      "path": ["town_templates", 0, "roles", "information"],
+      "value": "event.pell-rootglass-warning",
+      "error": "town template 0 service role is invalid"
     },
     {
       "id": "negative.relation.cinematic-localization",
