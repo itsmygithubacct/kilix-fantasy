@@ -34,7 +34,7 @@
     {"id": "KF6-ATB-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-ATB-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["src/game.h", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-ATB-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-ATB-004", "profile": "primary", "priority": "P0", "status": "partial", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
+    {"id": "KF6-ATB-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "tests/test_action_lifecycle.py", "runtime:action-lifecycle-test"]},
     {"id": "KF6-ATB-005", "profile": "primary", "priority": "P0", "status": "partial", "phase": 1, "suite": "atb-clock", "evidence": ["src/game.c", "runtime:campaign-test"]},
     {"id": "KF6-ATB-006", "profile": "primary", "priority": "P0", "status": "partial", "phase": 1, "suite": "atb-clock", "evidence": ["src/main.c", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-ATB-007", "profile": "primary", "priority": "P1", "status": "partial", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},

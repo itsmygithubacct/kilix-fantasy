@@ -81,6 +81,7 @@
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
+#define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1540,6 +1541,8 @@ bool game_protected_goods_selftest(uint32_t *hash, char *error,
 bool game_row_rules_selftest(uint32_t *hash, char *error,
                              size_t error_size);
 bool game_equipment_eligibility_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_action_lifecycle_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

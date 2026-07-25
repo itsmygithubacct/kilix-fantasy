@@ -29,6 +29,13 @@ idempotent postconditions, and replay without story mutation. The 24,000-tick
 campaign test validates state after every fixed update and enforces its final
 save CRC.
 
+`test_action_lifecycle.py` runs the committed-action matrix twice against CRC
+`4a3f1cea`. It freezes selected, preparation, execution, resolution, recovery,
+complete, and cancelled boundaries; exact phase durations; death interruption
+and cancelled-state persistence; stable-ID retargeting; invalid-target
+preflight; post-commit empty-side cost/fizzle; reflection and replacement
+priority; and delayed leave/return behavior.
+
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
 ordinary, invalid-candidate, row, and three-party formation controllers;

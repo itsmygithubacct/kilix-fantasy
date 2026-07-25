@@ -112,7 +112,12 @@ traversable postgame. Broader content-scale production remains in progress.
   60 Hz ATB clock. Party and enemy gauges, a selectable ready queue,
   snapshotted preparation/execution/recovery actions, Active/Wait timing, five
   battle speeds, focus/manual pauses, and record/replay verification remain
-  independent of rendering. Enemy turns visibly raise the matching attack
+  independent of rendering. Committed actions preflight invalid targets,
+  retarget by stable actor ID, consume cost when their target side disappears,
+  and settle pre-resolution actor removal as a saveable cancellation.
+  `--action-lifecycle-test` freezes exact phase durations, death interruption,
+  empty-side fizzle, reflection, replacement, and delayed leave/return at CRC
+  `4a3f1cea`. Enemy turns visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy
@@ -223,8 +228,8 @@ the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
-lifecycle checks, row-rule and equipment-eligibility vectors, telemetry privacy
-checks, two-device action walks, remap
+lifecycle checks, row-rule, equipment-eligibility, and action-lifecycle
+vectors, telemetry privacy checks, two-device action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

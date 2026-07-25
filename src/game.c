@@ -5408,6 +5408,81 @@ static game_event use_item(game_state *game, fantasy_actor_ref source,
     return GAME_EVENT_ERROR;
 }
 
+static bool target_mode_is_allied(fantasy_target_mode mode)
+{
+    return mode == FANTASY_TARGET_SELF ||
+           mode == FANTASY_TARGET_SINGLE_ALLY ||
+           mode == FANTASY_TARGET_ALL_ALLIES ||
+           mode == FANTASY_TARGET_DEAD_ALLY;
+}
+
+static fantasy_target_request spell_target_request(
+    const fantasy_spell_data *spell,
+    uint32_t target_enemy_id, uint32_t target_party_id)
+{
+    bool allied = spell && target_mode_is_allied(spell->target_mode);
+    return (fantasy_target_request){
+        .mode = spell ? spell->target_mode : FANTASY_TARGET_SELF,
+        .selection = FANTASY_SELECTION_MANUAL,
+        .side = spell &&
+                spell->target_mode == FANTASY_TARGET_EVERYONE ?
+                FANTASY_TARGET_SIDE_EITHER :
+                (allied ? FANTASY_TARGET_SIDE_ALLIED :
+                 FANTASY_TARGET_SIDE_OPPOSING),
+        .row = FANTASY_TARGET_ROW_EITHER,
+        .count = FANTASY_TARGET_CAPACITY,
+        .include_ko =
+            spell && spell->target_mode == FANTASY_TARGET_DEAD_ALLY,
+        .allow_empty = false,
+        .split_power =
+            spell && spell->effect == FANTASY_EFFECT_DAMAGE &&
+            (spell->target_mode == FANTASY_TARGET_ALL_ENEMIES ||
+             spell->target_mode == FANTASY_TARGET_EVERYONE ||
+             spell->target_mode == FANTASY_TARGET_ROW) ?
+            FANTASY_SPLIT_SCALED_GROUP : FANTASY_SPLIT_NONE,
+        .selected_actor_id =
+            allied ? target_party_id : target_enemy_id
+    };
+}
+
+static fantasy_target_request summon_target_request(
+    const fantasy_summon_data *summon,
+    uint32_t target_enemy_id, uint32_t target_party_id)
+{
+    bool allied = summon && target_mode_is_allied(summon->target_mode);
+    return (fantasy_target_request){
+        .mode = summon ? summon->target_mode : FANTASY_TARGET_SELF,
+        .selection = FANTASY_SELECTION_MANUAL,
+        .side = summon &&
+                summon->target_mode == FANTASY_TARGET_EVERYONE ?
+                FANTASY_TARGET_SIDE_EITHER :
+                (allied ? FANTASY_TARGET_SIDE_ALLIED :
+                 FANTASY_TARGET_SIDE_OPPOSING),
+        .row = FANTASY_TARGET_ROW_EITHER,
+        .count = FANTASY_TARGET_CAPACITY,
+        .include_ko =
+            summon && summon->target_mode == FANTASY_TARGET_DEAD_ALLY,
+        .allow_empty = false,
+        .split_power = FANTASY_SPLIT_NONE,
+        .selected_actor_id =
+            allied ? target_party_id : target_enemy_id
+    };
+}
+
+static bool target_request_has_candidate(
+    game_state *game, fantasy_actor_ref source,
+    const fantasy_target_request *request)
+{
+    fantasy_target_set targets;
+    uint32_t rng;
+    bool valid;
+    if (!game) return false;
+    rng = game->rng;
+    valid = game_resolve_targets(game, source, request, &targets);
+    game->rng = rng;
+    return valid && targets.count > 0;
+}
+
 static game_event cast_selected_spell(game_state *game, int actor_index,
                                       const fantasy_battle_action *action,
                                       fantasy_resolution *resolution)
@@ -5416,7 +5491,6 @@ static game_event cast_selected_spell(game_state *game, int actor_index,
     const fantasy_spell_data *spell;
     int spell_index = action->spell;
     int cost;
-    bool allied;
     fantasy_actor_ref source = {
         FANTASY_ACTOR_PARTY, actor->actor_id
     };
@@ -5425,34 +5499,10 @@ static game_event cast_selected_spell(game_state *game, int actor_index,
         return GAME_EVENT_ERROR;
     spell = &FANTASY_SPELLS[spell_index];
     cost = game_spell_cost(actor, spell_index);
-    allied = spell->target_mode == FANTASY_TARGET_SELF ||
-             spell->target_mode == FANTASY_TARGET_SINGLE_ALLY ||
-             spell->target_mode == FANTASY_TARGET_ALL_ALLIES ||
-             spell->target_mode == FANTASY_TARGET_DEAD_ALLY;
     effect = (fantasy_effect){
         .kind = spell->effect,
-        .target = {
-            .mode = spell->target_mode,
-            .selection = FANTASY_SELECTION_MANUAL,
-            .side = spell->target_mode == FANTASY_TARGET_EVERYONE ?
-                    FANTASY_TARGET_SIDE_EITHER :
-                    (allied ? FANTASY_TARGET_SIDE_ALLIED :
-                     FANTASY_TARGET_SIDE_OPPOSING),
-            .row = FANTASY_TARGET_ROW_EITHER,
-            .count = FANTASY_TARGET_CAPACITY,
-            .include_ko =
-                spell->target_mode == FANTASY_TARGET_DEAD_ALLY,
-            .allow_empty = false,
-            .split_power =
-                spell->effect == FANTASY_EFFECT_DAMAGE &&
-                (spell->target_mode == FANTASY_TARGET_ALL_ENEMIES ||
-                 spell->target_mode == FANTASY_TARGET_EVERYONE ||
-                 spell->target_mode == FANTASY_TARGET_ROW) ?
-                FANTASY_SPLIT_SCALED_GROUP : FANTASY_SPLIT_NONE,
-            .selected_actor_id =
-                allied ?
-                action->target_party_id : action->target_enemy_id
-        },
+        .target = spell_target_request(
+            spell, action->target_enemy_id, action->target_party_id),
         .power = spell->power,
         .elements = spell->element == FANTASY_ELEMENT_NONE ? 0u :
                     FANTASY_ELEMENT_BIT(spell->element),
@@ -5474,13 +5524,18 @@ static game_event cast_selected_spell(game_state *game, int actor_index,
             ((spell->flags & FANTASY_SPELL_FLAG_PERCENTAGE) != 0u ?
              FANTASY_EFFECT_FLAG_PERCENTAGE : 0u)
     };
-    if (!member_spell_available(actor, spell_index) || actor->mp < cost ||
-        (has_status(actor->statuses, FANTASY_STATUS_SILENCE) &&
-         (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u)) {
+    if (!member_spell_available(actor, spell_index) || actor->mp < cost) {
         set_message(game, "That spell is not learned or cannot be cast now.");
         return GAME_EVENT_ERROR;
     }
     actor->mp -= cost;
+    if (has_status(actor->statuses, FANTASY_STATUS_SILENCE) &&
+        (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u) {
+        set_message(
+            game,
+            "The committed spell cost is consumed, but silence breaks it.");
+        return GAME_EVENT_ERROR;
+    }
     if (spell->effect == FANTASY_EFFECT_HEAL)
         effect.power = saturating_add_int(
             effect.power,
@@ -5842,7 +5897,6 @@ static game_event invoke_summon(game_state *game, int actor_index,
     int summon_index = action->summon;
     const fantasy_summon_data *summon;
     uint32_t used_bit;
-    bool allied;
     fantasy_actor_ref source = {
         FANTASY_ACTOR_PARTY, actor->actor_id
     };
@@ -5855,28 +5909,10 @@ static game_event invoke_summon(game_state *game, int actor_index,
     if ((game->summon_used_mask & used_bit) != 0u ||
         actor->mp < summon->cost)
         return GAME_EVENT_ERROR;
-    allied = summon->target_mode == FANTASY_TARGET_SELF ||
-             summon->target_mode == FANTASY_TARGET_SINGLE_ALLY ||
-             summon->target_mode == FANTASY_TARGET_ALL_ALLIES ||
-             summon->target_mode == FANTASY_TARGET_DEAD_ALLY;
     effect = (fantasy_effect){
         .kind = summon->effect,
-        .target = {
-            .mode = summon->target_mode,
-            .selection = FANTASY_SELECTION_MANUAL,
-            .side = summon->target_mode == FANTASY_TARGET_EVERYONE ?
-                    FANTASY_TARGET_SIDE_EITHER :
-                    (allied ? FANTASY_TARGET_SIDE_ALLIED :
-                     FANTASY_TARGET_SIDE_OPPOSING),
-            .row = FANTASY_TARGET_ROW_EITHER,
-            .count = FANTASY_TARGET_CAPACITY,
-            .include_ko =
-                summon->target_mode == FANTASY_TARGET_DEAD_ALLY,
-            .split_power = FANTASY_SPLIT_NONE,
-            .selected_actor_id =
-                allied ? action->target_party_id :
-                action->target_enemy_id
-        },
+        .target = summon_target_request(
+            summon, action->target_enemy_id, action->target_party_id),
         .power = summon->power,
         .elements = summon->element == FANTASY_ELEMENT_NONE ? 0u :
                     FANTASY_ELEMENT_BIT(summon->element),
@@ -5945,10 +5981,16 @@ game_event game_battle_command(game_state *game, fantasy_command command)
     if (target < 0 || target >= game->enemy_count ||
         game->enemies[target].hp <= 0)
         target = first_living_enemy(game);
-    if (command == FANTASY_COMMAND_ATTACK && target < 0)
+    if ((command == FANTASY_COMMAND_ATTACK ||
+         command == FANTASY_COMMAND_SCAN) &&
+        target < 0)
         return GAME_EVENT_NONE;
     if (command == FANTASY_COMMAND_SKILL) {
         const fantasy_spell_data *spell;
+        fantasy_actor_ref source = {
+            FANTASY_ACTOR_PARTY, actor->actor_id
+        };
+        fantasy_target_request request;
         if (game->selected_spell < 0 ||
             game->selected_spell >= FANTASY_SPELL_COUNT)
             return GAME_EVENT_ERROR;
@@ -5959,6 +6001,17 @@ game_event game_battle_command(game_state *game, fantasy_command command)
              (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u)) {
             set_message(game, "That spell is not learned or cannot be cast now.");
             game->atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
+            return GAME_EVENT_ERROR;
+        }
+        request = spell_target_request(
+            spell,
+            target >= 0 ? game->enemies[target].actor_id : 0u,
+            game->selected_party >= 0 &&
+            game->selected_party < FANTASY_PARTY_COUNT ?
+            game->party[game->selected_party].actor_id : 0u);
+        if (!target_request_has_candidate(game, source, &request)) {
+            set_message(game, "That spell has no valid target.");
+            game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
             return GAME_EVENT_ERROR;
         }
     } else if (command == FANTASY_COMMAND_ITEM) {
@@ -5972,6 +6025,11 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         set_message(game, "The formation command has not been unlocked.");
         return GAME_EVENT_ERROR;
     } else if (command == FANTASY_COMMAND_UNIQUE) {
+        fantasy_actor_ref source = {
+            FANTASY_ACTOR_PARTY, actor->actor_id
+        };
+        fantasy_battle_action pending;
+        fantasy_target_request request;
         int count = member_command_count(actor);
         if (count < 1) {
             set_message(game, "This actor has no signature command.");
@@ -5984,7 +6042,27 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         if (unique_command < 0 ||
             unique_command >= FANTASY_SIGNATURE_COMMAND_COUNT)
             return GAME_EVENT_ERROR;
+        pending = (fantasy_battle_action){
+            .target_enemy_id =
+                target >= 0 ? game->enemies[target].actor_id : 0u,
+            .target_party_id =
+                game->selected_party >= 0 &&
+                game->selected_party < FANTASY_PARTY_COUNT ?
+                game->party[game->selected_party].actor_id : 0u
+        };
+        request = signature_target(
+            &FANTASY_SIGNATURE_COMMANDS[unique_command], &pending);
+        if (!target_request_has_candidate(game, source, &request)) {
+            set_message(
+                game, "That signature command has no valid target.");
+            game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
+            return GAME_EVENT_ERROR;
+        }
     } else if (command == FANTASY_COMMAND_SUMMON) {
+        fantasy_actor_ref source = {
+            FANTASY_ACTOR_PARTY, actor->actor_id
+        };
+        fantasy_target_request request;
         uint32_t used_bit =
             UINT32_C(1) << (unsigned int)actor->roster_id;
         game->selected_summon = actor->equipped_summon;
@@ -6000,6 +6078,17 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         if (actor->mp <
             FANTASY_SUMMONS[game->selected_summon].cost) {
             set_message(game, "There is not enough MP to invoke that summon.");
+            return GAME_EVENT_ERROR;
+        }
+        request = summon_target_request(
+            &FANTASY_SUMMONS[game->selected_summon],
+            target >= 0 ? game->enemies[target].actor_id : 0u,
+            game->selected_party >= 0 &&
+            game->selected_party < FANTASY_PARTY_COUNT ?
+            game->party[game->selected_party].actor_id : 0u);
+        if (!target_request_has_candidate(game, source, &request)) {
+            set_message(game, "That summon has no valid target.");
+            game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
             return GAME_EVENT_ERROR;
         }
     }
@@ -6324,7 +6413,8 @@ static void set_action_actor_phase(game_state *game,
     actor->phase_ticks = 0u;
 }
 
-static void finish_battle_action(game_state *game)
+static void settle_battle_action(
+    game_state *game, fantasy_action_phase outcome)
 {
     fantasy_battle_action completed = game->battle_action;
     fantasy_atb_actor *actor =
@@ -6351,7 +6441,7 @@ static void finish_battle_action(game_state *game)
         .spell = -1,
         .summon = -1,
         .unique_command = -1,
-        .phase = FANTASY_ACTION_COMPLETE
+        .phase = outcome
     };
     if (game->battle_round < INT_MAX) game->battle_round++;
     game->selected_party = lowest_party_hp(game);
@@ -6361,10 +6451,49 @@ static void finish_battle_action(game_state *game)
         game->atb_context = FANTASY_ATB_CONTEXT_NONE;
 }
 
+static void finish_battle_action(game_state *game)
+{
+    settle_battle_action(game, FANTASY_ACTION_COMPLETE);
+}
+
+static bool battle_action_actor_alive(const game_state *game)
+{
+    const fantasy_battle_action *action =
+        game ? &game->battle_action : NULL;
+    if (!action || !action->active) return false;
+    if (action->side == FANTASY_ACTOR_PARTY)
+        return action->actor >= 0 &&
+               action->actor < FANTASY_PARTY_COUNT &&
+               game->party[action->actor].hp > 0;
+    return action->side == FANTASY_ACTOR_ENEMY &&
+           action->actor >= 0 &&
+           action->actor < game->enemy_count &&
+           game->enemies[action->actor].hp > 0;
+}
+
+static void cancel_battle_action(game_state *game)
+{
+    fantasy_battle_action interrupted = game->battle_action;
+    const char *name =
+        interrupted.side == FANTASY_ACTOR_PARTY ?
+        game_active_party_name(game, interrupted.actor) :
+        game_enemy_name(game->enemies[interrupted.actor].kind);
+    settle_battle_action(game, FANTASY_ACTION_CANCELLED);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s is removed before resolution; the action is cancelled.",
+        name);
+}
+
 static void update_battle_action(game_state *game)
 {
     fantasy_battle_action snapshot;
     if (!game->battle_action.active) return;
+    if (game->battle_action.phase <= FANTASY_ACTION_RESOLVING &&
+        !battle_action_actor_alive(game)) {
+        cancel_battle_action(game);
+        return;
+    }
     if (game->battle_action.phase == FANTASY_ACTION_SELECTED) {
         game->battle_action.phase = FANTASY_ACTION_PREPARING;
         game->battle_action.phase_ticks = 0u;
@@ -9223,7 +9352,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                 game->battle_action.summon != -1 ||
                 game->battle_action.unique_command != -1 ||
                 game->battle_action.command_input != 0 ||
-                game->battle_action.phase != FANTASY_ACTION_COMPLETE ||
+                (game->battle_action.phase != FANTASY_ACTION_COMPLETE &&
+                 game->battle_action.phase != FANTASY_ACTION_CANCELLED) ||
                 game->battle_action.phase_ticks != 0u)) {
         message = "inactive battle action is not clear";
     }
@@ -15229,6 +15359,390 @@ bool game_equipment_eligibility_selftest(
         return fail_test(
             error, error_size,
             "equipment eligibility report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_action_lifecycle_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    fantasy_actor_ref source;
+    fantasy_effect revive;
+    fantasy_resolution resolution;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t phase_mask = 0u;
+    uint32_t old_target_id;
+    uint32_t new_target_id;
+    int actor;
+    int before;
+    int cost;
+    int enemy;
+    int phase_tick;
+    int retarget_damage;
+    int reflect_damage;
+    int jump_damage;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "action phase setup failed");
+    for (enemy = 0; enemy < game.enemy_count; ++enemy)
+        set_status(
+            &game.enemies[enemy].statuses,
+            game.enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_battle_command(&game, FANTASY_COMMAND_DEFEND) !=
+            GAME_EVENT_DEFEND ||
+        game.battle_action.phase != FANTASY_ACTION_SELECTED ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "selected action boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_SELECTED;
+    game_update(&game);
+    if (game.battle_action.phase != FANTASY_ACTION_PREPARING ||
+        game.battle_action.phase_ticks != 0u ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "preparation boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_PREPARING;
+    for (phase_tick = 1;
+         phase_tick < (int)FANTASY_ACTION_PREPARE_TICKS;
+         ++phase_tick) {
+        game_update(&game);
+        if (game.battle_action.phase != FANTASY_ACTION_PREPARING ||
+            game.battle_action.phase_ticks !=
+                (uint32_t)phase_tick ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "preparation duration drifted");
+    }
+    game_update(&game);
+    if (game.battle_action.phase != FANTASY_ACTION_EXECUTING ||
+        game.battle_action.phase_ticks != 0u ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "execution boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_EXECUTING;
+    for (phase_tick = 1;
+         phase_tick < (int)FANTASY_ACTION_EXECUTE_TICKS;
+         ++phase_tick) {
+        game_update(&game);
+        if (game.battle_action.phase != FANTASY_ACTION_EXECUTING ||
+            game.battle_action.phase_ticks !=
+                (uint32_t)phase_tick ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "execution duration drifted");
+    }
+    game_update(&game);
+    if (game.battle_action.phase != FANTASY_ACTION_RESOLVING ||
+        game.battle_action.phase_ticks != 0u ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "resolution boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_RESOLVING;
+    game_update(&game);
+    if (game.battle_action.phase != FANTASY_ACTION_RECOVERING ||
+        game.battle_action.phase_ticks != 0u ||
+        (game.defend_mask & UINT32_C(1)) == 0u ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "recovery boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_RECOVERING;
+    for (phase_tick = 1;
+         phase_tick < (int)FANTASY_ACTION_RECOVERY_TICKS;
+         ++phase_tick) {
+        game_update(&game);
+        if (game.battle_action.phase != FANTASY_ACTION_RECOVERING ||
+            game.battle_action.phase_ticks !=
+                (uint32_t)phase_tick ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "recovery duration drifted");
+    }
+    game_update(&game);
+    if (game.battle_action.active ||
+        game.battle_action.phase != FANTASY_ACTION_COMPLETE ||
+        game.battle_round != 1 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "completed action boundary failed");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_COMPLETE;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "interruption setup failed");
+    for (enemy = 0; enemy < game.enemy_count; ++enemy)
+        set_status(
+            &game.enemies[enemy].statuses,
+            game.enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_battle_command(&game, FANTASY_COMMAND_DEFEND) !=
+            GAME_EVENT_DEFEND)
+        return fail_test(
+            error, error_size, "interrupted action did not queue");
+    game_update(&game);
+    apply_hp_change(
+        &game, test_party_actor(&game, FANTASY_JOB_KNIGHT),
+        -game.party[FANTASY_JOB_KNIGHT].hp);
+    game_update(&game);
+    if (game.battle_action.active ||
+        game.battle_action.phase != FANTASY_ACTION_CANCELLED ||
+        game.party_atb[FANTASY_JOB_KNIGHT].phase !=
+            FANTASY_ATB_REMOVED ||
+        (game.defend_mask & UINT32_C(1)) != 0u ||
+        game.battle_round != 1 ||
+        !game_validate(&game, NULL, 0u) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.battle_action.phase != FANTASY_ACTION_CANCELLED ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "pre-resolution interruption was not cancelled and saved");
+    phase_mask |= UINT32_C(1) << FANTASY_ACTION_CANCELLED;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "enemy interruption setup failed");
+    game.enemy_atb[0].gauge = FANTASY_ATB_GAUGE_MAX;
+    game.enemy_atb[0].phase = FANTASY_ATB_READY;
+    begin_enemy_action(&game, 0);
+    game_update(&game);
+    apply_hp_change(
+        &game, test_enemy_actor(&game, 0), -game.enemies[0].hp);
+    game_update(&game);
+    if (game.battle_action.active ||
+        game.battle_action.phase != FANTASY_ACTION_CANCELLED ||
+        game.enemy_atb[0].phase != FANTASY_ATB_REMOVED ||
+        game.battle_round != 1 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "enemy pre-resolution interruption did not cancel");
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "retarget setup failed");
+    for (enemy = 0; enemy < game.enemy_count; ++enemy) {
+        game.enemies[enemy].max_hp = 2000;
+        game.enemies[enemy].hp = 2000;
+        set_status(
+            &game.enemies[enemy].statuses,
+            game.enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    }
+    game.selected_enemy = 0;
+    old_target_id = game.enemies[0].actor_id;
+    new_target_id = game.enemies[1].actor_id;
+    before = game.enemies[1].hp;
+    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
+            GAME_EVENT_ATTACK)
+        return fail_test(
+            error, error_size, "retarget action did not queue");
+    game_update(&game);
+    apply_hp_change(
+        &game, test_enemy_actor(&game, 0), -game.enemies[0].hp);
+    if (!test_finish_battle_action(&game, 64) ||
+        game.enemies[1].hp >= before ||
+        game.battle_action.phase != FANTASY_ACTION_COMPLETE ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "committed target did not retarget by stable actor ID");
+    retarget_damage = before - game.enemies[1].hp;
+
+    actor = test_prepare_roster_encounter(
+        &game, FANTASY_ROSTER_SOL, -1);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "empty-side setup failed");
+    game.party[actor].learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_RETURN;
+    game.selected_spell = FANTASY_SPELL_RETURN;
+    game.selected_party = 0;
+    before = game.party[actor].mp;
+    if (!test_ready_party_actor(&game, actor) ||
+        game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
+            GAME_EVENT_ERROR ||
+        game.party[actor].mp != before ||
+        game.battle_action.active ||
+        game.atb_context != FANTASY_ATB_CONTEXT_TARGET_SELECT)
+        return fail_test(
+            error, error_size,
+            "empty target side was not rejected before preparation");
+    apply_hp_change(
+        &game, test_party_actor(&game, 0), -game.party[0].hp);
+    if (game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
+            GAME_EVENT_MAGIC)
+        return fail_test(
+            error, error_size,
+            "valid dead-ally action did not queue");
+    cost = game_spell_cost(&game.party[actor], FANTASY_SPELL_RETURN);
+    game_update(&game);
+    source = test_party_actor(&game, actor);
+    revive = (fantasy_effect){
+        .kind = FANTASY_EFFECT_REVIVE,
+        .target = {
+            .mode = FANTASY_TARGET_DEAD_ALLY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_ALLIED,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .include_ko = true,
+            .selected_actor_id = game.party[0].actor_id
+        },
+        .power = 100,
+        .chance = UINT16_MAX
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &revive, &resolution);
+    if (game.party[0].hp <= 0 ||
+        !test_finish_battle_action(&game, 64) ||
+        game.party[actor].mp != before - cost ||
+        game.last_effect_count != 0 ||
+        game.battle_action.phase != FANTASY_ACTION_COMPLETE ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "post-commit empty target did not consume cost and fizzle");
+
+    actor = test_prepare_roster_encounter(
+        &game, FANTASY_ROSTER_MIRA, -1);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "reflection action setup failed");
+    game.party[actor].learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_FIRE;
+    game.selected_spell = FANTASY_SPELL_FIRE;
+    set_status(
+        &game.enemies[0].statuses,
+        game.enemies[0].status_ticks,
+        FANTASY_STATUS_REFLECT, 0u);
+    before = 0;
+    for (enemy = 0; enemy < FANTASY_PARTY_COUNT; ++enemy)
+        before += game.party[enemy].hp;
+    {
+        int target_hp = game.enemies[0].hp;
+        if (!test_ready_party_actor(&game, actor) ||
+            game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
+                GAME_EVENT_MAGIC ||
+            !test_finish_battle_action(&game, 64) ||
+            game.enemies[0].hp != target_hp ||
+            !test_log_has_reaction(
+                &game,
+                FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)))
+            return fail_test(
+                error, error_size,
+                "reflected committed spell did not preserve priority");
+    }
+    reflect_damage = before;
+    for (enemy = 0; enemy < FANTASY_PARTY_COUNT; ++enemy)
+        reflect_damage -= game.party[enemy].hp;
+    if (reflect_damage <= 0)
+        return fail_test(
+            error, error_size,
+            "reflected committed spell caused no source-side damage");
+
+    actor = test_prepare_roster_encounter(
+        &game, FANTASY_ROSTER_MIRA, -1);
+    before = actor >= 0 ? game.enemies[0].hp : 0;
+    if (actor < 0 ||
+        !test_ready_party_actor(&game, actor) ||
+        game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
+            GAME_EVENT_ATTACK ||
+        !test_finish_battle_action(&game, 64) ||
+        game.enemies[0].hp >= before ||
+        !test_log_has_reaction(
+            &game, FANTASY_TRAIT_REPLACE_ATTACK) ||
+        !game_battle_log_recent(&game, 0) ||
+        game_battle_log_recent(&game, 0)->element !=
+            FANTASY_ELEMENT_LIGHTNING)
+        return fail_test(
+            error, error_size,
+            "committed attack replacement did not preserve priority");
+
+    actor = test_prepare_roster_encounter(
+        &game, FANTASY_ROSTER_KIVA, -1);
+    before = actor >= 0 ? game.enemies[0].hp : 0;
+    if (actor < 0 ||
+        !test_ready_party_actor(&game, actor))
+        return fail_test(
+            error, error_size, "delayed action setup failed");
+    game.selected_unique = 0;
+    if (game_battle_command(&game, FANTASY_COMMAND_UNIQUE) !=
+            GAME_EVENT_MAGIC ||
+        !test_finish_battle_action(&game, 64) ||
+        game.party[actor].delayed_ticks != 2 ||
+        game.party_atb[actor].phase != FANTASY_ATB_REMOVED)
+        return fail_test(
+            error, error_size,
+            "delayed action did not leave the timeline");
+    game_update(&game);
+    game_update(&game);
+    jump_damage = before - game.enemies[0].hp;
+    if (game.party[actor].delayed_ticks != 0 ||
+        game.party_atb[actor].phase != FANTASY_ATB_FILLING ||
+        jump_damage <= 0 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "delayed action did not return through target policy");
+
+    if (phase_mask !=
+        (UINT32_C(1) << (FANTASY_ACTION_CANCELLED + 1)) - UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "action phase coverage is incomplete");
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x4143544e));
+    test_special_report_field(report, &report_offset, phase_mask);
+    test_special_report_field(
+        report, &report_offset, FANTASY_ACTION_PREPARE_TICKS);
+    test_special_report_field(
+        report, &report_offset, FANTASY_ACTION_EXECUTE_TICKS);
+    test_special_report_field(
+        report, &report_offset, FANTASY_ACTION_RECOVERY_TICKS);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_ACTION_COMPLETE);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_ACTION_CANCELLED);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)restored.battle_action.phase);
+    test_special_report_field(report, &report_offset, old_target_id);
+    test_special_report_field(report, &report_offset, new_target_id);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)retarget_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)cost);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)reflect_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_ELEMENT_LIGHTNING);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)jump_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_ACTION_CANCELLED + 1u);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "action lifecycle report length drifted");
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
