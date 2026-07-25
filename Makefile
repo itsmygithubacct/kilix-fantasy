@@ -41,7 +41,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
-RELEASE_VERSION := 0.5.0
+RELEASE_VERSION := 0.6.0
 SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))

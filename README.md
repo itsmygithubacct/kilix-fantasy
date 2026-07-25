@@ -1,7 +1,7 @@
 # Kilix Fantasy
 
 Kilix Fantasy is an original, data-driven party RPG campaign foundation built
-on the Kilix shared terminal-game stack. Version 0.5.0 contains a coherent
+on the Kilix shared terminal-game stack. Version 0.6.0 contains a coherent
 Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
 Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
 
@@ -12,9 +12,21 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   shops, treasure, save points, checkpoints, dialogue, and cutscenes.
 - Persistent quests and world flags that unlock routes, spells, equipment,
   formation commands, boss encounters, and changed event presentation.
-- Arden, Mira, Sol, and Tamsin have distinct jobs, rows, equipment slots,
-  owned gear, inventories, spell-learning masks, HP/MP/XP growth, time
-  ratings, and seventeen battle conditions.
+- A stable fifteen-record roster contains twelve permanent heroes, two
+  combat guests, and one noncombatant witness. Recruitment, active/reserve,
+  guest, unavailable, separated, injured, and departed states preserve each
+  identity's level, HP/MP, equipment, magic, observed actions, and party
+  ownership. The formation ledger changes the four active positions and rows
+  while enforcing required-character and scenario locks; three scenario
+  parties can split, save, switch, and reunite without duplicating members.
+- Every permanent hero has authored stat growth, equipment and magic
+  eligibility, and an original signature kit. Seventeen data-defined
+  signatures cover steal/borrow, reusable tools, charge/release, input
+  sequences, observed hostile arts, stance/terrain changes, repeat,
+  creature control, delayed aerial returns, and direct guard/scan effects.
+  Temporary guests can replace equipment, commands, control policy, and
+  growth, while Stormwritten Mira temporarily replaces her stats, sprite,
+  command kit, and equipment policy.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -58,14 +70,16 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   The current Crystal Road chapter triggers and records `cin.crown-unbound`;
   the other ten approved scenes are packaged for their authored later-campaign
   hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 4 KiB version-7 saves preserve the complete campaign, cinematic,
-  four-member roster, ATB gauges/ready order, in-flight action, and timing
-  settings together with formation, objective, stable enemy identity,
-  conditions, bestiary discovery, and battle-log continuation while retaining
-  zeroed, validated expansion space. The bounded dispatcher explicitly
-  migrates version 6 and every retained version 1–5 format.
+- Crash-safe 4 KiB version-8 saves preserve the complete campaign, cinematic,
+  fifteen-member roster, active and separated party ownership, alternate
+  forms, observed arts, command continuation, ATB gauges/ready order,
+  in-flight action, and timing settings together with formation, objective,
+  stable enemy identity, conditions, bestiary discovery, and battle-log
+  continuation while retaining zeroed, validated expansion space. The
+  bounded dispatcher explicitly migrates version 7 and every retained
+  version 1–6 format.
   Golden fixtures exercise the two smallest shipped payloads, while the
-  in-process suite verifies every migration path through version 6.
+  in-process suite verifies every migration path through version 7.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -122,7 +136,7 @@ pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders nine screen states including cinematic, Chronicle,
+resources, renders eleven screen states including formation, cinematic, Chronicle,
 high-contrast, and two missing-asset fallbacks, and enforces aggregate and
 standalone cinematic goldens. Packages include approved 640x360 and 320x180
 cinematic derivatives while omitting the larger source masters.
@@ -130,20 +144,25 @@ cinematic derivatives while omitting the larger source masters.
 ## Controls
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
-  visible Bronze Blade practice swing anywhere, `I` opens party equipment,
-  `C` opens recorded illustrated scenes, `H` cycles
+  visible Bronze Blade practice swing anywhere, `F` opens the formation
+  ledger once unlocked, `I` opens party equipment, `C` opens recorded
+  illustrated scenes, `H` cycles
   standard/high-contrast/reduced-motion presentation, `B` starts a local
   encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
   up/down switches among ready allies, `1` attacks, `2` casts/uses the
   selected job art, `3` uses a context-sensitive item on the selected ally,
-  `4` defends, `5` changes row once unlocked, and `6` scans the selected
-  enemy. Scan element codes are `F` fire, `I` ice, `L` lightning, `W` water,
+  `4` defends, `5` changes row once unlocked, `6` scans the selected enemy,
+  and `7` uses the selected signature. `U` cycles multi-command kits, while
+  `Z`/`X`/`C`/`V` select authored sequence inputs 0–3. Scan element codes are
+  `F` fire, `I` ice, `L` lightning, `W` water,
   `E` earth, `N` wind, `H` holy, and `S` shadow. `M` toggles Active/Wait, `P`
   pauses, `[`/`]` changes battle speed, `,`/`.` changes message speed, and
   repeated Escape attempts commit ready allies to withdrawing.
 - Shop/menu: number keys purchase listed stock, arrows select party members,
   Enter equips the next compatible owned item, and Escape closes the panel.
+  In formation, up/down selects an eligible roster member, left/right selects
+  an active slot, Enter assigns it, and `R` changes that slot's row.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same
   postcondition while skipping, and F5/F9 save or resume the stable text node.
   In the Chronicle, left/right chooses a recorded scene, up/down reads its

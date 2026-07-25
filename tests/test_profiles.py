@@ -53,16 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (14, 42, 27),
+            (20, 41, 22),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 141)
+        self.assertEqual(report["stable_ids"], 147)
         self.assertEqual(report["save_bytes"], 4096)
-        self.assertEqual(report["contract_version"], 2)
+        self.assertEqual(report["save_version"], 8)
+        self.assertEqual(report["contract_version"], 3)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -131,6 +132,17 @@ class ProfileContractTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["enemies"][0]["name"] = "Renamed Slime"
         with self.assertRaisesRegex(VALIDATOR.ContractError, "stable enemy IDs"):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][0], campaign["roster"][1] = (
+            campaign["roster"][1],
+            campaign["roster"][0],
+        )
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "stable roster IDs"):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][0]["id"] = "command.changed"
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "stable command IDs"):
             self.validate(campaign=campaign)
 
 

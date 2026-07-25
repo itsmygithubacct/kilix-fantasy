@@ -8,10 +8,11 @@ asserts version-2 inventory/currency semantics.
 The in-process genre test also constructs both formats field by field, rejects
 unknown versions, oversized formations, duplicate actor IDs, invalid boss
 phases, malformed tactical state, impossible bestiary discovery, inactive
-condition durations, invalid log entries, and nonzero reserves. It directly
-migrates versions 3–6 and round-trips every version-7 campaign, cinematic,
-ATB, formation, objective, condition, bestiary, and battle-log subsystem in
-the 4 KiB envelope.
+condition durations, foreign signature kits, malformed forms and roster
+identities, invalid log entries, and nonzero reserves. It directly migrates
+versions 3–7 and round-trips every version-8 campaign, cinematic, roster,
+scenario-party, alternate-form, command, ATB, formation, objective,
+condition, bestiary, and battle-log subsystem in the 4 KiB envelope.
 
 The Phase 2 interaction matrices cover every target mode and retarget policy,
 all five formations, all eight elements plus non-elemental damage, equipment
@@ -27,12 +28,20 @@ idempotent postconditions, and replay without story mutation. The 24,000-tick
 campaign test validates state after every fixed update and enforces its final
 save CRC.
 
+The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
+separated, active, guest, and departed transitions; required-member,
+ordinary, invalid-candidate, row, and three-party formation controllers;
+active/reserve/catch-up growth; all ten command behavior modules; observed
+hostile-art learning; exactly-once creature control and delayed returns; an AI
+guest; and a transformed command sequence saved between inputs.
+
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,
-equipment, dialogue, shop, battle, cinematic, high-contrast cinematic, and
-Chronicle states. It verifies both world and cinematic missing-asset fallbacks
-and enforces one aggregate scene CRC. Standalone render goldens cover the
-high-contrast multipart boss and the Crown Unbound presentation.
+equipment, formation, dialogue, shop, battle, cinematic, high-contrast
+cinematic, and Chronicle states. It verifies both world and cinematic
+missing-asset fallbacks and enforces one aggregate scene CRC. Standalone
+render goldens cover the high-contrast multipart boss and the Crown Unbound
+presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait semantics, stable namespaces,

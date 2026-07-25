@@ -130,6 +130,63 @@ class CampaignCompilerTests(unittest.TestCase):
             set(COMPILER.OBJECTIVES),
         )
 
+    def test_progression_and_command_modules_are_bounded(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["progression"]["xp_factor"] = True
+        self.rejected(campaign, "progression contract")
+        campaign = deepcopy(self.campaign)
+        campaign["progression"]["reserve_xp_percent"] = 101
+        self.rejected(campaign, "progression contract")
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][0], campaign["commands"][1] = (
+            campaign["commands"][1],
+            campaign["commands"][0],
+        )
+        self.rejected(campaign, "stable command order")
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][1]["sequence"] = []
+        self.rejected(campaign, "behavior contract")
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][3]["flags"] = ["physical", "physical"]
+        self.rejected(campaign, "flags are invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][4]["behavior"] = "direct"
+        self.rejected(campaign, "every behavior module")
+
+    def test_roster_identity_and_formation_contracts_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][0], campaign["roster"][1] = (
+            campaign["roster"][1],
+            campaign["roster"][0],
+        )
+        self.rejected(campaign, "stable roster order")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][0]["equipment"] = [1]
+        self.rejected(campaign, "ineligible equipment")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][3]["initial_slot"] = 2
+        self.rejected(campaign, "initial formation")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][13]["commands"] = ["command.oath"]
+        self.rejected(campaign, "noncombatant contract")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][12]["initial_condition"] = "ready"
+        self.rejected(campaign, "guest lifecycle")
+
+    def test_alternate_form_override_is_validated(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["forms"] = []
+        self.rejected(campaign, "Stormwritten override")
+        campaign = deepcopy(self.campaign)
+        campaign["forms"][0]["roster"] = "roster.arden"
+        self.rejected(campaign, "Stormwritten roster binding")
+        campaign = deepcopy(self.campaign)
+        campaign["forms"][0]["commands"] = []
+        self.rejected(campaign, "traits or command kit")
+        campaign = deepcopy(self.campaign)
+        campaign["forms"][0]["duration"] = 0
+        self.rejected(campaign, "field duration")
+
     def test_boolean_is_not_an_integer(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["encounters"][0]["boss"] = True

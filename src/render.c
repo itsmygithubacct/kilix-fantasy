@@ -193,18 +193,20 @@ static void draw_arden_extension_foot_anchored(
 }
 
 static bool player_motion_cell(const game_state *game,
-                               const game_graphics *graphics, int row,
+                               const game_graphics *graphics,
+                               int party_index,
                                ki_td_rgba8 *image)
 {
     static const int side_columns[] = {4, 5, 4, 5};
     bool moving = game->walk_ticks > 0u;
     int phase = (int)((game->walk_phase / 3u) % 4u);
     int column;
+    int row = game_active_sprite(game, party_index);
     bool mirrored = false;
     game_hero_motion_variant variant = GAME_HERO_MOTION_DOWN_A;
-    if (row == FANTASY_JOB_KNIGHT &&
+    if (game->party[party_index].roster_id == FANTASY_ROSTER_ARDEN &&
         game->standard_attack_ticks > 0 &&
-        game->standard_attack_actor == FANTASY_JOB_KNIGHT)
+        game->standard_attack_actor == party_index)
         return game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
                                   6, row, image);
     if (game->player_facing == GAME_PLAYER_DOWN) {
@@ -431,8 +433,9 @@ static void draw_world(ki_td_soft_renderer *renderer,
                                    GAME_PROFILE.enemy, 1.0f);
         }
         if (game->standard_attack_ticks > 0 &&
-            game->standard_attack_actor == FANTASY_JOB_KNIGHT &&
-            game->active_member == FANTASY_JOB_KNIGHT)
+            game->standard_attack_actor == game->active_member &&
+            game->party[game->active_member].roster_id ==
+                FANTASY_ROSTER_ARDEN)
             draw_arden_extension_foot_anchored(
                 renderer, view, graphics, px, py + 5.0f, 22, 22);
         if (game->vehicle_mode != 0)
@@ -469,23 +472,25 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
     (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_CHARACTERS,
                           member->hp > 0 ?
                           (hit ? 7 : (attacking ? 6 : 0)) :
-                          7, index,
+                          7, game_active_sprite(game, index),
                           22.0f +
                           (hit ?
                            (float)((game->enemy_attack_ticks & 1) * 2 - 1) :
                            0.0f),
                           y + 1.0f, 20, 22,
                           member->hp > 0 ? 1.0f : 0.45f);
-    if (attacking && index == FANTASY_JOB_KNIGHT)
+    if (attacking &&
+        member->roster_id == FANTASY_ROSTER_ARDEN)
         draw_arden_extension_at(
             renderer, view, graphics, 22.0f, y + 1.0f, 20, 22);
     (void)snprintf(label, sizeof label, "%c%s L%d %c %.5s",
                    index == game->selected_party ? '>' : ' ',
-                   game_party_name(index), member->level,
+                   game_active_party_name(game, index), member->level,
                    member->row == 0 ? 'F' : 'B',
                    game_status_mask_name(member->statuses));
     text_at(canvas, view,
-            attacking && index == FANTASY_JOB_KNIGHT ? 51.0f : 45.0f,
+            attacking && member->roster_id == FANTASY_ROSTER_ARDEN ?
+            51.0f : 45.0f,
             y + 2.0f, label, GAME_PROFILE.text, 1);
     draw_bar(renderer, view, 45.0f, y + 11.0f, 58.0f,
              member->hp, member->max_hp, GAME_PROFILE.player);
@@ -520,7 +525,7 @@ static const char *battle_actor_name(const game_state *game,
     int index;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         if (game->party[index].actor_id == actor_id)
-            return game_party_name(index);
+            return game_active_party_name(game, index);
     for (index = 0; index < game->enemy_count; ++index)
         if (game->enemies[index].actor_id == actor_id)
             return game_enemy_name(game->enemies[index].kind);
@@ -796,13 +801,14 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
             game_formation_name(game->formation),
             game->ready_count,
             game->ready_count > 0 ?
-            game_party_name(game->active_member) : "FILLING");
+            game_active_party_name(game, game->active_member) : "FILLING");
     }
     text_at(canvas, ui_view, 22.0f, 145.0f, label,
             present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
     (void)snprintf(label, sizeof label,
-                   "1 HIT 2 %s 3 ITEM 4 DEF 5 ROW 6 SCAN",
-                   game_spell_name(game->selected_spell));
+                   "1 HIT 2 %s 3 ITEM 4 DEF 5 ROW 6 SCAN 7 %s",
+                   game_spell_name(game->selected_spell),
+                   game_unique_command_name(game, game->active_member));
     text_at(canvas, ui_view, 22.0f, 155.0f, label,
             GAME_PROFILE.text, 1);
 }
@@ -846,11 +852,12 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){29, 38, 262, 124},
                         &style, NULL);
     (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_PORTRAITS,
-                          portrait_columns[game->menu_index], 0,
+                          portrait_columns[
+                              game_active_sprite(game, game->menu_index)], 0,
                           226.0f, 43.0f, 57, 57, 1.0f);
     (void)snprintf(line, sizeof line, "EQUIPMENT // <%s> %s",
-                   game_party_name(game->menu_index),
-                   game_job_name(game->menu_index));
+                   game_active_party_name(game, game->menu_index),
+                   game_active_job_name(game, game->menu_index));
     text_at(canvas, view, 40.0f, 47.0f, line, GAME_PROFILE.accent, 1);
     (void)snprintf(line, sizeof line, "WEAPON %s", game_gear_name(member->weapon));
     text_at(canvas, view, 40.0f, 66.0f, line, GAME_PROFILE.text, 1);
@@ -872,6 +879,53 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
         text_at(canvas, view, x + 17.0f, y + 2.0f, line,
                 GAME_PROFILE.text, 1);
     }
+}
+
+static void draw_formation(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view, sr_canvas *canvas,
+                           const game_state *game)
+{
+    char line[80];
+    int index;
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){20, 35, 280, 128},
+                        &style, NULL);
+    (void)snprintf(line, sizeof line,
+                   "FORMATION // PARTY %d // SLOT %d",
+                   game->active_party_group + 1, game->formation_slot + 1);
+    text_at(canvas, view, 29.0f, 42.0f, line, GAME_PROFILE.accent, 1);
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        const fantasy_party_member *member = &game->party[index];
+        (void)snprintf(line, sizeof line, "%c%d %-9.9s %c HP %d/%d",
+                       index == game->formation_slot ? '>' : ' ',
+                       index + 1, game_active_party_name(game, index),
+                       member->row == 0 ? 'F' : 'B',
+                       member->hp, member->max_hp);
+        text_at(canvas, view, 29.0f, 58.0f + (float)index * 15.0f,
+                line, index == game->formation_slot ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
+        const fantasy_party_member *member = game_roster_member(game, index);
+        fantasy_roster_state state = game_roster_state(game, index);
+        float x = 165.0f + (float)(index / 5) * 43.0f;
+        float y = 58.0f + (float)(index % 5) * 15.0f;
+        char state_letter =
+            state == FANTASY_ROSTER_STATE_ACTIVE ? 'A' :
+            (state == FANTASY_ROSTER_STATE_RESERVE ? 'R' :
+             (state == FANTASY_ROSTER_STATE_GUEST ? 'G' :
+              (state == FANTASY_ROSTER_STATE_SEPARATED ? 'S' : '-')));
+        (void)member;
+        (void)snprintf(line, sizeof line, "%c%.7s",
+                       state_letter, game_party_name(index));
+        text_at(canvas, view, x, y, line,
+                index == game->formation_cursor ?
+                GAME_PROFILE.accent : GAME_PROFILE.wall, 1);
+    }
+    text_at(canvas, view, 29.0f, 124.0f,
+            "UP/DOWN MEMBER  LEFT/RIGHT SLOT  ENTER ASSIGN  R ROW",
+            GAME_PROFILE.text, 1);
 }
 
 static void split_dialogue(const char *message, char first[32], char second[32])
@@ -1147,6 +1201,8 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         draw_shop(renderer, &ui_view, canvas, game, graphics);
     else if (game->mode == GAME_MODE_MENU)
         draw_menu(renderer, &ui_view, canvas, game, graphics);
+    else if (game->mode == GAME_MODE_FORMATION)
+        draw_formation(renderer, &ui_view, canvas, game);
     else if (game->mode == GAME_MODE_DIALOGUE)
         draw_dialogue(renderer, &ui_view, game, graphics);
 
@@ -1181,11 +1237,11 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     }
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "WASD MOVE ENTER ACT 1 SWING I PARTY C SCENES H ACCESS F5/F9 Q",
+                "WASD MOVE ENTER ACT F FORM I GEAR C SCENES H ACCESS F5/F9 Q",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "T TARGET R SPELL 1 ATTACK 2 CAST 3 ITEM 4 DEF 5 ROW 6 SCAN",
+                "T TARGET R SPELL U UNIQUE Z/X/C/V INPUT 1-7 COMMAND",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 211.0f,

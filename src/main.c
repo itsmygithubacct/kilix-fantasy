@@ -418,7 +418,7 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[40];
+    uint8_t scene_hashes[44];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -444,6 +444,16 @@ static int graphics_test(void)
     if (!render_scene_hash(&renderer, &game, &graphics, &hash)) goto failed;
     store_hash(scene_hashes + 4u, hash);
 
+    (void)game_back(&game);
+    game.world_flags |= GAME_WORLD_FLAG_FORMATION;
+    if (!game_roster_set_condition(
+            &game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY) ||
+        game_open_formation(&game) != GAME_EVENT_MENU)
+        goto failed;
+    game.formation_cursor = FANTASY_ROSTER_NYRA;
+    if (!render_scene_hash(&renderer, &game, &graphics, &hash)) goto failed;
+    store_hash(scene_hashes + 8u, hash);
+
     game_init(&game);
     game.player_x = 3;
     game.player_y = 2;
@@ -451,7 +461,7 @@ static int graphics_test(void)
     if (game.mode != GAME_MODE_DIALOGUE ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 8u, hash);
+    store_hash(scene_hashes + 12u, hash);
 
     game_init(&game);
     game.zone = 1;
@@ -461,7 +471,7 @@ static int graphics_test(void)
     if (game.mode != GAME_MODE_SHOP ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 12u, hash);
+    store_hash(scene_hashes + 16u, hash);
 
     game_init(&game);
     game.zone = 4;
@@ -469,14 +479,14 @@ static int graphics_test(void)
     if (game.mode != GAME_MODE_ENCOUNTER ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 16u, hash);
+    store_hash(scene_hashes + 20u, hash);
 
     game_init(&game);
     game.tick = UINT32_C(18);
     if (!render_scene_hash(&renderer, &game, NULL, &hash) ||
         hash == asset_world_hash)
         goto failed;
-    store_hash(scene_hashes + 20u, hash);
+    store_hash(scene_hashes + 24u, hash);
 
     game_init(&game);
     game.world_flags = UINT32_C(4096);
@@ -486,7 +496,7 @@ static int graphics_test(void)
             GAME_EVENT_CINEMATIC_START ||
         !render_scene_hash(&renderer, &game, &graphics, &cinematic_hash))
         goto failed;
-    store_hash(scene_hashes + 24u, cinematic_hash);
+    store_hash(scene_hashes + 28u, cinematic_hash);
     {
         game_graphics missing = graphics;
         missing.cinematics[0] = NULL;
@@ -494,18 +504,18 @@ static int graphics_test(void)
             hash == cinematic_hash)
             goto failed;
     }
-    store_hash(scene_hashes + 28u, hash);
+    store_hash(scene_hashes + 32u, hash);
 
     game.accessibility_mode = 2;
     if (!render_scene_hash(&renderer, &game, &graphics, &hash) ||
         hash == cinematic_hash)
         goto failed;
-    store_hash(scene_hashes + 32u, hash);
+    store_hash(scene_hashes + 36u, hash);
     (void)game_back(&game);
     if (game_open_chronicle(&game) != GAME_EVENT_MENU ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 36u, hash);
+    store_hash(scene_hashes + 40u, hash);
 
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
@@ -517,7 +527,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=9 fallback=2 crc=%08x\n",
+                 "cinematics=%d scenes=11 fallback=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(), hash);
@@ -552,12 +562,30 @@ static void handle_key(const kittykb_event *event, game_state *game,
     if (game->mode == GAME_MODE_SHOP && !repeat &&
         event->key >= (uint32_t)'1' && event->key <= (uint32_t)'4')
         result = game_shop_buy(game, (int)(event->key - (uint32_t)'1'));
+    else if (game->mode == GAME_MODE_FORMATION && !repeat &&
+             event_letter(event, 'r'))
+        result = game_formation_toggle_row(game);
     else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
              event_letter(event, 't'))
         result = game_cycle_target(game, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
              event_letter(event, 'r'))
         result = game_cycle_spell(game, 1);
+    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
+             event_letter(event, 'u'))
+        result = game_cycle_unique_command(game, 1);
+    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
+             event_letter(event, 'z'))
+        result = game_set_command_input(game, 0);
+    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
+             event_letter(event, 'x'))
+        result = game_set_command_input(game, 1);
+    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
+             event_letter(event, 'c'))
+        result = game_set_command_input(game, 2);
+    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
+             event_letter(event, 'v'))
+        result = game_set_command_input(game, 3);
     else if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
         result = game->mode == GAME_MODE_ENCOUNTER ?
                  game_cycle_target(game, -1) : game_move(game, -1, 0);
@@ -598,6 +626,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_battle_command(game, FANTASY_COMMAND_ROW);
     else if (!repeat && kittykb_event_matches_key(event, '6'))
         result = game_scan_target(game);
+    else if (!repeat && kittykb_event_matches_key(event, '7'))
+        result = game_battle_command(game, FANTASY_COMMAND_UNIQUE);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
@@ -605,6 +635,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_begin_encounter(game);
     else if (!repeat && event_letter(event, 'i'))
         result = game_menu_action(game, 0);
+    else if (!repeat && event_letter(event, 'f'))
+        result = game_open_formation(game);
     else if (!repeat && event_letter(event, 'c'))
         result = game_open_chronicle(game);
     else if (!repeat && event_letter(event, 'h'))
@@ -790,7 +822,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.5.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.6.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

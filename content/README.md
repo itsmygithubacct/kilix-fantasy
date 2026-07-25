@@ -4,8 +4,16 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-3 schema requires:
+The version-4 schema requires:
 
+- deterministic level, active/reserve reward, and catch-up parameters;
+- a stable fifteen-record roster with lifecycle, role, control, growth,
+  equipment, magic, sprite, formation, and command-kit fields;
+- bounded alternate-form overrides for stats, control, equipment, sprite,
+  duration, and commands;
+- stable signature commands that collectively cover every runtime behavior
+  module, with bounded targets, elements, power, resources, flags, and input
+  sequences;
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
 - unique zone IDs and unique event positions;
 - bounded event dialogue, explicit requirement/reward flags, and valid
@@ -22,8 +30,10 @@ The version-3 schema requires:
 Run `make test-content` after editing. The compiler rejects unknown tiles,
 blocked event positions, duplicate events, dangling encounter/enemy references,
 invalid flags and malformed formation sizes before C compilation begins.
-Negative and determinism tests exercise malformed scalar types, coordinates,
-reachability, flag-gating cycles, AI domains, rewards, and boolean confusion.
+Negative and determinism tests exercise malformed scalar types, progression,
+roster order and formation, guest/form overrides, command behavior coverage,
+coordinates, reachability, flag-gating cycles, AI domains, rewards, and
+boolean confusion.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
 bindings.

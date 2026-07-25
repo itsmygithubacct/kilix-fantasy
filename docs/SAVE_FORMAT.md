@@ -5,11 +5,18 @@ explicit little-endian sequence of 32-bit fields followed by zeroed reserve
 space. The machine-readable policy, stable boundaries, and reserved domains
 are defined in `content/rules.json`.
 
-- Version 7 (`KFTN`, 4096 bytes) stores the current 1704-byte field sequence
-  and requires every remaining byte to be zero. In addition to the complete
-  campaign and ATB state, it preserves stable actor IDs, condition timers,
-  formation and objective state, encounter flags, bestiary discovery, and the
-  bounded circular battle log.
+- Version 8 (`KFTN`, 4096 bytes) stores the current 3988-byte field sequence
+  and requires every remaining byte to be zero. It preserves all fifteen
+  stable roster identities, lifecycle and scenario-party ownership, active
+  slots and rows, alternate forms, progression, equipment and magic,
+  observed actions, charge/sequence/delay/control state, selected signature,
+  terrain and repeat memory, plus the complete version-7 campaign, ATB,
+  objective, bestiary, and circular battle-log state.
+- Version 7 (`KFTN`, 4096 bytes) stores its original 1704-byte field sequence
+  and requires every remaining byte to be zero. Migration retains the four
+  active identities, remaps enemy actor IDs above the expanded roster's
+  reserved range, and initializes authored reserve, guest, formation, form,
+  and command state.
 - Version 6 (`KFTN`, 4096 bytes) stores its original 632-byte field sequence
   and requires every remaining byte to be zero. It includes all four active
   party members, actor speeds/time conditions, party and enemy gauges/phases, ready
@@ -37,6 +44,6 @@ objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
 or battle-log state, blocked positions, inconsistent boss phases, impossible
 loadouts, and nonzero reserved bytes before replacing live state. The
 validation bound for enemy arrays is established before any formation
-iteration. New fields must consume reserved version-7 space or introduce a new
+iteration. New fields must consume reserved version-8 space or introduce a new
 payload version with direct tests for every retained migration path. The
-runtime currently accepts versions 1–7 and writes only version 7.
+runtime currently accepts versions 1–8 and writes only version 8.

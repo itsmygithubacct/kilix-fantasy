@@ -25,7 +25,13 @@
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
+#define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
+#define FANTASY_PERMANENT_ROSTER_COUNT 12
+#define FANTASY_ROSTER_COUNT 15
+#define FANTASY_PARTY_GROUP_COUNT 3
+#define FANTASY_COMMAND_KIT_CAPACITY 3
+#define FANTASY_COMMAND_SEQUENCE_CAPACITY 4
 #define FANTASY_ENEMY_COUNT 3
 #define FANTASY_INVENTORY_COUNT 4
 #define FANTASY_SPELL_COUNT 6
@@ -42,11 +48,11 @@
 #define FANTASY_BESTIARY_WORDS 4
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x1555b251)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xb61df2cc)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x76990a4d)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x07fc619a)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x88ce36ff)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x00208fc7)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x3e62babd)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xaf5fb98e)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -55,7 +61,8 @@ typedef enum game_mode {
     GAME_MODE_SHOP = 3,
     GAME_MODE_MENU = 4,
     GAME_MODE_CINEMATIC = 5,
-    GAME_MODE_CHRONICLE = 6
+    GAME_MODE_CHRONICLE = 6,
+    GAME_MODE_FORMATION = 7
 } game_mode;
 
 typedef enum game_player_facing {
@@ -132,12 +139,109 @@ typedef enum fantasy_job {
 
 typedef enum fantasy_command {
     FANTASY_COMMAND_ATTACK = 0,
-    FANTASY_COMMAND_SKILL = 1,
+    FANTASY_COMMAND_MAGIC = 1,
+    FANTASY_COMMAND_SKILL = FANTASY_COMMAND_MAGIC,
     FANTASY_COMMAND_ITEM = 2,
     FANTASY_COMMAND_DEFEND = 3,
     FANTASY_COMMAND_ROW = 4,
-    FANTASY_COMMAND_SCAN = 5
+    FANTASY_COMMAND_SCAN = 5,
+    FANTASY_COMMAND_UNIQUE = 6,
+    FANTASY_COMMAND_COUNT = 7
 } fantasy_command;
+
+typedef enum fantasy_roster_id {
+    FANTASY_ROSTER_ARDEN = 0,
+    FANTASY_ROSTER_MIRA = 1,
+    FANTASY_ROSTER_SOL = 2,
+    FANTASY_ROSTER_TAMSIN = 3,
+    FANTASY_ROSTER_NYRA = 4,
+    FANTASY_ROSTER_ILEX = 5,
+    FANTASY_ROSTER_ORU = 6,
+    FANTASY_ROSTER_FEN = 7,
+    FANTASY_ROSTER_KIVA = 8,
+    FANTASY_ROSTER_RUE = 9,
+    FANTASY_ROSTER_IONE = 10,
+    FANTASY_ROSTER_EDDA = 11,
+    FANTASY_ROSTER_CAIRN = 12,
+    FANTASY_ROSTER_MAYOR_PELL = 13,
+    FANTASY_ROSTER_NERAL_QUOIN = 14
+} fantasy_roster_id;
+
+typedef enum fantasy_roster_condition {
+    FANTASY_ROSTER_UNRECRUITED = 0,
+    FANTASY_ROSTER_READY = 1,
+    FANTASY_ROSTER_GUEST = 2,
+    FANTASY_ROSTER_UNAVAILABLE = 3,
+    FANTASY_ROSTER_SEPARATED = 4,
+    FANTASY_ROSTER_INJURED = 5,
+    FANTASY_ROSTER_DEPARTED = 6,
+    FANTASY_ROSTER_CONDITION_COUNT = 7
+} fantasy_roster_condition;
+
+typedef enum fantasy_roster_state {
+    FANTASY_ROSTER_STATE_UNRECRUITED = 0,
+    FANTASY_ROSTER_STATE_GUEST = 1,
+    FANTASY_ROSTER_STATE_UNAVAILABLE = 2,
+    FANTASY_ROSTER_STATE_SEPARATED = 3,
+    FANTASY_ROSTER_STATE_ACTIVE = 4,
+    FANTASY_ROSTER_STATE_RESERVE = 5,
+    FANTASY_ROSTER_STATE_INJURED = 6,
+    FANTASY_ROSTER_STATE_DEPARTED = 7
+} fantasy_roster_state;
+
+typedef enum fantasy_roster_role {
+    FANTASY_ROSTER_ROLE_PERMANENT = 0,
+    FANTASY_ROSTER_ROLE_GUEST = 1,
+    FANTASY_ROSTER_ROLE_NONCOMBATANT = 2
+} fantasy_roster_role;
+
+typedef enum fantasy_control_policy {
+    FANTASY_CONTROL_PLAYER = 0,
+    FANTASY_CONTROL_AI = 1,
+    FANTASY_CONTROL_NONE = 2
+} fantasy_control_policy;
+
+typedef enum fantasy_command_behavior {
+    FANTASY_BEHAVIOR_STEAL = 0,
+    FANTASY_BEHAVIOR_TOOL = 1,
+    FANTASY_BEHAVIOR_CHARGE_RELEASE = 2,
+    FANTASY_BEHAVIOR_INPUT_SEQUENCE = 3,
+    FANTASY_BEHAVIOR_LEARNED_ART = 4,
+    FANTASY_BEHAVIOR_STANCE_TERRAIN = 5,
+    FANTASY_BEHAVIOR_REPEAT = 6,
+    FANTASY_BEHAVIOR_CREATURE_CONTROL = 7,
+    FANTASY_BEHAVIOR_JUMP_DELAY = 8,
+    FANTASY_BEHAVIOR_DIRECT = 9,
+    FANTASY_BEHAVIOR_COUNT = 10
+} fantasy_command_behavior;
+
+enum {
+    FANTASY_COMMAND_FLAG_PHYSICAL = UINT32_C(1) << 0,
+    FANTASY_COMMAND_FLAG_MAGICAL = UINT32_C(1) << 1,
+    FANTASY_COMMAND_FLAG_HEAL = UINT32_C(1) << 2,
+    FANTASY_COMMAND_FLAG_CLEANSE = UINT32_C(1) << 3,
+    FANTASY_COMMAND_FLAG_ALL = UINT32_C(1) << 4,
+    FANTASY_COMMAND_FLAG_COVER = UINT32_C(1) << 5,
+    FANTASY_COMMAND_FLAG_INTERCEPT = UINT32_C(1) << 6,
+    FANTASY_COMMAND_FLAG_COUNTER = UINT32_C(1) << 7,
+    FANTASY_COMMAND_FLAG_GAUGE = UINT32_C(1) << 8,
+    FANTASY_COMMAND_FLAG_SCAN = UINT32_C(1) << 9,
+    FANTASY_COMMAND_FLAG_STATUS = UINT32_C(1) << 10,
+    FANTASY_COMMAND_FLAG_RAGE = UINT32_C(1) << 11
+};
+#define FANTASY_COMMAND_FLAG_MASK_ALL \
+    ((uint32_t)(FANTASY_COMMAND_FLAG_PHYSICAL | \
+                FANTASY_COMMAND_FLAG_MAGICAL | \
+                FANTASY_COMMAND_FLAG_HEAL | \
+                FANTASY_COMMAND_FLAG_CLEANSE | \
+                FANTASY_COMMAND_FLAG_ALL | \
+                FANTASY_COMMAND_FLAG_COVER | \
+                FANTASY_COMMAND_FLAG_INTERCEPT | \
+                FANTASY_COMMAND_FLAG_COUNTER | \
+                FANTASY_COMMAND_FLAG_GAUGE | \
+                FANTASY_COMMAND_FLAG_SCAN | \
+                FANTASY_COMMAND_FLAG_STATUS | \
+                FANTASY_COMMAND_FLAG_RAGE))
 
 typedef enum fantasy_status {
     FANTASY_STATUS_NONE = 0,
@@ -473,8 +577,76 @@ typedef struct fantasy_shop_data {
     int gear;
 } fantasy_shop_data;
 
+typedef struct fantasy_signature_command_data {
+    const char *id;
+    const char *name;
+    const char *description;
+    fantasy_command_behavior behavior;
+    fantasy_target_mode target_mode;
+    fantasy_element element;
+    int power;
+    int resource;
+    int duration;
+    uint32_t flags;
+    int sequence_length;
+    uint8_t sequence[FANTASY_COMMAND_SEQUENCE_CAPACITY];
+} fantasy_signature_command_data;
+
+typedef struct fantasy_roster_data {
+    const char *id;
+    const char *name;
+    const char *job;
+    fantasy_roster_role role;
+    fantasy_control_policy control;
+    int base_hp;
+    int hp_growth;
+    int base_mp;
+    int mp_growth;
+    int speed;
+    int attack;
+    uint32_t traits;
+    uint32_t equipment_mask;
+    uint32_t magic_mask;
+    int sprite;
+    int initial_row;
+    int initial_weapon;
+    int initial_armor;
+    int initial_accessory;
+    fantasy_roster_condition initial_condition;
+    int initial_party;
+    int initial_slot;
+    bool required;
+    bool equipment_locked;
+    bool persistent_growth;
+    int command_count;
+    int commands[FANTASY_COMMAND_KIT_CAPACITY];
+} fantasy_roster_data;
+
+typedef struct fantasy_form_data {
+    const char *id;
+    const char *name;
+    int roster_id;
+    fantasy_control_policy control;
+    int hp_bonus;
+    int mp_bonus;
+    int speed_bonus;
+    int attack_bonus;
+    uint32_t traits;
+    int sprite;
+    bool equipment_locked;
+    int duration;
+    int command_count;
+    int commands[FANTASY_COMMAND_KIT_CAPACITY];
+} fantasy_form_data;
+
 typedef struct fantasy_party_member {
     uint32_t actor_id;
+    int roster_id;
+    fantasy_roster_condition condition;
+    int party_owner;
+    int party_slot;
+    int form;
+    uint32_t form_ticks;
     int hp;
     int max_hp;
     int mp;
@@ -490,6 +662,14 @@ typedef struct fantasy_party_member {
     uint32_t learned_spells;
     int speed;
     uint32_t traits;
+    int command_meter;
+    uint32_t command_state;
+    uint32_t learned_actions;
+    uint32_t delayed_target_id;
+    int delayed_ticks;
+    int delayed_power;
+    fantasy_element delayed_element;
+    uint32_t controlled_actor_id;
 } fantasy_party_member;
 
 typedef struct fantasy_enemy {
@@ -566,6 +746,8 @@ typedef struct fantasy_battle_action {
     uint32_t target_enemy_id;
     uint32_t target_party_id;
     int spell;
+    int unique_command;
+    int command_input;
     fantasy_action_phase phase;
     uint32_t phase_ticks;
 } fantasy_battle_action;
@@ -579,6 +761,8 @@ typedef struct fantasy_battle_input {
     uint32_t target_enemy_id;
     uint32_t target_party_id;
     int spell;
+    int unique_command;
+    int command_input;
 } fantasy_battle_input;
 
 typedef struct fantasy_cinematic_page {
@@ -632,7 +816,7 @@ typedef struct game_state {
     uint32_t walk_phase;
     uint32_t rng;
     game_mode mode;
-    fantasy_party_member party[FANTASY_PARTY_COUNT];
+    fantasy_party_member party[FANTASY_ROSTER_COUNT];
     fantasy_enemy enemies[FANTASY_ENEMY_COUNT];
     int inventory[FANTASY_INVENTORY_COUNT];
     uint32_t gear_owned;
@@ -643,12 +827,19 @@ typedef struct game_state {
     int selected_enemy;
     int selected_party;
     int selected_spell;
+    int selected_unique;
+    int command_input;
     int encounter_id;
     int boss_phase;
     int dialogue_event;
     int dialogue_line;
     int shop_id;
     int menu_index;
+    int formation_cursor;
+    int formation_slot;
+    int active_party_group;
+    uint32_t party_required[FANTASY_PARTY_GROUP_COUNT];
+    int party_minimum[FANTASY_PARTY_GROUP_COUNT];
     int vehicle_mode;
     int accessibility_mode;
     int flash_ticks;
@@ -687,6 +878,13 @@ typedef struct game_state {
     int escape_allowed;
     uint32_t next_actor_id;
     uint32_t battle_flags;
+    int battle_terrain;
+    int last_command_index;
+    uint32_t last_command_source_id;
+    uint32_t last_command_target_id;
+    int last_command_power;
+    fantasy_element last_command_element;
+    uint32_t command_witness_mask;
     uint32_t bestiary_seen[FANTASY_BESTIARY_WORDS];
     uint32_t bestiary_scanned[FANTASY_BESTIARY_WORDS];
     fantasy_battle_log_entry battle_log[FANTASY_BATTLE_LOG_CAPACITY];
@@ -721,6 +919,16 @@ extern const game_profile GAME_PROFILE;
 
 const char *game_party_name(int index);
 const char *game_job_name(int index);
+const char *game_active_party_name(const game_state *game, int index);
+const char *game_active_job_name(const game_state *game, int index);
+int game_active_sprite(const game_state *game, int index);
+const fantasy_party_member *game_roster_member(const game_state *game,
+                                               int roster_id);
+fantasy_party_member *game_roster_member_mut(game_state *game,
+                                             int roster_id);
+fantasy_roster_state game_roster_state(const game_state *game, int roster_id);
+const char *game_roster_state_name(fantasy_roster_state state);
+const char *game_unique_command_name(const game_state *game, int party_index);
 const char *game_spell_name(int index);
 const char *game_enemy_name(int kind);
 const char *game_status_name(fantasy_status status);
@@ -766,6 +974,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
 game_event game_cycle_target(game_state *game, int direction);
 game_event game_cycle_spell(game_state *game, int direction);
+game_event game_cycle_unique_command(game_state *game, int direction);
+game_event game_set_command_input(game_state *game, int input);
 game_event game_cycle_ready_actor(game_state *game, int direction);
 game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);
@@ -779,6 +989,19 @@ void game_set_focus(game_state *game, bool focused);
 game_event game_take_pending_event(game_state *game);
 game_event game_shop_buy(game_state *game, int slot);
 game_event game_menu_action(game_state *game, int direction);
+game_event game_open_formation(game_state *game);
+game_event game_formation_move(game_state *game, int direction);
+game_event game_formation_select_slot(game_state *game, int direction);
+game_event game_formation_assign_selected(game_state *game);
+game_event game_formation_toggle_row(game_state *game);
+bool game_formation_assign(game_state *game, int party_slot, int roster_id);
+bool game_roster_set_condition(game_state *game, int roster_id,
+                               fantasy_roster_condition condition);
+bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
+                             int party_slot);
+bool game_switch_party_group(game_state *game, int party_group);
+bool game_apply_form(game_state *game, int roster_id, int form_id);
+bool game_clear_form(game_state *game, int roster_id);
 game_event game_begin_cinematic_id(game_state *game, const char *id);
 game_event game_open_chronicle(game_state *game);
 game_event game_toggle_accessibility(game_state *game);

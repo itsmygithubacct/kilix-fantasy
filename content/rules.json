@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 2,
+  "contract_version": 3,
   "updated_at": "2026-07-24",
   "clock": {
     "fixed_step_hz": 60,
@@ -280,6 +280,7 @@
         "command.item",
         "command.defend",
         "command.row",
+        "command.scan",
         "command.oath",
         "command.weave",
         "command.refrain",
@@ -291,7 +292,12 @@
         "command.traverse",
         "command.measure",
         "command.convene",
-        "command.sounding"
+        "command.sounding",
+        "command.tail",
+        "command.core",
+        "command.crown",
+        "command.survey",
+        "command.tempest"
       ],
       "effect": [
         "effect.damage",
@@ -437,9 +443,9 @@
     }
   },
   "save": {
-    "version": 7,
+    "version": 8,
     "payload_bytes": 4096,
-    "serialized_fields_bytes": 1704,
+    "serialized_fields_bytes": 3988,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
@@ -449,7 +455,8 @@
       "3": 512,
       "4": 512,
       "5": 4096,
-      "6": 4096
+      "6": 4096,
+      "7": 4096
     },
     "stable_boundaries": [
       "world",
@@ -457,12 +464,16 @@
       "dialogue",
       "shop",
       "equipment-menu",
+      "formation-menu",
       "cinematic",
       "chronicle"
     ],
     "reserved_domains": [
       "roster-state",
       "party-formations",
+      "multi-party-ownership",
+      "command-kits",
+      "alternate-forms",
       "atb-gauges",
       "action-queue",
       "battle-script",

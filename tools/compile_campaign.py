@@ -19,6 +19,9 @@ MAX_INVENTORY_ITEMS = 4
 MAX_GEAR = 9
 MAX_SHOP_SLOTS = 4
 MAX_AI_PATTERN = 4
+MAX_PARTY_GROUPS = 3
+MAX_COMMAND_KIT = 3
+MAX_COMMAND_SEQUENCE = 4
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
     "dialogue": "FANTASY_EVENT_DIALOGUE",
@@ -80,6 +83,83 @@ OBJECTIVES = {
     "scripted": "FANTASY_OBJECTIVE_SCRIPTED",
 }
 CINEMATIC_ID = re.compile(r"cin\.[a-z0-9]+(?:-[a-z0-9]+)*")
+STABLE_ID = re.compile(r"[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*")
+COMMAND_BEHAVIORS = {
+    "steal": "FANTASY_BEHAVIOR_STEAL",
+    "tool": "FANTASY_BEHAVIOR_TOOL",
+    "charge-release": "FANTASY_BEHAVIOR_CHARGE_RELEASE",
+    "input-sequence": "FANTASY_BEHAVIOR_INPUT_SEQUENCE",
+    "learned-art": "FANTASY_BEHAVIOR_LEARNED_ART",
+    "stance-terrain": "FANTASY_BEHAVIOR_STANCE_TERRAIN",
+    "repeat": "FANTASY_BEHAVIOR_REPEAT",
+    "creature-control": "FANTASY_BEHAVIOR_CREATURE_CONTROL",
+    "jump-delay": "FANTASY_BEHAVIOR_JUMP_DELAY",
+    "direct": "FANTASY_BEHAVIOR_DIRECT",
+}
+COMMAND_TARGETS = {
+    "self": "FANTASY_TARGET_SELF",
+    "single-ally": "FANTASY_TARGET_SINGLE_ALLY",
+    "all-allies": "FANTASY_TARGET_ALL_ALLIES",
+    "single-enemy": "FANTASY_TARGET_SINGLE_ENEMY",
+    "all-enemies": "FANTASY_TARGET_ALL_ENEMIES",
+    "dead-ally": "FANTASY_TARGET_DEAD_ALLY",
+    "row": "FANTASY_TARGET_ROW",
+    "everyone": "FANTASY_TARGET_EVERYONE",
+    "objective": "FANTASY_TARGET_OBJECTIVE",
+}
+COMMAND_FLAGS = {
+    "physical": "FANTASY_COMMAND_FLAG_PHYSICAL",
+    "magical": "FANTASY_COMMAND_FLAG_MAGICAL",
+    "heal": "FANTASY_COMMAND_FLAG_HEAL",
+    "cleanse": "FANTASY_COMMAND_FLAG_CLEANSE",
+    "all": "FANTASY_COMMAND_FLAG_ALL",
+    "cover": "FANTASY_COMMAND_FLAG_COVER",
+    "intercept": "FANTASY_COMMAND_FLAG_INTERCEPT",
+    "counter": "FANTASY_COMMAND_FLAG_COUNTER",
+    "gauge": "FANTASY_COMMAND_FLAG_GAUGE",
+    "scan": "FANTASY_COMMAND_FLAG_SCAN",
+    "status": "FANTASY_COMMAND_FLAG_STATUS",
+    "rage": "FANTASY_COMMAND_FLAG_RAGE",
+}
+PARTY_TRAITS = {
+    "cover": "FANTASY_TRAIT_COVER",
+    "counter": "FANTASY_TRAIT_COUNTER",
+    "final-action": "FANTASY_TRAIT_FINAL_ACTION",
+    "replace-attack": "FANTASY_TRAIT_REPLACE_ATTACK",
+    "intercept": "FANTASY_TRAIT_INTERCEPT",
+}
+ROSTER_ROLES = {
+    "permanent": "FANTASY_ROSTER_ROLE_PERMANENT",
+    "guest": "FANTASY_ROSTER_ROLE_GUEST",
+    "noncombatant": "FANTASY_ROSTER_ROLE_NONCOMBATANT",
+}
+CONTROL_POLICIES = {
+    "player": "FANTASY_CONTROL_PLAYER",
+    "ai": "FANTASY_CONTROL_AI",
+    "none": "FANTASY_CONTROL_NONE",
+}
+ROSTER_CONDITIONS = {
+    "unrecruited": "FANTASY_ROSTER_UNRECRUITED",
+    "ready": "FANTASY_ROSTER_READY",
+    "guest": "FANTASY_ROSTER_GUEST",
+    "unavailable": "FANTASY_ROSTER_UNAVAILABLE",
+    "separated": "FANTASY_ROSTER_SEPARATED",
+    "injured": "FANTASY_ROSTER_INJURED",
+    "departed": "FANTASY_ROSTER_DEPARTED",
+}
+EXPECTED_ROSTER_IDS = [
+    "roster.arden", "roster.mira", "roster.sol", "roster.tamsin",
+    "roster.nyra", "roster.ilex", "roster.oru", "roster.fen",
+    "roster.kiva", "roster.rue", "roster.ione", "roster.edda",
+    "guest.cairn", "guest.mayor-pell", "guest.neral-quoin",
+]
+EXPECTED_COMMAND_IDS = [
+    "command.oath", "command.weave", "command.refrain", "command.rig",
+    "command.borrow", "command.facet", "command.gloss", "command.accord",
+    "command.traverse", "command.measure", "command.convene",
+    "command.sounding", "command.tail", "command.core", "command.crown",
+    "command.survey", "command.tempest",
+]
 
 
 def fail(message: str) -> "NoReturn":
@@ -110,11 +190,258 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 3:
-        fail("schema_version must be 3")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 4:
+        fail("schema_version must be 4")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
+
+    progression = data.get("progression")
+    if (
+        not isinstance(progression, dict)
+        or set(progression) != {
+            "level_cap", "xp_factor", "active_xp_percent",
+            "reserve_xp_percent", "catchup_level_gap"
+        }
+        or not all(is_integer(value) for value in progression.values())
+        or not 1 <= progression["level_cap"] <= 99
+        or not 1 <= progression["xp_factor"] <= 10000
+        or progression["active_xp_percent"] != 100
+        or not 0 <= progression["reserve_xp_percent"] <= 100
+        or not 0 <= progression["catchup_level_gap"] <= 20
+    ):
+        fail("progression contract is invalid")
+
+    commands = data.get("commands")
+    if (
+        not isinstance(commands, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in commands] != EXPECTED_COMMAND_IDS
+    ):
+        fail("commands must preserve the stable command order")
+    command_ids = set(EXPECTED_COMMAND_IDS)
+    for index, command in enumerate(commands):
+        if set(command) != {
+            "id", "name", "description", "behavior", "target", "element",
+            "power", "resource", "duration", "flags", "sequence"
+        }:
+            fail(f"command {index} fields are invalid")
+        if (
+            STABLE_ID.fullmatch(command["id"]) is None
+            or not valid_text(command.get("name"), 24)
+            or not valid_text(command.get("description"), 120)
+            or command.get("behavior") not in COMMAND_BEHAVIORS
+            or command.get("target") not in COMMAND_TARGETS
+            or command.get("element") not in ELEMENTS
+            or not is_integer(command.get("power"))
+            or not 0 <= command["power"] <= 10000
+            or not is_integer(command.get("resource"))
+            or not -1 <= command["resource"] < MAX_INVENTORY_ITEMS
+            or not is_integer(command.get("duration"))
+            or not 0 <= command["duration"] <= 10000
+        ):
+            fail(f"command {index} scalar fields are invalid")
+        flags = command.get("flags")
+        if (
+            not isinstance(flags, list)
+            or any(not isinstance(flag, str) or flag not in COMMAND_FLAGS
+                   for flag in flags)
+            or len(flags) != len(set(flags))
+            or ("physical" in flags and "magical" in flags)
+        ):
+            fail(f"command {index} flags are invalid")
+        sequence = command.get("sequence")
+        if (
+            not isinstance(sequence, list)
+            or len(sequence) > MAX_COMMAND_SEQUENCE
+            or any(not is_integer(value) or not 0 <= value <= 3
+                   for value in sequence)
+        ):
+            fail(f"command {index} sequence is invalid")
+        if (
+            (command["behavior"] == "input-sequence") != bool(sequence)
+            or command["behavior"] in {"charge-release", "jump-delay"}
+            and command["duration"] < 1
+            or "all" in flags
+            and command["target"] not in {"all-enemies", "all-allies",
+                                           "everyone", "row"}
+            or command["target"].startswith("all-") and "all" not in flags
+        ):
+            fail(f"command {index} behavior contract is invalid")
+    if {command["behavior"] for command in commands} != set(COMMAND_BEHAVIORS):
+        fail("commands must exercise every behavior module")
+
+    roster = data.get("roster")
+    if (
+        not isinstance(roster, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in roster] != EXPECTED_ROSTER_IDS
+    ):
+        fail("roster must preserve the stable roster order")
+    roster_ids = set(EXPECTED_ROSTER_IDS)
+    initial_slots: set[int] = set()
+    for index, member in enumerate(roster):
+        if set(member) != {
+            "id", "name", "job", "role", "control", "base_hp",
+            "hp_growth", "base_mp", "mp_growth", "speed", "attack",
+            "traits", "equipment", "magic", "sprite", "row", "weapon",
+            "armor", "accessory", "initial_condition", "initial_party",
+            "initial_slot", "required", "equipment_locked",
+            "persistent_growth", "commands"
+        }:
+            fail(f"roster member {index} fields are invalid")
+        if (
+            STABLE_ID.fullmatch(member["id"]) is None
+            or not valid_text(member.get("name"), 32)
+            or not valid_text(member.get("job"), 40)
+            or member.get("role") not in ROSTER_ROLES
+            or member.get("control") not in CONTROL_POLICIES
+            or member.get("initial_condition") not in ROSTER_CONDITIONS
+        ):
+            fail(f"roster member {index} identity is invalid")
+        numeric_ranges = {
+            "base_hp": (1, 10000), "hp_growth": (0, 1000),
+            "base_mp": (0, 10000), "mp_growth": (0, 1000),
+            "speed": (1, 255), "attack": (0, 1000),
+            "sprite": (0, 3), "row": (0, 1),
+            "initial_party": (-1, MAX_PARTY_GROUPS - 1),
+            "initial_slot": (-1, 3),
+        }
+        for field, (minimum, maximum) in numeric_ranges.items():
+            if (
+                not is_integer(member.get(field))
+                or not minimum <= member[field] <= maximum
+            ):
+                fail(f"roster member {index} field {field} is invalid")
+        for field in ("weapon", "armor", "accessory"):
+            if (
+                not is_integer(member.get(field))
+                or not -1 <= member[field] < MAX_GEAR
+            ):
+                fail(f"roster member {index} field {field} is invalid")
+        for field in ("required", "equipment_locked", "persistent_growth"):
+            if type(member.get(field)) is not bool:
+                fail(f"roster member {index} field {field} must be boolean")
+        traits = member.get("traits")
+        equipment = member.get("equipment")
+        magic = member.get("magic")
+        kit = member.get("commands")
+        if (
+            not isinstance(traits, list)
+            or any(not isinstance(trait, str) or trait not in PARTY_TRAITS
+                   for trait in traits)
+            or len(traits) != len(set(traits))
+            or not isinstance(equipment, list)
+            or any(not is_integer(value) or not 0 <= value < MAX_GEAR
+                   for value in equipment)
+            or len(equipment) != len(set(equipment))
+            or not isinstance(magic, list)
+            or any(not is_integer(value) or not 0 <= value < 6
+                   for value in magic)
+            or len(magic) != len(set(magic))
+            or not isinstance(kit, list)
+            or len(kit) > MAX_COMMAND_KIT
+            or any(not isinstance(value, str) or value not in command_ids
+                   for value in kit)
+            or len(kit) != len(set(kit))
+        ):
+            fail(f"roster member {index} traits or eligibility are invalid")
+        if any(
+            member[field] != -1 and member[field] not in equipment
+            for field in ("weapon", "armor", "accessory")
+        ):
+            fail(f"roster member {index} starts with ineligible equipment")
+        if member["role"] == "permanent":
+            if not member["id"].startswith("roster.") or index >= 12:
+                fail(f"roster member {index} permanent identity is invalid")
+        elif not member["id"].startswith("guest.") or index < 12:
+            fail(f"roster member {index} guest identity is invalid")
+        if (
+            member["role"] == "noncombatant"
+            and (member["control"] != "none" or kit)
+        ):
+            fail(f"roster member {index} noncombatant contract is invalid")
+        if (
+            member["role"] != "noncombatant"
+            and (member["control"] == "none" or not kit)
+        ):
+            fail(f"roster member {index} combat kit is invalid")
+        if (
+            (member["role"] == "guest" and
+             member["initial_condition"] == "ready")
+            or (member["role"] == "permanent" and
+                member["initial_condition"] == "guest")
+            or (member["role"] == "noncombatant" and
+                member["initial_condition"] in {"ready", "guest"})
+        ):
+            fail(f"roster member {index} guest lifecycle is invalid")
+        if member["required"] and member["role"] != "permanent":
+            fail(f"roster member {index} guest cannot be globally required")
+        if (
+            member["initial_condition"] == "unrecruited"
+            and (member["initial_party"] != -1 or
+                 member["initial_slot"] != -1)
+        ):
+            fail(f"roster member {index} unrecruited ownership is invalid")
+        if member["initial_slot"] >= 0:
+            if (
+                member["initial_condition"] not in {"ready", "guest"}
+                or member["initial_party"] != 0
+                or member["role"] == "noncombatant"
+                or member["initial_slot"] in initial_slots
+            ):
+                fail(f"roster member {index} initial formation is invalid")
+            initial_slots.add(member["initial_slot"])
+        elif member["initial_condition"] == "ready" and index < 4:
+            fail(f"roster member {index} is missing its initial slot")
+    if initial_slots != set(range(4)):
+        fail("initial formation must fill all four active slots")
+
+    forms = data.get("forms")
+    if not isinstance(forms, list) or len(forms) != 1:
+        fail("forms must contain the Stormwritten override")
+    for index, form in enumerate(forms):
+        if set(form) != {
+            "id", "name", "roster", "control", "hp_bonus", "mp_bonus",
+            "speed_bonus", "attack_bonus", "traits", "sprite",
+            "equipment_locked", "duration", "commands"
+        }:
+            fail(f"form {index} fields are invalid")
+        if (
+            form.get("id") != "guest.mira-stormwritten"
+            or not valid_text(form.get("name"), 40)
+            or form.get("roster") not in roster_ids
+            or form.get("control") not in CONTROL_POLICIES
+            or type(form.get("equipment_locked")) is not bool
+        ):
+            fail(f"form {index} identity is invalid")
+        if form["roster"] != "roster.mira":
+            fail("Stormwritten roster binding is invalid")
+        for field, minimum, maximum in (
+            ("hp_bonus", 0, 10000), ("mp_bonus", 0, 10000),
+            ("speed_bonus", -254, 254), ("attack_bonus", 0, 1000),
+            ("sprite", 0, 3), ("duration", 1, 100000),
+        ):
+            if (
+                not is_integer(form.get(field))
+                or not minimum <= form[field] <= maximum
+            ):
+                fail(f"form {index} field {field} is invalid")
+        traits = form.get("traits")
+        kit = form.get("commands")
+        if (
+            not isinstance(traits, list)
+            or any(not isinstance(trait, str) or trait not in PARTY_TRAITS
+                   for trait in traits)
+            or len(traits) != len(set(traits))
+            or not isinstance(kit, list)
+            or not 1 <= len(kit) <= MAX_COMMAND_KIT
+            or any(not isinstance(value, str) or value not in command_ids
+                   for value in kit)
+            or len(kit) != len(set(kit))
+        ):
+            fail(f"form {index} traits or command kit is invalid")
+
     zones = data.get("zones")
     if not isinstance(zones, list) or not 2 <= len(zones) <= 16:
         fail("zones must contain 2..16 entries")
@@ -461,11 +788,20 @@ def load_campaign(path: Path) -> dict:
 
 def render_header(data: dict, source: Path) -> str:
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    command_indexes = {
+        command["id"]: index for index, command in enumerate(data["commands"])
+    }
+    roster_indexes = {
+        member["id"]: index for index, member in enumerate(data["roster"])
+    }
+    progression = data["progression"]
     lines = [
         "/* Generated by tools/compile_campaign.py; do not edit. */",
         "#ifndef KILIX_FANTASY_CAMPAIGN_DATA_H",
         "#define KILIX_FANTASY_CAMPAIGN_DATA_H",
         f"#define FANTASY_CAMPAIGN_SOURCE_SHA256 {c_string(digest)}",
+        f"#define FANTASY_SIGNATURE_COMMAND_COUNT {len(data['commands'])}",
+        f"#define FANTASY_FORM_COUNT {len(data['forms'])}",
         f"#define FANTASY_ZONE_COUNT {len(data['zones'])}",
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
         f"#define FANTASY_ENEMY_CATALOG_COUNT {len(data['enemies'])}",
@@ -474,8 +810,116 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_START_ZONE {data['start']['zone']}",
         f"#define FANTASY_START_X {data['start']['x']}",
         f"#define FANTASY_START_Y {data['start']['y']}",
-        "static const fantasy_zone_data FANTASY_ZONES[FANTASY_ZONE_COUNT] = {",
+        f"#define FANTASY_LEVEL_CAP {progression['level_cap']}",
+        f"#define FANTASY_XP_FACTOR {progression['xp_factor']}",
+        f"#define FANTASY_ACTIVE_XP_PERCENT {progression['active_xp_percent']}",
+        f"#define FANTASY_RESERVE_XP_PERCENT {progression['reserve_xp_percent']}",
+        f"#define FANTASY_CATCHUP_LEVEL_GAP {progression['catchup_level_gap']}",
+        f"_Static_assert(FANTASY_ROSTER_COUNT == {len(data['roster'])}, "
+        "\"compiled roster count mismatch\");",
+        "static const fantasy_signature_command_data "
+        "FANTASY_SIGNATURE_COMMANDS[FANTASY_SIGNATURE_COMMAND_COUNT] = {",
     ]
+    for command in data["commands"]:
+        flag_expression = " | ".join(
+            COMMAND_FLAGS[flag] for flag in command["flags"]
+        ) or "UINT32_C(0)"
+        sequence = command["sequence"] + [0] * (
+            MAX_COMMAND_SEQUENCE - len(command["sequence"])
+        )
+        values = [
+            c_string(command["id"]),
+            c_string(command["name"]),
+            c_string(command["description"]),
+            COMMAND_BEHAVIORS[command["behavior"]],
+            COMMAND_TARGETS[command["target"]],
+            ELEMENTS[command["element"]],
+            str(command["power"]),
+            str(command["resource"]),
+            str(command["duration"]),
+            flag_expression,
+            str(len(command["sequence"])),
+            "{" + ", ".join(map(str, sequence)) + "}",
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_roster_data "
+        "FANTASY_ROSTER_DATA[FANTASY_ROSTER_COUNT] = {",
+    ))
+    for member in data["roster"]:
+        trait_expression = " | ".join(
+            PARTY_TRAITS[trait] for trait in member["traits"]
+        ) or "UINT32_C(0)"
+        equipment_expression = " | ".join(
+            f"(UINT32_C(1) << {value})" for value in member["equipment"]
+        ) or "UINT32_C(0)"
+        magic_expression = " | ".join(
+            f"(UINT32_C(1) << {value})" for value in member["magic"]
+        ) or "UINT32_C(0)"
+        kit = [command_indexes[value] for value in member["commands"]]
+        kit.extend([-1] * (MAX_COMMAND_KIT - len(kit)))
+        values = [
+            c_string(member["id"]),
+            c_string(member["name"]),
+            c_string(member["job"]),
+            ROSTER_ROLES[member["role"]],
+            CONTROL_POLICIES[member["control"]],
+            str(member["base_hp"]),
+            str(member["hp_growth"]),
+            str(member["base_mp"]),
+            str(member["mp_growth"]),
+            str(member["speed"]),
+            str(member["attack"]),
+            trait_expression,
+            equipment_expression,
+            magic_expression,
+            str(member["sprite"]),
+            str(member["row"]),
+            str(member["weapon"]),
+            str(member["armor"]),
+            str(member["accessory"]),
+            ROSTER_CONDITIONS[member["initial_condition"]],
+            str(member["initial_party"]),
+            str(member["initial_slot"]),
+            "true" if member["required"] else "false",
+            "true" if member["equipment_locked"] else "false",
+            "true" if member["persistent_growth"] else "false",
+            str(len(member["commands"])),
+            "{" + ", ".join(map(str, kit)) + "}",
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_form_data FANTASY_FORMS[FANTASY_FORM_COUNT] = {",
+    ))
+    for form in data["forms"]:
+        trait_expression = " | ".join(
+            PARTY_TRAITS[trait] for trait in form["traits"]
+        ) or "UINT32_C(0)"
+        kit = [command_indexes[value] for value in form["commands"]]
+        kit.extend([-1] * (MAX_COMMAND_KIT - len(kit)))
+        values = [
+            c_string(form["id"]),
+            c_string(form["name"]),
+            str(roster_indexes[form["roster"]]),
+            CONTROL_POLICIES[form["control"]],
+            str(form["hp_bonus"]),
+            str(form["mp_bonus"]),
+            str(form["speed_bonus"]),
+            str(form["attack_bonus"]),
+            trait_expression,
+            str(form["sprite"]),
+            "true" if form["equipment_locked"] else "false",
+            str(form["duration"]),
+            str(len(form["commands"])),
+            "{" + ", ".join(map(str, kit)) + "}",
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_zone_data FANTASY_ZONES[FANTASY_ZONE_COUNT] = {",
+    ))
     for zone in data["zones"]:
         rows = ", ".join(c_string(row) for row in zone["rows"])
         lines.append(
