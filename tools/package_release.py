@@ -66,6 +66,7 @@ def main() -> int:
         "content/profiles.json": args.profiles.read_bytes(),
         "content/rules.json": args.rules.read_bytes(),
         "content/scale.json": args.scale.read_bytes(),
+        "controls.cfg": Path("controls.cfg").read_bytes(),
         "README.md": Path("README.md").read_bytes(),
         "LICENSE": Path("LICENSE").read_bytes(),
         "packaging/kilix-content.json": Path("packaging/kilix-content.json").read_bytes(),

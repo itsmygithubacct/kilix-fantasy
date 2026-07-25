@@ -27,6 +27,7 @@
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
 #define GAME_TELEMETRY_REPORT_CAPACITY 8192u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
+#define GAME_SYSTEM_MENU_COUNT 5
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
 #define FANTASY_PERMANENT_ROSTER_COUNT 12
@@ -72,6 +73,8 @@
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe7c0cbfe)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
+#define GAME_EXPECTED_INPUT_CRC UINT32_C(0xbd1ecc20)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x546e338b)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -85,6 +88,11 @@ typedef enum game_mode {
     GAME_MODE_EVENT = 8,
     GAME_MODE_CHOICE = 9
 } game_mode;
+
+typedef enum game_prompt_device {
+    GAME_PROMPT_KEYBOARD = 0,
+    GAME_PROMPT_CONTROLLER = 1
+} game_prompt_device;
 
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
@@ -1211,6 +1219,10 @@ typedef struct game_state {
     int menu_index;
     int menu_slot;
     int menu_spell;
+    game_prompt_device prompt_device;
+    int input_command_cursor;
+    int input_system_open;
+    int input_system_cursor;
     int formation_cursor;
     int formation_slot;
     int active_party_group;
@@ -1331,6 +1343,7 @@ fantasy_roster_state game_roster_state(const game_state *game, int roster_id);
 const char *game_roster_state_name(fantasy_roster_state state);
 const char *game_unique_command_name(const game_state *game, int party_index);
 const char *game_spell_name(int index);
+const char *game_command_name(fantasy_command command);
 const char *game_summon_name(int index);
 const char *game_gear_slot_name(int slot);
 uint32_t game_spell_sources(const fantasy_party_member *member, int spell);
@@ -1402,6 +1415,12 @@ game_event game_cycle_spell(game_state *game, int direction);
 game_event game_cycle_summon(game_state *game, int direction);
 game_event game_cycle_unique_command(game_state *game, int direction);
 game_event game_set_command_input(game_state *game, int input);
+game_event game_select_input_command(game_state *game, int direction);
+void game_set_prompt_device(game_state *game, game_prompt_device device);
+const char *game_system_menu_name(int index);
+game_event game_open_system_menu(game_state *game);
+game_event game_close_system_menu(game_state *game);
+game_event game_move_system_menu(game_state *game, int direction);
 game_event game_cycle_ready_actor(game_state *game, int direction);
 game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);
@@ -1415,6 +1434,7 @@ bool game_resolve_targets(game_state *game, fantasy_actor_ref source,
 void game_set_focus(game_state *game, bool focused);
 game_event game_take_pending_event(game_state *game);
 game_event game_shop_buy(game_state *game, int slot);
+game_event game_shop_move(game_state *game, int direction);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_menu_move_slot(game_state *game, int direction);
 game_event game_menu_cycle_spell(game_state *game, int direction);

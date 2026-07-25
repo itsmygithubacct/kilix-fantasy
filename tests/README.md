@@ -69,6 +69,13 @@ underfunded stake, proves skip settles the exact net prize once, resumes the
 duel and both objective types through saves, prevents repeat prizes, exercises protected
 target failure, and completes endurance on exactly its sixth pulse.
 
+`test_input.py` runs the semantic device matrix and the same field, system,
+loadout, formation, shop, and ATB action walk on keyboard and controller. It
+enforces deterministic repeat, disconnect release, runtime remapping,
+last-device prompt switching, and six paired prompt-render goldens. It also
+validates the packaged controls file and rejects malformed mappings or
+mappings that remove essential navigation.
+
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
 order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
@@ -98,4 +105,5 @@ event-continuation boundary, and atomic deterministic generation. The release ga
 checksum tampering and traversal entries, builds the archive twice
 byte-for-byte, and runs its version, simulation, campaign, audio,
 graphics-decoder, and all render-golden checks from an extracted package
-root, including the telemetry privacy fixture.
+root, including the semantic input/device matrix, packaged remap validation,
+and telemetry privacy fixture.

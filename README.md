@@ -142,6 +142,12 @@ traversable postgame. Broader content-scale production remains in progress.
   identity fields, and it is neither included in saves nor enabled by default.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
   release gate.
+- Semantic controls provide the same field, shop, formation, loadout,
+  cinematic, Chronicle, system-menu, and ATB paths to keyboards and common
+  controllers. Controller discovery is hot-pluggable, held directions use
+  deterministic repeat and a configurable analog dead zone, and all prompts
+  switch to the last active device. The packaged `controls.cfg` remaps every
+  keyboard key, controller button, and axis direction without recompiling.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -199,6 +205,8 @@ the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay and telemetry privacy checks,
+two-device action walks, remap rejection, prompt-render goldens, controller
+repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and
 extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
@@ -214,6 +222,23 @@ goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
 and the validated scale dashboard while omitting the larger source masters.
 
 ## Controls
+
+The default controller layout follows the common A/B/X/Y, LB/RB,
+View/Menu/Home, L3/R3 arrangement:
+
+- Field: left stick or D-pad moves, A interacts, X starts a local encounter,
+  Y opens formation, B opens the system menu, Menu opens loadout, View opens
+  the Chronicle, Home changes accessibility presentation, L3 changes the
+  active party, and R3 boards or lands a vehicle. LB/RB changes battle speed.
+- Battle: LB/RB chooses one of eight commands and A executes it. X changes
+  the selected command's detail, Y changes target, View toggles Active/Wait,
+  Menu pauses, L3/R3 changes message speed, and repeated B attempts escape.
+  D-pad directions choose ready allies and targets; with a signature kit
+  selected they instead arm its four authored inputs.
+- Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
+  detail/spell/row, and B close or apply the canonical scene skip. The field
+  system menu exposes save, load, accessibility, and quit without requiring
+  a keyboard.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby
@@ -246,6 +271,14 @@ and the validated scale dashboard while omitting the larger source masters.
 - Authored events: arrows choose between presented branches, Enter/Space
   confirms dialogue or choices, and Escape atomically applies the canonical
   skip postcondition. F5/F9 can save and resume any stable event boundary.
+
+Edit `controls.cfg` to replace defaults for any semantic action. Keyboard
+values use names such as `UP`, `ENTER`, or `CTRL+C`; controller values use
+button numbers such as `B0` and signed axes such as `A1-`. Repeat delay,
+repeat interval, and analog dead zone are configurable in the same file.
+The runtime validates the version and retains essential navigation, confirm,
+cancel, and menu bindings. Launch with `--controls FILE` to require a custom
+mapping, or use `--controls-check FILE` for a headless validation.
 
 The terminal must support Kitty graphics for interactive play. Every automated
 test is headless.

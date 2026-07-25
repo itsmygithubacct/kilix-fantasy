@@ -908,10 +908,20 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
     }
     text_at(canvas, ui_view, 22.0f, 145.0f, label,
             present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
-    (void)snprintf(
-        label, sizeof label,
-        "1 HIT 2 %.7s 3 ITM 4 DEF 5 ROW 6 SCN 7 KIT 8 SUM",
-        game_spell_name(game->selected_spell));
+    if (game->prompt_device == GAME_PROMPT_CONTROLLER)
+        (void)snprintf(
+            label, sizeof label,
+            "CMD %d/8 %-7.7s // LB/RB CHOOSE A USE X DETAIL %s",
+            game->input_command_cursor + 1,
+            game_command_name(
+                (fantasy_command)game->input_command_cursor),
+            game->input_command_cursor == FANTASY_COMMAND_UNIQUE ?
+            "DPAD INPUT" : "Y TARGET");
+    else
+        (void)snprintf(
+            label, sizeof label,
+            "1 HIT 2 %.7s 3 ITM 4 DEF 5 ROW 6 SCN 7 KIT 8 SUM",
+            game_spell_name(game->selected_spell));
     text_at(canvas, ui_view, 14.0f, 155.0f, label,
             GAME_PROFILE.text, 1);
 }
@@ -939,6 +949,7 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
     style.row_height = 18;
     style.padding = 4;
     kilix_ui_focus_init(&focus, (size_t)count, (size_t)count);
+    focus.selected = (size_t)game->menu_index;
     kilix_ui_draw_shop(renderer, view, (ki_td_rect){44, 45, 232, 112},
                        &style, NULL, &focus, items, (size_t)count,
                        "GIL", game->gil);
@@ -1037,7 +1048,8 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     text_at(canvas, view, 22.0f, 121.0f, line, GAME_PROFILE.text, 1);
     (void)snprintf(
         line, sizeof line,
-        "R SPELL %.14s SRC %s COST %d PROG %u%%",
+        "%s SPELL %.14s SRC %s COST %d PROG %u%%",
+        game->prompt_device == GAME_PROMPT_CONTROLLER ? "X" : "R",
         game_spell_name(game->menu_spell), sources,
         game_spell_cost(member, game->menu_spell),
         (unsigned int)member->spell_progress[game->menu_spell]);
@@ -1092,9 +1104,45 @@ static void draw_formation(ki_td_soft_renderer *renderer,
                 index == game->formation_cursor ?
                 GAME_PROFILE.accent : GAME_PROFILE.wall, 1);
     }
-    text_at(canvas, view, 29.0f, 124.0f,
-            "UP/DOWN MEMBER  LEFT/RIGHT SLOT  ENTER ASSIGN  R ROW",
-            GAME_PROFILE.text, 1);
+    text_at(
+        canvas, view, 29.0f, 124.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD MEMBER/SLOT  A ASSIGN  X ROW  B CLOSE" :
+        "UP/DOWN MEMBER  LEFT/RIGHT SLOT  ENTER ASSIGN  R ROW",
+        GAME_PROFILE.text, 1);
+}
+
+static void draw_system_menu(ki_td_soft_renderer *renderer,
+                             const ki_td_view *view, sr_canvas *canvas,
+                             const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char line[40];
+    int index;
+
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){76, 35, 168, 126},
+        &style, NULL);
+    text_at(canvas, view, 87.0f, 43.0f, "SYSTEM",
+            GAME_PROFILE.accent, 1);
+    for (index = 0; index < GAME_SYSTEM_MENU_COUNT; ++index) {
+        (void)snprintf(
+            line, sizeof line, "%c %s",
+            index == game->input_system_cursor ? '>' : ' ',
+            game_system_menu_name(index));
+        text_at(
+            canvas, view, 91.0f, 60.0f + (float)index * 15.0f,
+            line, index == game->input_system_cursor ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    text_at(
+        canvas, view, 87.0f, 143.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD CHOOSE  A SELECT  B CLOSE" :
+        "ARROWS CHOOSE  ENTER SELECT  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
 }
 
 static void split_dialogue(const char *message, char first[32], char second[32])
@@ -1150,7 +1198,8 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         renderer, view, (ki_td_rect){25, 103, 270, 60}, &style, NULL,
         ki_td_rgba8_is_valid(&portrait_image) ? &portrait_image : NULL,
         header, lines, second[0] != '\0' ? 2u : 1u,
-        "ENTER CONTINUE  ESC SKIP");
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "A CONTINUE  B SKIP" : "ENTER CONTINUE  ESC SKIP");
 }
 
 static void draw_event_choice(ki_td_soft_renderer *renderer,
@@ -1176,8 +1225,12 @@ static void draw_event_choice(ki_td_soft_renderer *renderer,
         game, GAME_PROFILE.panel, UINT32_C(0x142d4f));
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){42, 86, 236, 78},
                         &style, NULL);
-    text_at(canvas, view, 51.0f, 93.0f,
-            "WORLD CHOICE // ARROWS SELECT", GAME_PROFILE.accent, 1);
+    text_at(
+        canvas, view, 51.0f, 93.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "WORLD CHOICE // DPAD SELECT" :
+        "WORLD CHOICE // ARROWS SELECT",
+        GAME_PROFILE.accent, 1);
     (void)snprintf(line, sizeof line, "%c %.43s",
                    game->event_choice == 0 ? '>' : ' ', first);
     text_at(canvas, view, 55.0f, 112.0f, line,
@@ -1188,9 +1241,12 @@ static void draw_event_choice(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 55.0f, 130.0f, line,
             game->event_choice == 1 ?
             GAME_PROFILE.text : GAME_PROFILE.wall, 1);
-    text_at(canvas, view, 55.0f, 149.0f,
-            "ENTER CONFIRM  ESC APPLY DEFAULT SKIP",
-            GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 55.0f, 149.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "A CONFIRM  B APPLY DEFAULT SKIP" :
+        "ENTER CONFIRM  ESC APPLY DEFAULT SKIP",
+        GAME_PROFILE.wall, 1);
 }
 
 static void draw_event_wait(ki_td_soft_renderer *renderer,
@@ -1208,8 +1264,11 @@ static void draw_event_wait(ki_td_soft_renderer *renderer,
                    "SCENE CONTINUATION // %d", game->event_wait);
     text_at(canvas, view, 80.0f, 118.0f, label,
             GAME_PROFILE.accent, 1);
-    text_at(canvas, view, 80.0f, 133.0f,
-            "ESC SKIP TO POSTCONDITION", GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 80.0f, 133.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "B SKIP TO POSTCONDITION" : "ESC SKIP TO POSTCONDITION",
+        GAME_PROFILE.wall, 1);
 }
 
 static size_t wrap_text(const char *text, char lines[][40],
@@ -1309,11 +1368,16 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     for (index = 0u; index < line_count; ++index)
         text_at(canvas, view, 11.0f, 183.0f + (float)index * 13.0f,
                 lines[index], text_color, 1);
-    text_at(canvas, view, 11.0f, 222.0f,
-            game->cinematic_replay != 0 ?
-            "ENTER CONTINUE  ESC CLOSE  H ACCESS" :
-            "ENTER CONTINUE  ESC SKIP  H ACCESS",
-            GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 11.0f, 222.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        (game->cinematic_replay != 0 ?
+         "A CONTINUE  B CLOSE  HOME ACCESS" :
+         "A CONTINUE  B SKIP  HOME ACCESS") :
+        (game->cinematic_replay != 0 ?
+         "ENTER CONTINUE  ESC CLOSE  H ACCESS" :
+         "ENTER CONTINUE  ESC SKIP  H ACCESS"),
+        GAME_PROFILE.wall, 1);
 }
 
 static void draw_chronicle(ki_td_soft_renderer *renderer,
@@ -1374,9 +1438,12 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
     for (index = 0u; index < line_count; ++index)
         text_at(canvas, view, 15.0f, 178.0f + (float)index * 13.0f,
                 lines[index], text_color, 1);
-    text_at(canvas, view, 15.0f, 218.0f,
-            "A/D SCENE  W/S TEXT  ENTER REPLAY  ESC CLOSE",
-            GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 15.0f, 218.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD SCENE/TEXT  A REPLAY  B CLOSE" :
+        "A/D SCENE  W/S TEXT  ENTER REPLAY  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
@@ -1481,7 +1548,44 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         text_at(canvas, &ui_view, 22.0f, 197.0f, status,
                 GAME_PROFILE.text, 1);
     }
-    if (game->mode == GAME_MODE_WORLD)
+    if (game->prompt_device == GAME_PROMPT_CONTROLLER) {
+        if (game->mode == GAME_MODE_WORLD)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "STICK/DPAD MOVE A ACT X BATTLE Y FORM B SYSTEM MENU GEAR VIEW LOG",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_ENCOUNTER)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "A USE B ESC X DETAIL Y TARGET VIEW ATB MENU PAUSE L3/R3 TEXT",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_MENU)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "DPAD ALLY/SLOT A EQUIP X SPELL B CLOSE",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_SHOP)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "DPAD CHOOSE A BUY B CLOSE",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_FORMATION)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "DPAD MEMBER/SLOT A ASSIGN X ROW B CLOSE",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_DIALOGUE)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "A CONTINUE B SKIP",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_CHOICE)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "DPAD CHOOSE A CONFIRM B APPLY SKIP POSTCONDITION",
+                    GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_EVENT)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "SCENE RUNNING B SKIP TO AUTHORED POSTCONDITION",
+                    GAME_PROFILE.text, 1);
+        else
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "A SELECT DPAD CHOOSE X DETAIL B CLOSE",
+                    GAME_PROFILE.text, 1);
+    } else if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "WASD MOVE ENTER ACT V RIDE G PARTY F FORM I GEAR C LOG H F5/F9 Q",
                 GAME_PROFILE.text, 1);
@@ -1505,5 +1609,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "ENTER SELECT  ARROWS CHOOSE  ESC CLOSE  F5 SAVE",
                 GAME_PROFILE.text, 1);
+    if (game->input_system_open != 0)
+        draw_system_menu(renderer, &ui_view, canvas, game);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

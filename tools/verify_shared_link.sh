@@ -22,6 +22,8 @@ check_one kilix_world_cell_walkable
 check_one kilix_world_td_cell_rect
 check_one kilix_game_clock_init
 check_one kittyts_start
+check_one kittyin_action_map_gamepad
+check_one kittyin_gamepads_poll
 check_one pcmmix_start
 check_one kilix_game_audio_init
 check_one kilix_game_signals_install
@@ -33,4 +35,4 @@ check_one kilix_asset_manifest_load_json
 check_one kilix_ui_draw_panel
 check_one kilix_ui_draw_shop
 
-echo "PASS: one assets, RPG UI, story, world/top-down, runtime audio/signal, state codec, and raster stack"
+echo "PASS: one assets, RPG UI, story, world/top-down, semantic input/gamepad, runtime audio/signal, state codec, and raster stack"

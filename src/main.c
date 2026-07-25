@@ -1,4 +1,5 @@
 #include "game.h"
+#include "input.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -8,13 +9,6 @@
 #include <unistd.h>
 
 static kittyts_session terminal_session;
-
-static bool event_letter(const kittykb_event *event, char lower)
-{
-    char upper = (char)(lower - 'a' + 'A');
-    return kittykb_event_matches_key(event, (uint32_t)(unsigned char)lower) ||
-           kittykb_event_matches_key(event, (uint32_t)(unsigned char)upper);
-}
 
 static void play_event(game_audio *audio, game_event event)
 {
@@ -699,126 +693,36 @@ static void set_status(game_state *game, const char *prefix,
                    prefix, kilixstate_result_name(result));
 }
 
-static void handle_key(const kittykb_event *event, game_state *game,
-                       game_audio *audio, kilixstate_store *store,
-                       bool store_ready)
+static void handle_input_action(const kittyin_action_event *action,
+                                game_state *game, game_audio *audio,
+                                kilixstate_store *store, bool store_ready)
 {
-    bool repeat = event->action == KITTYKB_ACTION_REPEAT;
     bool explicit_save = false;
-    game_event result = GAME_EVENT_NONE;
-    if (event->action == KITTYKB_ACTION_RELEASE) return;
-    if ((event_letter(event, 'c') &&
-         (event->modifiers & KITTYKB_MOD_CTRL) != 0u) ||
-        event_letter(event, 'q')) {
+    game_input_outcome outcome = game_input_apply(game, action);
+    game_event result = outcome.event;
+
+    if (outcome.request == GAME_INPUT_REQUEST_QUIT) {
         game->quit = true;
         return;
     }
-    if (game->mode == GAME_MODE_SHOP && !repeat &&
-        event->key >= (uint32_t)'1' && event->key <= (uint32_t)'4')
-        result = game_shop_buy(game, (int)(event->key - (uint32_t)'1'));
-    else if (game->mode == GAME_MODE_FORMATION && !repeat &&
-             event_letter(event, 'r'))
-        result = game_formation_toggle_row(game);
-    else if (game->mode == GAME_MODE_MENU && !repeat &&
-             event_letter(event, 'r'))
-        result = game_menu_cycle_spell(game, 1);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 't'))
-        result = game_cycle_target(game, 1);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'r'))
-        result = game_cycle_spell(game, 1);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'u'))
-        result = game_cycle_unique_command(game, 1);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'z'))
-        result = game_set_command_input(game, 0);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'x'))
-        result = game_set_command_input(game, 1);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'c'))
-        result = game_set_command_input(game, 2);
-    else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
-             event_letter(event, 'v'))
-        result = game_set_command_input(game, 3);
-    else if (event->key == KITTYKB_KEY_LEFT || event_letter(event, 'a'))
-        result = game->mode == GAME_MODE_ENCOUNTER ?
-                 game_cycle_target(game, -1) : game_move(game, -1, 0);
-    else if (event->key == KITTYKB_KEY_RIGHT || event_letter(event, 'd'))
-        result = game->mode == GAME_MODE_ENCOUNTER ?
-                 game_cycle_target(game, 1) : game_move(game, 1, 0);
-    else if (event->key == KITTYKB_KEY_UP || event_letter(event, 'w'))
-        result = game->mode == GAME_MODE_ENCOUNTER ?
-                 game_cycle_ready_actor(game, -1) :
-                 game_move(game, 0, -1);
-    else if (event->key == KITTYKB_KEY_DOWN || event_letter(event, 's'))
-        result = game->mode == GAME_MODE_ENCOUNTER ?
-                 game_cycle_ready_actor(game, 1) :
-                 game_move(game, 0, 1);
-    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
-             event_letter(event, 'm'))
-        result = game_toggle_atb_mode(game);
-    else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
-             event_letter(event, 'p'))
-        result = game_toggle_battle_pause(game);
-    else if (!repeat && game->mode == GAME_MODE_WORLD &&
-             event_letter(event, 'v'))
-        result = game_vehicle_action(game);
-    else if (!repeat && game->mode == GAME_MODE_WORLD &&
-             event_letter(event, 'g'))
-        result = game_cycle_party_group(game, 1);
-    else if (!repeat && event->key == (uint32_t)'[')
-        result = game_adjust_battle_speed(game, -1);
-    else if (!repeat && event->key == (uint32_t)']')
-        result = game_adjust_battle_speed(game, 1);
-    else if (!repeat && event->key == (uint32_t)',')
-        result = game_adjust_message_speed(game, -1);
-    else if (!repeat && event->key == (uint32_t)'.')
-        result = game_adjust_message_speed(game, 1);
-    else if (!repeat && kittykb_event_matches_key(event, '1'))
-        result = game_standard_attack(game);
-    else if (!repeat && kittykb_event_matches_key(event, '2'))
-        result = game_battle_command(game, FANTASY_COMMAND_SKILL);
-    else if (!repeat && kittykb_event_matches_key(event, '3'))
-        result = game_battle_command(game, FANTASY_COMMAND_ITEM);
-    else if (!repeat && kittykb_event_matches_key(event, '4'))
-        result = game_battle_command(game, FANTASY_COMMAND_DEFEND);
-    else if (!repeat && kittykb_event_matches_key(event, '5'))
-        result = game_battle_command(game, FANTASY_COMMAND_ROW);
-    else if (!repeat && kittykb_event_matches_key(event, '6'))
-        result = game_scan_target(game);
-    else if (!repeat && kittykb_event_matches_key(event, '7'))
-        result = game_battle_command(game, FANTASY_COMMAND_UNIQUE);
-    else if (!repeat && kittykb_event_matches_key(event, '8'))
-        result = game_battle_command(game, FANTASY_COMMAND_SUMMON);
-    else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
-                         kittykb_event_matches_key(event, ' ')))
-        result = game_action(game);
-    else if (!repeat && event_letter(event, 'b'))
-        result = game_begin_encounter(game);
-    else if (!repeat && event_letter(event, 'i'))
-        result = game_menu_action(game, 0);
-    else if (!repeat && event_letter(event, 'f'))
-        result = game_open_formation(game);
-    else if (!repeat && event_letter(event, 'c'))
-        result = game_open_chronicle(game);
-    else if (!repeat && event_letter(event, 'h'))
-        result = game_toggle_accessibility(game);
-    else if (!repeat && event->key == KITTYKB_KEY_ESCAPE)
-        result = game_back(game);
-    else if (!repeat && event->key == KITTYKB_KEY_F5) {
+    if (outcome.request == GAME_INPUT_REQUEST_SAVE) {
         kilixstate_result saved = store_ready ?
             game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
         explicit_save = true;
         set_status(game, "Save", saved);
         result = saved == KILIXSTATE_OK ? GAME_EVENT_SAVE : GAME_EVENT_ERROR;
-    } else if (!repeat && event->key == KITTYKB_KEY_F9) {
+    } else if (outcome.request == GAME_INPUT_REQUEST_LOAD) {
         kilixstate_result loaded = store_ready ?
             game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
-        if (loaded != KILIXSTATE_OK) set_status(game, "Load", loaded);
-        else result = GAME_EVENT_CONFIRM;
+        if (loaded != KILIXSTATE_OK) {
+            set_status(game, "Load", loaded);
+            result = GAME_EVENT_ERROR;
+        } else {
+            game_set_prompt_device(
+                game, action->device == KITTYIN_DEVICE_GAMEPAD ?
+                GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
+            result = GAME_EVENT_CONFIRM;
+        }
     }
     if ((result == GAME_EVENT_SAVE || result == GAME_EVENT_REST ||
          result == GAME_EVENT_CINEMATIC_START ||
@@ -835,7 +739,154 @@ static void handle_key(const kittykb_event *event, game_state *game,
     play_authored_audio(audio, game);
 }
 
-static int run_interactive(const char *telemetry_path)
+static void handle_input_actions(const kittyin_action_event *actions,
+                                 size_t count, game_state *game,
+                                 game_audio *audio,
+                                 kilixstate_store *store,
+                                 bool store_ready)
+{
+    size_t index;
+
+    for (index = 0u; index < count && !game->quit; ++index)
+        handle_input_action(
+            actions + index, game, audio, store, store_ready);
+}
+
+static bool store_prompt_pair(ki_td_soft_renderer *renderer,
+                              game_state *game, uint8_t hashes[8])
+{
+    uint32_t keyboard_hash;
+    uint32_t controller_hash;
+
+    game_set_prompt_device(game, GAME_PROMPT_KEYBOARD);
+    if (!render_scene_hash(
+            renderer, game, NULL, &keyboard_hash))
+        return false;
+    game_set_prompt_device(game, GAME_PROMPT_CONTROLLER);
+    if (!render_scene_hash(
+            renderer, game, NULL, &controller_hash) ||
+        keyboard_hash == controller_hash)
+        return false;
+    store_hash(hashes, keyboard_hash);
+    store_hash(hashes + 4u, controller_hash);
+    return true;
+}
+
+static bool input_prompt_render_test(uint32_t *hash)
+{
+    ki_td_soft_renderer renderer = {0};
+    game_state game;
+    uint8_t hashes[48];
+    size_t offset = 0u;
+
+    if (hash == NULL ||
+        !ki_td_soft_renderer_init(&renderer, 640, 480))
+        return false;
+    game_init(&game);
+    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    if (game_menu_action(&game, 0) != GAME_EVENT_MENU ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    game.world_flags |= GAME_WORLD_FLAG_FORMATION;
+    if (game_open_formation(&game) != GAME_EVENT_MENU ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    game.mode = GAME_MODE_SHOP;
+    game.shop_id = 0;
+    game.menu_index = 1;
+    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+    if (offset != sizeof hashes) goto failed;
+    *hash = kilixstate_crc32(hashes, sizeof hashes);
+    ki_td_soft_renderer_destroy(&renderer);
+    return true;
+failed:
+    ki_td_soft_renderer_destroy(&renderer);
+    return false;
+}
+
+static int input_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    uint32_t prompt_hash = 0u;
+
+    if (!game_input_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL input: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_INPUT_CRC) {
+        (void)fprintf(
+            stderr, "FAIL input hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_INPUT_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    if (!input_prompt_render_test(&prompt_hash)) {
+        (void)fprintf(stderr, "FAIL input prompt rendering\n");
+        return EXIT_FAILURE;
+    }
+    if (prompt_hash != GAME_EXPECTED_INPUT_PROMPT_CRC) {
+        (void)fprintf(
+            stderr, "FAIL input prompt hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_INPUT_PROMPT_CRC, prompt_hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS input game=%s actions=%d devices=2 walks=2 prompts=6 "
+        "hotplug=1 hash=%08x prompt=%08x\n",
+        GAME_PROFILE.id, GAME_INPUT_ACTION_COUNT, hash, prompt_hash);
+    return EXIT_SUCCESS;
+}
+
+static int controls_check(const char *path)
+{
+    game_input input;
+    char error[160];
+
+    if (!game_input_init(&input)) {
+        (void)fprintf(stderr, "FAIL controls: default bindings overflow\n");
+        return EXIT_FAILURE;
+    }
+    if (!game_input_load_config(
+            &input, path, true, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL controls: %s\n", error);
+        game_input_shutdown(&input);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS controls game=%s schema=%d bindings=%zu\n",
+        GAME_PROFILE.id, GAME_INPUT_CONFIG_VERSION,
+        input.actions.binding_count);
+    game_input_shutdown(&input);
+    return EXIT_SUCCESS;
+}
+
+static int run_interactive(const char *telemetry_path,
+                           const char *controls_path,
+                           bool controls_required)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
@@ -844,7 +895,9 @@ static int run_interactive(const char *telemetry_path)
     ki_td_soft_renderer renderer = {0};
     game_audio audio;
     game_graphics graphics = {0};
+    game_input input;
     game_state game;
+    char input_error[160];
     bool store_ready;
     bool failed = false;
     int width;
@@ -852,6 +905,18 @@ static int run_interactive(const char *telemetry_path)
     int64_t next_frame;
 
     game_init(&game);
+    if (!game_input_init(&input)) {
+        (void)fprintf(stderr, "%s: default controls overflow\n",
+                      GAME_PROFILE.id);
+        return EXIT_FAILURE;
+    }
+    if (!game_input_load_config(
+            &input, controls_path != NULL ? controls_path : "controls.cfg",
+            controls_required, input_error, sizeof input_error)) {
+        (void)fprintf(stderr, "%s: %s\n", GAME_PROFILE.id, input_error);
+        game_input_shutdown(&input);
+        return EXIT_FAILURE;
+    }
     store_ready = init_state_store(&store, NULL);
     if (store_ready) (void)game_load_store(&store, &game);
     (void)game_audio_init(&audio, true);
@@ -871,6 +936,7 @@ static int run_interactive(const char *telemetry_path)
         game_audio_shutdown(&audio);
         game_graphics_shutdown(&graphics);
         if (store_ready) kilixstate_store_close(&store);
+        game_input_shutdown(&input);
         return EXIT_FAILURE;
     }
     if (!kilix_game_signals_install(&signals)) {
@@ -879,6 +945,7 @@ static int run_interactive(const char *telemetry_path)
         game_audio_shutdown(&audio);
         game_graphics_shutdown(&graphics);
         if (store_ready) kilixstate_store_close(&store);
+        game_input_shutdown(&input);
         return EXIT_FAILURE;
     }
     width = kittyts_width(&terminal_session);
@@ -901,6 +968,7 @@ static int run_interactive(const char *telemetry_path)
         kilix_game_frame frame;
         uint32_t step;
         kittyin_event input_event;
+        kittyin_action_event actions[GAME_INPUT_EVENT_CAPACITY];
 
         if (kittyts_check_resize(&terminal_session, &resized_width,
                                  &resized_height) &&
@@ -916,15 +984,44 @@ static int run_interactive(const char *telemetry_path)
             break;
         }
         while (kittyts_next_event(&terminal_session, &input_event)) {
-            if (input_event.kind == KITTYIN_EVENT_KEY)
-                handle_key(&input_event.data.key, &game, &audio,
-                           &store, store_ready);
-            else if (input_event.kind == KITTYIN_EVENT_FOCUS)
+            if (input_event.kind == KITTYIN_EVENT_KEY) {
+                size_t action_count = game_input_key(
+                    &input, &input_event.data.key, actions,
+                    GAME_INPUT_EVENT_CAPACITY);
+                handle_input_actions(
+                    actions, action_count, &game, &audio,
+                    &store, store_ready);
+            } else if (input_event.kind == KITTYIN_EVENT_FOCUS) {
                 game_set_focus(&game, input_event.data.focus.focused);
+                if (!input_event.data.focus.focused) {
+                    size_t action_count = game_input_release_all(
+                        &input, actions, GAME_INPUT_EVENT_CAPACITY);
+                    handle_input_actions(
+                        actions, action_count, &game, &audio,
+                        &store, store_ready);
+                }
+            }
         }
 
         now = kilix_game_monotonic_ns();
         frame = kilix_game_clock_advance(&clock, now);
+        {
+            int64_t frame_ms =
+                frame.frame_ns > 0 ? frame.frame_ns / INT64_C(1000000) :
+                INT64_C(0);
+            uint32_t elapsed_ms =
+                frame_ms > (int64_t)UINT32_MAX ?
+                UINT32_MAX : (uint32_t)frame_ms;
+            size_t action_count = game_input_poll(
+                &input, now / INT64_C(1000000), elapsed_ms,
+                actions, GAME_INPUT_EVENT_CAPACITY);
+
+            game_set_prompt_device(
+                &game, game_input_prompt_device(&input));
+            handle_input_actions(
+                actions, action_count, &game, &audio,
+                &store, store_ready);
+        }
         for (step = 0u; step < frame.steps; ++step) {
             game_event pending;
             game_update(&game);
@@ -969,6 +1066,7 @@ static int run_interactive(const char *telemetry_path)
     game_audio_shutdown(&audio);
     game_graphics_shutdown(&graphics);
     if (store_ready) kilixstate_store_close(&store);
+    game_input_shutdown(&input);
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
@@ -976,7 +1074,8 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | "
-        "--special-sequence-test | --render-test FILE | "
+        "--special-sequence-test | --input-test | "
+        "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
@@ -986,12 +1085,18 @@ static void usage(const char *program)
 
 int main(int argc, char **argv)
 {
-    if (argc == 1) return run_interactive(NULL);
+    if (argc == 1) return run_interactive(NULL, NULL, false);
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
     if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
         return special_sequence_test();
+    if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
+        return input_test();
+    if (argc == 3 && strcmp(argv[1], "--controls") == 0)
+        return run_interactive(NULL, argv[2], true);
+    if (argc == 3 && strcmp(argv[1], "--controls-check") == 0)
+        return controls_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-render-test") == 0)
@@ -999,7 +1104,7 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--telemetry-test") == 0)
         return telemetry_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)
-        return run_interactive(argv[2]);
+        return run_interactive(argv[2], NULL, false);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)
         return save_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--fixture-test") == 0)

@@ -56,6 +56,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "content/profiles.json",
             "content/rules.json",
             "content/scale.json",
+            "controls.cfg",
             "assets/audio/core/fantasy/manifest.json",
             "assets/audio/source-provenance.json",
             "assets/graphics/README.md",

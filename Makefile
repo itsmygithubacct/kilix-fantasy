@@ -42,7 +42,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 
 BIN := kilix-fantasy
 RELEASE_VERSION := 0.8.0
-SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
+SRC := src/main.c src/input.c src/game.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c src/telemetry.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
@@ -79,7 +79,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
-build/%.o: src/%.c src/game.h $(KILIX_TD_PUBLIC_HEADERS) \
+build/%.o: src/%.c src/game.h src/input.h $(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
 	$(KILIX_STORY_ROOT)/include/kilix_story.h \
@@ -107,6 +107,8 @@ test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
 	./$(BIN) --special-sequence-test
+	./$(BIN) --input-test
+	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json
 	./$(BIN) --render-test build/skeleton.ppm
 	./$(BIN) --cinematic-render-test build/cinematic.ppm

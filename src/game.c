@@ -4186,6 +4186,10 @@ void game_init(game_state *game)
     game->shop_id = -1;
     game->menu_slot = 0;
     game->menu_spell = 0;
+    game->prompt_device = GAME_PROMPT_KEYBOARD;
+    game->input_command_cursor = FANTASY_COMMAND_ATTACK;
+    game->input_system_open = 0;
+    game->input_system_cursor = 0;
     game->formation_slot = 0;
     game->formation_cursor = FANTASY_ROSTER_ARDEN;
     game->cinematic_id = -1;
@@ -5001,6 +5005,88 @@ game_event game_set_command_input(game_state *game, int input)
     game->command_input = input;
     (void)snprintf(game->message, sizeof game->message,
                    "Signature input %d is armed.", input + 1);
+    return GAME_EVENT_CONFIRM;
+}
+
+const char *game_command_name(fantasy_command command)
+{
+    static const char *const names[FANTASY_COMMAND_COUNT] = {
+        "ATTACK", "MAGIC", "ITEM", "DEFEND",
+        "ROW", "SCAN", "KIT", "SUMMON"
+    };
+
+    return command >= FANTASY_COMMAND_ATTACK &&
+           command < FANTASY_COMMAND_COUNT ?
+           names[(int)command] : "COMMAND";
+}
+
+game_event game_select_input_command(game_state *game, int direction)
+{
+    if (!game || game->mode != GAME_MODE_ENCOUNTER || direction == 0)
+        return GAME_EVENT_NONE;
+    game->input_command_cursor += direction < 0 ? -1 : 1;
+    if (game->input_command_cursor < FANTASY_COMMAND_ATTACK)
+        game->input_command_cursor = FANTASY_COMMAND_COUNT - 1;
+    game->input_command_cursor %= FANTASY_COMMAND_COUNT;
+    game->atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Controller command: %s (%d/%d).",
+        game_command_name(
+            (fantasy_command)game->input_command_cursor),
+        game->input_command_cursor + 1, FANTASY_COMMAND_COUNT);
+    return GAME_EVENT_CONFIRM;
+}
+
+void game_set_prompt_device(game_state *game, game_prompt_device device)
+{
+    if (game != NULL &&
+        (device == GAME_PROMPT_KEYBOARD ||
+         device == GAME_PROMPT_CONTROLLER))
+        game->prompt_device = device;
+}
+
+const char *game_system_menu_name(int index)
+{
+    static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
+        "RESUME", "SAVE", "LOAD", "ACCESSIBILITY", "QUIT"
+    };
+
+    return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
+           names[index] : "SYSTEM";
+}
+
+game_event game_open_system_menu(game_state *game)
+{
+    if (game == NULL || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->input_system_open = 1;
+    game->input_system_cursor = 0;
+    set_message(game, "System menu opened.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_system_menu(game_state *game)
+{
+    if (game == NULL || game->input_system_open == 0)
+        return GAME_EVENT_NONE;
+    game->input_system_open = 0;
+    game->input_system_cursor = 0;
+    set_message(game, "System menu closed.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_system_menu(game_state *game, int direction)
+{
+    if (game == NULL || game->input_system_open == 0 || direction == 0)
+        return GAME_EVENT_NONE;
+    game->input_system_cursor += direction < 0 ? -1 : 1;
+    if (game->input_system_cursor < 0)
+        game->input_system_cursor = GAME_SYSTEM_MENU_COUNT - 1;
+    game->input_system_cursor %= GAME_SYSTEM_MENU_COUNT;
+    (void)snprintf(
+        game->message, sizeof game->message, "System: %s.",
+        game_system_menu_name(game->input_system_cursor));
     return GAME_EVENT_CONFIRM;
 }
 
@@ -6399,6 +6485,7 @@ static game_event use_service(game_state *game, int service_index)
     if (service->kind == FANTASY_SERVICE_SHOP) {
         game->mode = GAME_MODE_SHOP;
         game->shop_id = service_index;
+        game->menu_index = 0;
         set_message(game, service->message);
         return GAME_EVENT_CONFIRM;
     }
@@ -7014,7 +7101,7 @@ game_event game_action(game_state *game)
     if (game->mode == GAME_MODE_FORMATION)
         return game_formation_assign_selected(game);
     if (game->mode == GAME_MODE_SHOP) {
-        set_message(game, "Choose shop slot 1-4, or Escape to leave.");
+        set_message(game, "Choose a listed good, or close the shop.");
         return GAME_EVENT_CONFIRM;
     }
     game->party_zone[game->active_party_group] = game->zone;
@@ -7152,6 +7239,25 @@ game_event game_shop_buy(game_state *game, int slot)
     (void)snprintf(game->message, sizeof game->message,
                    "Purchased %s for %d gil.", entry->name, entry->price);
     return GAME_EVENT_PURCHASE;
+}
+
+game_event game_shop_move(game_state *game, int direction)
+{
+    int count;
+
+    if (!game || game->mode != GAME_MODE_SHOP || direction == 0)
+        return GAME_EVENT_NONE;
+    count = game_service_shop_count(game);
+    if (count < 1) return GAME_EVENT_ERROR;
+    game->menu_index += direction < 0 ? -1 : 1;
+    if (game->menu_index < 0) game->menu_index = count - 1;
+    game->menu_index %= count;
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Shop focus: %s for %d gil.",
+        game_service_shop_name(game, game->menu_index),
+        game_service_shop_price(game, game->menu_index));
+    return GAME_EVENT_CONFIRM;
 }
 
 static bool gear_compatible(const fantasy_party_member *member, int gear)
@@ -7933,6 +8039,18 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->mode > GAME_MODE_CHOICE))
         message = "game mode is invalid";
     if (!message &&
+        (game->prompt_device < GAME_PROMPT_KEYBOARD ||
+         game->prompt_device > GAME_PROMPT_CONTROLLER ||
+         game->input_command_cursor < FANTASY_COMMAND_ATTACK ||
+         game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
+         game->input_system_open < 0 ||
+         game->input_system_open > 1 ||
+         game->input_system_cursor < 0 ||
+         game->input_system_cursor >= GAME_SYSTEM_MENU_COUNT ||
+         (game->input_system_open != 0 &&
+          game->mode != GAME_MODE_WORLD)))
+        message = "input presentation state is invalid";
+    if (!message &&
         (game->player_facing < GAME_PLAYER_DOWN ||
          game->player_facing > GAME_PLAYER_UP ||
          game->walk_ticks > 12u))
@@ -8221,7 +8339,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (game->shop_id < 0 ||
          game->shop_id >= FANTASY_SERVICE_COUNT ||
          FANTASY_SERVICES[game->shop_id].kind !=
-             FANTASY_SERVICE_SHOP))
+             FANTASY_SERVICE_SHOP ||
+         game->menu_index < 0 ||
+         game->menu_index >= game_service_shop_count(game)))
         message = "shop service cursor is invalid";
     if (!message && game->mode == GAME_MODE_MENU &&
         (game->menu_index < 0 ||
