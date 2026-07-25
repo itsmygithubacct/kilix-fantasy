@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 15,
+  "contract_version": 16,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -688,8 +688,8 @@
       "granted-command",
       "hooks"
     ],
-    "cursor_encoding": "page-times-spell-count-plus-spell",
-    "legacy_cursor_policy": "loadout-page",
+    "cursor_encoding": "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell",
+    "legacy_cursor_policy": "catalog-with-existing-page-and-spell",
     "persistence": "save-v11-menu-spell-field",
     "audit": {
       "runtime_mode": "party-information-test",
@@ -700,6 +700,77 @@
         "summons": 18,
         "signature_commands": 17
       }
+    }
+  },
+  "loadout_management": {
+    "focuses": [
+      "weapon",
+      "offhand",
+      "head",
+      "body",
+      "relic-1",
+      "relic-2",
+      "summon",
+      "optimize",
+      "remove-all",
+      "preset",
+      "swap",
+      "sort"
+    ],
+    "operations": [
+      "optimize",
+      "remove-all",
+      "compare",
+      "swap",
+      "preset",
+      "sort"
+    ],
+    "sort_strategies": [
+      "catalog",
+      "power",
+      "guard"
+    ],
+    "inventory_quantity_model": "total-owned-including-equipped",
+    "transactional_operations": [
+      "optimize",
+      "swap",
+      "preset"
+    ],
+    "comparison_policy": "next-owned-compatible-exact-derived-delta",
+    "preset_policies": [
+      "authored-catalog",
+      "power-scored",
+      "guard-scored"
+    ],
+    "dependency_order": [
+      "relic-1",
+      "relic-2",
+      "weapon",
+      "offhand",
+      "head",
+      "body"
+    ],
+    "preserved_domains": [
+      "gear-owned-mask",
+      "gear-total-counts",
+      "ordinary-goods",
+      "protected-goods",
+      "roster-identity",
+      "personal-progression"
+    ],
+    "roster_scopes": [
+      "active",
+      "reserve",
+      "scenario-party"
+    ],
+    "departure_policy": "permanent-departure-releases-gear-without-changing-owned-counts",
+    "cursor_encoding": "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell",
+    "legacy_cursor_policy": "catalog-with-existing-page-and-spell",
+    "persistence": "save-v11-existing-menu-and-formation-cursors",
+    "audit": {
+      "runtime_mode": "loadout-safety-test",
+      "report_bytes": 96,
+      "property_cases": 384
     }
   },
   "world_transformation": {

@@ -331,6 +331,26 @@ PARTY_INFORMATION_EQUIPMENT_FIELDS = [
     "absorb-elements", "immune-elements", "status-immunities",
     "auto-status", "granted-spell", "granted-command", "hooks",
 ]
+LOADOUT_FOCUSES = [
+    "weapon", "offhand", "head", "body", "relic-1", "relic-2",
+    "summon", "optimize", "remove-all", "preset", "swap", "sort",
+]
+LOADOUT_OPERATIONS = [
+    "optimize", "remove-all", "compare", "swap", "preset", "sort",
+]
+LOADOUT_STRATEGIES = ["catalog", "power", "guard"]
+LOADOUT_TRANSACTIONAL_OPERATIONS = ["optimize", "swap", "preset"]
+LOADOUT_PRESET_POLICIES = [
+    "authored-catalog", "power-scored", "guard-scored",
+]
+LOADOUT_DEPENDENCY_ORDER = [
+    "relic-1", "relic-2", "weapon", "offhand", "head", "body",
+]
+LOADOUT_PRESERVED_DOMAINS = [
+    "gear-owned-mask", "gear-total-counts", "ordinary-goods",
+    "protected-goods", "roster-identity", "personal-progression",
+]
+LOADOUT_ROSTER_SCOPES = ["active", "reserve", "scenario-party"]
 
 
 class ContractError(ValueError):
@@ -657,14 +677,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
             "dungeon_interactions", "air_travel", "party_information",
-            "world_transformation", "stable_ids", "save",
+            "loadout_management", "world_transformation",
+            "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 15,
-            "rules contract version must be 15")
+    require(document["contract_version"] == 16,
+            "rules contract version must be 16")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1636,8 +1657,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         party_information["cursor_encoding"] ==
-        "page-times-spell-count-plus-spell" and
-        party_information["legacy_cursor_policy"] == "loadout-page" and
+        "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell"
+        and party_information["legacy_cursor_policy"] ==
+        "catalog-with-existing-page-and-spell" and
         party_information["persistence"] ==
         "save-v11-menu-spell-field",
         "party information save-compatible cursor contract differs",
@@ -1671,6 +1693,125 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "game_party_information_line(" in source_text and
             "game_party_information_selftest(" in source_text,
             "party information runtime presentation or audit is absent",
+        )
+
+    loadout = require_keys(
+        document["loadout_management"],
+        {
+            "focuses", "operations", "sort_strategies",
+            "inventory_quantity_model", "transactional_operations",
+            "comparison_policy", "preset_policies", "dependency_order",
+            "preserved_domains", "roster_scopes", "departure_policy",
+            "cursor_encoding", "legacy_cursor_policy", "persistence",
+            "audit",
+        },
+        "loadout management contract",
+    )
+    require_exact_list(
+        loadout["focuses"], LOADOUT_FOCUSES,
+        "loadout management focuses",
+    )
+    require_exact_list(
+        loadout["operations"], LOADOUT_OPERATIONS,
+        "loadout management operations",
+    )
+    require_exact_list(
+        loadout["sort_strategies"], LOADOUT_STRATEGIES,
+        "loadout management sort strategies",
+    )
+    require(
+        loadout["inventory_quantity_model"] ==
+        "total-owned-including-equipped",
+        "loadout inventory quantity model differs",
+    )
+    require_exact_list(
+        loadout["transactional_operations"],
+        LOADOUT_TRANSACTIONAL_OPERATIONS,
+        "loadout transactional operations",
+    )
+    require(
+        loadout["comparison_policy"] ==
+        "next-owned-compatible-exact-derived-delta",
+        "loadout comparison policy differs",
+    )
+    require_exact_list(
+        loadout["preset_policies"], LOADOUT_PRESET_POLICIES,
+        "loadout preset policies",
+    )
+    require_exact_list(
+        loadout["dependency_order"], LOADOUT_DEPENDENCY_ORDER,
+        "loadout dependency order",
+    )
+    require_exact_list(
+        loadout["preserved_domains"], LOADOUT_PRESERVED_DOMAINS,
+        "loadout preserved domains",
+    )
+    require_exact_list(
+        loadout["roster_scopes"], LOADOUT_ROSTER_SCOPES,
+        "loadout roster scopes",
+    )
+    require(
+        loadout["departure_policy"] ==
+        "permanent-departure-releases-gear-without-changing-owned-counts",
+        "loadout departure policy differs",
+    )
+    require(
+        loadout["cursor_encoding"] ==
+        "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell"
+        and loadout["legacy_cursor_policy"] ==
+        "catalog-with-existing-page-and-spell"
+        and loadout["persistence"] ==
+        "save-v11-existing-menu-and-formation-cursors",
+        "loadout save-compatible cursor contract differs",
+    )
+    loadout_audit = require_keys(
+        loadout["audit"],
+        {"runtime_mode", "report_bytes", "property_cases"},
+        "loadout management audit",
+    )
+    require(
+        loadout_audit == {
+            "runtime_mode": "loadout-safety-test",
+            "report_bytes": 96,
+            "property_cases": 384,
+        },
+        "loadout management audit differs",
+    )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text, "FANTASY_LOADOUT_FOCUS_COUNT",
+            ) == len(LOADOUT_FOCUSES) and
+            parse_enum_value(
+                header_text, "FANTASY_LOADOUT_STRATEGY_COUNT",
+            ) == len(LOADOUT_STRATEGIES) and
+            parse_define(
+                header_text,
+                "FANTASY_LOADOUT_PROPERTY_CASE_COUNT",
+                r"([0-9]+)",
+            ) == loadout_audit["property_cases"] and
+            parse_define(
+                header_text,
+                "FANTASY_LOADOUT_SAFETY_REPORT_BYTES",
+                r"([0-9]+)",
+            ) == loadout_audit["report_bytes"],
+            "loadout runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "game_optimize_gear(",
+                    "game_remove_all_gear(",
+                    "game_gear_preview(",
+                    "game_swap_loadouts(",
+                    "game_apply_loadout_preset(",
+                    "game_menu_cycle_loadout_strategy(",
+                    "game_loadout_safety_selftest(",
+                )
+            ),
+            "loadout management runtime or audit is absent",
         )
 
     transformation = require_keys(

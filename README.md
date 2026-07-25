@@ -87,18 +87,24 @@ traversable postgame. Broader content-scale production remains in progress.
   command kit, and equipment policy.
 - Twenty-four pieces of equipment span weapon, off-hand, head, body, and two
   independent relic slots. Quantity-aware ownership, member eligibility,
-  optimize/remove operations, and fixed slot-order stacking cover physical
+  transactional optimize/remove-all/preset/swap operations, three deterministic
+  sort orders, and fixed slot-order stacking cover physical
   and magic offense, defense, speed, hit/evasion, HP/MP, elemental behavior,
   condition immunity, automatic statuses, ranged and two-handed weapons,
   dual wield, cover/counter, reduced MP costs, encounter control, and
   command addition or replacement. Relic conflicts resolve deterministically
-  in loadout order and never duplicate or discard inventory through roster
-  and save transitions. The selected loadout slot previews its exact next
+  in loadout order and never duplicate or discard inventory through active,
+  reserve, scenario-party, departure, and save transitions. The selected
+  loadout slot previews its exact next
   compatible owned option, weapon style, and attack/defense/magic/speed
   deltas before confirmation; cycling also exposes an explicit unarmed/empty
   choice. `--equipment-eligibility-test` freezes member, slot, form, one-hand,
   two-hand, dual-wield, ranged, unarmed, and preview/commit behavior at CRC
-  `c109320d`.
+  `c109320d`. The management strip exposes optimize, remove all, authored or
+  scored presets, compatible complete-loadout swaps, and catalog/power/guard
+  sorting. `--loadout-safety-test` runs 384 full-stack conservation cases plus
+  rollback, departure, formation, multi-party, semantic-input, and version-11
+  persistence checks at CRC `c7d520ee`.
 - The Consent, Witness, and Revision keys and ten optional settlement
   covenant leaves live in protected semantic catalogs outside the ordinary
   99-item stacks. Acquisition is idempotent, consumes no inventory capacity,
@@ -126,11 +132,12 @@ traversable postgame. Broader content-scale production remains in progress.
   every selected equipment effect, resolved signature-command details,
   learned and in-progress magic, and equipped-summon lessons and level
   bonuses. `G`/L3 changes pages without disturbing ally, slot, or spell
-  selection. The page cursor shares the version-11 menu-spell field so old
-  saves open on loadout and current saves resume the exact page and spell.
+  selection. The page cursor shares the version-11 menu-spell field with the
+  equipment sort order; older spell-only cursors decode as catalog/loadout,
+  while existing page cursors retain their page and spell.
   `--party-information-test` audits all 24 gear records, 24 spells, 18
   summons, and 17 signature commands in a deterministic 64-byte report at CRC
-  `749323da`.
+  `70c1a69b`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -245,13 +252,13 @@ traversable postgame. Broader content-scale production remains in progress.
   format.
   `--save-boundary-test` freezes all eleven runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-six
-  required state domains at CRC `84c75006`. Every case must
+  required state domains at CRC `088af748`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `518a9198`. The Census of Rain now hands its
+  last-committed recovery at CRC `64ea9b2e`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
@@ -295,7 +302,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 221
+must account for every media hash. `make test-release-clean` scans all 222
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen

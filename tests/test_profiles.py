@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (67, 16, 0),
+            (69, 14, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 511)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 15)
+        self.assertEqual(report["contract_version"], 16)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -293,6 +293,28 @@ class ProfileContractTests(unittest.TestCase):
         rules["party_information"]["audit"]["catalog_counts"]["gear"] = 23
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "party information audit"
+        ):
+            self.validate(rules=rules)
+
+    def test_loadout_management_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["loadout_management"]["operations"].remove("swap")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "loadout management operations"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["loadout_management"]["preserved_domains"].remove(
+            "protected-goods"
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "loadout preserved domains"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["loadout_management"]["audit"]["property_cases"] = 383
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "loadout management audit"
         ):
             self.validate(rules=rules)
 

@@ -14,7 +14,10 @@ domains are defined in `content/rules.json`.
   carry an explained-format marker, store element outcome at bit 16, and keep
   status result at bit 28 so percentage effects cannot change the reported
   affinity. Unmarked version-11 records remain readable through the original
-  bit-8 element-outcome decoder.
+  bit-8 element-outcome decoder. Loadout management reuses the existing menu
+  spell field for `sort * (6 * 24) + page * 24 + spell` and the existing
+  formation cursor for its swap target. Earlier values therefore retain their
+  page and spell under catalog ordering without changing the payload layout.
 - Version 10 (`KFTN`, 4096 bytes) stores its original 4083-byte field sequence
   and requires the remaining 13 bytes to be zero. In addition to every
   version-9 field, it records the checkpoint and current world variants,

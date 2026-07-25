@@ -1003,6 +1003,10 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     const fantasy_party_member *member = &game->party[game->menu_index];
     fantasy_party_information_page page =
         game_party_information_page(game);
+    fantasy_loadout_strategy strategy =
+        game_loadout_strategy(game);
+    const fantasy_party_member *swap_target =
+        game_roster_member(game, game->formation_cursor);
     int spell = game_menu_spell_index(game);
     static const char *const slot_labels[FANTASY_LOADOUT_SLOT_COUNT] = {
         "WPN", "OFF", "HEAD", "BODY", "R1", "R2"
@@ -1096,36 +1100,60 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
             GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     (void)snprintf(
-        line, sizeof line, "%cSUMMON %-24.24s",
-        game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT ? '>' : ' ',
+        line, sizeof line, "%cSUM %-15.15s",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SUMMON ? '>' : ' ',
         game_summon_name(member->equipped_summon));
     text_at(
         canvas, view, 22.0f, 96.0f, line,
-        game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT ?
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SUMMON ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "%cOPTIMIZE",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_OPTIMIZE ? '>' : ' ');
+    text_at(
+        canvas, view, 176.0f, 96.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_OPTIMIZE ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "%cREMOVE ALL",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_REMOVE_ALL ? '>' : ' ');
+    text_at(
+        canvas, view, 22.0f, 109.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_REMOVE_ALL ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "%cPRESET %-7.7s",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_PRESET ? '>' : ' ',
+        game_loadout_strategy_name(strategy));
+    text_at(
+        canvas, view, 120.0f, 109.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_PRESET ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "%cSWAP %-12.12s",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SWAP ? '>' : ' ',
+        swap_target ? game_party_name(swap_target->roster_id) : "NONE");
+    text_at(
+        canvas, view, 22.0f, 122.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SWAP ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line, "%cSORT %-7.7s",
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT ? '>' : ' ',
+        game_loadout_strategy_name(strategy));
+    text_at(
+        canvas, view, 176.0f, 122.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT ?
         GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     (void)snprintf(
         line, sizeof line,
-        "HP %d/%d MP %d/%d // ATK %d MAG %d SPD %d",
+        "HP %d/%d MP %d/%d // A%d D%d M%d MD%d S%d",
         member->hp, member->max_hp, member->mp, member->max_mp,
-        game_member_attack(member), game_member_magic(member),
+        game_member_attack(member), game_member_defense(member),
+        game_member_magic(member), game_member_magic_defense(member),
         member->speed);
-    text_at(canvas, view, 22.0f, 109.0f, line, GAME_PROFILE.text, 1);
-    (void)snprintf(
-        line, sizeof line,
-        "DEF %d MDEF %d HIT %d EVA %d // %s",
-        game_member_defense(member), game_member_magic_defense(member),
-        game_member_hit(member), game_member_evasion(member),
-        game_status_mask_name(member->statuses));
-    text_at(canvas, view, 22.0f, 121.0f, line, GAME_PROFILE.text, 1);
-    (void)snprintf(
-        line, sizeof line,
-        "%s SPELL %.14s SRC %s COST %d PROG %u%%",
-        game->prompt_device == GAME_PROMPT_CONTROLLER ? "X" : "R",
-        game_spell_name(spell), sources,
-        game_spell_cost(member, spell),
-        (unsigned int)member->spell_progress[spell]);
-    text_at(canvas, view, 22.0f, 133.0f, line, GAME_PROFILE.accent, 1);
-    if (has_preview)
+    text_at(canvas, view, 22.0f, 135.0f, line, GAME_PROFILE.text, 1);
+    if (has_preview) {
         (void)snprintf(
             line, sizeof line,
             "NEXT %.12s // %s A%+d D%+d M%+d S%+d",
@@ -1134,17 +1162,50 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
             game_weapon_style_name(preview.weapon_style),
             preview.attack_delta, preview.defense_delta,
             preview.magic_delta, preview.speed_delta);
-    else
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SUMMON) {
+        (void)snprintf(
+            line, sizeof line,
+            "SUMMON GROWTH HP+%d MP+%d A+%d M+%d S+%d",
+            member->bonus_hp, member->bonus_mp, member->bonus_attack,
+            member->bonus_magic, member->bonus_speed);
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_OPTIMIZE) {
+        (void)snprintf(
+            line, sizeof line,
+            "APPLY BEST BALANCED OWNED BUILD // TRANSACTIONAL");
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_REMOVE_ALL) {
+        (void)snprintf(
+            line, sizeof line,
+            "CLEAR SIX GEAR SLOTS // OWNED COUNTS STAY UNCHANGED");
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_PRESET) {
+        (void)snprintf(
+            line, sizeof line,
+            "%s PRESET // ALL SIX SLOTS COMMIT TOGETHER",
+            game_loadout_strategy_name(strategy));
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SWAP) {
+        (void)snprintf(
+            line, sizeof line,
+            "%s TARGET // %s CHANGE // A SWAP ALL GEAR",
+            swap_target ? game_party_name(swap_target->roster_id) : "NO",
+            game->prompt_device == GAME_PROMPT_CONTROLLER ? "X" : "R");
+    } else if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT) {
+        (void)snprintf(
+            line, sizeof line,
+            "%s OWNED-GEAR ORDER // A CHANGE",
+            game_loadout_strategy_name(strategy));
+    } else {
         (void)snprintf(
             line, sizeof line,
             "NEXT // NO COMPATIBLE OWNED OPTION");
-    text_at(canvas, view, 22.0f, 146.0f, line, GAME_PROFILE.accent, 1);
+    }
+    text_at(canvas, view, 22.0f, 148.0f, line, GAME_PROFILE.accent, 1);
     (void)snprintf(
         line, sizeof line,
-        "SUMMON GROWTH  HP+%d MP+%d ATK+%d MAG+%d SPD+%d",
-        member->bonus_hp, member->bonus_mp, member->bonus_attack,
-        member->bonus_magic, member->bonus_speed);
-    text_at(canvas, view, 22.0f, 158.0f, line, GAME_PROFILE.text, 1);
+        "%s SPELL %.14s SRC %s COST %d PROG %u%%",
+        game->prompt_device == GAME_PROMPT_CONTROLLER ? "X" : "R",
+        game_spell_name(spell), sources,
+        game_spell_cost(member, spell),
+        (unsigned int)member->spell_progress[spell]);
+    text_at(canvas, view, 22.0f, 161.0f, line, GAME_PROFILE.text, 1);
 }
 
 static void draw_formation(ki_td_soft_renderer *renderer,
@@ -1823,7 +1884,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_MENU)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
-                    "DPAD ALLY/SLOT A EQUIP X SPELL Y CAST L3 PAGE B CLOSE",
+                    "DPAD ALLY/FOCUS A APPLY X SPELL/TARGET Y CAST L3 PAGE B",
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_SHOP)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1859,7 +1920,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MENU)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "ARROWS ALLY/SLOT ENTER EQUIP R SPELL E CAST G PAGE ESC",
+                "ARROWS ALLY/FOCUS ENTER APPLY R SPELL/TARGET E CAST G PAGE ESC",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_CHOICE)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

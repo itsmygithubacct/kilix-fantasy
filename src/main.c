@@ -1372,6 +1372,33 @@ static int party_information_test(void)
     return EXIT_SUCCESS;
 }
 
+static int loadout_safety_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_loadout_safety_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL loadout-safety: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_LOADOUT_SAFETY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL loadout-safety hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_LOADOUT_SAFETY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS loadout-safety game=%s operations=6 focuses=%d strategies=%d "
+        "cases=%d inventory=conserved rosters=active-reserve-scenario "
+        "persistence=v11 hash=%08x\n",
+        GAME_PROFILE.id, FANTASY_LOADOUT_FOCUS_COUNT,
+        FANTASY_LOADOUT_STRATEGY_COUNT,
+        FANTASY_LOADOUT_PROPERTY_CASE_COUNT, hash);
+    return EXIT_SUCCESS;
+}
+
 static int controls_check(const char *path)
 {
     game_input input;
@@ -1599,7 +1626,7 @@ static void usage(const char *program)
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
         "--dungeon-kit-test | --air-travel-test | "
-        "--party-information-test | --input-test | "
+        "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1657,6 +1684,8 @@ int main(int argc, char **argv)
         return air_travel_test();
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)
         return party_information_test();
+    if (argc == 2 && strcmp(argv[1], "--loadout-safety-test") == 0)
+        return loadout_safety_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

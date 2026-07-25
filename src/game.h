@@ -61,6 +61,8 @@
 #define FANTASY_SUMMON_SPELL_CAPACITY 4
 #define FANTASY_SPELL_PROGRESS_MAX 100
 #define FANTASY_LOADOUT_SLOT_COUNT 6
+#define FANTASY_LOADOUT_PROPERTY_CASE_COUNT 384
+#define FANTASY_LOADOUT_SAFETY_REPORT_BYTES 96
 #define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
 #define FANTASY_BATTLE_SPEED_COUNT 5
 #define FANTASY_ENEMY_ATTACK_TICKS 14
@@ -78,17 +80,17 @@
 
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x9d0fa7a5)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2cdd4e22)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xd052ce8f)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xd6146292)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xe2196512)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x6a61acb8)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5199fec1)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x3abd6b35)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x8fae11b3)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xd0631124)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x618da23a)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -98,14 +100,15 @@
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x697eefa5)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0xbb699fed)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x84c75006)
-#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x518a9198)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x088af748)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x64ea9b2e)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xad7c5261)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xbf2a700f)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x749323da)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x70c1a69b)
+#define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -672,6 +675,23 @@ typedef enum fantasy_weapon_style {
     FANTASY_WEAPON_STYLE_COUNT = 5
 } fantasy_weapon_style;
 
+typedef enum fantasy_loadout_focus {
+    FANTASY_LOADOUT_FOCUS_SUMMON = FANTASY_LOADOUT_SLOT_COUNT,
+    FANTASY_LOADOUT_FOCUS_OPTIMIZE = 7,
+    FANTASY_LOADOUT_FOCUS_REMOVE_ALL = 8,
+    FANTASY_LOADOUT_FOCUS_PRESET = 9,
+    FANTASY_LOADOUT_FOCUS_SWAP = 10,
+    FANTASY_LOADOUT_FOCUS_SORT = 11,
+    FANTASY_LOADOUT_FOCUS_COUNT = 12
+} fantasy_loadout_focus;
+
+typedef enum fantasy_loadout_strategy {
+    FANTASY_LOADOUT_CATALOG = 0,
+    FANTASY_LOADOUT_POWER = 1,
+    FANTASY_LOADOUT_GUARD = 2,
+    FANTASY_LOADOUT_STRATEGY_COUNT = 3
+} fantasy_loadout_strategy;
+
 typedef struct fantasy_gear_preview {
     int gear;
     int attack_delta;
@@ -725,6 +745,11 @@ typedef enum fantasy_party_information_page {
 } fantasy_party_information_page;
 
 #define FANTASY_PARTY_INFORMATION_LINE_COUNT 8
+#define FANTASY_PARTY_INFORMATION_CURSOR_SPAN \
+    (FANTASY_PARTY_INFORMATION_PAGE_COUNT * FANTASY_SPELL_COUNT)
+#define FANTASY_LOADOUT_MENU_CURSOR_LIMIT \
+    (FANTASY_LOADOUT_STRATEGY_COUNT * \
+     FANTASY_PARTY_INFORMATION_CURSOR_SPAN)
 
 typedef enum fantasy_inventory_item {
     FANTASY_ITEM_POTION = 0,
@@ -1703,8 +1728,17 @@ game_event game_menu_move_slot(game_state *game, int direction);
 game_event game_menu_cycle_spell(game_state *game, int direction);
 game_event game_menu_cycle_information_page(
     game_state *game, int direction);
+game_event game_menu_cycle_loadout_target(
+    game_state *game, int direction);
+game_event game_menu_cycle_loadout_strategy(
+    game_state *game, int direction);
 game_event game_menu_cast_spell(game_state *game);
 int game_menu_spell_index(const game_state *game);
+fantasy_loadout_strategy game_loadout_strategy(
+    const game_state *game);
+const char *game_loadout_strategy_name(
+    fantasy_loadout_strategy strategy);
+const char *game_loadout_focus_name(int focus);
 fantasy_party_information_page game_party_information_page(
     const game_state *game);
 const char *game_party_information_page_name(
@@ -1725,6 +1759,11 @@ bool game_equip_gear(game_state *game, int roster_id, int slot, int gear);
 bool game_equip_summon(game_state *game, int roster_id, int summon);
 bool game_remove_all_gear(game_state *game, int roster_id);
 bool game_optimize_gear(game_state *game, int roster_id);
+bool game_apply_loadout_preset(
+    game_state *game, int roster_id,
+    fantasy_loadout_strategy strategy);
+bool game_swap_loadouts(
+    game_state *game, int first_roster_id, int second_roster_id);
 game_event game_open_formation(game_state *game);
 game_event game_formation_move(game_state *game, int direction);
 game_event game_formation_select_slot(game_state *game, int direction);
@@ -1797,6 +1836,8 @@ bool game_dungeon_kit_selftest(
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_party_information_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_loadout_safety_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

@@ -136,6 +136,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --dungeon-kit-test
 	./$(BIN) --air-travel-test
 	./$(BIN) --party-information-test
+	./$(BIN) --loadout-safety-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

@@ -27,7 +27,7 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`84c75006`. It covers all eleven runtime modes, all seven action phases, and
+`088af748`. It covers all eleven runtime modes, all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-six required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
@@ -36,7 +36,7 @@ VM, story, checkpoint, settings, and settled air-travel markers; source and
 restored states then advance through the next transition in lockstep.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `518a9198`. It freezes authored party-switch and map-transition
+against CRC `64ea9b2e`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -135,8 +135,17 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
+`test_loadout_safety.py` runs the 96-byte management audit twice against CRC
+`c7d520ee`. It covers optimize, remove all, exact comparison, complete-loadout
+swap, authored/power/guard presets, and sorting through all twelve menu
+focuses. Its 384 full-stack property cases preserve gear totals, ordinary
+goods, protected records, stable roster identity, and personal progression;
+separate fixtures prove atomic rejection, locked-guest departure release,
+active/reserve/scenario-party switching, semantic input, and byte-identical
+version-11 cursor persistence.
+
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `749323da`. It freezes source-explained stats and XP to next level,
+CRC `70c1a69b`. It freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
@@ -262,7 +271,7 @@ loadout compatibility preview, and the Crown Unbound presentation.
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
-contracts, the party-information page/field/derivation audit, stable
+contracts, the party-information and loadout-management audits, stable
 namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema

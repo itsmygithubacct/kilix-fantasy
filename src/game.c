@@ -143,6 +143,7 @@ static game_event run_event_script(game_state *game);
 static game_event skip_event_script(game_state *game);
 static void clear_event_runtime(game_state *game);
 static int member_gear_index(const fantasy_party_member *member, int slot);
+static void release_member_gear(fantasy_party_member *member);
 static bool story_mask_satisfied(
     const game_state *game,
     const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT]);
@@ -1382,6 +1383,8 @@ bool game_roster_set_condition(game_state *game, int roster_id,
         condition != FANTASY_ROSTER_READY &&
         condition != FANTASY_ROSTER_GUEST)
         (void)game_clear_form(game, roster_id);
+    if (condition == FANTASY_ROSTER_DEPARTED)
+        release_member_gear(member);
     member->condition = condition;
     if (condition == FANTASY_ROSTER_READY ||
         condition == FANTASY_ROSTER_GUEST) {
@@ -1976,6 +1979,27 @@ const char *game_gear_slot_name(int slot)
     };
     return slot >= 0 && slot < FANTASY_LOADOUT_SLOT_COUNT ?
            names[slot] : "?";
+}
+
+const char *game_loadout_focus_name(int focus)
+{
+    static const char *const names[FANTASY_LOADOUT_FOCUS_COUNT] = {
+        "WEAPON", "OFFHAND", "HEAD", "BODY", "RELIC 1", "RELIC 2",
+        "SUMMON", "OPTIMIZE", "REMOVE ALL", "PRESET", "SWAP", "SORT"
+    };
+    return focus >= 0 && focus < FANTASY_LOADOUT_FOCUS_COUNT ?
+           names[focus] : "?";
+}
+
+const char *game_loadout_strategy_name(
+    fantasy_loadout_strategy strategy)
+{
+    static const char *const names[FANTASY_LOADOUT_STRATEGY_COUNT] = {
+        "CATALOG", "POWER", "GUARD"
+    };
+    return strategy >= FANTASY_LOADOUT_CATALOG &&
+           strategy < FANTASY_LOADOUT_STRATEGY_COUNT ?
+           names[(int)strategy] : "?";
 }
 
 const char *game_enemy_name(int kind)
@@ -9829,7 +9853,9 @@ static bool member_loadout_locked(const fantasy_party_member *member)
 {
     const fantasy_roster_data *data = member_roster_data(member);
     const fantasy_form_data *form = member_form_data(member);
-    return !data || data->equipment_locked ||
+    return !data ||
+           member->condition == FANTASY_ROSTER_DEPARTED ||
+           data->equipment_locked ||
            (form && form->equipment_locked);
 }
 
@@ -9884,38 +9910,133 @@ bool game_gear_eligible(
     return gear_slot_accepts(member, slot, gear);
 }
 
+static int gear_balanced_score(
+    const fantasy_gear_data *gear, int slot)
+{
+    int score;
+    if (!gear) return INT_MIN;
+    score = gear->attack * (slot == 0 || slot == 1 ? 5 : 2) +
+            gear->magic_power * 4 + gear->defense * 4 +
+            gear->magic_defense * 3 + gear->speed * 3 +
+            gear->max_hp / 4 + gear->max_mp / 2 +
+            gear->hit + gear->evasion;
+    if (gear->hooks != 0u) score += 8;
+    if (gear->status_immunities != 0u) score += 6;
+    if (gear->resist_elements != 0u ||
+        gear->immune_elements != 0u ||
+        gear->absorb_elements != 0u)
+        score += 6;
+    return score;
+}
+
+static int gear_strategy_score(
+    const fantasy_gear_data *gear, int slot,
+    fantasy_loadout_strategy strategy)
+{
+    int score;
+    if (!gear) return INT_MIN;
+    if (strategy == FANTASY_LOADOUT_POWER) {
+        score =
+            gear->attack * (slot == 0 || slot == 1 ? 8 : 3) +
+            gear->magic_power * 6 + gear->speed * 5 +
+            gear->hit * 2 + gear->max_mp / 3 +
+            gear->defense + gear->magic_defense;
+        if ((gear->hooks &
+             (FANTASY_GEAR_HOOK_DUAL_WIELD |
+              FANTASY_GEAR_HOOK_TWO_HAND_BOOST |
+              FANTASY_GEAR_HOOK_HALF_MP |
+              FANTASY_GEAR_HOOK_COMMAND_ADD |
+              FANTASY_GEAR_HOOK_COMMAND_REPLACE)) != 0u)
+            score += 16;
+        return score;
+    }
+    if (strategy == FANTASY_LOADOUT_GUARD) {
+        score =
+            gear->defense * 8 + gear->magic_defense * 8 +
+            gear->max_hp / 2 + gear->max_mp / 4 +
+            gear->evasion * 4 + gear->speed * 2 + gear->hit;
+        if (gear->status_immunities != 0u) score += 18;
+        if (gear->resist_elements != 0u) score += 12;
+        if (gear->immune_elements != 0u) score += 20;
+        if (gear->absorb_elements != 0u) score += 24;
+        if ((gear->hooks &
+             (FANTASY_GEAR_HOOK_SHIELD |
+              FANTASY_GEAR_HOOK_COVER |
+              FANTASY_GEAR_HOOK_COUNTER)) != 0u)
+            score += 16;
+        return score;
+    }
+    return gear_balanced_score(gear, slot);
+}
+
+static bool loadout_gear_available(
+    const game_state *game, int roster_id, int slot, int gear,
+    int current)
+{
+    uint32_t bit;
+    if (!game_gear_eligible(game, roster_id, slot, gear))
+        return false;
+    if (gear < 0 || gear == current) return true;
+    bit = UINT32_C(1) << (unsigned int)gear;
+    return (game->gear_owned & bit) != 0u &&
+           game->gear_inventory[gear] > 0u &&
+           equipped_gear_count(game, gear) <
+               (int)game->gear_inventory[gear];
+}
+
 bool game_next_eligible_gear(
     const game_state *game, int roster_id, int slot, int *gear)
 {
     const fantasy_party_member *member =
         game_roster_member(game, roster_id);
+    fantasy_loadout_strategy strategy;
+    int options[FANTASY_GEAR_COUNT + 1];
+    int option_count = 0;
     int current;
-    int offset;
+    int current_index = -1;
+    int candidate;
+    int index;
     if (!game || !member || !gear ||
         slot < 0 || slot >= FANTASY_LOADOUT_SLOT_COUNT ||
         member_loadout_locked(member))
         return false;
     current = member_gear_index(member, slot);
-    for (offset = 1; offset < FANTASY_GEAR_COUNT + 1; ++offset) {
-        int candidate =
-            ((current + 1 + offset) %
-             (FANTASY_GEAR_COUNT + 1)) - 1;
-        if (!game_gear_eligible(
-                game, roster_id, slot, candidate))
-            continue;
-        if (candidate >= 0) {
-            uint32_t bit =
-                UINT32_C(1) << (unsigned int)candidate;
-            if ((game->gear_owned & bit) == 0u ||
-                game->gear_inventory[candidate] == 0u ||
-                equipped_gear_count(game, candidate) >=
-                    (int)game->gear_inventory[candidate])
-                continue;
+    strategy = game_loadout_strategy(game);
+    if (strategy == FANTASY_LOADOUT_CATALOG)
+        options[option_count++] = FANTASY_GEAR_NONE;
+    for (candidate = 0; candidate < FANTASY_GEAR_COUNT; ++candidate)
+        if (loadout_gear_available(
+                game, roster_id, slot, candidate, current))
+            options[option_count++] = candidate;
+    if (strategy != FANTASY_LOADOUT_CATALOG) {
+        for (index = 1; index < option_count; ++index) {
+            int sorted = options[index];
+            int sorted_score = gear_strategy_score(
+                &FANTASY_GEAR[sorted], slot, strategy);
+            int position = index;
+            while (position > 0) {
+                int previous = options[position - 1];
+                int previous_score = gear_strategy_score(
+                    &FANTASY_GEAR[previous], slot, strategy);
+                if (previous_score > sorted_score ||
+                    (previous_score == sorted_score &&
+                     previous < sorted))
+                    break;
+                options[position] = previous;
+                position--;
+            }
+            options[position] = sorted;
         }
-        *gear = candidate;
-        return true;
+        options[option_count++] = FANTASY_GEAR_NONE;
     }
-    return false;
+    if (option_count <= 0) return false;
+    for (index = 0; index < option_count; ++index)
+        if (options[index] == current) {
+            current_index = index;
+            break;
+        }
+    *gear = options[(current_index + 1) % option_count];
+    return true;
 }
 
 bool game_gear_preview(
@@ -10036,66 +10157,184 @@ bool game_equip_summon(game_state *game, int roster_id, int summon)
     return true;
 }
 
-bool game_remove_all_gear(game_state *game, int roster_id)
+static void release_member_gear(fantasy_party_member *member)
 {
-    fantasy_party_member *member;
     int slot;
-    if (!game || game->mode == GAME_MODE_ENCOUNTER) return false;
-    member = game_roster_member_mut(game, roster_id);
-    if (!member || member_loadout_locked(member)) return false;
-    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
-        *member_gear_address(member, slot) = -1;
+    if (!member) return;
+    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
+        int *address = member_gear_address(member, slot);
+        if (address) *address = FANTASY_GEAR_NONE;
+    }
     refresh_member_loadout(member);
+}
+
+static void capture_member_loadout(
+    const fantasy_party_member *member,
+    int slots[FANTASY_LOADOUT_SLOT_COUNT])
+{
+    int slot;
+    if (!slots) return;
+    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+        slots[slot] = member_gear_index(member, slot);
+}
+
+static bool equip_exact_loadout(
+    game_state *game, int roster_id,
+    const int slots[FANTASY_LOADOUT_SLOT_COUNT])
+{
+    static const int order[FANTASY_LOADOUT_SLOT_COUNT] = {
+        4, 5, 0, 1, 2, 3
+    };
+    const fantasy_party_member *member;
+    int index;
+    if (!game || !slots) return false;
+    for (index = 0; index < FANTASY_LOADOUT_SLOT_COUNT; ++index) {
+        int slot = order[index];
+        if (slots[slot] >= 0 &&
+            !game_equip_gear(game, roster_id, slot, slots[slot]))
+            return false;
+    }
+    member = game_roster_member(game, roster_id);
+    if (!member) return false;
+    for (index = 0; index < FANTASY_LOADOUT_SLOT_COUNT; ++index)
+        if (member_gear_index(member, index) != slots[index])
+            return false;
     return true;
 }
 
-static int gear_optimize_score(const fantasy_gear_data *gear, int slot)
-{
-    int score;
-    if (!gear) return INT_MIN;
-    score = gear->attack * (slot == 0 || slot == 1 ? 5 : 2) +
-            gear->magic_power * 4 + gear->defense * 4 +
-            gear->magic_defense * 3 + gear->speed * 3 +
-            gear->max_hp / 4 + gear->max_mp / 2 +
-            gear->hit + gear->evasion;
-    if (gear->hooks != 0u) score += 8;
-    if (gear->status_immunities != 0u) score += 6;
-    if (gear->resist_elements != 0u ||
-        gear->immune_elements != 0u ||
-        gear->absorb_elements != 0u)
-        score += 6;
-    return score;
-}
-
-bool game_optimize_gear(game_state *game, int roster_id)
+bool game_remove_all_gear(game_state *game, int roster_id)
 {
     fantasy_party_member *member;
-    int slot;
     if (!game || game->mode == GAME_MODE_ENCOUNTER) return false;
     member = game_roster_member_mut(game, roster_id);
     if (!member || member_loadout_locked(member)) return false;
-    if (!game_remove_all_gear(game, roster_id)) return false;
-    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
-        int best = -1;
+    release_member_gear(member);
+    return true;
+}
+
+static bool build_scored_loadout(
+    game_state *game, int roster_id,
+    fantasy_loadout_strategy strategy)
+{
+    static const int order[FANTASY_LOADOUT_SLOT_COUNT] = {
+        4, 5, 0, 1, 2, 3
+    };
+    fantasy_party_member *member =
+        game_roster_member_mut(game, roster_id);
+    int index;
+    if (!member || member_loadout_locked(member)) return false;
+    release_member_gear(member);
+    for (index = 0; index < FANTASY_LOADOUT_SLOT_COUNT; ++index) {
+        int slot = order[index];
+        int best = FANTASY_GEAR_NONE;
         int best_score = INT_MIN;
         int gear;
         for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear) {
             int score;
-            if (!gear_slot_accepts(member, slot, gear) ||
-                (game->gear_owned &
-                 (UINT32_C(1) << (unsigned int)gear)) == 0u ||
-                equipped_gear_count(game, gear) >=
-                    (int)game->gear_inventory[gear])
+            if (!loadout_gear_available(
+                    game, roster_id, slot, gear,
+                    FANTASY_GEAR_NONE))
                 continue;
-            score = gear_optimize_score(&FANTASY_GEAR[gear], slot);
-            if (score > best_score) {
+            score = gear_strategy_score(
+                &FANTASY_GEAR[gear], slot, strategy);
+            if (score > best_score ||
+                (score == best_score &&
+                 (best < 0 || gear < best))) {
                 best = gear;
                 best_score = score;
             }
         }
-        if (best >= 0)
-            (void)game_equip_gear(game, roster_id, slot, best);
+        if (best >= 0 &&
+            !game_equip_gear(game, roster_id, slot, best))
+            return false;
     }
+    return true;
+}
+
+bool game_optimize_gear(game_state *game, int roster_id)
+{
+    game_state candidate;
+    const fantasy_party_member *member;
+    if (!game || game->mode == GAME_MODE_ENCOUNTER) return false;
+    member = game_roster_member(game, roster_id);
+    if (!member || member_loadout_locked(member)) return false;
+    candidate = *game;
+    if (!build_scored_loadout(
+            &candidate, roster_id, FANTASY_LOADOUT_CATALOG))
+        return false;
+    *game = candidate;
+    return true;
+}
+
+bool game_apply_loadout_preset(
+    game_state *game, int roster_id,
+    fantasy_loadout_strategy strategy)
+{
+    game_state candidate;
+    fantasy_party_member *member;
+    const fantasy_roster_data *data;
+    int slots[FANTASY_LOADOUT_SLOT_COUNT];
+    if (!game || game->mode == GAME_MODE_ENCOUNTER ||
+        strategy < FANTASY_LOADOUT_CATALOG ||
+        strategy >= FANTASY_LOADOUT_STRATEGY_COUNT)
+        return false;
+    member = game_roster_member_mut(game, roster_id);
+    data = member_roster_data(member);
+    if (!member || !data || member_loadout_locked(member)) return false;
+    candidate = *game;
+    if (strategy == FANTASY_LOADOUT_CATALOG) {
+        slots[0] = data->initial_weapon;
+        slots[1] = data->initial_offhand;
+        slots[2] = data->initial_head;
+        slots[3] = data->initial_armor;
+        slots[4] = data->initial_accessory;
+        slots[5] = data->initial_relic2;
+        member = game_roster_member_mut(&candidate, roster_id);
+        release_member_gear(member);
+        if (!equip_exact_loadout(&candidate, roster_id, slots))
+            return false;
+    } else if (!build_scored_loadout(
+                   &candidate, roster_id, strategy)) {
+        return false;
+    }
+    *game = candidate;
+    return true;
+}
+
+bool game_swap_loadouts(
+    game_state *game, int first_roster_id, int second_roster_id)
+{
+    game_state candidate;
+    fantasy_party_member *first;
+    fantasy_party_member *second;
+    int first_slots[FANTASY_LOADOUT_SLOT_COUNT];
+    int second_slots[FANTASY_LOADOUT_SLOT_COUNT];
+    if (!game || game->mode == GAME_MODE_ENCOUNTER ||
+        first_roster_id == second_roster_id)
+        return false;
+    first = game_roster_member_mut(game, first_roster_id);
+    second = game_roster_member_mut(game, second_roster_id);
+    if (!first || !second ||
+        member_loadout_locked(first) ||
+        member_loadout_locked(second) ||
+        first->condition == FANTASY_ROSTER_UNRECRUITED ||
+        first->condition == FANTASY_ROSTER_DEPARTED ||
+        second->condition == FANTASY_ROSTER_UNRECRUITED ||
+        second->condition == FANTASY_ROSTER_DEPARTED)
+        return false;
+    capture_member_loadout(first, first_slots);
+    capture_member_loadout(second, second_slots);
+    candidate = *game;
+    first = game_roster_member_mut(&candidate, first_roster_id);
+    second = game_roster_member_mut(&candidate, second_roster_id);
+    release_member_gear(first);
+    release_member_gear(second);
+    if (!equip_exact_loadout(
+            &candidate, first_roster_id, second_slots) ||
+        !equip_exact_loadout(
+            &candidate, second_roster_id, first_slots))
+        return false;
+    *game = candidate;
     return true;
 }
 
@@ -10330,17 +10569,43 @@ int game_menu_spell_index(const game_state *game)
     return game->menu_spell % FANTASY_SPELL_COUNT;
 }
 
+fantasy_loadout_strategy game_loadout_strategy(
+    const game_state *game)
+{
+    int strategy;
+    if (!game || game->menu_spell < 0)
+        return FANTASY_LOADOUT_CATALOG;
+    strategy =
+        game->menu_spell / FANTASY_PARTY_INFORMATION_CURSOR_SPAN;
+    return strategy >= FANTASY_LOADOUT_CATALOG &&
+           strategy < FANTASY_LOADOUT_STRATEGY_COUNT ?
+           (fantasy_loadout_strategy)strategy :
+           FANTASY_LOADOUT_CATALOG;
+}
+
 fantasy_party_information_page game_party_information_page(
     const game_state *game)
 {
     int page;
     if (!game || game->menu_spell < 0)
         return FANTASY_PARTY_INFORMATION_LOADOUT;
-    page = game->menu_spell / FANTASY_SPELL_COUNT;
+    page =
+        (game->menu_spell %
+         FANTASY_PARTY_INFORMATION_CURSOR_SPAN) /
+        FANTASY_SPELL_COUNT;
     return page >= FANTASY_PARTY_INFORMATION_LOADOUT &&
            page < FANTASY_PARTY_INFORMATION_PAGE_COUNT ?
            (fantasy_party_information_page)page :
            FANTASY_PARTY_INFORMATION_LOADOUT;
+}
+
+static int loadout_menu_cursor(
+    fantasy_loadout_strategy strategy,
+    fantasy_party_information_page page, int spell)
+{
+    return (int)strategy *
+               FANTASY_PARTY_INFORMATION_CURSOR_SPAN +
+           (int)page * FANTASY_SPELL_COUNT + spell;
 }
 
 const char *game_party_information_page_name(
@@ -10988,16 +11253,22 @@ bool game_party_information_line(
 game_event game_menu_cycle_information_page(
     game_state *game, int direction)
 {
+    fantasy_loadout_strategy strategy;
     int page;
     int spell;
     if (!game || game->mode != GAME_MODE_MENU || direction == 0)
         return GAME_EVENT_NONE;
     page = (int)game_party_information_page(game);
     spell = game_menu_spell_index(game);
+    strategy = game_loadout_strategy(game);
     page += direction < 0 ? -1 : 1;
     if (page < 0) page = FANTASY_PARTY_INFORMATION_PAGE_COUNT - 1;
     page %= FANTASY_PARTY_INFORMATION_PAGE_COUNT;
-    game->menu_spell = page * FANTASY_SPELL_COUNT + spell;
+    game->menu_spell = loadout_menu_cursor(
+        strategy, (fantasy_party_information_page)page, spell);
+    if (page != FANTASY_PARTY_INFORMATION_LOADOUT &&
+        game->menu_slot > FANTASY_LOADOUT_FOCUS_SUMMON)
+        game->menu_slot = FANTASY_LOADOUT_FOCUS_SUMMON;
     (void)snprintf(
         game->message, sizeof game->message,
         "Party information: %s (%d/%d).",
@@ -11009,30 +11280,105 @@ game_event game_menu_cycle_information_page(
 
 game_event game_menu_move_slot(game_state *game, int direction)
 {
+    int count;
     if (!game || game->mode != GAME_MODE_MENU || direction == 0)
         return GAME_EVENT_NONE;
+    count =
+        game_party_information_page(game) ==
+            FANTASY_PARTY_INFORMATION_LOADOUT ?
+        FANTASY_LOADOUT_FOCUS_COUNT :
+        FANTASY_LOADOUT_FOCUS_SUMMON + 1;
     game->menu_slot += direction < 0 ? -1 : 1;
     if (game->menu_slot < 0)
-        game->menu_slot = FANTASY_LOADOUT_SLOT_COUNT;
-    game->menu_slot %= FANTASY_LOADOUT_SLOT_COUNT + 1;
+        game->menu_slot = count - 1;
+    game->menu_slot %= count;
     (void)snprintf(
         game->message, sizeof game->message,
         "Loadout focus: %s.",
-        game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT ?
-        "SUMMON" : game_gear_slot_name(game->menu_slot));
+        game_loadout_focus_name(game->menu_slot));
+    return GAME_EVENT_CONFIRM;
+}
+
+static bool loadout_target_available(
+    const game_state *game, int roster_id, int selected_roster_id)
+{
+    const fantasy_party_member *member =
+        game_roster_member(game, roster_id);
+    return member && roster_id != selected_roster_id &&
+           !member_loadout_locked(member) &&
+           member->condition != FANTASY_ROSTER_UNRECRUITED &&
+           member->condition != FANTASY_ROSTER_DEPARTED;
+}
+
+game_event game_menu_cycle_loadout_target(
+    game_state *game, int direction)
+{
+    int selected_roster_id;
+    int offset;
+    if (!game || game->mode != GAME_MODE_MENU ||
+        direction == 0 ||
+        game->menu_index < 0 ||
+        game->menu_index >= FANTASY_PARTY_COUNT)
+        return GAME_EVENT_NONE;
+    selected_roster_id = game->party[game->menu_index].roster_id;
+    for (offset = 1; offset <= FANTASY_ROSTER_COUNT; ++offset) {
+        int roster_id =
+            game->formation_cursor +
+            (direction < 0 ? -offset : offset);
+        while (roster_id < 0) roster_id += FANTASY_ROSTER_COUNT;
+        roster_id %= FANTASY_ROSTER_COUNT;
+        if (loadout_target_available(
+                game, roster_id, selected_roster_id)) {
+            game->formation_cursor = roster_id;
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Loadout swap target: %s.",
+                game_party_name(roster_id));
+            return GAME_EVENT_CONFIRM;
+        }
+    }
+    set_message(game, "No other unlocked recruited loadout is available.");
+    return GAME_EVENT_ERROR;
+}
+
+game_event game_menu_cycle_loadout_strategy(
+    game_state *game, int direction)
+{
+    fantasy_loadout_strategy strategy;
+    fantasy_party_information_page page;
+    int spell;
+    int value;
+    if (!game || game->mode != GAME_MODE_MENU || direction == 0)
+        return GAME_EVENT_NONE;
+    strategy = game_loadout_strategy(game);
+    page = game_party_information_page(game);
+    spell = game_menu_spell_index(game);
+    value = (int)strategy + (direction < 0 ? -1 : 1);
+    if (value < 0) value = FANTASY_LOADOUT_STRATEGY_COUNT - 1;
+    value %= FANTASY_LOADOUT_STRATEGY_COUNT;
+    strategy = (fantasy_loadout_strategy)value;
+    game->menu_spell = loadout_menu_cursor(strategy, page, spell);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Equipment order and preset: %s.",
+        game_loadout_strategy_name(strategy));
     return GAME_EVENT_CONFIRM;
 }
 
 game_event game_menu_cycle_spell(game_state *game, int direction)
 {
     fantasy_party_member *member;
+    fantasy_loadout_strategy strategy;
     int page;
     int selected;
     int offset;
     if (!game || game->mode != GAME_MODE_MENU || direction == 0)
         return GAME_EVENT_NONE;
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SWAP)
+        return game_menu_cycle_loadout_target(game, direction);
     member = &game->party[game->menu_index];
     page = (int)game_party_information_page(game);
+    strategy = game_loadout_strategy(game);
     selected = game_menu_spell_index(game);
     for (offset = 1; offset <= FANTASY_SPELL_COUNT; ++offset) {
         int spell = selected +
@@ -11041,7 +11387,9 @@ game_event game_menu_cycle_spell(game_state *game, int direction)
         spell %= FANTASY_SPELL_COUNT;
         if (game_spell_sources(member, spell) != 0u ||
             member->spell_progress[spell] > 0u) {
-            game->menu_spell = page * FANTASY_SPELL_COUNT + spell;
+            game->menu_spell = loadout_menu_cursor(
+                strategy,
+                (fantasy_party_information_page)page, spell);
             break;
         }
     }
@@ -11111,8 +11459,7 @@ game_event game_menu_cast_spell(game_state *game)
         game->menu_index < 0 ||
         game->menu_index >= FANTASY_PARTY_COUNT ||
         game->menu_spell < 0 ||
-        game->menu_spell >=
-            FANTASY_PARTY_INFORMATION_PAGE_COUNT * FANTASY_SPELL_COUNT)
+        game->menu_spell >= FANTASY_LOADOUT_MENU_CURSOR_LIMIT)
         return GAME_EVENT_NONE;
     spell_index = game_menu_spell_index(game);
     spell = &FANTASY_SPELLS[spell_index];
@@ -11186,9 +11533,12 @@ game_event game_menu_action(game_state *game, int direction)
         game->menu_index = 0;
         game->menu_slot = 0;
         game->menu_spell = 0;
+        game->formation_cursor =
+            game->party[game->menu_index].roster_id;
+        (void)game_menu_cycle_loadout_target(game, 1);
         set_message(
             game,
-            "Loadout opened; left/right choose ally, up/down choose slot.");
+            "Loadout opened; choose a focus, then compare or apply.");
         return GAME_EVENT_MENU;
     }
     if (game->mode != GAME_MODE_MENU) return GAME_EVENT_NONE;
@@ -11196,17 +11546,26 @@ game_event game_menu_action(game_state *game, int direction)
         game->menu_index += direction < 0 ? -1 : 1;
         if (game->menu_index < 0) game->menu_index = FANTASY_PARTY_COUNT - 1;
         game->menu_index %= FANTASY_PARTY_COUNT;
+        if (!loadout_target_available(
+                game, game->formation_cursor,
+                game->party[game->menu_index].roster_id)) {
+            game->formation_cursor =
+                game->party[game->menu_index].roster_id;
+            (void)game_menu_cycle_loadout_target(game, 1);
+        }
         (void)snprintf(game->message, sizeof game->message,
                        "Equipment focus: %s.",
                        game_active_party_name(game, game->menu_index));
         return GAME_EVENT_CONFIRM;
     }
     member = &game->party[game->menu_index];
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT)
+        return game_menu_cycle_loadout_strategy(game, 1);
     if (member_loadout_locked(member)) {
         set_message(game, "This guest or form has locked equipment.");
         return GAME_EVENT_ERROR;
     }
-    if (game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT) {
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SUMMON) {
         const fantasy_roster_data *data = member_roster_data(member);
         int offset;
         for (offset = 1; offset <= FANTASY_SUMMON_COUNT; ++offset) {
@@ -11228,6 +11587,63 @@ game_event game_menu_action(game_state *game, int direction)
         }
         set_message(game, "No other eligible summon is available.");
         return GAME_EVENT_ERROR;
+    }
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_OPTIMIZE) {
+        if (!game_optimize_gear(game, member->roster_id)) {
+            set_message(
+                game,
+                "The optimized loadout could not be committed safely.");
+            return GAME_EVENT_ERROR;
+        }
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s equips a balanced optimized loadout.",
+            game_active_party_name(game, game->menu_index));
+        return GAME_EVENT_EQUIP;
+    }
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_REMOVE_ALL) {
+        if (!game_remove_all_gear(game, member->roster_id)) {
+            set_message(game, "The loadout could not be cleared safely.");
+            return GAME_EVENT_ERROR;
+        }
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s removes all gear; owned quantities are unchanged.",
+            game_active_party_name(game, game->menu_index));
+        return GAME_EVENT_EQUIP;
+    }
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_PRESET) {
+        fantasy_loadout_strategy strategy =
+            game_loadout_strategy(game);
+        if (!game_apply_loadout_preset(
+                game, member->roster_id, strategy)) {
+            set_message(
+                game,
+                "That preset is incompatible or lacks an available copy.");
+            return GAME_EVENT_ERROR;
+        }
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s applies the %s preset.",
+            game_active_party_name(game, game->menu_index),
+            game_loadout_strategy_name(strategy));
+        return GAME_EVENT_EQUIP;
+    }
+    if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SWAP) {
+        int target = game->formation_cursor;
+        if (!game_swap_loadouts(
+                game, member->roster_id, target)) {
+            set_message(
+                game,
+                "Those complete loadouts cannot be swapped compatibly.");
+            return GAME_EVENT_ERROR;
+        }
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s swaps complete gear with %s.",
+            game_active_party_name(game, game->menu_index),
+            game_party_name(target));
+        return GAME_EVENT_EQUIP;
     }
     if (game_next_eligible_gear(
             game, member->roster_id, game->menu_slot,
@@ -12084,6 +12500,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      (game->gear_owned &
                       (UINT32_C(1) << (unsigned int)gear)) == 0u)
                 message = "equipped gear is not owned";
+            else if (gear >= 0 &&
+                     member->condition == FANTASY_ROSTER_DEPARTED)
+                message = "departed roster member retained equipment";
         }
         if (!message && member->weapon >= 0 &&
             (FANTASY_GEAR[member->weapon].hooks &
@@ -12209,12 +12628,15 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         (game->menu_index < 0 ||
          game->menu_index >= FANTASY_PARTY_COUNT ||
          game->menu_slot < 0 ||
-         game->menu_slot > FANTASY_LOADOUT_SLOT_COUNT ||
+         game->menu_slot >= FANTASY_LOADOUT_FOCUS_COUNT ||
          game->menu_spell < 0 ||
-         game->menu_spell >=
-             FANTASY_PARTY_INFORMATION_PAGE_COUNT *
-             FANTASY_SPELL_COUNT))
+         game->menu_spell >= FANTASY_LOADOUT_MENU_CURSOR_LIMIT))
         message = "equipment menu cursor is invalid";
+    if (!message && game->mode == GAME_MODE_MENU &&
+        game_party_information_page(game) !=
+            FANTASY_PARTY_INFORMATION_LOADOUT &&
+        game->menu_slot > FANTASY_LOADOUT_FOCUS_SUMMON)
+        message = "equipment management focus is outside the loadout page";
     if (!message && game->mode == GAME_MODE_PROTECTED_LEDGER &&
         (game->menu_index < 0 ||
          game->menu_index >= FANTASY_PROTECTED_RECORD_KIND_COUNT ||
@@ -14103,6 +14525,23 @@ static void normalize_legacy_gear_inventory(game_state *game)
          member_index < FANTASY_ROSTER_COUNT; ++member_index) {
         fantasy_party_member *member = &game->party[member_index];
         int slot;
+        if (member->condition == FANTASY_ROSTER_DEPARTED) {
+            for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
+                int *address = member_gear_address(member, slot);
+                if (address) *address = FANTASY_GEAR_NONE;
+            }
+            if (member->roster_id >= 0 &&
+                member->roster_id < FANTASY_ROSTER_COUNT &&
+                member->level >= 1 &&
+                member->level <= FANTASY_LEVEL_CAP &&
+                member->bonus_hp >= 0 &&
+                member->bonus_hp <= UINT16_MAX &&
+                member->bonus_mp >= 0 &&
+                member->bonus_mp <= UINT16_MAX &&
+                member->bonus_speed >= 0 &&
+                member->bonus_speed <= UINT16_MAX)
+                refresh_member_loadout(member);
+        }
         for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
             gear = member_gear_index(member, slot);
             if (gear < 0 || gear >= FANTASY_GEAR_COUNT) continue;
@@ -27571,28 +28010,34 @@ static bool test_party_information_fixture(
 
     game_init(&game);
     (void)game_menu_action(&game, 0);
-    game.menu_spell = FANTASY_SPELL_FIRE;
+    game.menu_spell = loadout_menu_cursor(
+        FANTASY_LOADOUT_POWER,
+        FANTASY_PARTY_INFORMATION_LOADOUT,
+        FANTASY_SPELL_FIRE);
     if (game_menu_cycle_information_page(&game, -1) !=
             GAME_EVENT_CONFIRM ||
         game_party_information_page(&game) !=
             FANTASY_PARTY_INFORMATION_SUMMON ||
-        game_menu_spell_index(&game) != FANTASY_SPELL_FIRE)
+        game_menu_spell_index(&game) != FANTASY_SPELL_FIRE ||
+        game_loadout_strategy(&game) != FANTASY_LOADOUT_POWER)
         return fail_test(
             error, error_size,
-            "party information reverse wrap lost its spell cursor");
+            "party information reverse wrap lost its packed cursor");
     navigation |= UINT32_C(1);
     if (game_menu_cycle_information_page(&game, 1) !=
             GAME_EVENT_CONFIRM ||
         game_party_information_page(&game) !=
             FANTASY_PARTY_INFORMATION_LOADOUT ||
-        game_menu_spell_index(&game) != FANTASY_SPELL_FIRE)
+        game_menu_spell_index(&game) != FANTASY_SPELL_FIRE ||
+        game_loadout_strategy(&game) != FANTASY_LOADOUT_POWER)
         return fail_test(
             error, error_size,
-            "party information forward wrap lost its spell cursor");
+            "party information forward wrap lost its packed cursor");
     navigation |= UINT32_C(1) << 1u;
-    game.menu_spell =
-        FANTASY_PARTY_INFORMATION_MAGIC * FANTASY_SPELL_COUNT +
-        FANTASY_SPELL_FIRE;
+    game.menu_spell = loadout_menu_cursor(
+        FANTASY_LOADOUT_GUARD,
+        FANTASY_PARTY_INFORMATION_MAGIC,
+        FANTASY_SPELL_FIRE);
     if (!game_validate(&game, error, error_size) ||
         game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
@@ -27600,6 +28045,7 @@ static bool test_party_information_fixture(
         game_party_information_page(&restored) !=
             FANTASY_PARTY_INFORMATION_MAGIC ||
         game_menu_spell_index(&restored) != FANTASY_SPELL_FIRE ||
+        game_loadout_strategy(&restored) != FANTASY_LOADOUT_GUARD ||
         game_save_encode(&restored, roundtrip) != GAME_SAVE_BYTES ||
         memcmp(payload, roundtrip, sizeof payload) != 0)
         return fail_test(
@@ -27607,13 +28053,28 @@ static bool test_party_information_fixture(
             "party information cursor did not round trip through save v11");
     navigation |= UINT32_C(1) << 2u;
     malformed = game;
-    malformed.menu_spell =
-        FANTASY_PARTY_INFORMATION_PAGE_COUNT * FANTASY_SPELL_COUNT;
+    malformed.menu_spell = FANTASY_SPELL_FIRE;
+    if (game_party_information_page(&malformed) !=
+            FANTASY_PARTY_INFORMATION_LOADOUT ||
+        game_menu_spell_index(&malformed) != FANTASY_SPELL_FIRE ||
+        game_loadout_strategy(&malformed) != FANTASY_LOADOUT_CATALOG)
+        return fail_test(
+            error, error_size,
+            "legacy party information cursor did not default to catalog");
+    navigation |= UINT32_C(1) << 3u;
+    malformed = game;
+    malformed.menu_spell = FANTASY_LOADOUT_MENU_CURSOR_LIMIT;
     if (game_validate(&malformed, NULL, 0u))
         return fail_test(
             error, error_size,
             "invalid party information cursor passed runtime validation");
-    navigation |= UINT32_C(1) << 3u;
+    malformed = game;
+    malformed.menu_slot = FANTASY_LOADOUT_FOCUS_SORT;
+    if (game_validate(&malformed, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "management focus outside loadout page passed validation");
+    navigation |= UINT32_C(1) << 4u;
     game.party[0].xp = 7;
     if (party_information_xp_to_next(&game.party[0]) != 17)
         return fail_test(
@@ -27679,6 +28140,669 @@ bool game_party_information_selftest(
         return fail_test(
             error, error_size,
             "party information deterministic audits diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static uint32_t loadout_mix_u32(uint32_t hash, uint32_t value)
+{
+    unsigned int byte;
+    for (byte = 0u; byte < 4u; ++byte) {
+        hash ^= (value >> (byte * 8u)) & UINT32_C(0xff);
+        hash *= UINT32_C(16777619);
+    }
+    return hash;
+}
+
+static uint32_t loadout_state_hash(const game_state *game)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    int roster_id;
+    int slot;
+    int gear;
+    if (!game) return 0u;
+    hash = loadout_mix_u32(hash, game->gear_owned);
+    for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear)
+        hash = loadout_mix_u32(
+            hash, (uint32_t)game->gear_inventory[gear]);
+    for (roster_id = 0;
+         roster_id < FANTASY_ROSTER_COUNT; ++roster_id) {
+        const fantasy_party_member *member =
+            game_roster_member(game, roster_id);
+        if (!member) return 0u;
+        hash = loadout_mix_u32(hash, (uint32_t)member->roster_id);
+        hash = loadout_mix_u32(hash, (uint32_t)member->condition);
+        hash = loadout_mix_u32(hash, (uint32_t)member->party_owner);
+        hash = loadout_mix_u32(hash, (uint32_t)member->party_slot);
+        for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+            hash = loadout_mix_u32(
+                hash, (uint32_t)member_gear_index(member, slot));
+    }
+    return hash;
+}
+
+static uint32_t loadout_inventory_hash(const game_state *game)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    int index;
+    if (!game) return 0u;
+    hash = loadout_mix_u32(hash, game->gear_owned);
+    hash = loadout_mix_u32(hash, (uint32_t)game->gil);
+    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+        hash = loadout_mix_u32(
+            hash, (uint32_t)game->inventory[index]);
+    for (index = 0; index < FANTASY_GEAR_COUNT; ++index)
+        hash = loadout_mix_u32(
+            hash, (uint32_t)game->gear_inventory[index]);
+    return hash;
+}
+
+static uint32_t loadout_protected_hash(const game_state *game)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    int index;
+    if (!game) return 0u;
+    hash = loadout_mix_u32(hash, game->world_flags);
+    hash = loadout_mix_u32(hash, game->event_flags);
+    for (index = 0;
+         index < FANTASY_STORY_FLAG_WORD_COUNT - 1; ++index)
+        hash = loadout_mix_u32(hash, game->extended_flags[index]);
+    return hash;
+}
+
+static bool loadout_personal_state_equal(
+    const fantasy_party_member *left,
+    const fantasy_party_member *right)
+{
+    return left && right &&
+           left->actor_id == right->actor_id &&
+           left->roster_id == right->roster_id &&
+           left->condition == right->condition &&
+           left->party_owner == right->party_owner &&
+           left->party_slot == right->party_slot &&
+           left->form == right->form &&
+           left->form_ticks == right->form_ticks &&
+           left->level == right->level &&
+           left->xp == right->xp &&
+           left->row == right->row &&
+           left->equipped_summon == right->equipped_summon &&
+           left->learned_spells == right->learned_spells &&
+           left->summon_learned_spells ==
+               right->summon_learned_spells &&
+           memcmp(
+               left->spell_progress, right->spell_progress,
+               sizeof left->spell_progress) == 0 &&
+           left->bonus_hp == right->bonus_hp &&
+           left->bonus_mp == right->bonus_mp &&
+           left->bonus_attack == right->bonus_attack &&
+           left->bonus_magic == right->bonus_magic &&
+           left->bonus_speed == right->bonus_speed &&
+           left->traits == right->traits &&
+           left->learned_actions == right->learned_actions;
+}
+
+static bool loadout_conservation_equal(
+    const game_state *before, const game_state *after)
+{
+    int roster_id;
+    if (!before || !after ||
+        before->gear_owned != after->gear_owned ||
+        before->gil != after->gil ||
+        before->world_flags != after->world_flags ||
+        before->event_flags != after->event_flags ||
+        memcmp(
+            before->inventory, after->inventory,
+            sizeof before->inventory) != 0 ||
+        memcmp(
+            before->gear_inventory, after->gear_inventory,
+            sizeof before->gear_inventory) != 0 ||
+        memcmp(
+            before->extended_flags, after->extended_flags,
+            sizeof before->extended_flags) != 0 ||
+        memcmp(
+            &before->telemetry, &after->telemetry,
+            sizeof before->telemetry) != 0)
+        return false;
+    for (roster_id = 0;
+         roster_id < FANTASY_ROSTER_COUNT; ++roster_id)
+        if (!loadout_personal_state_equal(
+                game_roster_member(before, roster_id),
+                game_roster_member(after, roster_id)))
+            return false;
+    return true;
+}
+
+static bool grant_all_protected_records(game_state *game)
+{
+    int kind;
+    if (!game) return false;
+    for (kind = 0;
+         kind < FANTASY_PROTECTED_RECORD_KIND_COUNT; ++kind) {
+        fantasy_protected_record_kind record_kind =
+            (fantasy_protected_record_kind)kind;
+        int index;
+        for (index = 0;
+             index < game_protected_record_count(record_kind); ++index)
+            if (!game_protected_record_grant(
+                    game, record_kind, index))
+                return false;
+    }
+    return true;
+}
+
+static bool prepare_full_loadout_roster(
+    game_state *game, char *error, size_t error_size)
+{
+    int roster_id;
+    int item;
+    if (!game) return false;
+    game_init(game);
+    test_unlock_all_gear(game);
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        game->inventory[item] = 99;
+    for (roster_id = FANTASY_PARTY_COUNT;
+         roster_id < FANTASY_PERMANENT_ROSTER_COUNT; ++roster_id)
+        if (!game_roster_set_condition(
+                game, roster_id, FANTASY_ROSTER_READY))
+            return fail_test(
+                error, error_size,
+                "full loadout roster recruitment failed");
+    if (!grant_all_protected_records(game))
+        return fail_test(
+            error, error_size,
+            "loadout protected-record setup failed");
+    return game_validate(game, error, error_size);
+}
+
+static bool loadout_matrix_equal(
+    const game_state *game,
+    int expected[FANTASY_ROSTER_COUNT]
+                [FANTASY_LOADOUT_SLOT_COUNT])
+{
+    int roster_id;
+    int slot;
+    if (!game || !expected) return false;
+    for (roster_id = 0;
+         roster_id < FANTASY_ROSTER_COUNT; ++roster_id) {
+        const fantasy_party_member *member =
+            game_roster_member(game, roster_id);
+        if (!member) return false;
+        for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+            if (member_gear_index(member, slot) !=
+                expected[roster_id][slot])
+                return false;
+    }
+    return true;
+}
+
+static void loadout_report_field(
+    uint8_t report[FANTASY_LOADOUT_SAFETY_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    if (!report || !offset ||
+        *offset + 4u > FANTASY_LOADOUT_SAFETY_REPORT_BYTES)
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_loadout_safety_fixture(
+    uint8_t report[FANTASY_LOADOUT_SAFETY_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    game_state game;
+    game_state before;
+    game_state roster_game;
+    game_state departure_game;
+    game_state rollback_game;
+    game_state swap_game;
+    game_state sort_game;
+    game_state restored;
+    fantasy_gear_preview preview;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t roundtrip[GAME_SAVE_BYTES];
+    int roster_loadouts[FANTASY_ROSTER_COUNT]
+                       [FANTASY_LOADOUT_SLOT_COUNT];
+    uint32_t operation_mask = 0u;
+    uint32_t property_hash = UINT32_C(2166136261);
+    uint32_t roster_hash;
+    uint32_t departure_hash;
+    uint32_t rollback_hash;
+    uint32_t sort_hash = UINT32_C(2166136261);
+    uint32_t protected_hash;
+    uint32_t inventory_hash;
+    uint32_t payload_crc;
+    uint32_t dependency_order =
+        UINT32_C(4) | (UINT32_C(5) << 4u) |
+        (UINT32_C(0) << 8u) | (UINT32_C(1) << 12u) |
+        (UINT32_C(2) << 16u) | (UINT32_C(3) << 20u);
+    int success_count = 0;
+    int failure_count = 0;
+    int conservation_count = 0;
+    int preview_count = 0;
+    int swap_success_count = 0;
+    int swap_failure_count = 0;
+    int party_switch_count = 0;
+    int released_slot_count = 0;
+    int catalog_next = FANTASY_GEAR_NONE;
+    int power_next = FANTASY_GEAR_NONE;
+    int guard_next = FANTASY_GEAR_NONE;
+    int case_index;
+    int roster_id;
+    int slot;
+    size_t offset = 0u;
+
+    if (!prepare_full_loadout_roster(
+            &game, error, error_size))
+        return false;
+    for (case_index = 0;
+         case_index < FANTASY_LOADOUT_PROPERTY_CASE_COUNT;
+         ++case_index) {
+        int operation = case_index % 6;
+        int selected =
+            (case_index * 7 + case_index / 11) %
+            FANTASY_PERMANENT_ROSTER_COUNT;
+        bool result = false;
+        before = game;
+        if (operation == 0) {
+            operation_mask |= UINT32_C(1) << 0u;
+            result = game_optimize_gear(&game, selected);
+        } else if (operation == 1) {
+            operation_mask |= UINT32_C(1) << 1u;
+            result = game_remove_all_gear(&game, selected);
+        } else if (operation == 2 || operation == 5) {
+            fantasy_loadout_strategy strategy =
+                (fantasy_loadout_strategy)
+                ((case_index / 6 + operation) %
+                 FANTASY_LOADOUT_STRATEGY_COUNT);
+            operation_mask |= UINT32_C(1) << 4u;
+            result = game_apply_loadout_preset(
+                &game, selected, strategy);
+        } else if (operation == 3) {
+            int next = FANTASY_GEAR_NONE;
+            slot = (case_index / 6) % FANTASY_LOADOUT_SLOT_COUNT;
+            operation_mask |= UINT32_C(1) << 2u;
+            result =
+                game_next_eligible_gear(
+                    &game, selected, slot, &next) &&
+                game_gear_preview(
+                    &game, selected, slot, next, &preview);
+            if (result) preview_count++;
+            if (memcmp(&before, &game, sizeof game) != 0)
+                return fail_test(
+                    error, error_size,
+                    "equipment comparison mutated live state");
+        } else {
+            int target =
+                (selected + 1 + case_index / 12) %
+                FANTASY_PERMANENT_ROSTER_COUNT;
+            if (target == selected)
+                target =
+                    (target + 1) %
+                    FANTASY_PERMANENT_ROSTER_COUNT;
+            operation_mask |= UINT32_C(1) << 3u;
+            result = game_swap_loadouts(
+                &game, selected, target);
+            if (result)
+                swap_success_count++;
+            else
+                swap_failure_count++;
+        }
+        if (result)
+            success_count++;
+        else {
+            failure_count++;
+            if (operation != 3 &&
+                memcmp(&before, &game, sizeof game) != 0)
+                return fail_test(
+                    error, error_size,
+                    "rejected loadout transaction changed live state");
+        }
+        if (!loadout_conservation_equal(&before, &game))
+            return fail_test(
+                error, error_size,
+                "loadout operation changed inventory, protected, or personal state");
+        conservation_count++;
+        if (!game_validate(&game, error, error_size))
+            return false;
+        property_hash = loadout_mix_u32(
+            property_hash,
+            (uint32_t)case_index |
+            (result ? UINT32_C(0x80000000) : 0u));
+        property_hash = loadout_mix_u32(
+            property_hash, loadout_state_hash(&game));
+    }
+    if (success_count == 0 || preview_count == 0 ||
+        swap_failure_count == 0 ||
+        conservation_count != FANTASY_LOADOUT_PROPERTY_CASE_COUNT)
+        return fail_test(
+            error, error_size,
+            "loadout property operation coverage is incomplete");
+    for (slot = 0; slot < FANTASY_GEAR_COUNT; ++slot)
+        if (game.gear_inventory[slot] != 99u)
+            return fail_test(
+                error, error_size,
+                "full equipment stack changed during loadout operations");
+
+    if (!prepare_full_loadout_roster(
+            &roster_game, error, error_size))
+        return false;
+    for (roster_id = 0;
+         roster_id < FANTASY_ROSTER_COUNT; ++roster_id)
+        capture_member_loadout(
+            game_roster_member(&roster_game, roster_id),
+            roster_loadouts[roster_id]);
+    protected_hash = loadout_protected_hash(&roster_game);
+    inventory_hash = loadout_inventory_hash(&roster_game);
+    for (roster_id = FANTASY_ROSTER_NYRA;
+         roster_id <= FANTASY_ROSTER_FEN; ++roster_id)
+        if (!game_party_assign_owner(
+                &roster_game, roster_id, 1,
+                roster_id - FANTASY_ROSTER_NYRA))
+            return fail_test(
+                error, error_size,
+                "scenario party one loadout setup failed");
+    for (roster_id = FANTASY_ROSTER_KIVA;
+         roster_id <= FANTASY_ROSTER_EDDA; ++roster_id)
+        if (!game_party_assign_owner(
+                &roster_game, roster_id, 2,
+                roster_id - FANTASY_ROSTER_KIVA))
+            return fail_test(
+                error, error_size,
+                "scenario party two loadout setup failed");
+    if (!game_switch_party_group(&roster_game, 1) ||
+        !game_switch_party_group(&roster_game, 2) ||
+        !game_switch_party_group(&roster_game, 0)) {
+        return fail_test(
+            error, error_size,
+            "multi-party loadout switching failed");
+    }
+    party_switch_count = 3;
+    if (!game_formation_assign(
+            &roster_game, 0, FANTASY_ROSTER_TAMSIN) ||
+        !loadout_matrix_equal(&roster_game, roster_loadouts) ||
+        loadout_protected_hash(&roster_game) != protected_hash ||
+        loadout_inventory_hash(&roster_game) != inventory_hash ||
+        !game_validate(&roster_game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "formation or scenario switching changed a stable loadout");
+    roster_hash = loadout_state_hash(&roster_game);
+
+    game_init(&departure_game);
+    test_unlock_all_gear(&departure_game);
+    if (!grant_all_protected_records(&departure_game) ||
+        !game_roster_set_condition(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_ROSTER_GUEST))
+        return fail_test(
+            error, error_size,
+            "locked guest departure setup failed");
+    before = departure_game;
+    if (game_remove_all_gear(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN) ||
+        memcmp(&before, &departure_game, sizeof departure_game) != 0)
+        return fail_test(
+            error, error_size,
+            "locked guest allowed a player-driven remove-all");
+    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+        if (member_gear_index(
+                game_roster_member(
+                    &departure_game,
+                    FANTASY_ROSTER_NERAL_QUOIN), slot) >= 0)
+            released_slot_count++;
+    inventory_hash = loadout_inventory_hash(&departure_game);
+    protected_hash = loadout_protected_hash(&departure_game);
+    if (released_slot_count != FANTASY_LOADOUT_SLOT_COUNT ||
+        !game_roster_set_condition(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_ROSTER_DEPARTED))
+        return fail_test(
+            error, error_size,
+            "permanent guest departure did not execute");
+    for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot)
+        if (member_gear_index(
+                game_roster_member(
+                    &departure_game,
+                    FANTASY_ROSTER_NERAL_QUOIN), slot) !=
+            FANTASY_GEAR_NONE)
+            return fail_test(
+                error, error_size,
+                "departed guest retained an unavailable gear copy");
+    if (loadout_inventory_hash(&departure_game) != inventory_hash ||
+        loadout_protected_hash(&departure_game) != protected_hash ||
+        !game_validate(&departure_game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "guest departure changed owned or protected inventory");
+    before = departure_game;
+    if (game_optimize_gear(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN) ||
+        game_apply_loadout_preset(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_LOADOUT_POWER) ||
+        game_equip_gear(
+            &departure_game, FANTASY_ROSTER_NERAL_QUOIN, 0, 0) ||
+        memcmp(&before, &departure_game, sizeof departure_game) != 0)
+        return fail_test(
+            error, error_size,
+            "departed roster accepted a loadout mutation");
+    departure_hash = loadout_state_hash(&departure_game);
+
+    game_init(&rollback_game);
+    test_unlock_all_gear(&rollback_game);
+    before = rollback_game;
+    if (game_swap_loadouts(
+            &rollback_game,
+            FANTASY_ROSTER_ARDEN, FANTASY_ROSTER_MIRA) ||
+        memcmp(&before, &rollback_game, sizeof rollback_game) != 0)
+        return fail_test(
+            error, error_size,
+            "incompatible loadout swap was not atomic");
+    swap_failure_count++;
+    if (!game_remove_all_gear(
+            &rollback_game, FANTASY_ROSTER_ARDEN))
+        return fail_test(
+            error, error_size,
+            "preset rollback setup could not clear loadout");
+    rollback_game.gear_owned &=
+        ~(UINT32_C(1) << UINT32_C(0));
+    before = rollback_game;
+    if (game_apply_loadout_preset(
+            &rollback_game, FANTASY_ROSTER_ARDEN,
+            FANTASY_LOADOUT_CATALOG) ||
+        memcmp(&before, &rollback_game, sizeof rollback_game) != 0)
+        return fail_test(
+            error, error_size,
+            "unavailable catalog preset was not atomic");
+    before = rollback_game;
+    if (game_optimize_gear(
+            &rollback_game, FANTASY_ROSTER_NERAL_QUOIN) ||
+        memcmp(&before, &rollback_game, sizeof rollback_game) != 0)
+        return fail_test(
+            error, error_size,
+            "locked optimize rejection changed live state");
+    rollback_hash = loadout_state_hash(&rollback_game);
+
+    game_init(&swap_game);
+    test_unlock_all_gear(&swap_game);
+    if (!game_remove_all_gear(
+            &swap_game, FANTASY_ROSTER_ARDEN) ||
+        !game_remove_all_gear(
+            &swap_game, FANTASY_ROSTER_MIRA) ||
+        !game_equip_gear(
+            &swap_game, FANTASY_ROSTER_ARDEN, 3, 7) ||
+        !game_equip_gear(
+            &swap_game, FANTASY_ROSTER_MIRA, 3, 6))
+        return fail_test(
+            error, error_size,
+            "compatible swap setup failed");
+    before = swap_game;
+    if (!game_swap_loadouts(
+            &swap_game,
+            FANTASY_ROSTER_ARDEN, FANTASY_ROSTER_MIRA) ||
+        game_roster_member(
+            &swap_game, FANTASY_ROSTER_ARDEN)->armor != 6 ||
+        game_roster_member(
+            &swap_game, FANTASY_ROSTER_MIRA)->armor != 7 ||
+        !loadout_conservation_equal(&before, &swap_game))
+        return fail_test(
+            error, error_size,
+            "compatible complete-loadout swap failed conservation");
+    swap_success_count++;
+
+    if (!prepare_full_loadout_roster(
+            &sort_game, error, error_size) ||
+        !game_remove_all_gear(
+            &sort_game, FANTASY_ROSTER_ARDEN) ||
+        game_menu_action(&sort_game, 0) != GAME_EVENT_MENU ||
+        game_loadout_strategy(&sort_game) != FANTASY_LOADOUT_CATALOG ||
+        !game_next_eligible_gear(
+            &sort_game, FANTASY_ROSTER_ARDEN, 0, &catalog_next) ||
+        catalog_next != 0)
+        return fail_test(
+            error, error_size,
+            "catalog loadout sorting setup failed");
+    operation_mask |= UINT32_C(1) << 5u;
+    if (game_menu_cycle_loadout_strategy(&sort_game, 1) !=
+            GAME_EVENT_CONFIRM ||
+        game_loadout_strategy(&sort_game) != FANTASY_LOADOUT_POWER ||
+        !game_next_eligible_gear(
+            &sort_game, FANTASY_ROSTER_ARDEN, 0, &power_next) ||
+        game_menu_cycle_loadout_strategy(&sort_game, 1) !=
+            GAME_EVENT_CONFIRM ||
+        game_loadout_strategy(&sort_game) != FANTASY_LOADOUT_GUARD ||
+        !game_next_eligible_gear(
+            &sort_game, FANTASY_ROSTER_ARDEN, 0, &guard_next))
+        return fail_test(
+            error, error_size,
+            "power or guard loadout sorting failed");
+    for (case_index = 0;
+         case_index < FANTASY_LOADOUT_FOCUS_COUNT; ++case_index)
+        if (game_menu_move_slot(&sort_game, 1) != GAME_EVENT_CONFIRM)
+            return fail_test(
+                error, error_size,
+                "loadout focus navigation failed");
+    if (sort_game.menu_slot != 0)
+        return fail_test(
+            error, error_size,
+            "loadout focus navigation did not wrap exactly");
+    roster_id = sort_game.formation_cursor;
+    if (game_menu_cycle_loadout_target(&sort_game, 1) !=
+            GAME_EVENT_CONFIRM ||
+        sort_game.formation_cursor == roster_id)
+        return fail_test(
+            error, error_size,
+            "loadout swap target navigation failed");
+    sort_game.menu_spell = loadout_menu_cursor(
+        FANTASY_LOADOUT_GUARD,
+        FANTASY_PARTY_INFORMATION_MAGIC,
+        FANTASY_SPELL_FIRE);
+    if (!game_validate(&sort_game, error, error_size) ||
+        game_save_encode(&sort_game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.menu_slot != sort_game.menu_slot ||
+        restored.menu_spell != sort_game.menu_spell ||
+        restored.formation_cursor != sort_game.formation_cursor ||
+        game_loadout_strategy(&restored) != FANTASY_LOADOUT_GUARD ||
+        game_party_information_page(&restored) !=
+            FANTASY_PARTY_INFORMATION_MAGIC ||
+        game_menu_spell_index(&restored) != FANTASY_SPELL_FIRE ||
+        game_save_encode(&restored, roundtrip) != GAME_SAVE_BYTES ||
+        memcmp(payload, roundtrip, sizeof payload) != 0)
+        return fail_test(
+            error, error_size,
+            "loadout management cursor did not round trip through save v11");
+    payload_crc = kilixstate_crc32(payload, sizeof payload);
+    sort_hash = loadout_mix_u32(
+        sort_hash, (uint32_t)catalog_next);
+    sort_hash = loadout_mix_u32(
+        sort_hash, (uint32_t)power_next);
+    sort_hash = loadout_mix_u32(
+        sort_hash, (uint32_t)guard_next);
+    sort_hash = loadout_mix_u32(
+        sort_hash, (uint32_t)sort_game.menu_spell);
+    if (operation_mask != UINT32_C(0x3f))
+        return fail_test(
+            error, error_size,
+            "loadout operation coverage mask is incomplete");
+
+    loadout_report_field(report, &offset, UINT32_C(0x4c4f4144));
+    loadout_report_field(
+        report, &offset, FANTASY_LOADOUT_PROPERTY_CASE_COUNT);
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_ROSTER_COUNT |
+        ((uint32_t)FANTASY_GEAR_COUNT << 16u));
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_LOADOUT_FOCUS_COUNT |
+        ((uint32_t)FANTASY_LOADOUT_STRATEGY_COUNT << 16u));
+    loadout_report_field(report, &offset, operation_mask);
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)success_count |
+        ((uint32_t)failure_count << 16u));
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)preview_count |
+        ((uint32_t)conservation_count << 16u));
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)swap_success_count |
+        ((uint32_t)swap_failure_count << 16u));
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)party_switch_count |
+        ((uint32_t)released_slot_count << 16u));
+    loadout_report_field(report, &offset, property_hash);
+    loadout_report_field(report, &offset, roster_hash);
+    loadout_report_field(report, &offset, departure_hash);
+    loadout_report_field(report, &offset, rollback_hash);
+    loadout_report_field(report, &offset, sort_hash);
+    loadout_report_field(report, &offset, loadout_state_hash(&game));
+    loadout_report_field(report, &offset, loadout_state_hash(&swap_game));
+    loadout_report_field(
+        report, &offset, loadout_protected_hash(&game));
+    loadout_report_field(
+        report, &offset, loadout_inventory_hash(&game));
+    loadout_report_field(report, &offset, payload_crc);
+    loadout_report_field(
+        report, &offset, (uint32_t)sort_game.menu_spell);
+    loadout_report_field(
+        report, &offset, (uint32_t)sort_game.formation_cursor);
+    loadout_report_field(
+        report, &offset,
+        (uint32_t)(catalog_next & 0xff) |
+        ((uint32_t)(power_next & 0xff) << 8u) |
+        ((uint32_t)(guard_next & 0xff) << 16u));
+    loadout_report_field(report, &offset, dependency_order);
+    loadout_report_field(
+        report, &offset,
+        UINT32_C(11) |
+        ((uint32_t)FANTASY_LOADOUT_SAFETY_REPORT_BYTES << 8u));
+    if (offset != FANTASY_LOADOUT_SAFETY_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "loadout safety report length drifted");
+    return true;
+}
+
+bool game_loadout_safety_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[FANTASY_LOADOUT_SAFETY_REPORT_BYTES] = {0};
+    uint8_t second[FANTASY_LOADOUT_SAFETY_REPORT_BYTES] = {0};
+    if (!test_loadout_safety_fixture(
+            first, error, error_size) ||
+        !test_loadout_safety_fixture(
+            second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "loadout safety deterministic audits diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

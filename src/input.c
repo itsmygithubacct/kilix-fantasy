@@ -1108,6 +1108,43 @@ static bool input_action_walk(kittyin_device_kind device,
                 error, error_size,
                 "semantic field-spell action was unreachable");
     }
+    game.menu_spell = FANTASY_SPELL_CURE;
+    game.menu_slot = 0;
+    for (guard = 0;
+         guard < FANTASY_LOADOUT_FOCUS_SWAP; ++guard) {
+        action = test_action(GAME_INPUT_DOWN, device);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM)
+            return fail_input_test(
+                error, error_size,
+                "loadout management focus was unreachable");
+    }
+    {
+        int target_before = game.formation_cursor;
+        action = test_action(GAME_INPUT_DETAIL, device);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM ||
+            game.formation_cursor == target_before)
+            return fail_input_test(
+                error, error_size,
+                "loadout swap target action was unreachable");
+    }
+    action = test_action(GAME_INPUT_DOWN, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game.menu_slot != FANTASY_LOADOUT_FOCUS_SORT)
+        return fail_input_test(
+            error, error_size,
+            "loadout sort focus was unreachable");
+    action = test_action(GAME_INPUT_CONFIRM, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game_loadout_strategy(&game) != FANTASY_LOADOUT_POWER)
+        return fail_input_test(
+            error, error_size,
+            "loadout sort action was unreachable");
+    game.menu_spell = FANTASY_SPELL_CURE;
+    game.menu_slot = 0;
     action = test_action(GAME_INPUT_DOWN, device);
     (void)game_input_apply(&game, &action);
     fields[1] = (uint32_t)game.menu_slot;
