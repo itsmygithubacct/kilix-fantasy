@@ -44,7 +44,7 @@
 
     {"id": "KF6-BATTLE-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "runtime:selftest", "runtime:campaign-test"]},
     {"id": "KF6-BATTLE-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-003", "profile": "primary", "priority": "P0", "status": "partial", "phase": 2, "suite": "battle-interactions", "evidence": ["src/game.c", "runtime:selftest"]},
+    {"id": "KF6-BATTLE-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["src/game.c", "tests/test_row_rules.py", "runtime:row-rules-test"]},
     {"id": "KF6-BATTLE-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-BATTLE-005", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-BATTLE-006", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "runtime:selftest"]},

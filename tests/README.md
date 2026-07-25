@@ -52,6 +52,12 @@ idempotent, rejects every sell and drop attempt without changing flags or
 currency, navigates the separate ledger through semantic input, and
 round-trips its ownership and cursor through the version-11 save codec.
 
+`test_row_rules.py` runs a consolidated battle-row matrix twice against CRC
+`915b6adc`. It freezes outgoing melee scaling, full-strength ranged attacks,
+row-independent magic, incoming physical protection, front/back target
+eligibility, front-row cover eligibility, back-attack pressure, and both
+formation-screen and in-battle row changes.
+
 The Phase 5 fixture executes all 29 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms

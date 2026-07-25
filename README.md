@@ -87,7 +87,12 @@ traversable postgame. Broader content-scale production remains in progress.
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
   preemptive, back, pincer, or side formations with distinct rows, gauges,
-  damage pressure, target order, and escape effort.
+  damage pressure, target order, and escape effort. Front/back rows scale
+  outgoing melee and incoming physical damage without changing magic; ranged
+  weapons retain full attack power from either row. Only eligible front-row
+  protectors cover vulnerable allies, and both formation and battle commands
+  can change rows. `--row-rules-test` freezes the complete formula, targeting,
+  protection, and transition matrix at CRC `915b6adc`.
 - The bounded effect pipeline supports fourteen effect kinds, non-elemental
   damage plus eight elements, weak/resist/immune/absorb outcomes,
   multi-element resolution, status immunity and ticking, equipment affinity,
@@ -213,7 +218,7 @@ the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
-lifecycle checks, telemetry privacy checks, two-device action walks, remap
+lifecycle checks, row-rule vectors, telemetry privacy checks, two-device action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

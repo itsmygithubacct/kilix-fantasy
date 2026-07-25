@@ -14644,6 +14644,259 @@ bool game_protected_goods_selftest(
     return true;
 }
 
+bool game_row_rules_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    const uint32_t physical =
+        FANTASY_EFFECT_FLAG_PHYSICAL |
+        FANTASY_EFFECT_FLAG_NO_REACTION;
+    const uint32_t magical =
+        FANTASY_EFFECT_FLAG_MAGICAL |
+        FANTASY_EFFECT_FLAG_NO_REACTION;
+    game_state game;
+    game_state variant;
+    fantasy_actor_ref source;
+    fantasy_actor_ref target;
+    fantasy_actor_ref covered;
+    fantasy_element_outcome outcome;
+    fantasy_target_request request;
+    fantasy_target_set targets;
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    int melee_front;
+    int melee_back;
+    int ranged_front;
+    int ranged_back;
+    int ranged_standard_front;
+    int ranged_standard_back;
+    int magic_front;
+    int magic_back;
+    int incoming_front;
+    int incoming_back;
+    int incoming_magic_front;
+    int incoming_magic_back;
+    int back_attack;
+    int front_targets;
+    int back_targets;
+    uint32_t transitions = 0u;
+    int row_before;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "row matrix melee setup failed");
+    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    target = test_enemy_actor(&game, 0);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.rng = UINT32_C(0x31415926);
+    melee_front = calculate_damage(
+        &variant, source, target, 40, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.rng = UINT32_C(0x31415926);
+    melee_back = calculate_damage(
+        &variant, source, target, 40, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.rng = UINT32_C(0x31415926);
+    magic_front = calculate_damage(
+        &variant, source, target, 40, 0u, magical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.rng = UINT32_C(0x31415926);
+    magic_back = calculate_damage(
+        &variant, source, target, 40, 0u, magical, &outcome);
+    variant = game;
+    variant.rng = UINT32_C(0x31415926);
+    variant.formation = FANTASY_FORMATION_BACK;
+    back_attack = calculate_damage(
+        &variant, source, target, 40, 0u, physical, &outcome);
+    if (!(melee_front > melee_back &&
+          magic_front == magic_back &&
+          back_attack < melee_front))
+        return fail_test(
+            error, error_size,
+            "melee, magic, or back-attack row formula diverged");
+
+    game_init(&game);
+    test_unlock_all_gear(&game);
+    if (!game_remove_all_gear(&game, FANTASY_ROSTER_SOL) ||
+        !game_equip_gear(&game, FANTASY_ROSTER_SOL, 0, 2) ||
+        (game_member_gear_hooks(
+             game_roster_member(&game, FANTASY_ROSTER_SOL)) &
+         FANTASY_GEAR_HOOK_RANGED) == 0u ||
+        game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "ranged row setup failed");
+    source = test_party_actor(&game, FANTASY_JOB_WHITE_MAGE);
+    target = test_enemy_actor(&game, 0);
+    variant = game;
+    variant.party[FANTASY_JOB_WHITE_MAGE].row = 0;
+    variant.rng = UINT32_C(0x27182818);
+    ranged_front = calculate_damage(
+        &variant, source, target, 40, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_WHITE_MAGE].row = 1;
+    variant.rng = UINT32_C(0x27182818);
+    ranged_back = calculate_damage(
+        &variant, source, target, 40, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_WHITE_MAGE].row = 0;
+    variant.rng = UINT32_C(0xabcdef01);
+    ranged_standard_front =
+        game_standard_attack_damage(&variant, FANTASY_JOB_WHITE_MAGE);
+    variant = game;
+    variant.party[FANTASY_JOB_WHITE_MAGE].row = 1;
+    variant.rng = UINT32_C(0xabcdef01);
+    ranged_standard_back =
+        game_standard_attack_damage(&variant, FANTASY_JOB_WHITE_MAGE);
+    if (ranged_front != ranged_back ||
+        ranged_standard_front != ranged_standard_back)
+        return fail_test(
+            error, error_size,
+            "ranged weapon lost full back-row attack power");
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "incoming row setup failed");
+    source = test_enemy_actor(&game, 0);
+    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.rng = UINT32_C(0x44556677);
+    incoming_front = calculate_damage(
+        &variant, source, target, 50, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.rng = UINT32_C(0x44556677);
+    incoming_back = calculate_damage(
+        &variant, source, target, 50, 0u, physical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.rng = UINT32_C(0x44556677);
+    incoming_magic_front = calculate_damage(
+        &variant, source, target, 50, 0u, magical, &outcome);
+    variant = game;
+    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.rng = UINT32_C(0x44556677);
+    incoming_magic_back = calculate_damage(
+        &variant, source, target, 50, 0u, magical, &outcome);
+    if (incoming_front <= incoming_back ||
+        incoming_magic_front != incoming_magic_back)
+        return fail_test(
+            error, error_size,
+            "target row physical or magic defense diverged");
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 2) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "row targeting setup failed");
+    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    request = test_target_request(FANTASY_TARGET_ROW);
+    request.side = FANTASY_TARGET_SIDE_OPPOSING;
+    request.row = FANTASY_TARGET_ROW_FRONT;
+    if (!game_resolve_targets(
+            &game, source, &request, &targets))
+        return fail_test(
+            error, error_size, "front-row targeting failed");
+    front_targets = targets.count;
+    request.row = FANTASY_TARGET_ROW_BACK;
+    if (!game_resolve_targets(
+            &game, source, &request, &targets))
+        return fail_test(
+            error, error_size, "back-row targeting failed");
+    back_targets = targets.count;
+    if (front_targets != 2 || back_targets != 1)
+        return fail_test(
+            error, error_size, "row target eligibility drifted");
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "cover row setup failed");
+    game.party[FANTASY_JOB_BLACK_MAGE].hp = 1;
+    target = test_party_actor(&game, FANTASY_JOB_BLACK_MAGE);
+    covered = cover_target(&game, target);
+    if (covered.actor_id ==
+        game.party[FANTASY_JOB_KNIGHT].actor_id)
+        transitions |= UINT32_C(1);
+    game.party[FANTASY_JOB_KNIGHT].row = 1;
+    covered = cover_target(&game, target);
+    if (covered.actor_id == target.actor_id)
+        transitions |= UINT32_C(2);
+
+    game_init(&game);
+    game.world_flags |= GAME_WORLD_FLAG_FORMATION;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER ||
+        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT))
+        return fail_test(
+            error, error_size, "battle row command setup failed");
+    row_before = game.party[FANTASY_JOB_KNIGHT].row;
+    if (game_battle_command(&game, FANTASY_COMMAND_ROW) !=
+            GAME_EVENT_ROW ||
+        !test_finish_battle_action(&game, 64) ||
+        game.party[FANTASY_JOB_KNIGHT].row == row_before)
+        return fail_test(
+            error, error_size, "battle row command failed");
+    transitions |= UINT32_C(4);
+
+    game_init(&game);
+    game.world_flags |= GAME_WORLD_FLAG_FORMATION;
+    row_before = game.party[0].row;
+    if (game_open_formation(&game) != GAME_EVENT_MENU ||
+        game_formation_toggle_row(&game) != GAME_EVENT_ROW ||
+        game.party[0].row == row_before ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "formation row change failed");
+    transitions |= UINT32_C(8);
+    if (transitions != UINT32_C(15))
+        return fail_test(
+            error, error_size, "row eligibility transition matrix failed");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x524f5753));
+    test_special_report_field(
+        report, &report_offset, (uint32_t)melee_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)melee_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)ranged_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)ranged_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)ranged_standard_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)ranged_standard_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)magic_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)magic_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)incoming_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)incoming_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)incoming_magic_front);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)incoming_magic_back);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)back_attack);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)front_targets << 16u | (uint32_t)back_targets);
+    test_special_report_field(
+        report, &report_offset, transitions);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size, "row rules report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static bool telemetry_test_command(
     game_state *game, int actor, fantasy_command command)
 {

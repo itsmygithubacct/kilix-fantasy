@@ -169,6 +169,28 @@ static int protected_goods_test(void)
     return EXIT_SUCCESS;
 }
 
+static int row_rules_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_row_rules_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL row-rules: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_ROW_RULES_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL row-rules hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_ROW_RULES_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS row-rules game=%s melee=scaled ranged=full "
+        "magic=stable targeting=filtered changes=2 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -1110,7 +1132,8 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | "
-        "--special-sequence-test | --protected-goods-test | --input-test | "
+        "--special-sequence-test | --protected-goods-test | "
+        "--row-rules-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1129,6 +1152,8 @@ int main(int argc, char **argv)
         return special_sequence_test();
     if (argc == 2 && strcmp(argv[1], "--protected-goods-test") == 0)
         return protected_goods_test();
+    if (argc == 2 && strcmp(argv[1], "--row-rules-test") == 0)
+        return row_rules_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)
