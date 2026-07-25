@@ -28,7 +28,7 @@
     {"id": "KF-PARTY-005", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "battle-interactions", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "runtime:selftest"]},
     {"id": "KF-PARTY-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "economy-progression", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "runtime:selftest"]},
     {"id": "KF-PARTY-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-008", "profile": "primary", "priority": "P1", "status": "partial", "phase": 3, "suite": "render-input-access", "evidence": ["src/render.c", "runtime:render-test"]},
+    {"id": "KF-PARTY-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "runtime:party-information-test", "runtime:render-test", "runtime:graphics-test"]},
     {"id": "KF-PARTY-009", "profile": "primary", "priority": "P2", "status": "partial", "phase": 3, "suite": "roster-property", "evidence": ["src/game.c", "runtime:selftest"]},
 
     {"id": "KF6-ATB-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},

@@ -121,9 +121,16 @@ traversable postgame. Broader content-scale production remains in progress.
   equipment, command, permanently learned, and currently equipped summon
   sources independently. Eighteen summon/mentor entities grant per-character
   spell lessons and learning rates, additive level-up growth, and a
-  once-per-actor battle invocation. The loadout panel exposes all six gear
-  slots, current summon, derived stats, spell cost/source/progress, and
-  permanent summon growth.
+  once-per-actor battle invocation. The party panel has six pages for editable
+  loadout, source-explained stats and XP to next level, total affinities plus
+  every selected equipment effect, resolved signature-command details,
+  learned and in-progress magic, and equipped-summon lessons and level
+  bonuses. `G`/L3 changes pages without disturbing ally, slot, or spell
+  selection. The page cursor shares the version-11 menu-spell field so old
+  saves open on loadout and current saves resume the exact page and spell.
+  `--party-information-test` audits all 24 gear records, 24 spells, 18
+  summons, and 17 signature commands in a deterministic 64-byte report at CRC
+  `749323da`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -258,22 +265,22 @@ traversable postgame. Broader content-scale production remains in progress.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
   release gate at CRC `866f8e7d`.
 - Semantic controls provide the same field, shop, formation, loadout,
-  cinematic, Chronicle, system-menu, air-route, and ATB paths to keyboards and
-  common controllers. Controller discovery is hot-pluggable, held directions
-  use deterministic repeat and a configurable analog dead zone, and all
-  prompts switch to the last active device. The packaged `controls.cfg` remaps
-  every keyboard key, controller button, and axis direction without
-  recompiling. The battle-settings panel is reachable and adjustable with
-  either device, hard-pauses combat while open, and restores the prior command
-  context when closed.
+  six-page party information, cinematic, Chronicle, system-menu, air-route,
+  and ATB paths to keyboards and common controllers. Controller discovery is
+  hot-pluggable, held directions use deterministic repeat and a configurable
+  analog dead zone, and all prompts switch to the last active device. The
+  packaged `controls.cfg` remaps every keyboard key, controller button, and
+  axis direction without recompiling. The battle-settings panel is reachable
+  and adjustable with either device, hard-pauses combat while open, and
+  restores the prior command context when closed.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
 [content/profiles.json](content/profiles.json), and the frozen clocks, action
 order, battle-settings policy, weighted enemy-AI matrix, special-sequence and
 battle-reward policies, battle-explanation visibility and encoding, bounded
-target/effect records, event-state vocabulary, stable IDs, and save policy are
-defined by
+target/effect records, event-state vocabulary, party-information derivations,
+stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
@@ -288,7 +295,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 220
+must account for every media hash. `make test-release-clean` scans all 221
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -342,6 +349,7 @@ battle reward/eligibility/defeat coverage, protected-goods lifecycle checks,
 row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
+the complete party-information catalog and render audit,
 the 105-case compiler rejection corpus covering
 all 29 authored record families, 60 cross-record relations, and 16 spell
 fields, two-device
@@ -361,12 +369,13 @@ The graphics source inventory separately records all nine retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders eighteen screen states including formation, cinematic,
-Chronicle, Protected Ledger, air routes, authored event, scripted cinematic,
-transformed world, two authored spell animations, high-contrast, and two
-missing-asset fallbacks, and enforces aggregate and standalone cinematic
-goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
-and the validated scale dashboard while omitting the larger source masters.
+resources, renders 23 screen states including all six party-information pages,
+formation, cinematic, Chronicle, Protected Ledger, air routes, authored event,
+scripted cinematic, transformed world, two authored spell animations,
+high-contrast, and two missing-asset fallbacks, and enforces aggregate and
+standalone cinematic goldens. Packages include approved 640x360 and 320x180
+cinematic derivatives and the validated scale dashboard while omitting the
+larger source masters.
 
 ## Controls
 
@@ -386,7 +395,8 @@ View/Menu/Home, L3/R3 arrangement:
   selected they instead arm its four authored inputs.
 - Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
-  applies the canonical scene skip. The field system menu exposes the
+  applies the canonical scene skip. L3 cycles the six party-information pages
+  while loadout is open. The field system menu exposes the
   Protected Ledger, save, load, accessibility, and quit without requiring a
   keyboard. It also opens the persistent battle-settings panel. In either
   settings route, up/down selects an entry, left/right or A adjusts it, and B
@@ -419,7 +429,8 @@ View/Menu/Home, L3/R3 arrangement:
   left/right selects an ally, up/down selects one of six gear slots or the
   summon slot, Enter applies the displayed next compatible owned choice
   (including `NONE`), and `R` cycles that ally's learned or in-progress
-  spells. `E` casts the selected field-safe spell. Escape closes the panel.
+  spells. `G` cycles loadout, status, affinities, commands, magic, and summon
+  pages; `E` casts the selected field-safe spell. Escape closes the panel.
   In formation, up/down selects an eligible roster member, left/right selects
   an active slot, Enter assigns it, and `R` changes that slot's row.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same

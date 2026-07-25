@@ -135,6 +135,15 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
+`test_party_information.py` runs the six-page presentation audit twice against
+CRC `749323da`. It freezes source-explained stats and XP to next level,
+elemental and condition affinities, every selected gear field, resolved
+base/form/equipment signature kits, learned and in-progress spell details,
+summon lesson rates and progress, level bonuses, semantic page navigation,
+legacy page defaults, and byte-identical version-11 cursor persistence. The
+catalog walk covers all 24 gear records, 24 spells, 18 summons, 17 signatures,
+and ten command behaviors.
+
 `test_magic_contract.py` runs the authored spell contract twice against CRC
 `f9a26b36`. It freezes all 24 records and 16 fields, MP cost, power, element,
 targeting, accuracy hit and miss, condition application and removal,
@@ -223,12 +232,12 @@ repeat prizes, exercises protected-target failure, and completes endurance on
 exactly its sixth pulse.
 
 `test_input.py` runs the semantic device matrix and the same field, system,
-loadout, formation, shop, air-route, and ATB action walk on keyboard and
-controller. It enforces deterministic repeat, disconnect release, runtime
-remapping, locked-route focus retention, free-flight cancellation, last-device
-prompt switching, and seven paired prompt-render goldens, including the
-battle-settings panel. It also validates the packaged controls file and rejects
-malformed mappings or mappings that remove essential navigation.
+six-page party-information, formation, shop, air-route, and ATB action walk on
+keyboard and controller. It enforces deterministic repeat, disconnect release,
+runtime remapping, locked-route focus retention, free-flight cancellation,
+last-device prompt switching, and seven paired prompt-render goldens, including
+the battle-settings panel. It also validates the packaged controls file and
+rejects malformed mappings or mappings that remove essential navigation.
 
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
@@ -245,16 +254,16 @@ equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one eighteen-scene aggregate CRC, including active Fire and Blizzard
-animations plus the Starling Kite route panel. Standalone render goldens cover
-the high-contrast multipart boss, the Phase 4 loadout compatibility preview,
-and the Crown Unbound presentation.
+enforces one 23-scene aggregate CRC, including all six party-information pages,
+active Fire and Blizzard animations, and the Starling Kite route panel.
+Standalone render goldens cover the high-contrast multipart boss, the Phase 4
+loadout compatibility preview, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
-contracts, stable namespaces, campaign index bindings, and save/runtime
-constant agreement.
+contracts, the party-information page/field/derivation audit, stable
+namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative

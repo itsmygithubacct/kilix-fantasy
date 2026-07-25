@@ -80,15 +80,15 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x9d0fa7a5)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2cdd4e22)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xd6146292)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xe2196512)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xc5227a55)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5199fec1)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x8fae11b3)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xa6b9cd8e)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xd0631124)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -105,6 +105,7 @@
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xbf2a700f)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x749323da)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -712,6 +713,18 @@ typedef enum fantasy_summon_bonus_stat {
     FANTASY_SUMMON_BONUS_SPEED = 4,
     FANTASY_SUMMON_BONUS_STAT_COUNT = 5
 } fantasy_summon_bonus_stat;
+
+typedef enum fantasy_party_information_page {
+    FANTASY_PARTY_INFORMATION_LOADOUT = 0,
+    FANTASY_PARTY_INFORMATION_STATUS = 1,
+    FANTASY_PARTY_INFORMATION_AFFINITIES = 2,
+    FANTASY_PARTY_INFORMATION_COMMANDS = 3,
+    FANTASY_PARTY_INFORMATION_MAGIC = 4,
+    FANTASY_PARTY_INFORMATION_SUMMON = 5,
+    FANTASY_PARTY_INFORMATION_PAGE_COUNT = 6
+} fantasy_party_information_page;
+
+#define FANTASY_PARTY_INFORMATION_LINE_COUNT 8
 
 typedef enum fantasy_inventory_item {
     FANTASY_ITEM_POTION = 0,
@@ -1688,7 +1701,16 @@ game_event game_shop_move(game_state *game, int direction);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_menu_move_slot(game_state *game, int direction);
 game_event game_menu_cycle_spell(game_state *game, int direction);
+game_event game_menu_cycle_information_page(
+    game_state *game, int direction);
 game_event game_menu_cast_spell(game_state *game);
+int game_menu_spell_index(const game_state *game);
+fantasy_party_information_page game_party_information_page(
+    const game_state *game);
+const char *game_party_information_page_name(
+    fantasy_party_information_page page);
+bool game_party_information_line(
+    const game_state *game, int line, char *text, size_t text_size);
 fantasy_weapon_style game_weapon_style(
     const fantasy_party_member *member);
 const char *game_weapon_style_name(fantasy_weapon_style style);
@@ -1773,6 +1795,8 @@ bool game_world_transform_selftest(
 bool game_dungeon_kit_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_party_information_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 14,
+  "contract_version": 15,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -623,6 +623,83 @@
       "runtime_mode": "air-travel-test",
       "report_bytes": 64,
       "world_graph_required": true
+    }
+  },
+  "party_information": {
+    "pages": [
+      "loadout",
+      "status",
+      "affinities",
+      "commands",
+      "magic",
+      "summon"
+    ],
+    "lines_per_page": 8,
+    "navigation_action": "party",
+    "member_navigation": "left-right",
+    "detail_navigation": "up-down",
+    "spell_navigation_action": "detail",
+    "field_cast_action": "context",
+    "information_fields": [
+      "derived-stats",
+      "element-resist",
+      "element-immune",
+      "element-absorb",
+      "status-immunity",
+      "equipment-effects",
+      "command-details",
+      "learned-magic",
+      "summon-learning",
+      "level-bonus",
+      "xp-to-next"
+    ],
+    "derived_values": [
+      "max-hp",
+      "max-mp",
+      "attack",
+      "magic",
+      "speed",
+      "defense",
+      "magic-defense",
+      "hit",
+      "evasion",
+      "weapon-style",
+      "spell-cost",
+      "affinity-outcome"
+    ],
+    "derivation_policy": "total-plus-base-summon-gear-form-style-and-cap",
+    "equipment_effect_fields": [
+      "description",
+      "attack",
+      "defense",
+      "magic-power",
+      "magic-defense",
+      "speed",
+      "max-hp",
+      "max-mp",
+      "hit",
+      "evasion",
+      "resist-elements",
+      "absorb-elements",
+      "immune-elements",
+      "status-immunities",
+      "auto-status",
+      "granted-spell",
+      "granted-command",
+      "hooks"
+    ],
+    "cursor_encoding": "page-times-spell-count-plus-spell",
+    "legacy_cursor_policy": "loadout-page",
+    "persistence": "save-v11-menu-spell-field",
+    "audit": {
+      "runtime_mode": "party-information-test",
+      "report_bytes": 64,
+      "catalog_counts": {
+        "gear": 24,
+        "spells": 24,
+        "summons": 18,
+        "signature_commands": 17
+      }
     }
   },
   "world_transformation": {

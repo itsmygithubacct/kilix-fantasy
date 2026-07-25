@@ -1001,6 +1001,9 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       const game_graphics *graphics)
 {
     const fantasy_party_member *member = &game->party[game->menu_index];
+    fantasy_party_information_page page =
+        game_party_information_page(game);
+    int spell = game_menu_spell_index(game);
     static const char *const slot_labels[FANTASY_LOADOUT_SLOT_COUNT] = {
         "WPN", "OFF", "HEAD", "BODY", "R1", "R2"
     };
@@ -1012,7 +1015,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     char line[112];
     size_t source_offset = 0u;
     uint32_t source_mask =
-        game_spell_sources(member, game->menu_spell);
+        game_spell_sources(member, spell);
     fantasy_gear_preview preview;
     int preview_gear = FANTASY_GEAR_NONE;
     bool has_preview =
@@ -1053,11 +1056,28 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){14, 34, 292, 140},
                         &style, NULL);
     (void)snprintf(line, sizeof line,
-                   "LOADOUT // <%s> %s // L%d XP%d",
+                   "[%d/%d] %s // <%s> %s // L%d",
+                   (int)page + 1,
+                   FANTASY_PARTY_INFORMATION_PAGE_COUNT,
+                   game_party_information_page_name(page),
                    game_active_party_name(game, game->menu_index),
                    game_active_job_name(game, game->menu_index),
-                   member->level, member->xp);
+                   member->level);
     text_at(canvas, view, 22.0f, 41.0f, line, GAME_PROFILE.accent, 1);
+    if (page != FANTASY_PARTY_INFORMATION_LOADOUT) {
+        for (index = 0;
+             index < FANTASY_PARTY_INFORMATION_LINE_COUNT; ++index) {
+            if (!game_party_information_line(
+                    game, index, line, sizeof line))
+                continue;
+            text_at(
+                canvas, view, 22.0f,
+                55.0f + (float)index * 13.0f,
+                line, index == 0 ?
+                GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+        }
+        return;
+    }
     for (index = 0; index < FANTASY_LOADOUT_SLOT_COUNT; ++index) {
         float x = index < 3 ? 22.0f : 162.0f;
         float y = 56.0f + (float)(index % 3) * 13.0f;
@@ -1101,9 +1121,9 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
         line, sizeof line,
         "%s SPELL %.14s SRC %s COST %d PROG %u%%",
         game->prompt_device == GAME_PROMPT_CONTROLLER ? "X" : "R",
-        game_spell_name(game->menu_spell), sources,
-        game_spell_cost(member, game->menu_spell),
-        (unsigned int)member->spell_progress[game->menu_spell]);
+        game_spell_name(spell), sources,
+        game_spell_cost(member, spell),
+        (unsigned int)member->spell_progress[spell]);
     text_at(canvas, view, 22.0f, 133.0f, line, GAME_PROFILE.accent, 1);
     if (has_preview)
         (void)snprintf(
@@ -1803,7 +1823,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_MENU)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
-                    "DPAD ALLY/SLOT A EQUIP X SPELL Y CAST B CLOSE",
+                    "DPAD ALLY/SLOT A EQUIP X SPELL Y CAST L3 PAGE B CLOSE",
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_SHOP)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1839,7 +1859,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MENU)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "LEFT/RIGHT ALLY UP/DOWN SLOT ENTER EQUIP R SPELL E CAST",
+                "ARROWS ALLY/SLOT ENTER EQUIP R SPELL E CAST G PAGE ESC",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_CHOICE)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

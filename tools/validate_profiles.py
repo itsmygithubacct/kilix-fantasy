@@ -312,6 +312,25 @@ AIR_TRAVEL_SELECTION_MODES = [
 AIR_TRAVEL_SETTLED_DOMAINS = [
     "world-variant", "party-location", "parked-vehicle",
 ]
+PARTY_INFORMATION_PAGES = [
+    "loadout", "status", "affinities", "commands", "magic", "summon",
+]
+PARTY_INFORMATION_FIELDS = [
+    "derived-stats", "element-resist", "element-immune", "element-absorb",
+    "status-immunity", "equipment-effects", "command-details",
+    "learned-magic", "summon-learning", "level-bonus", "xp-to-next",
+]
+PARTY_INFORMATION_DERIVED_VALUES = [
+    "max-hp", "max-mp", "attack", "magic", "speed", "defense",
+    "magic-defense", "hit", "evasion", "weapon-style", "spell-cost",
+    "affinity-outcome",
+]
+PARTY_INFORMATION_EQUIPMENT_FIELDS = [
+    "description", "attack", "defense", "magic-power", "magic-defense",
+    "speed", "max-hp", "max-mp", "hit", "evasion", "resist-elements",
+    "absorb-elements", "immune-elements", "status-immunities",
+    "auto-status", "granted-spell", "granted-command", "hooks",
+]
 
 
 class ContractError(ValueError):
@@ -637,15 +656,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
-            "dungeon_interactions", "air_travel", "world_transformation",
-            "stable_ids", "save",
+            "dungeon_interactions", "air_travel", "party_information",
+            "world_transformation", "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 14,
-            "rules contract version must be 14")
+    require(document["contract_version"] == 15,
+            "rules contract version must be 15")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1564,6 +1583,94 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "GAME_INPUT_OVERLAY_AIR_DESTINATIONS",
             ) == 3,
             "air destination runtime overlay differs",
+        )
+
+    party_information = require_keys(
+        document["party_information"],
+        {
+            "pages", "lines_per_page", "navigation_action",
+            "member_navigation", "detail_navigation",
+            "spell_navigation_action", "field_cast_action",
+            "information_fields", "derived_values", "derivation_policy",
+            "equipment_effect_fields", "cursor_encoding",
+            "legacy_cursor_policy", "persistence", "audit",
+        },
+        "party information contract",
+    )
+    require_exact_list(
+        party_information["pages"],
+        PARTY_INFORMATION_PAGES,
+        "party information pages",
+    )
+    require(
+        party_information["lines_per_page"] == 8,
+        "party information line count differs",
+    )
+    require(
+        party_information["navigation_action"] == "party" and
+        party_information["member_navigation"] == "left-right" and
+        party_information["detail_navigation"] == "up-down" and
+        party_information["spell_navigation_action"] == "detail" and
+        party_information["field_cast_action"] == "context",
+        "party information semantic navigation differs",
+    )
+    require_exact_list(
+        party_information["information_fields"],
+        PARTY_INFORMATION_FIELDS,
+        "party information fields",
+    )
+    require_exact_list(
+        party_information["derived_values"],
+        PARTY_INFORMATION_DERIVED_VALUES,
+        "party information derived values",
+    )
+    require(
+        party_information["derivation_policy"] ==
+        "total-plus-base-summon-gear-form-style-and-cap",
+        "party information derivation policy differs",
+    )
+    require_exact_list(
+        party_information["equipment_effect_fields"],
+        PARTY_INFORMATION_EQUIPMENT_FIELDS,
+        "party information equipment fields",
+    )
+    require(
+        party_information["cursor_encoding"] ==
+        "page-times-spell-count-plus-spell" and
+        party_information["legacy_cursor_policy"] == "loadout-page" and
+        party_information["persistence"] ==
+        "save-v11-menu-spell-field",
+        "party information save-compatible cursor contract differs",
+    )
+    party_audit = require_keys(
+        party_information["audit"],
+        {"runtime_mode", "report_bytes", "catalog_counts"},
+        "party information audit",
+    )
+    require(
+        party_audit["runtime_mode"] == "party-information-test" and
+        party_audit["report_bytes"] == 64 and
+        party_audit["catalog_counts"] == {
+            "gear": 24,
+            "spells": 24,
+            "summons": 18,
+            "signature_commands": 17,
+        },
+        "party information audit differs",
+    )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text,
+                "FANTASY_PARTY_INFORMATION_PAGE_COUNT",
+            ) == len(PARTY_INFORMATION_PAGES),
+            "party information runtime page count differs",
+        )
+    if source_text is not None:
+        require(
+            "game_party_information_line(" in source_text and
+            "game_party_information_selftest(" in source_text,
+            "party information runtime presentation or audit is absent",
         )
 
     transformation = require_keys(

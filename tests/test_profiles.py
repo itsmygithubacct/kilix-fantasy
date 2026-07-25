@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (66, 17, 0),
+            (67, 16, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 511)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 14)
+        self.assertEqual(report["contract_version"], 15)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -275,6 +275,26 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "campaign air landing binding"
         ):
             self.validate(campaign=campaign)
+
+    def test_party_information_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["party_information"]["pages"].remove("affinities")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "party information pages"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["party_information"]["derived_values"].remove("spell-cost")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "party information derived values"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["party_information"]["audit"]["catalog_counts"]["gear"] = 23
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "party information audit"
+        ):
+            self.validate(rules=rules)
 
     def test_event_state_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

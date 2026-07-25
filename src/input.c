@@ -842,6 +842,8 @@ game_input_outcome game_input_apply(game_state *game,
             game->mode == GAME_MODE_ENCOUNTER &&
             event->device == KITTYIN_DEVICE_GAMEPAD ?
             game_adjust_message_speed(game, -1) :
+            game->mode == GAME_MODE_MENU ?
+            game_menu_cycle_information_page(game, 1) :
             game_cycle_party_group(game, 1);
     } else if (action == GAME_INPUT_VEHICLE) {
         outcome.event =
@@ -1081,6 +1083,14 @@ static bool input_action_walk(kittyin_device_kind device,
         game.mode != GAME_MODE_MENU)
         return fail_input_test(
             error, error_size, "controller did not open the loadout menu");
+    action = test_action(GAME_INPUT_PARTY, device);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_CONFIRM ||
+        game_party_information_page(&game) !=
+            FANTASY_PARTY_INFORMATION_STATUS)
+        return fail_input_test(
+            error, error_size,
+            "semantic party-information page action was unreachable");
     game.menu_index = FANTASY_JOB_WHITE_MAGE;
     game.menu_spell = FANTASY_SPELL_CURE;
     game.party[FANTASY_JOB_WHITE_MAGE].learned_spells |=
