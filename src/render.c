@@ -850,6 +850,110 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
     }
 }
 
+static uint32_t spell_effect_color(
+    const game_state *game, fantasy_element element)
+{
+    switch (element) {
+    case FANTASY_ELEMENT_FIRE: return UINT32_C(0xff704f);
+    case FANTASY_ELEMENT_ICE: return UINT32_C(0x8fdcff);
+    case FANTASY_ELEMENT_LIGHTNING: return UINT32_C(0xffe46b);
+    case FANTASY_ELEMENT_WATER: return UINT32_C(0x4fb4ff);
+    case FANTASY_ELEMENT_EARTH: return UINT32_C(0xc49a64);
+    case FANTASY_ELEMENT_WIND: return UINT32_C(0x77e6b1);
+    case FANTASY_ELEMENT_HOLY: return UINT32_C(0xffefb0);
+    case FANTASY_ELEMENT_SHADOW: return UINT32_C(0xc49bff);
+    default:
+        return present_color(
+            game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
+    }
+}
+
+static void draw_spell_action(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view,
+                              sr_canvas *canvas,
+                              const game_state *game,
+                              const game_graphics *graphics)
+{
+    const fantasy_battle_action *action = &game->battle_action;
+    fantasy_element element;
+    uint32_t color;
+    float source_x;
+    float source_y;
+    float target_x = 246.0f;
+    float target_y = 85.0f;
+    float progress;
+    float x;
+    float y;
+    float pulse;
+    int animation;
+    int motif;
+    int index;
+    if (!action->active ||
+        action->side != FANTASY_ACTOR_PARTY ||
+        action->command != FANTASY_COMMAND_SKILL ||
+        action->actor < 0 ||
+        action->actor >= FANTASY_PARTY_COUNT ||
+        action->spell < 0 ||
+        action->spell >= FANTASY_SPELL_COUNT ||
+        action->phase < FANTASY_ACTION_PREPARING)
+        return;
+    animation = game_spell_animation(action->spell);
+    if (animation < 0) return;
+    element = game_spell_element(action->spell);
+    color = spell_effect_color(game, element);
+    source_x = 34.0f;
+    source_y = 48.0f + (float)action->actor * 27.0f;
+    for (index = 0; index < game->enemy_count; ++index)
+        if (game->enemies[index].actor_id ==
+            action->target_enemy_id) {
+            target_x = enemy_screen_x(game, index);
+            target_y = 49.0f + (float)index * 36.0f;
+            break;
+        }
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (game->party[index].actor_id ==
+            action->target_party_id) {
+            target_x = 34.0f;
+            target_y = 48.0f + (float)index * 27.0f;
+            break;
+        }
+    if (action->phase == FANTASY_ACTION_PREPARING)
+        progress = 0.18f;
+    else if (action->phase == FANTASY_ACTION_EXECUTING) {
+        int phase_tick = (int)action->phase_ticks + 1;
+        if (phase_tick > 4) phase_tick = 4;
+        progress = (float)phase_tick / 4.0f;
+    }
+    else
+        progress = 1.0f;
+    if (game->accessibility_mode == 2)
+        progress = action->phase == FANTASY_ACTION_PREPARING ?
+                   0.0f : 1.0f;
+    x = source_x + (target_x - source_x) * progress;
+    y = source_y + (target_y - source_y) * progress;
+    pulse = game->accessibility_mode == 2 ?
+            0.0f :
+            (float)((game->tick + (uint32_t)animation) %
+                    UINT32_C(4));
+    ki_td_soft_line(renderer, view, source_x, source_y,
+                    target_x, target_y, 1.25f, color, 0.62f);
+    if (!draw_atlas_cell(
+            renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
+            animation % 8, 2, x - 11.0f, y - 11.0f,
+            22, 22, 0.96f))
+        ki_td_soft_fill_circle(
+            renderer, view, x, y, 5.0f + pulse, color, 0.92f);
+    motif = animation / 8;
+    for (index = 0; index <= motif; ++index)
+        ki_td_soft_fill_circle(
+            renderer, view, target_x, target_y,
+            10.0f + (float)index * 5.0f + pulse,
+            color, 0.12f + (float)index * 0.04f);
+    text_at(
+        canvas, view, 190.0f, 126.0f,
+        game_spell_name(action->spell), color, 1);
+}
+
 static void draw_encounter(ki_td_soft_renderer *renderer,
                            const ki_td_view *world_view,
                            const ki_td_view *ui_view,
@@ -879,6 +983,8 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
         draw_enemy(renderer, world_view, canvas, game, graphics, index,
                    37.0f + (float)index * 36.0f);
     draw_enemy_attack(renderer, world_view, canvas, game);
+    draw_spell_action(
+        renderer, world_view, canvas, game, graphics);
     {
         fantasy_element element =
             game_spell_element(game->selected_spell);
@@ -1665,7 +1771,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_MENU)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
-                    "DPAD ALLY/SLOT A EQUIP X SPELL B CLOSE",
+                    "DPAD ALLY/SLOT A EQUIP X SPELL Y CAST B CLOSE",
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_SHOP)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1701,7 +1807,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MENU)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "LEFT/RIGHT ALLY  UP/DOWN SLOT  ENTER EQUIP  R SPELL",
+                "LEFT/RIGHT ALLY UP/DOWN SLOT ENTER EQUIP R SPELL E CAST",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_CHOICE)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

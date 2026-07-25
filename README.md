@@ -81,13 +81,21 @@ traversable postgame. Broader content-scale production remains in progress.
   lifecycle at CRC `618a774e`.
 - Twenty-four spells cover elemental and non-elemental damage, recovery,
   revival, condition removal, buffs and debuffs, drain, percentage damage,
-  scan, travel, and resource effects. The runtime tracks innate, equipment,
-  command, permanently learned, and currently equipped summon sources
-  independently. Eighteen summon/mentor entities grant per-character spell
-  lessons and learning rates, additive level-up growth, and a once-per-actor
-  battle invocation. The loadout panel exposes all six gear slots, current
-  summon, derived stats, spell cost/source/progress, and permanent summon
-  growth.
+  scan, travel, and resource effects. Every record authors MP cost, power,
+  element, target and effect modes, accuracy, condition behavior,
+  reflectability, field use, animation, audio cue, and automatic-use value.
+  Field-safe spells can heal, revive, remove conditions, restore MP, or return
+  the party to a safe route; automatic casting selects the highest-valued
+  useful spell in stable catalog order. The compiler rejection corpus covers
+  every spell field, while `--magic-contract-test` freezes field casting,
+  authored cues, reflection, accuracy, group targeting, instant timing, and
+  automatic selection at CRC `f9a26b36`. The runtime tracks innate,
+  equipment, command, permanently learned, and currently equipped summon
+  sources independently. Eighteen summon/mentor entities grant per-character
+  spell lessons and learning rates, additive level-up growth, and a
+  once-per-actor battle invocation. The loadout panel exposes all six gear
+  slots, current summon, derived stats, spell cost/source/progress, and
+  permanent summon growth.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -244,8 +252,9 @@ save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
-atomic save-boundary vectors, a 69-case compiler rejection corpus covering
-all 26 authored record families and 43 cross-record relations, two-device
+atomic save-boundary vectors, an 85-case compiler rejection corpus covering
+all 26 authored record families, 43 cross-record relations, and 16 spell
+fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
@@ -256,9 +265,9 @@ pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders fifteen screen states including formation, cinematic,
-Chronicle, Protected Ledger, authored event, scripted cinematic, transformed world,
-high-contrast, and two
+resources, renders seventeen screen states including formation, cinematic,
+Chronicle, Protected Ledger, authored event, scripted cinematic, transformed
+world, two authored spell animations, high-contrast, and two
 missing-asset fallbacks, and enforces aggregate and standalone cinematic
 goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
 and the validated scale dashboard while omitting the larger source masters.
@@ -278,11 +287,11 @@ View/Menu/Home, L3/R3 arrangement:
   D-pad directions choose ready allies and targets; with a signature kit
   selected they instead arm its four authored inputs.
 - Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
-  detail/spell/row, and B close or apply the canonical scene skip. The field
-  system menu exposes the Protected Ledger, save, load, accessibility, and
-  quit without requiring a keyboard. In the Protected Ledger, left/right
-  changes between key goods and covenant leaves while up/down selects a
-  record.
+  detail/spell/row, Y casts the selected field-safe spell, and B closes or
+  applies the canonical scene skip. The field system menu exposes the
+  Protected Ledger, save, load, accessibility, and quit without requiring a
+  keyboard. In the Protected Ledger, left/right changes between key goods and
+  covenant leaves while up/down selects a record.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby
@@ -306,7 +315,7 @@ View/Menu/Home, L3/R3 arrangement:
   left/right selects an ally, up/down selects one of six gear slots or the
   summon slot, Enter applies the displayed next compatible owned choice
   (including `NONE`), and `R` cycles that ally's learned or in-progress
-  spells. Escape closes the panel.
+  spells. `E` casts the selected field-safe spell. Escape closes the panel.
   In formation, up/down selects an eligible roster member, left/right selects
   an active slot, Enter assigns it, and `R` changes that slot's row.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same

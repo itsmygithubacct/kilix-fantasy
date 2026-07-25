@@ -10,44 +10,12 @@
 
 static kittyts_session terminal_session;
 
-static void play_event(game_audio *audio, game_event event)
+static void play_event(game_audio *audio, const game_state *game,
+                       game_event event)
 {
-    if (event == GAME_EVENT_CONFIRM)
-        game_audio_play(audio, GAME_AUDIO_CONFIRM);
-    else if (event == GAME_EVENT_ENCOUNTER)
-        game_audio_play(audio, GAME_AUDIO_ENCOUNTER);
-    else if (event == GAME_EVENT_SAVE)
-        game_audio_play(audio, GAME_AUDIO_SAVE);
-    else if (event == GAME_EVENT_PURCHASE)
-        game_audio_play(audio, GAME_AUDIO_PURCHASE);
-    else if (event == GAME_EVENT_QUEST)
-        game_audio_play(audio, GAME_AUDIO_QUEST);
-    else if (event == GAME_EVENT_REST)
-        game_audio_play(audio, GAME_AUDIO_REST);
-    else if (event == GAME_EVENT_EQUIP)
-        game_audio_play(audio, GAME_AUDIO_EQUIP);
-    else if (event == GAME_EVENT_MENU)
-        game_audio_play(audio, GAME_AUDIO_MENU);
-    else if (event == GAME_EVENT_ERROR)
-        game_audio_play(audio, GAME_AUDIO_ERROR);
-    else if (event == GAME_EVENT_ATTACK)
-        game_audio_play(audio, GAME_AUDIO_ATTACK);
-    else if (event == GAME_EVENT_MAGIC)
-        game_audio_play(audio, GAME_AUDIO_MAGIC);
-    else if (event == GAME_EVENT_ITEM)
-        game_audio_play(audio, GAME_AUDIO_ITEM);
-    else if (event == GAME_EVENT_DEFEND)
-        game_audio_play(audio, GAME_AUDIO_DEFEND);
-    else if (event == GAME_EVENT_ROW)
-        game_audio_play(audio, GAME_AUDIO_ROW);
-    else if (event == GAME_EVENT_VICTORY)
-        game_audio_play(audio, GAME_AUDIO_VICTORY);
-    else if (event == GAME_EVENT_DEFEAT)
-        game_audio_play(audio, GAME_AUDIO_DEFEAT);
-    else if (event == GAME_EVENT_CINEMATIC_START)
-        game_audio_play(audio, GAME_AUDIO_VICTORY);
-    else if (event == GAME_EVENT_CINEMATIC_COMPLETE)
-        game_audio_play(audio, GAME_AUDIO_QUEST);
+    int cue = game_audio_cue_for_event(game, event);
+    if (cue >= 0 && cue < (int)GAME_AUDIO_CUE_COUNT)
+        game_audio_play(audio, (game_audio_cue)cue);
 }
 
 static void play_authored_audio(game_audio *audio, game_state *game)
@@ -304,6 +272,31 @@ static int save_boundary_test(void)
     (void)printf(
         "PASS save-boundary game=%s boundaries=11 phases=7 "
         "domains=25 event-resume=6 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
+static int magic_contract_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_magic_contract_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL magic-contract: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_MAGIC_CONTRACT_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL magic-contract hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_MAGIC_CONTRACT_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS magic-contract game=%s spells=24 fields=16 "
+        "field-actions=5 animation=authored audio=authored "
+        "ai=ranked hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -675,7 +668,7 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[60];
+    uint8_t scene_hashes[68];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -742,12 +735,40 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 20u, hash);
 
+    game.battle_action = (fantasy_battle_action){
+        .active = true,
+        .side = FANTASY_ACTOR_PARTY,
+        .actor = FANTASY_JOB_BLACK_MAGE,
+        .command = FANTASY_COMMAND_SKILL,
+        .target_enemy = 0,
+        .target_party = -1,
+        .target_enemy_id = game.enemies[0].actor_id,
+        .spell = FANTASY_SPELL_FIRE,
+        .summon = -1,
+        .unique_command = -1,
+        .phase = FANTASY_ACTION_EXECUTING,
+        .phase_ticks = 2u
+    };
+    game.party_atb[FANTASY_JOB_BLACK_MAGE].phase =
+        FANTASY_ATB_EXECUTING;
+    if (!render_scene_hash(&renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 24u, hash);
+    {
+        uint32_t fire_hash = hash;
+        game.battle_action.spell = FANTASY_SPELL_BLIZZARD;
+        if (!render_scene_hash(&renderer, &game, &graphics, &hash) ||
+            hash == fire_hash)
+            goto failed;
+    }
+    store_hash(scene_hashes + 28u, hash);
+
     game_init(&game);
     game.tick = UINT32_C(18);
     if (!render_scene_hash(&renderer, &game, NULL, &hash) ||
         hash == asset_world_hash)
         goto failed;
-    store_hash(scene_hashes + 24u, hash);
+    store_hash(scene_hashes + 32u, hash);
 
     game_init(&game);
     game.world_flags = UINT32_C(4096);
@@ -757,7 +778,7 @@ static int graphics_test(void)
             GAME_EVENT_CINEMATIC_START ||
         !render_scene_hash(&renderer, &game, &graphics, &cinematic_hash))
         goto failed;
-    store_hash(scene_hashes + 28u, cinematic_hash);
+    store_hash(scene_hashes + 36u, cinematic_hash);
     {
         game_graphics missing = graphics;
         missing.cinematics[0] = NULL;
@@ -765,18 +786,18 @@ static int graphics_test(void)
             hash == cinematic_hash)
             goto failed;
     }
-    store_hash(scene_hashes + 32u, hash);
+    store_hash(scene_hashes + 40u, hash);
 
     game.accessibility_mode = 2;
     if (!render_scene_hash(&renderer, &game, &graphics, &hash) ||
         hash == cinematic_hash)
         goto failed;
-    store_hash(scene_hashes + 36u, hash);
+    store_hash(scene_hashes + 44u, hash);
     (void)game_back(&game);
     if (game_open_chronicle(&game) != GAME_EVENT_MENU ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 40u, hash);
+    store_hash(scene_hashes + 48u, hash);
 
     game_init(&game);
     story_index = game_story_flag_find("story.overprint-decision");
@@ -798,7 +819,7 @@ static int graphics_test(void)
         game.event_actors[0].visible == 0 ||
         !render_scene_hash(&renderer, &game, &graphics, &event_hash))
         goto failed;
-    store_hash(scene_hashes + 44u, event_hash);
+    store_hash(scene_hashes + 52u, event_hash);
 
     for (tick = 0;
          tick < 64 && game.mode != GAME_MODE_CINEMATIC;
@@ -813,7 +834,7 @@ static int graphics_test(void)
             &renderer, &game, &graphics, &scripted_cinematic_hash) ||
         scripted_cinematic_hash == event_hash)
         goto failed;
-    store_hash(scene_hashes + 48u, scripted_cinematic_hash);
+    store_hash(scene_hashes + 56u, scripted_cinematic_hash);
 
     if (game_back(&game) != GAME_EVENT_CINEMATIC_COMPLETE ||
         game.mode != GAME_MODE_EVENT ||
@@ -825,7 +846,7 @@ static int graphics_test(void)
         hash == asset_world_hash ||
         hash == scripted_cinematic_hash)
         goto failed;
-    store_hash(scene_hashes + 52u, hash);
+    store_hash(scene_hashes + 60u, hash);
 
     game_init(&game);
     if (!game_protected_record_grant(
@@ -838,7 +859,7 @@ static int graphics_test(void)
         game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
         !render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
-    store_hash(scene_hashes + 56u, hash);
+    store_hash(scene_hashes + 64u, hash);
 
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
@@ -850,7 +871,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=15 fallback=2 crc=%08x\n",
+                 "cinematics=%d scenes=17 fallback=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(), hash);
@@ -910,7 +931,7 @@ static void handle_input_action(const kittyin_action_event *action,
             result = GAME_EVENT_ERROR;
         }
     }
-    play_event(audio, result);
+    play_event(audio, game, result);
     play_authored_audio(audio, game);
 }
 
@@ -1201,7 +1222,8 @@ static int run_interactive(const char *telemetry_path,
             game_event pending;
             game_update(&game);
             pending = game_take_pending_event(&game);
-            if (pending != GAME_EVENT_NONE) play_event(&audio, pending);
+            if (pending != GAME_EVENT_NONE)
+                play_event(&audio, &game, pending);
             play_authored_audio(&audio, &game);
             game_audio_update(
                 &audio, (float)kilix_game_clock_step_seconds(&clock));
@@ -1252,7 +1274,7 @@ static void usage(const char *program)
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
-        "--save-boundary-test | --input-test | "
+        "--save-boundary-test | --magic-contract-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1285,6 +1307,8 @@ int main(int argc, char **argv)
         return cadence_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
         return save_boundary_test();
+    if (argc == 2 && strcmp(argv[1], "--magic-contract-test") == 0)
+        return magic_contract_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

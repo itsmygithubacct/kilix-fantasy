@@ -303,7 +303,7 @@
       "description": "Record level, health, affinities, and conditions.",
       "category": "scan", "cost": 2, "power": 0, "element": "none",
       "effect": "scan", "target": "single-enemy", "status": "none",
-      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "chance": 65535, "duration": 0, "flags": ["magical"],
       "animation": 20, "audio": 10, "ai_value": 20
     },
     {

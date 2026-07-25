@@ -64,6 +64,7 @@ static bool bind_default_actions(kittyin_action_map *map)
     valid = bind_key(
         map, GAME_INPUT_CANCEL, KITTYKB_KEY_ESCAPE, 0u) && valid;
     valid = bind_key(map, GAME_INPUT_DETAIL, (uint32_t)'r', 0u) && valid;
+    valid = bind_key(map, GAME_INPUT_CONTEXT, (uint32_t)'e', 0u) && valid;
     valid = bind_key(map, GAME_INPUT_MENU, (uint32_t)'i', 0u) && valid;
     valid = bind_key(
         map, GAME_INPUT_FORMATION, (uint32_t)'f', 0u) && valid;
@@ -671,7 +672,7 @@ static game_event apply_context(game_state *game)
     if (game->mode == GAME_MODE_FORMATION)
         return game_formation_toggle_row(game);
     if (game->mode == GAME_MODE_MENU)
-        return game_menu_cycle_spell(game, 1);
+        return game_menu_cast_spell(game);
     return GAME_EVENT_NONE;
 }
 
@@ -953,6 +954,23 @@ static bool input_action_walk(kittyin_device_kind device,
         game.mode != GAME_MODE_MENU)
         return fail_input_test(
             error, error_size, "controller did not open the loadout menu");
+    game.menu_index = FANTASY_JOB_WHITE_MAGE;
+    game.menu_spell = FANTASY_SPELL_CURE;
+    game.party[FANTASY_JOB_WHITE_MAGE].learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_CURE;
+    game.party[FANTASY_JOB_WHITE_MAGE].mp =
+        game.party[FANTASY_JOB_WHITE_MAGE].max_mp;
+    game.party[0].hp =
+        game.party[0].hp > 20 ? game.party[0].hp - 20 : 1;
+    {
+        int hp_before = game.party[0].hp;
+        action = test_action(GAME_INPUT_CONTEXT, device);
+        if (game_input_apply(&game, &action).event != GAME_EVENT_MAGIC ||
+            game.party[0].hp <= hp_before)
+            return fail_input_test(
+                error, error_size,
+                "semantic field-spell action was unreachable");
+    }
     action = test_action(GAME_INPUT_DOWN, device);
     (void)game_input_apply(&game, &action);
     fields[1] = (uint32_t)game.menu_slot;

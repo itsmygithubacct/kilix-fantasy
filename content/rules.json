@@ -276,6 +276,41 @@
       "unknown_field_policy": "reject"
     }
   },
+  "magic": {
+    "spell_count": 24,
+    "record_fields": [
+      "id",
+      "name",
+      "description",
+      "category",
+      "cost",
+      "power",
+      "element",
+      "effect",
+      "target",
+      "status",
+      "chance",
+      "duration",
+      "flags",
+      "animation",
+      "audio",
+      "ai_value"
+    ],
+    "negative_fixture_count": 16,
+    "field_effects": [
+      "heal",
+      "revive",
+      "remove-status",
+      "modify-resource",
+      "escape"
+    ],
+    "field_input_action": "context",
+    "animation_source": "authored-index",
+    "audio_source": "authored-cue",
+    "automatic_selection": "highest-useful-ai-value-stable-index",
+    "instant_execution_ticks": 1,
+    "ordinary_execution_ticks": 4
+  },
   "formations": {
     "kinds": ["normal", "preemptive", "back", "pincer", "side"],
     "initial_gauge_fractions": {

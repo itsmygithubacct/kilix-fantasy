@@ -68,16 +68,16 @@
 #define FANTASY_BESTIARY_WORDS 4
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x59640c51)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c4f0698)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x193530f7)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xf848058f)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x8935f3ef)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x7543adaf)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
-#define GAME_EXPECTED_INPUT_CRC UINT32_C(0xbd1ecc20)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x8d69ce0c)
+#define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x052d69b7)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -85,6 +85,7 @@
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xd6dc00c5)
+#define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1414,6 +1415,9 @@ const char *game_objective_name(fantasy_objective objective);
 const char *game_element_name(fantasy_element element);
 int game_enemy_level(int kind);
 fantasy_element game_spell_element(int spell);
+int game_spell_animation(int spell);
+int game_spell_audio(int spell);
+int game_spell_ai_value(int spell);
 fantasy_element_outcome game_enemy_affinity(int kind,
                                              fantasy_element element);
 bool game_enemy_scanned(const game_state *game, int kind);
@@ -1494,11 +1498,13 @@ bool game_resolve_targets(game_state *game, fantasy_actor_ref source,
                           fantasy_target_set *targets);
 void game_set_focus(game_state *game, bool focused);
 game_event game_take_pending_event(game_state *game);
+int game_audio_cue_for_event(const game_state *game, game_event event);
 game_event game_shop_buy(game_state *game, int slot);
 game_event game_shop_move(game_state *game, int direction);
 game_event game_menu_action(game_state *game, int direction);
 game_event game_menu_move_slot(game_state *game, int direction);
 game_event game_menu_cycle_spell(game_state *game, int direction);
+game_event game_menu_cast_spell(game_state *game);
 fantasy_weapon_style game_weapon_style(
     const fantasy_party_member *member);
 const char *game_weapon_style_name(fantasy_weapon_style style);
@@ -1552,6 +1558,8 @@ bool game_enemy_ai_selftest(
 bool game_cadence_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_save_boundary_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_magic_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

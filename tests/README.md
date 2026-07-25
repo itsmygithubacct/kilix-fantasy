@@ -23,12 +23,12 @@ equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
 VM, story, checkpoint, and settings markers; source and restored states then
 advance through the next transition in lockstep.
 
-`test_compiler_negative.py` freezes the 69-case malformed-content corpus at
-CRC `c46feca4`. Every one of 26 campaign/cinematic record families and 43
-cross-record relations has a unique mutation and expected rejection, including
-campaign-to-cinematic links, derivative asset integrity, map reachability, and
-all authored battle, roster, event, service, vehicle, magic, and equipment
-references.
+`test_compiler_negative.py` freezes the 85-case malformed-content corpus at
+CRC `079589a5`. Every one of 26 campaign/cinematic record families, 43
+cross-record relations, and 16 spell fields has a unique mutation and expected
+rejection, including campaign-to-cinematic links, derivative asset integrity,
+map reachability, and all authored battle, roster, event, service, vehicle,
+magic, and equipment references.
 
 The Phase 2 interaction matrices cover every target mode and retarget policy,
 all five formations, all eight elements plus non-elemental damage, equipment
@@ -79,6 +79,13 @@ permanence, summon eligibility/invocation/learning/level growth, and exact
 version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
+
+`test_magic_contract.py` runs the authored spell contract twice against CRC
+`f9a26b36`. It freezes all 24 records and 16 fields, MP cost, power, element,
+targeting, accuracy hit and miss, condition application and removal,
+reflection, group effects, five representative field actions, authored
+animation and audio selection, highest-useful-value automatic selection, and
+one-tick instant versus four-tick ordinary execution.
 
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
 against CRC `c109320d`. It covers member and slot masks, a locked alternate
@@ -145,9 +152,9 @@ equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one fifteen-scene aggregate CRC. Standalone render goldens cover the
-high-contrast multipart boss, the Phase 4 loadout compatibility preview, and
-the Crown Unbound presentation.
+enforces one seventeen-scene aggregate CRC, including active Fire and Blizzard
+animations. Standalone render goldens cover the high-contrast multipart boss,
+the Phase 4 loadout compatibility preview, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait semantics, stable namespaces,

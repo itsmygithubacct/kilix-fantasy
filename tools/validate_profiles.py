@@ -180,6 +180,14 @@ EFFECT_RECORD_SCHEMA = {
     "effect_list_limit": 64,
     "unknown_field_policy": "reject",
 }
+SPELL_RECORD_FIELDS = [
+    "id", "name", "description", "category", "cost", "power", "element",
+    "effect", "target", "status", "chance", "duration", "flags",
+    "animation", "audio", "ai_value",
+]
+FIELD_SPELL_EFFECTS = [
+    "heal", "revive", "remove-status", "modify-resource", "escape",
+]
 SAVE_BOUNDARIES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
     "formation-menu", "cinematic", "chronicle", "authored-event",
@@ -502,8 +510,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
         data,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
-            "actions", "enemy_ai", "targets", "effects", "formations",
-            "objectives",
+            "actions", "enemy_ai", "targets", "effects", "magic",
+            "formations", "objectives",
             "stable_ids", "save",
         },
         "rules manifest",
@@ -720,6 +728,67 @@ def validate_rules(data: Any, campaign: Any | None = None,
     require(effects["record_schema"]["effect_list_limit"] ==
             actions["effect_budget_per_action"],
             "effect record limit differs from the action effect budget")
+
+    magic = require_keys(
+        document["magic"],
+        {
+            "spell_count", "record_fields", "negative_fixture_count",
+            "field_effects", "field_input_action", "animation_source",
+            "audio_source", "automatic_selection", "instant_execution_ticks",
+            "ordinary_execution_ticks",
+        },
+        "magic contract",
+    )
+    require(magic["spell_count"] == 24,
+            "magic spell count differs from the frozen contract")
+    require_exact_list(magic["record_fields"], SPELL_RECORD_FIELDS,
+                       "magic record fields")
+    require(magic["negative_fixture_count"] == len(SPELL_RECORD_FIELDS),
+            "magic negative fixture count differs")
+    require_exact_list(magic["field_effects"], FIELD_SPELL_EFFECTS,
+                       "magic field effects")
+    require(magic["field_input_action"] == "context",
+            "magic field input action differs")
+    require(magic["animation_source"] == "authored-index",
+            "magic animation source differs")
+    require(magic["audio_source"] == "authored-cue",
+            "magic audio source differs")
+    require(
+        magic["automatic_selection"] ==
+        "highest-useful-ai-value-stable-index",
+        "magic automatic selection policy differs",
+    )
+    require(magic["instant_execution_ticks"] == 1,
+            "magic instant execution timing differs")
+    require(magic["ordinary_execution_ticks"] == 4,
+            "magic ordinary execution timing differs")
+    if campaign is not None:
+        spells = campaign.get("spells")
+        require(isinstance(spells, list) and
+                len(spells) == magic["spell_count"],
+                "campaign spell count differs from the magic contract")
+        for position, spell in enumerate(spells):
+            require(
+                isinstance(spell, dict) and
+                set(spell) == set(magic["record_fields"]),
+                f"campaign spell {position} fields differ from the magic contract",
+            )
+        require(
+            sorted(spell["animation"] for spell in spells) ==
+            list(range(magic["spell_count"])),
+            "campaign spell animation indices differ from the magic contract",
+        )
+        require(
+            all(0 <= spell["audio"] <= 15 for spell in spells),
+            "campaign spell audio cues differ from the magic contract",
+        )
+        require(
+            sorted({
+                spell["effect"] for spell in spells
+                if "field" in spell["flags"]
+            }) == sorted(magic["field_effects"]),
+            "campaign field spell effects differ from the magic contract",
+        )
 
     formations = require_keys(
         document["formations"],

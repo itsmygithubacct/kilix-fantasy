@@ -14,6 +14,9 @@ The version-7 schema requires:
 - stable signature commands that collectively cover every runtime behavior
   module, with bounded targets, elements, power, resources, flags, and input
   sequences;
+- exactly twenty-four spells with MP cost, power, element, effect, target,
+  condition, accuracy, duration, physical or magical flags, reflectability,
+  field use, animation, audio, and automatic-use value;
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
 - unique zone IDs and unique event positions;
 - bounded event dialogue, explicit requirement/reward flags, and valid
@@ -35,9 +38,10 @@ script and boss-scene reference against the cinematic index in addition to
 rejecting unknown tiles, blocked event positions, duplicate events, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 26 authored record families and 43
-cross-record relations. Its exact messages produce corpus CRC `c46feca4`;
-the validator rejects missing or duplicate coverage labels.
+deterministic rejection for each of 26 authored record families, 43
+cross-record relations, and all 16 spell fields. Its exact messages produce
+corpus CRC `079589a5`; the validator rejects missing or duplicate coverage
+labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
 bindings.
@@ -48,7 +52,8 @@ replaced only after validation and durable flushes succeed.
 all 95 requirement IDs have a profile, priority, status, implementation phase,
 verification suite, and evidence list. `rules.json` freezes the deterministic
 clock and pause policy, action resolution order, effect and target vocabulary,
-bounded target/effect record schemas, stable content IDs, legacy index
+bounded target/effect record schemas, the spell rendering, cue, field-use,
+timing, and automatic-selection contract, stable content IDs, legacy index
 bindings, and the versioned save envelope before the larger runtime systems
 consume them. Run `make test-profiles` after changing either contract,
 campaign index order, or save constants.

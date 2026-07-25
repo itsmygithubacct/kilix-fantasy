@@ -56,7 +56,7 @@
     {"id": "KF6-BATTLE-012", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/render.c", "runtime:selftest"]},
     {"id": "KF6-BATTLE-013", "profile": "primary", "priority": "P2", "status": "partial", "phase": 2, "suite": "render-input-access", "evidence": ["src/game.h", "src/game.c", "src/render.c", "runtime:selftest"]},
 
-    {"id": "KF6-MAGIC-001", "profile": "primary", "priority": "P0", "status": "partial", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "runtime:selftest"]},
+    {"id": "KF6-MAGIC-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "tests/fixtures/compiler-negative.json", "src/game.h", "src/game.c", "src/render.c", "tests/test_magic_contract.py", "runtime:magic-contract-test"]},
     {"id": "KF6-MAGIC-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-MAGIC-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "runtime:selftest"]},
     {"id": "KF6-MAGIC-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},

@@ -580,7 +580,7 @@ def load_campaign(
         for field, minimum, maximum in (
             ("cost", 0, 999), ("power", 0, 10000),
             ("chance", 0, 65535), ("duration", 0, 65535),
-            ("animation", 0, 255), ("audio", 0, 255),
+            ("animation", 0, 255), ("audio", 0, 15),
             ("ai_value", 0, 10000),
         ):
             if (
@@ -595,6 +595,8 @@ def load_campaign(
                    for flag in flags)
             or len(flags) != len(set(flags))
             or ("physical" in flags and "magical" in flags)
+            or ("physical" not in flags and "magical" not in flags)
+            or ("reflectable" in flags and "magical" not in flags)
         ):
             fail(f"spell {index} flags are invalid")
         if (
@@ -611,7 +613,7 @@ def load_campaign(
             or "instant" in flags and spell["effect"] != "add-status"
             or "field" in flags and spell["effect"] not in {
                 "heal", "revive", "remove-status", "modify-resource",
-                "escape", "scan"
+                "escape"
             }
         ):
             fail(f"spell {index} effect contract is invalid")

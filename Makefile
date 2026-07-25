@@ -118,6 +118,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --enemy-ai-test
 	./$(BIN) --cadence-test
 	./$(BIN) --save-boundary-test
+	./$(BIN) --magic-contract-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

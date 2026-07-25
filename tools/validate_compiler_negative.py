@@ -25,7 +25,7 @@ CINEMATIC_LOCALE_PATH = (
 CINEMATIC_DERIVATIVES_PATH = (
     ROOT / "assets" / "graphics" / "cinematics" / "derivatives.json"
 )
-CASE_ID = re.compile(r"negative\.(?:record|relation)\.[a-z0-9-]+")
+CASE_ID = re.compile(r"negative\.(?:record|relation|field)\.[a-z0-9-]+")
 
 RECORD_CATEGORIES = (
     "campaign-root",
@@ -102,12 +102,32 @@ RELATION_CATEGORIES = (
     "cinematic-input-path",
 )
 
+SPELL_FIELDS = (
+    "id",
+    "name",
+    "description",
+    "category",
+    "cost",
+    "power",
+    "element",
+    "effect",
+    "target",
+    "status",
+    "chance",
+    "duration",
+    "flags",
+    "animation",
+    "audio",
+    "ai_value",
+)
+
 
 @dataclass(frozen=True)
 class CorpusReport:
     cases: int
     records: int
     relations: int
+    spell_fields: int
     campaign_cases: int
     cinematic_cases: int
     crc32: int
@@ -174,11 +194,12 @@ def validate_manifest(manifest: Any) -> list[dict[str, Any]]:
     if (
         not isinstance(manifest, dict)
         or set(manifest) != {
-            "schema_version", "records", "relations", "cases"
+            "schema_version", "records", "relations", "spell_fields", "cases"
         }
-        or manifest.get("schema_version") != 1
+        or manifest.get("schema_version") != 2
         or manifest.get("records") != list(RECORD_CATEGORIES)
         or manifest.get("relations") != list(RELATION_CATEGORIES)
+        or manifest.get("spell_fields") != list(SPELL_FIELDS)
         or not isinstance(manifest.get("cases"), list)
     ):
         fail("manifest contract is invalid")
@@ -186,6 +207,7 @@ def validate_manifest(manifest: Any) -> list[dict[str, Any]]:
     expected_coverage = {
         *(f"record:{category}" for category in RECORD_CATEGORIES),
         *(f"relation:{category}" for category in RELATION_CATEGORIES),
+        *(f"field:spell.{field}" for field in SPELL_FIELDS),
     }
     seen_ids: set[str] = set()
     seen_coverage: set[str] = set()
@@ -324,6 +346,7 @@ def validate_corpus(path: Path) -> CorpusReport:
         cases=len(cases),
         records=len(RECORD_CATEGORIES),
         relations=len(RELATION_CATEGORIES),
+        spell_fields=len(SPELL_FIELDS),
         campaign_cases=campaign_cases,
         cinematic_cases=cinematic_cases,
         crc32=zlib.crc32(report_bytes),
@@ -338,6 +361,7 @@ def main() -> int:
     print(
         f"PASS compiler-negative cases={report.cases} "
         f"records={report.records} relations={report.relations} "
+        f"spell-fields={report.spell_fields} "
         f"campaign={report.campaign_cases} "
         f"cinematic={report.cinematic_cases} hash={report.crc32:08x}"
     )

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "records": [
     "campaign-root",
     "start",
@@ -72,6 +72,24 @@
     "cinematic-derivative",
     "derivative-asset",
     "cinematic-input-path"
+  ],
+  "spell_fields": [
+    "id",
+    "name",
+    "description",
+    "category",
+    "cost",
+    "power",
+    "element",
+    "effect",
+    "target",
+    "status",
+    "chance",
+    "duration",
+    "flags",
+    "animation",
+    "audio",
+    "ai_value"
   ],
   "cases": [
     {
@@ -625,6 +643,134 @@
       "path": ["default_locale"],
       "value": "../unsafe.json",
       "error": "index.default_locale is unsafe"
+    },
+    {
+      "id": "negative.field.spell-id",
+      "document": "campaign",
+      "coverage": "field:spell.id",
+      "path": ["spells", 0, "id"],
+      "value": "spell.unknown",
+      "error": "spells must preserve the stable spell order"
+    },
+    {
+      "id": "negative.field.spell-name",
+      "document": "campaign",
+      "coverage": "field:spell.name",
+      "path": ["spells", 0, "name"],
+      "value": "",
+      "error": "spell 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.field.spell-description",
+      "document": "campaign",
+      "coverage": "field:spell.description",
+      "path": ["spells", 0, "description"],
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "spell 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.field.spell-category",
+      "document": "campaign",
+      "coverage": "field:spell.category",
+      "path": ["spells", 0, "category"],
+      "value": "unknown",
+      "error": "spell 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.field.spell-cost",
+      "document": "campaign",
+      "coverage": "field:spell.cost",
+      "path": ["spells", 0, "cost"],
+      "value": -1,
+      "error": "spell 0 field cost is invalid"
+    },
+    {
+      "id": "negative.field.spell-power",
+      "document": "campaign",
+      "coverage": "field:spell.power",
+      "path": ["spells", 0, "power"],
+      "value": -1,
+      "error": "spell 0 field power is invalid"
+    },
+    {
+      "id": "negative.field.spell-element",
+      "document": "campaign",
+      "coverage": "field:spell.element",
+      "path": ["spells", 0, "element"],
+      "value": "void",
+      "error": "spell 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.field.spell-effect",
+      "document": "campaign",
+      "coverage": "field:spell.effect",
+      "path": ["spells", 1, "effect"],
+      "value": "add-status",
+      "error": "spell 1 effect contract is invalid"
+    },
+    {
+      "id": "negative.field.spell-target",
+      "document": "campaign",
+      "coverage": "field:spell.target",
+      "path": ["spells", 12, "target"],
+      "value": "single-ally",
+      "error": "spell 12 effect contract is invalid"
+    },
+    {
+      "id": "negative.field.spell-status",
+      "document": "campaign",
+      "coverage": "field:spell.status",
+      "path": ["spells", 1, "status"],
+      "value": "poison",
+      "error": "spell 1 effect contract is invalid"
+    },
+    {
+      "id": "negative.field.spell-chance",
+      "document": "campaign",
+      "coverage": "field:spell.chance",
+      "path": ["spells", 14, "chance"],
+      "value": 65536,
+      "error": "spell 14 field chance is invalid"
+    },
+    {
+      "id": "negative.field.spell-duration",
+      "document": "campaign",
+      "coverage": "field:spell.duration",
+      "path": ["spells", 13, "duration"],
+      "value": 0,
+      "error": "spell 13 effect contract is invalid"
+    },
+    {
+      "id": "negative.field.spell-flags",
+      "document": "campaign",
+      "coverage": "field:spell.flags",
+      "path": ["spells", 0, "flags"],
+      "value": ["physical", "reflectable"],
+      "error": "spell 0 flags are invalid"
+    },
+    {
+      "id": "negative.field.spell-animation",
+      "document": "campaign",
+      "coverage": "field:spell.animation",
+      "path": ["spells", 0, "animation"],
+      "value": 256,
+      "error": "spell 0 field animation is invalid"
+    },
+    {
+      "id": "negative.field.spell-audio",
+      "document": "campaign",
+      "coverage": "field:spell.audio",
+      "path": ["spells", 0, "audio"],
+      "value": 16,
+      "error": "spell 0 field audio is invalid"
+    },
+    {
+      "id": "negative.field.spell-ai-value",
+      "document": "campaign",
+      "coverage": "field:spell.ai_value",
+      "path": ["spells", 0, "ai_value"],
+      "value": 10001,
+      "error": "spell 0 field ai_value is invalid"
     }
   ]
 }

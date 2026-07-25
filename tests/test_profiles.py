@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (50, 33, 0),
+            (51, 32, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -140,6 +140,26 @@ class ProfileContractTests(unittest.TestCase):
         rules["effects"]["record_schema"]["effect_list_limit"] = 65
         with self.assertRaisesRegex(VALIDATOR.ContractError, "effect record schema"):
             self.validate(rules=rules)
+
+    def test_magic_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["magic"]["negative_fixture_count"] = 15
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "magic negative fixture count"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["magic"]["field_effects"].remove("escape")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "magic field effects"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["spells"][0]["animation"] = 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "spell animation indices"
+        ):
+            self.validate(campaign=campaign)
 
     def test_enemy_ai_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

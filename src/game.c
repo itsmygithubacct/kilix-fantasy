@@ -1758,6 +1758,24 @@ fantasy_element game_spell_element(int spell)
            FANTASY_SPELLS[spell].element : FANTASY_ELEMENT_NONE;
 }
 
+int game_spell_animation(int spell)
+{
+    return spell >= 0 && spell < FANTASY_SPELL_COUNT ?
+           FANTASY_SPELLS[spell].animation : -1;
+}
+
+int game_spell_audio(int spell)
+{
+    return spell >= 0 && spell < FANTASY_SPELL_COUNT ?
+           FANTASY_SPELLS[spell].audio : -1;
+}
+
+int game_spell_ai_value(int spell)
+{
+    return spell >= 0 && spell < FANTASY_SPELL_COUNT ?
+           FANTASY_SPELLS[spell].ai_value : -1;
+}
+
 int game_enemy_level(int kind)
 {
     return kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT ?
@@ -3687,7 +3705,10 @@ static void apply_non_damage_target(game_state *game,
                     enemy_index_for_actor_id(game, target.actor_id);
             if (target.side == FANTASY_ACTOR_PARTY) {
                 game->party_atb[index] = (fantasy_atb_actor){
-                    0u, FANTASY_ATB_FILLING, 0u
+                    0u,
+                    game->mode == GAME_MODE_ENCOUNTER ?
+                    FANTASY_ATB_FILLING : FANTASY_ATB_REMOVED,
+                    0u
                 };
             } else {
                 game->enemy_atb[index] = (fantasy_atb_actor){
@@ -4949,6 +4970,39 @@ game_event game_take_pending_event(game_state *game)
     return event;
 }
 
+int game_audio_cue_for_event(const game_state *game, game_event event)
+{
+    if (event == GAME_EVENT_MAGIC && game) {
+        if (game->battle_action.active &&
+            game->battle_action.side == FANTASY_ACTOR_PARTY &&
+            game->battle_action.command == FANTASY_COMMAND_SKILL)
+            return game_spell_audio(game->battle_action.spell);
+        if (game->mode != GAME_MODE_ENCOUNTER)
+            return game_spell_audio(game->menu_spell);
+    }
+    switch (event) {
+    case GAME_EVENT_CONFIRM: return GAME_AUDIO_CONFIRM;
+    case GAME_EVENT_ENCOUNTER: return GAME_AUDIO_ENCOUNTER;
+    case GAME_EVENT_SAVE: return GAME_AUDIO_SAVE;
+    case GAME_EVENT_PURCHASE: return GAME_AUDIO_PURCHASE;
+    case GAME_EVENT_QUEST: return GAME_AUDIO_QUEST;
+    case GAME_EVENT_REST: return GAME_AUDIO_REST;
+    case GAME_EVENT_EQUIP: return GAME_AUDIO_EQUIP;
+    case GAME_EVENT_MENU: return GAME_AUDIO_MENU;
+    case GAME_EVENT_ERROR: return GAME_AUDIO_ERROR;
+    case GAME_EVENT_ATTACK: return GAME_AUDIO_ATTACK;
+    case GAME_EVENT_MAGIC: return GAME_AUDIO_MAGIC;
+    case GAME_EVENT_ITEM: return GAME_AUDIO_ITEM;
+    case GAME_EVENT_DEFEND: return GAME_AUDIO_DEFEND;
+    case GAME_EVENT_ROW: return GAME_AUDIO_ROW;
+    case GAME_EVENT_VICTORY: return GAME_AUDIO_VICTORY;
+    case GAME_EVENT_DEFEAT: return GAME_AUDIO_DEFEAT;
+    case GAME_EVENT_CINEMATIC_START: return GAME_AUDIO_VICTORY;
+    case GAME_EVENT_CINEMATIC_COMPLETE: return GAME_AUDIO_QUEST;
+    default: return -1;
+    }
+}
+
 int game_take_event_audio_cue(game_state *game)
 {
     int cue;
@@ -5666,26 +5720,15 @@ static bool target_request_has_candidate(
     return valid && targets.count > 0;
 }
 
-static game_event cast_selected_spell(game_state *game, int actor_index,
-                                      const fantasy_battle_action *action,
-                                      fantasy_resolution *resolution)
+static fantasy_effect spell_effect(
+    const fantasy_spell_data *spell,
+    uint32_t target_enemy_id, uint32_t target_party_id)
 {
-    fantasy_party_member *actor = &game->party[actor_index];
-    const fantasy_spell_data *spell;
-    int spell_index = action->spell;
-    int cost;
-    fantasy_actor_ref source = {
-        FANTASY_ACTOR_PARTY, actor->actor_id
-    };
-    fantasy_effect effect;
-    if (spell_index < 0 || spell_index >= FANTASY_SPELL_COUNT)
-        return GAME_EVENT_ERROR;
-    spell = &FANTASY_SPELLS[spell_index];
-    cost = game_spell_cost(actor, spell_index);
-    effect = (fantasy_effect){
+    if (!spell) return (fantasy_effect){0};
+    return (fantasy_effect){
         .kind = spell->effect,
         .target = spell_target_request(
-            spell, action->target_enemy_id, action->target_party_id),
+            spell, target_enemy_id, target_party_id),
         .power = spell->power,
         .elements = spell->element == FANTASY_ELEMENT_NONE ? 0u :
                     FANTASY_ELEMENT_BIT(spell->element),
@@ -5707,6 +5750,26 @@ static game_event cast_selected_spell(game_state *game, int actor_index,
             ((spell->flags & FANTASY_SPELL_FLAG_PERCENTAGE) != 0u ?
              FANTASY_EFFECT_FLAG_PERCENTAGE : 0u)
     };
+}
+
+static game_event cast_selected_spell(game_state *game, int actor_index,
+                                      const fantasy_battle_action *action,
+                                      fantasy_resolution *resolution)
+{
+    fantasy_party_member *actor = &game->party[actor_index];
+    const fantasy_spell_data *spell;
+    int spell_index = action->spell;
+    int cost;
+    fantasy_actor_ref source = {
+        FANTASY_ACTOR_PARTY, actor->actor_id
+    };
+    fantasy_effect effect;
+    if (spell_index < 0 || spell_index >= FANTASY_SPELL_COUNT)
+        return GAME_EVENT_ERROR;
+    spell = &FANTASY_SPELLS[spell_index];
+    cost = game_spell_cost(actor, spell_index);
+    effect = spell_effect(
+        spell, action->target_enemy_id, action->target_party_id);
     if (!member_spell_available(actor, spell_index) || actor->mp < cost) {
         set_message(game, "That spell is not learned or cannot be cast now.");
         return GAME_EVENT_ERROR;
@@ -6654,6 +6717,19 @@ static bool battle_action_actor_alive(const game_state *game)
            game->enemies[action->actor].hp > 0;
 }
 
+static uint32_t battle_action_execute_ticks(
+    const fantasy_battle_action *action)
+{
+    if (action && action->side == FANTASY_ACTOR_PARTY &&
+        action->command == FANTASY_COMMAND_SKILL &&
+        action->spell >= 0 &&
+        action->spell < FANTASY_SPELL_COUNT &&
+        (FANTASY_SPELLS[action->spell].flags &
+         FANTASY_SPELL_FLAG_INSTANT) != 0u)
+        return UINT32_C(1);
+    return FANTASY_ACTION_EXECUTE_TICKS;
+}
+
 static void cancel_battle_action(game_state *game)
 {
     fantasy_battle_action interrupted = game->battle_action;
@@ -6697,7 +6773,7 @@ static void update_battle_action(game_state *game)
     if (game->battle_action.phase == FANTASY_ACTION_EXECUTING) {
         game->battle_action.phase_ticks++;
         if (game->battle_action.phase_ticks >=
-            FANTASY_ACTION_EXECUTE_TICKS) {
+            battle_action_execute_ticks(&game->battle_action)) {
             game->battle_action.phase = FANTASY_ACTION_RESOLVING;
             game->battle_action.phase_ticks = 0u;
         }
@@ -8145,6 +8221,133 @@ game_event game_menu_cycle_spell(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+static int field_spell_target_index(
+    const game_state *game, const fantasy_spell_data *spell, int caster)
+{
+    int best = -1;
+    int index;
+    if (!game || !spell || caster < 0 ||
+        caster >= FANTASY_PARTY_COUNT)
+        return -1;
+    if (spell->target_mode == FANTASY_TARGET_SELF)
+        return caster;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        const fantasy_party_member *member = &game->party[index];
+        if (spell->effect == FANTASY_EFFECT_HEAL) {
+            if (member->hp <= 0 || member->hp >= member->max_hp)
+                continue;
+            if (best < 0 ||
+                (int64_t)member->hp *
+                    game->party[best].max_hp <
+                (int64_t)game->party[best].hp *
+                    member->max_hp)
+                best = index;
+        } else if (spell->effect == FANTASY_EFFECT_REVIVE) {
+            if (member->hp <= 0) return index;
+        } else if (spell->effect == FANTASY_EFFECT_REMOVE_STATUS) {
+            if (member->hp > 0 && member->statuses != 0u)
+                return index;
+        } else if (spell->effect == FANTASY_EFFECT_MODIFY_RESOURCE) {
+            int missing = member->max_mp - member->mp;
+            int best_missing =
+                best >= 0 ?
+                game->party[best].max_mp - game->party[best].mp : -1;
+            if (member->hp > 0 && missing > best_missing && missing > 0)
+                best = index;
+        }
+    }
+    return best;
+}
+
+static void clear_field_effect_log(game_state *game)
+{
+    if (!game) return;
+    game->battle_log_head = 0;
+    game->battle_log_count = 0;
+    game->last_effect_count = 0;
+    game->last_reaction_depth = 0;
+    game->resolution_capped = 0;
+    (void)memset(game->battle_log, 0, sizeof game->battle_log);
+}
+
+game_event game_menu_cast_spell(game_state *game)
+{
+    fantasy_party_member *caster;
+    const fantasy_spell_data *spell;
+    fantasy_actor_ref source;
+    fantasy_effect effect;
+    fantasy_resolution resolution = {0};
+    int spell_index;
+    int target;
+    int cost;
+    if (!game || game->mode != GAME_MODE_MENU ||
+        game->menu_index < 0 ||
+        game->menu_index >= FANTASY_PARTY_COUNT ||
+        game->menu_spell < 0 ||
+        game->menu_spell >= FANTASY_SPELL_COUNT)
+        return GAME_EVENT_NONE;
+    spell_index = game->menu_spell;
+    spell = &FANTASY_SPELLS[spell_index];
+    caster = &game->party[game->menu_index];
+    cost = game_spell_cost(caster, spell_index);
+    if ((spell->flags & FANTASY_SPELL_FLAG_FIELD) == 0u) {
+        set_message(game, "That spell can only be used during an encounter.");
+        return GAME_EVENT_ERROR;
+    }
+    if (!member_spell_available(caster, spell_index) ||
+        caster->mp < cost ||
+        (has_status(caster->statuses, FANTASY_STATUS_SILENCE) &&
+         (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u)) {
+        set_message(game, "That field spell is not learned or cannot be cast.");
+        return GAME_EVENT_ERROR;
+    }
+    if (spell->effect == FANTASY_EFFECT_ESCAPE) {
+        if (game->world_state == game->checkpoint_world &&
+            game->zone == game->checkpoint_zone &&
+            game->player_x == game->checkpoint_x &&
+            game->player_y == game->checkpoint_y) {
+            set_message(game, "The party is already at its recorded safe route.");
+            return GAME_EVENT_ERROR;
+        }
+        caster->mp -= cost;
+        if (!game_set_world_state(
+                game, game->checkpoint_world, game->checkpoint_zone,
+                game->checkpoint_x, game->checkpoint_y)) {
+            caster->mp += cost;
+            set_message(game, "The recorded safe route cannot be reached.");
+            return GAME_EVENT_ERROR;
+        }
+        game->mode = GAME_MODE_WORLD;
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s returns the party to the recorded safe route.",
+            spell->name);
+        return GAME_EVENT_MAGIC;
+    }
+    target = field_spell_target_index(game, spell, game->menu_index);
+    if (target < 0) {
+        set_message(game, "That field spell has no useful target.");
+        return GAME_EVENT_ERROR;
+    }
+    source = (fantasy_actor_ref){
+        FANTASY_ACTOR_PARTY, caster->actor_id
+    };
+    effect = spell_effect(
+        spell, 0u, game->party[target].actor_id);
+    if (spell->effect == FANTASY_EFFECT_HEAL)
+        effect.power = saturating_add_int(
+            effect.power,
+            game_member_magic(caster) + caster->level * 3);
+    caster->mp -= cost;
+    apply_effect(game, source, &effect, &resolution);
+    clear_field_effect_log(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s uses %s in the field.",
+        game_active_party_name(game, game->menu_index), spell->name);
+    return GAME_EVENT_MAGIC;
+}
+
 game_event game_menu_action(game_state *game, int direction)
 {
     int next_gear;
@@ -8479,6 +8682,116 @@ game_event game_back(game_state *game)
     return GAME_EVENT_NONE;
 }
 
+static bool select_autopilot_spell(game_state *game)
+{
+    fantasy_party_member *member;
+    fantasy_actor_ref source;
+    int best_spell = -1;
+    int best_score = -1;
+    int best_party = -1;
+    int best_enemy = -1;
+    int spell_index;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->active_member < 0 ||
+        game->active_member >= FANTASY_PARTY_COUNT)
+        return false;
+    member = &game->party[game->active_member];
+    source = (fantasy_actor_ref){
+        FANTASY_ACTOR_PARTY, member->actor_id
+    };
+    for (spell_index = 0;
+         spell_index < FANTASY_SPELL_COUNT; ++spell_index) {
+        const fantasy_spell_data *spell = &FANTASY_SPELLS[spell_index];
+        fantasy_target_request request;
+        int party_target = game->selected_party;
+        int enemy_target = first_living_enemy(game);
+        bool useful = true;
+        if (!member_spell_available(member, spell_index) ||
+            member->mp < game_spell_cost(member, spell_index) ||
+            (has_status(member->statuses, FANTASY_STATUS_SILENCE) &&
+             (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u))
+            continue;
+        if (spell->effect == FANTASY_EFFECT_HEAL ||
+            spell->effect == FANTASY_EFFECT_REVIVE ||
+            spell->effect == FANTASY_EFFECT_REMOVE_STATUS ||
+            spell->effect == FANTASY_EFFECT_MODIFY_RESOURCE) {
+            party_target = field_spell_target_index(
+                game, spell, game->active_member);
+            useful = party_target >= 0;
+            if (useful && spell->effect == FANTASY_EFFECT_HEAL) {
+                const fantasy_party_member *target =
+                    &game->party[party_target];
+                useful =
+                    (target->max_hp - target->hp) * 4 >= target->max_hp;
+            }
+        } else if (spell->effect == FANTASY_EFFECT_ADD_STATUS) {
+            int index;
+            if (target_mode_is_allied(spell->target_mode)) {
+                party_target = -1;
+                if (spell->target_mode == FANTASY_TARGET_SELF) {
+                    if (!has_status(member->statuses, spell->status))
+                        party_target = game->active_member;
+                } else {
+                    for (index = 0;
+                         index < FANTASY_PARTY_COUNT; ++index)
+                        if (game->party[index].hp > 0 &&
+                            !has_status(
+                                game->party[index].statuses,
+                                spell->status)) {
+                            party_target = index;
+                            break;
+                        }
+                }
+                useful = party_target >= 0;
+            } else {
+                enemy_target = -1;
+                for (index = 0; index < game->enemy_count; ++index)
+                    if (game->enemies[index].hp > 0 &&
+                        !has_status(
+                            game->enemies[index].statuses,
+                            spell->status)) {
+                        enemy_target = index;
+                        break;
+                    }
+                useful = enemy_target >= 0;
+            }
+        } else if (spell->effect == FANTASY_EFFECT_SCAN) {
+            int index;
+            enemy_target = -1;
+            for (index = 0; index < game->enemy_count; ++index)
+                if (game->enemies[index].hp > 0 &&
+                    !game_enemy_scanned(
+                        game, game->enemies[index].kind)) {
+                    enemy_target = index;
+                    break;
+                }
+            useful = enemy_target >= 0;
+        } else if (spell->effect == FANTASY_EFFECT_ESCAPE) {
+            useful = false;
+        }
+        if (!useful) continue;
+        request = spell_target_request(
+            spell,
+            enemy_target >= 0 ?
+            game->enemies[enemy_target].actor_id : 0u,
+            party_target >= 0 ?
+            game->party[party_target].actor_id : 0u);
+        if (!target_request_has_candidate(game, source, &request))
+            continue;
+        if (spell->ai_value > best_score) {
+            best_spell = spell_index;
+            best_score = spell->ai_value;
+            best_party = party_target;
+            best_enemy = enemy_target;
+        }
+    }
+    if (best_spell < 0) return false;
+    game->selected_spell = best_spell;
+    if (best_party >= 0) game->selected_party = best_party;
+    if (best_enemy >= 0) game->selected_enemy = best_enemy;
+    return true;
+}
+
 void game_autopilot(game_state *game)
 {
     static const int directions[][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
@@ -8491,7 +8804,6 @@ void game_autopilot(game_state *game)
             game->active_member < FANTASY_PARTY_COUNT &&
             game->party_atb[game->active_member].phase ==
                 FANTASY_ATB_SELECTING) {
-            fantasy_party_member *member = &game->party[game->active_member];
             if (game->objective == FANTASY_OBJECTIVE_SCRIPTED) {
                 (void)game_battle_command(game, FANTASY_COMMAND_SCAN);
             } else if (game->objective == FANTASY_OBJECTIVE_PROTECT) {
@@ -8507,8 +8819,7 @@ void game_autopilot(game_state *game)
                     game->party[game->selected_party].max_hp / 3 &&
                 game->inventory[FANTASY_ITEM_POTION] > 0)
                 (void)game_battle_command(game, FANTASY_COMMAND_ITEM);
-            else if (member->mp >=
-                     game_spell_cost(member, game->selected_spell)) {
+            else if (select_autopilot_spell(game)) {
                 game_event result =
                     game_battle_command(game, FANTASY_COMMAND_SKILL);
                 if (result == GAME_EVENT_ERROR)
@@ -14492,6 +14803,480 @@ static bool test_phase4_equipment_magic_summons(
         game.enemies[0].hp >= before)
         return fail_test(
             error, error_size, "hybrid build simulation failed");
+    return true;
+}
+
+static int test_prepare_magic_battle(
+    game_state *game, int roster_id, int spell)
+{
+    fantasy_party_member *member;
+    int actor;
+    int enemy;
+    if (!game) return -1;
+    game_init(game);
+    actor = roster_position(game, roster_id);
+    if (actor < 0 || actor >= FANTASY_PARTY_COUNT)
+        return -1;
+    member = &game->party[actor];
+    member->level = FANTASY_LEVEL_CAP;
+    member->learned_spells |=
+        innate_spells_for_level(roster_id, member->level);
+    refresh_member_loadout(member);
+    member->hp = member->max_hp;
+    member->mp = member->max_mp;
+    if (!member_spell_available(member, spell) ||
+        game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return -1;
+    for (enemy = 0; enemy < game->enemy_count; ++enemy) {
+        game->enemies[enemy].max_hp = 2000;
+        game->enemies[enemy].hp = 2000;
+        set_status(
+            &game->enemies[enemy].statuses,
+            game->enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    }
+    game->selected_enemy = 0;
+    game->selected_party = actor;
+    game->selected_spell = spell;
+    return actor;
+}
+
+static int test_prepare_field_spell(
+    game_state *game, int roster_id, int spell)
+{
+    fantasy_party_member *member;
+    int actor;
+    if (!game) return -1;
+    game_init(game);
+    actor = roster_position(game, roster_id);
+    if (actor < 0 || actor >= FANTASY_PARTY_COUNT)
+        return -1;
+    member = &game->party[actor];
+    member->level = FANTASY_LEVEL_CAP;
+    member->learned_spells |=
+        innate_spells_for_level(roster_id, member->level);
+    refresh_member_loadout(member);
+    member->hp = member->max_hp;
+    member->mp = member->max_mp;
+    if (!member_spell_available(member, spell))
+        return -1;
+    game->mode = GAME_MODE_MENU;
+    game->menu_index = actor;
+    game->menu_spell = spell;
+    return actor;
+}
+
+static fantasy_battle_action test_spell_action(
+    const game_state *game, int actor, int spell,
+    int enemy, int party)
+{
+    return (fantasy_battle_action){
+        .active = true,
+        .side = FANTASY_ACTOR_PARTY,
+        .actor = actor,
+        .command = FANTASY_COMMAND_SKILL,
+        .target_enemy = enemy,
+        .target_party = party,
+        .target_enemy_id =
+            enemy >= 0 && enemy < game->enemy_count ?
+            game->enemies[enemy].actor_id : 0u,
+        .target_party_id =
+            party >= 0 && party < FANTASY_PARTY_COUNT ?
+            game->party[party].actor_id : 0u,
+        .spell = spell,
+        .summon = -1,
+        .unique_command = -1,
+        .phase = FANTASY_ACTION_EXECUTING
+    };
+}
+
+static void test_magic_report_field(
+    uint8_t report[64], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 64u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+bool game_magic_contract_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state trial;
+    fantasy_battle_action action;
+    fantasy_actor_ref source;
+    fantasy_effect effect;
+    fantasy_resolution resolution;
+    uint8_t report[64] = {0};
+    size_t offset = 0u;
+    uint32_t spell_flags = 0u;
+    uint32_t animation_mask = 0u;
+    uint32_t audio_mask = 0u;
+    uint32_t ai_total = 0u;
+    uint32_t field_results = 0u;
+    int field_count = 0;
+    int actor;
+    int before;
+    int damage;
+    int affected;
+    int hit_count = 0;
+    int miss_count = 0;
+    int index;
+
+    for (index = 0; index < FANTASY_SPELL_COUNT; ++index) {
+        const fantasy_spell_data *spell = &FANTASY_SPELLS[index];
+        if (!spell->id || !spell->name || !spell->description ||
+            !spell->category ||
+            spell->animation < 0 || spell->animation >= 32 ||
+            (animation_mask &
+             (UINT32_C(1) <<
+              (unsigned int)spell->animation)) != 0u ||
+            spell->audio < 0 ||
+            spell->audio >= (int)GAME_AUDIO_CUE_COUNT ||
+            spell->ai_value < 0)
+            return fail_test(
+                error, error_size,
+                "authored spell scalar contract is invalid");
+        animation_mask |=
+            UINT32_C(1) << (unsigned int)spell->animation;
+        audio_mask |=
+            UINT32_C(1) << (unsigned int)spell->audio;
+        spell_flags |= spell->flags;
+        ai_total += (uint32_t)spell->ai_value;
+        if ((spell->flags & FANTASY_SPELL_FLAG_FIELD) != 0u)
+            field_count++;
+    }
+    if (spell_flags != FANTASY_SPELL_FLAG_MASK_ALL ||
+        animation_mask != UINT32_C(0x00ffffff) ||
+        audio_mask != (UINT32_C(1) << GAME_AUDIO_ATTACK |
+                       UINT32_C(1) << GAME_AUDIO_MAGIC) ||
+        field_count != 6)
+        return fail_test(
+            error, error_size,
+            "spell flags, animations, audio, or field breadth drifted");
+    test_magic_report_field(
+        report, &offset, (uint32_t)FANTASY_SPELL_COUNT);
+    test_magic_report_field(report, &offset, spell_flags);
+    test_magic_report_field(report, &offset, animation_mask);
+    test_magic_report_field(report, &offset, audio_mask);
+    test_magic_report_field(report, &offset, ai_total);
+
+    actor = test_prepare_magic_battle(
+        &game, FANTASY_ROSTER_MIRA, FANTASY_SPELL_FIRE);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "spell cost fixture setup failed");
+    action = test_spell_action(
+        &game, actor, FANTASY_SPELL_FIRE, 0, actor);
+    effect = spell_effect(
+        &FANTASY_SPELLS[FANTASY_SPELL_FIRE],
+        action.target_enemy_id, action.target_party_id);
+    before = game.party[actor].mp;
+    damage = game.enemies[0].hp;
+    resolution = (fantasy_resolution){0};
+    if (effect.power != FANTASY_SPELLS[FANTASY_SPELL_FIRE].power ||
+        effect.elements !=
+            FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_FIRE) ||
+        effect.target.mode != FANTASY_TARGET_SINGLE_ENEMY ||
+        effect.chance != UINT16_MAX ||
+        cast_selected_spell(
+            &game, actor, &action, &resolution) !=
+            GAME_EVENT_CONFIRM ||
+        game.party[actor].mp !=
+            before - game_spell_cost(
+                &game.party[actor], FANTASY_SPELL_FIRE) ||
+        game.enemies[0].hp >= damage ||
+        !game_battle_log_recent(&game, 0) ||
+        game_battle_log_recent(&game, 0)->element !=
+            FANTASY_ELEMENT_FIRE)
+        return fail_test(
+            error, error_size,
+            "cost, power, element, target, or accuracy plumbing failed");
+    damage -= game.enemies[0].hp;
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)game_spell_cost(
+            &game.party[actor], FANTASY_SPELL_FIRE));
+    test_magic_report_field(report, &offset, (uint32_t)damage);
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_SPELLS[FANTASY_SPELL_FIRE].power);
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_SPELLS[FANTASY_SPELL_FIRE].element << 16u |
+        (uint32_t)FANTASY_SPELLS[FANTASY_SPELL_FIRE].target_mode);
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_SPELLS[FANTASY_SPELL_FIRE].chance << 16u |
+        (uint32_t)FANTASY_SPELLS[FANTASY_SPELL_FIRE].duration);
+
+    actor = test_prepare_magic_battle(
+        &game, FANTASY_ROSTER_ARDEN, FANTASY_SPELL_CRESCENT);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "group target fixture setup failed");
+    action = test_spell_action(
+        &game, actor, FANTASY_SPELL_CRESCENT, 0, actor);
+    resolution = (fantasy_resolution){0};
+    if (cast_selected_spell(
+            &game, actor, &action, &resolution) !=
+            GAME_EVENT_CONFIRM)
+        return fail_test(
+            error, error_size, "group target spell did not cast");
+    affected = 0;
+    for (index = 0; index < game.enemy_count; ++index)
+        if (game.enemies[index].hp < 2000) affected++;
+    if (affected != game.enemy_count || affected < 2)
+        return fail_test(
+            error, error_size,
+            "authored all-enemy target mode did not fan out");
+    test_magic_report_field(report, &offset, (uint32_t)affected);
+
+    actor = test_prepare_magic_battle(
+        &game, FANTASY_ROSTER_MIRA, FANTASY_SPELL_SLOW);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "accuracy fixture setup failed");
+    action = test_spell_action(
+        &game, actor, FANTASY_SPELL_SLOW, 0, actor);
+    source = (fantasy_actor_ref){
+        FANTASY_ACTOR_PARTY, game.party[actor].actor_id
+    };
+    effect = spell_effect(
+        &FANTASY_SPELLS[FANTASY_SPELL_SLOW],
+        action.target_enemy_id, action.target_party_id);
+    for (index = 1; index <= 512 &&
+         (hit_count == 0 || miss_count == 0); ++index) {
+        trial = game;
+        trial.rng = (uint32_t)index;
+        resolution = (fantasy_resolution){0};
+        apply_effect(&trial, source, &effect, &resolution);
+        if (has_status(
+                trial.enemies[0].statuses,
+                FANTASY_STATUS_SLOW))
+            hit_count++;
+        else
+            miss_count++;
+    }
+    if (hit_count == 0 || miss_count == 0)
+        return fail_test(
+            error, error_size,
+            "authored spell accuracy did not produce hit and miss vectors");
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)hit_count << 16u | (uint32_t)miss_count);
+
+    actor = test_prepare_magic_battle(
+        &game, FANTASY_ROSTER_MIRA, FANTASY_SPELL_FIRE);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "reflection fixture setup failed");
+    set_status(
+        &game.enemies[0].statuses,
+        game.enemies[0].status_ticks,
+        FANTASY_STATUS_REFLECT, 120u);
+    action = test_spell_action(
+        &game, actor, FANTASY_SPELL_FIRE, 0, actor);
+    before = game.party[actor].hp;
+    damage = game.enemies[0].hp;
+    resolution = (fantasy_resolution){0};
+    if (cast_selected_spell(
+            &game, actor, &action, &resolution) !=
+            GAME_EVENT_CONFIRM ||
+        game.party[actor].hp >= before ||
+        game.enemies[0].hp != damage)
+        return fail_test(
+            error, error_size,
+            "reflectable authored spell did not return to its source");
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)(before - game.party[actor].hp));
+
+    actor = test_prepare_field_spell(
+        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_CURE);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "field healing fixture setup failed");
+    game.party[0].hp -= maximum_int(1, game.party[0].max_hp / 2);
+    before = game.party[0].hp;
+    if (game_menu_cast_spell(&game) != GAME_EVENT_MAGIC ||
+        game.party[0].hp <= before ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "field healing did not resolve safely");
+    field_results |= UINT32_C(1);
+
+    actor = test_prepare_field_spell(
+        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_ESUNA);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "field status fixture setup failed");
+    set_status(
+        &game.party[0].statuses, game.party[0].status_ticks,
+        FANTASY_STATUS_POISON, 120u);
+    if (game_menu_cast_spell(&game) != GAME_EVENT_MAGIC ||
+        has_status(game.party[0].statuses, FANTASY_STATUS_POISON) ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "field status removal did not resolve safely");
+    field_results |= UINT32_C(2);
+
+    actor = test_prepare_field_spell(
+        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_RETURN);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "field revival fixture setup failed");
+    game.party[0].hp = 0;
+    set_status(
+        &game.party[0].statuses, game.party[0].status_ticks,
+        FANTASY_STATUS_KO, 0u);
+    game.party_atb[0] = (fantasy_atb_actor){
+        0u, FANTASY_ATB_REMOVED, 0u
+    };
+    if (game_menu_cast_spell(&game) != GAME_EVENT_MAGIC ||
+        game.party[0].hp <= 0 ||
+        has_status(game.party[0].statuses, FANTASY_STATUS_KO) ||
+        game.party_atb[0].phase != FANTASY_ATB_REMOVED ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "field revival did not resolve safely");
+    field_results |= UINT32_C(4);
+
+    actor = test_prepare_field_spell(
+        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_AETHERWELL);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "field resource fixture setup failed");
+    game.party[0].mp = 0;
+    if (game_menu_cast_spell(&game) != GAME_EVENT_MAGIC ||
+        game.party[0].mp <= 0 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "field resource spell did not resolve safely");
+    field_results |= UINT32_C(8);
+
+    actor = test_prepare_field_spell(
+        &game, FANTASY_ROSTER_TAMSIN, FANTASY_SPELL_WAYSTEP);
+    if (actor < 0 ||
+        !game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 1, 5, 4))
+        return fail_test(
+            error, error_size, "field travel fixture setup failed");
+    game.mode = GAME_MODE_MENU;
+    if (game_menu_cast_spell(&game) != GAME_EVENT_MAGIC ||
+        game.mode != GAME_MODE_WORLD ||
+        game.world_state != game.checkpoint_world ||
+        game.zone != game.checkpoint_zone ||
+        game.player_x != game.checkpoint_x ||
+        game.player_y != game.checkpoint_y ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size, "field travel did not reach the safe route");
+    field_results |= UINT32_C(16);
+    test_magic_report_field(report, &offset, field_results);
+
+    game_init(&game);
+    game.battle_action = (fantasy_battle_action){
+        .active = true,
+        .side = FANTASY_ACTOR_PARTY,
+        .actor = 0,
+        .command = FANTASY_COMMAND_SKILL,
+        .spell = FANTASY_SPELL_CRESCENT,
+        .phase = FANTASY_ACTION_EXECUTING
+    };
+    if (game_spell_animation(FANTASY_SPELL_CRESCENT) != 0 ||
+        game_spell_animation(FANTASY_SPELL_FIRE) != 1 ||
+        game_audio_cue_for_event(
+            &game, GAME_EVENT_MAGIC) != GAME_AUDIO_ATTACK) {
+        return fail_test(
+            error, error_size,
+            "authored animation or physical-spell cue mapping failed");
+    }
+    game.battle_action.spell = FANTASY_SPELL_FIRE;
+    if (game_audio_cue_for_event(
+            &game, GAME_EVENT_MAGIC) != GAME_AUDIO_MAGIC)
+        return fail_test(
+            error, error_size,
+            "authored magical-spell cue mapping failed");
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)game_spell_animation(FANTASY_SPELL_FIRE) << 16u |
+        (uint32_t)game_spell_audio(FANTASY_SPELL_FIRE));
+
+    game_init(&game);
+    actor = roster_position(&game, FANTASY_ROSTER_ARDEN);
+    if (actor < 0)
+        return fail_test(
+            error, error_size, "AI value fixture setup failed");
+    game.party[actor].weapon = -1;
+    game.party[actor].offhand = -1;
+    game.party[actor].head = -1;
+    game.party[actor].armor = -1;
+    game.party[actor].accessory = -1;
+    game.party[actor].relic2 = -1;
+    game.party[actor].equipped_summon = -1;
+    game.party[actor].learned_spells =
+        UINT32_C(1) << FANTASY_SPELL_HASTE |
+        UINT32_C(1) << FANTASY_SPELL_REGEN;
+    game.party[actor].summon_learned_spells = 0u;
+    refresh_member_loadout(&game.party[actor]);
+    game.party[actor].max_mp = 100;
+    game.party[actor].mp = 100;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "AI value encounter did not start");
+    if (!test_ready_party_actor(&game, actor))
+        return fail_test(
+            error, error_size, "AI value actor did not become ready");
+    if (!select_autopilot_spell(&game))
+        return fail_test(
+            error, error_size, "AI value found no useful spell");
+    if (game.selected_spell != FANTASY_SPELL_HASTE) {
+        if (error && error_size > 0u)
+            (void)snprintf(
+                error, error_size,
+                "higher authored AI value selected spell %d",
+                game.selected_spell);
+        return false;
+    }
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        set_status(
+            &game.party[index].statuses,
+            game.party[index].status_ticks,
+            FANTASY_STATUS_HASTE, 120u);
+    if (!select_autopilot_spell(&game) ||
+        game.selected_spell != FANTASY_SPELL_REGEN)
+        return fail_test(
+            error, error_size,
+            "AI usefulness did not exclude an already active status");
+    action = test_spell_action(
+        &game, actor, FANTASY_SPELL_SLEEP, 0, actor);
+    if (battle_action_execute_ticks(&action) != UINT32_C(1)) {
+        return fail_test(
+            error, error_size,
+            "instant spell did not shorten authored execution");
+    }
+    action.spell = FANTASY_SPELL_FIRE;
+    if (battle_action_execute_ticks(&action) !=
+        FANTASY_ACTION_EXECUTE_TICKS)
+        return fail_test(
+            error, error_size,
+            "ordinary spell execution duration drifted");
+    test_magic_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_SPELL_HASTE << 24u |
+        (uint32_t)FANTASY_SPELL_REGEN << 16u |
+        battle_action_execute_ticks(
+            &(fantasy_battle_action){
+                .side = FANTASY_ACTOR_PARTY,
+                .command = FANTASY_COMMAND_SKILL,
+                .spell = FANTASY_SPELL_SLEEP
+            }));
+
+    if (offset != sizeof report)
+        return fail_test(
+            error, error_size, "magic report field count is incomplete");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
     return true;
 }
 

@@ -10,8 +10,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 CONTROLS = ROOT / "controls.cfg"
-EXPECTED_ACTION_CRC = "bd1ecc20"
-EXPECTED_PROMPT_CRC = "8d69ce0c"
+EXPECTED_ACTION_CRC = "9ba1f859"
+EXPECTED_PROMPT_CRC = "052d69b7"
 
 
 class InputTests(unittest.TestCase):
@@ -47,7 +47,7 @@ class InputTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout,
-            "PASS controls game=kilix-fantasy schema=1 bindings=62\n",
+            "PASS controls game=kilix-fantasy schema=1 bindings=63\n",
         )
         self.assertEqual(result.stderr, "")
 
