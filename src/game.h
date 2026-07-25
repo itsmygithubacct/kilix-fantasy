@@ -84,7 +84,7 @@
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xbcdc94a0)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x69508635)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x8fae11b3)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
@@ -101,8 +101,9 @@
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x84c75006)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x518a9198)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x0db093f3)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x5eccea1d)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xad7c5261)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xbf2a700f)
+#define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -817,6 +818,18 @@ typedef enum fantasy_event_kind {
     FANTASY_EVENT_SERVICE = 9
 } fantasy_event_kind;
 
+typedef enum fantasy_map_interaction_kind {
+    FANTASY_MAP_INTERACTION_TREASURE = 0,
+    FANTASY_MAP_INTERACTION_HIDDEN = 1,
+    FANTASY_MAP_INTERACTION_SWITCH = 2,
+    FANTASY_MAP_INTERACTION_DOOR = 3,
+    FANTASY_MAP_INTERACTION_HAZARD = 4,
+    FANTASY_MAP_INTERACTION_ONE_WAY = 5,
+    FANTASY_MAP_INTERACTION_PUZZLE = 6,
+    FANTASY_MAP_INTERACTION_SHORTCUT = 7,
+    FANTASY_MAP_INTERACTION_KIND_COUNT = 8
+} fantasy_map_interaction_kind;
+
 typedef struct game_profile {
     const char *id;
     const char *title;
@@ -877,6 +890,37 @@ typedef struct fantasy_event_data {
     int skip_count;
     const char *lines[3];
 } fantasy_event_data;
+
+typedef struct fantasy_map_interaction_data {
+    const char *id;
+    int zone;
+    int x;
+    int y;
+    fantasy_map_interaction_kind kind;
+    uint32_t world_mask;
+    int flag;
+    uint32_t requires[FANTASY_STORY_FLAG_WORD_COUNT];
+    uint32_t forbids[FANTASY_STORY_FLAG_WORD_COUNT];
+    int arg;
+    int value;
+    int next_zone;
+    int next_x;
+    int next_y;
+    const char *text;
+    const char *locked_text;
+} fantasy_map_interaction_data;
+
+typedef struct fantasy_dungeon_template_data {
+    const char *id;
+    int zone;
+    fantasy_world_state world;
+    int encounter_region;
+    int roles[FANTASY_MAP_INTERACTION_KIND_COUNT];
+    int scripted_battle_event;
+    int checkpoint_event;
+    int boss_flag;
+    int recovery_interaction;
+} fantasy_dungeon_template_data;
 
 typedef struct fantasy_event_instruction {
     fantasy_event_opcode op;
@@ -1558,6 +1602,7 @@ const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
+bool game_world_interaction_completed(const game_state *game, int x, int y);
 int game_story_flag_find(const char *id);
 bool game_story_flag(const game_state *game, const char *id);
 int game_shop_count(void);
@@ -1695,6 +1740,8 @@ bool game_magic_contract_selftest(
 bool game_event_state_contract_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_world_transform_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_dungeon_kit_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,

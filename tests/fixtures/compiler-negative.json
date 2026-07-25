@@ -23,6 +23,8 @@
     "services",
     "scripts",
     "events",
+    "map-interactions",
+    "dungeon-templates",
     "cinematic-index",
     "cinematic-scenes",
     "cinematic-localization",
@@ -68,6 +70,17 @@
     "event-vehicle",
     "event-map",
     "event-reachability",
+    "interaction-zone",
+    "interaction-world",
+    "interaction-story-flag",
+    "interaction-map",
+    "interaction-destination",
+    "dungeon-role",
+    "dungeon-region",
+    "dungeon-scripted-battle",
+    "dungeon-checkpoint",
+    "dungeon-boss-flag",
+    "dungeon-recovery",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -267,6 +280,22 @@
       "path": ["events", 0, "kind"],
       "value": "invalid",
       "error": "event 0 kind is invalid"
+    },
+    {
+      "id": "negative.record.map-interactions",
+      "document": "campaign",
+      "coverage": "record:map-interactions",
+      "path": ["map_interactions", 0, "kind"],
+      "value": "invalid",
+      "error": "map interaction 0 placement is invalid"
+    },
+    {
+      "id": "negative.record.dungeon-templates",
+      "document": "campaign",
+      "coverage": "record:dungeon-templates",
+      "path": ["dungeon_templates", 0, "id"],
+      "value": "invalid",
+      "error": "dungeon template 0 identity or roles are invalid"
     },
     {
       "id": "negative.record.cinematic-index",
@@ -611,6 +640,94 @@
       "path": ["events", 0, "requires"],
       "value": ["story.phase-five-finale"],
       "error": "event 0 is gated behind an unattainable campaign path"
+    },
+    {
+      "id": "negative.relation.interaction-zone",
+      "document": "campaign",
+      "coverage": "relation:interaction-zone",
+      "path": ["map_interactions", 0, "zone"],
+      "value": "zone.unknown",
+      "error": "map interaction 0 placement is invalid"
+    },
+    {
+      "id": "negative.relation.interaction-world",
+      "document": "campaign",
+      "coverage": "relation:interaction-world",
+      "path": ["map_interactions", 0, "worlds", 0],
+      "value": "world.unknown",
+      "error": "map interaction 0 placement is invalid"
+    },
+    {
+      "id": "negative.relation.interaction-story-flag",
+      "document": "campaign",
+      "coverage": "relation:interaction-story-flag",
+      "path": ["map_interactions", 0, "requires"],
+      "value": ["story.unknown"],
+      "error": "map interaction 0 flag contract is invalid"
+    },
+    {
+      "id": "negative.relation.interaction-map",
+      "document": "campaign",
+      "coverage": "relation:interaction-map",
+      "path": ["map_interactions", 0, "x"],
+      "value": 12,
+      "error": "map interaction 0 lacks its authored map symbol"
+    },
+    {
+      "id": "negative.relation.interaction-destination",
+      "document": "campaign",
+      "coverage": "relation:interaction-destination",
+      "path": ["map_interactions", 5, "next_x"],
+      "value": 0,
+      "error": "map interaction 5 destination is unsafe"
+    },
+    {
+      "id": "negative.relation.dungeon-role",
+      "document": "campaign",
+      "coverage": "relation:dungeon-role",
+      "path": ["dungeon_templates", 0, "roles", "treasure"],
+      "value": "interaction.unknown",
+      "error": "dungeon template 0 identity or roles are invalid"
+    },
+    {
+      "id": "negative.relation.dungeon-region",
+      "document": "campaign",
+      "coverage": "relation:dungeon-region",
+      "path": ["dungeon_templates", 0, "encounter_region"],
+      "value": "region.unknown",
+      "error": "dungeon template 0 encounter set is invalid"
+    },
+    {
+      "id": "negative.relation.dungeon-scripted-battle",
+      "document": "campaign",
+      "coverage": "relation:dungeon-scripted-battle",
+      "path": ["dungeon_templates", 0, "scripted_battle"],
+      "value": "event.unknown",
+      "error": "dungeon template 0 scripted battle is invalid"
+    },
+    {
+      "id": "negative.relation.dungeon-checkpoint",
+      "document": "campaign",
+      "coverage": "relation:dungeon-checkpoint",
+      "path": ["dungeon_templates", 0, "checkpoint"],
+      "value": "event.unknown",
+      "error": "dungeon template 0 checkpoint is invalid"
+    },
+    {
+      "id": "negative.relation.dungeon-boss-flag",
+      "document": "campaign",
+      "coverage": "relation:dungeon-boss-flag",
+      "path": ["dungeon_templates", 0, "boss_flag"],
+      "value": "boss.rootglass-sentinel",
+      "error": "dungeon template 0 scripted battle is invalid"
+    },
+    {
+      "id": "negative.relation.dungeon-recovery",
+      "document": "campaign",
+      "coverage": "relation:dungeon-recovery",
+      "path": ["dungeon_templates", 0, "recovery"],
+      "value": "interaction.rootglass-relay-door",
+      "error": "dungeon template 0 recovery route is invalid"
     },
     {
       "id": "negative.relation.cinematic-localization",

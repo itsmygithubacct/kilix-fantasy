@@ -437,8 +437,15 @@ static void draw_world(ki_td_soft_renderer *renderer,
         for (x = visible.first_column;
              x < visible.first_column + visible.column_count; ++x) {
             char tile = game_zone_tile(game, x, y);
-            bool completed = game_world_event_completed(game, x, y) &&
-                             (tile == '!' || tile == 'B' || tile == 'N');
+            bool completed =
+                (
+                    game_world_event_completed(game, x, y) ||
+                    game_world_interaction_completed(game, x, y)
+                ) &&
+                (
+                    tile == '!' || tile == 'B' || tile == 'N' ||
+                    tile == '+'
+                );
             char visual_tile = completed ? '.' : tile;
             uint32_t color = tile_color(game, tile);
             float px = MAP_X + (float)x * TILE_W;

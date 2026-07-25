@@ -56,14 +56,14 @@ COLLECTION_COUNTS = {
     "item": 4,
     "zone": 17,
     "enemy": 31,
-    "formation": 43,
+    "formation": 44,
     "vehicle": 4,
     "world": 3,
     "region": 32,
     "service": 16,
-    "script": 29,
-    "event": 129,
-    "story_flag": 69,
+    "script": 30,
+    "event": 131,
+    "story_flag": 76,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -284,6 +284,27 @@ WORLD_TRANSFORM_RETAINED = [
     "checkpoint-world",
 ]
 WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11]
+DUNGEON_INTERACTION_KINDS = [
+    "treasure", "hidden", "switch", "door", "hazard", "one-way",
+    "puzzle", "shortcut",
+]
+DUNGEON_INTERACTION_ACTIVATION = {
+    "treasure": "action-exact-or-adjacent",
+    "hidden": "action-exact-no-prompt",
+    "switch": "action-exact-or-adjacent",
+    "door": "action-exact-or-adjacent",
+    "hazard": "step",
+    "one-way": "step",
+    "puzzle": "action-exact-or-adjacent",
+    "shortcut": "action-exact-or-adjacent-reusable",
+}
+DUNGEON_PERSISTENT_KINDS = [
+    "treasure", "hidden", "switch", "door", "puzzle", "shortcut",
+]
+DUNGEON_REQUIRED_BINDINGS = [
+    "encounter-region", "scripted-boss", "checkpoint",
+    "shortcut-recovery",
+]
 
 
 class ContractError(ValueError):
@@ -447,8 +468,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 7,
-            "campaign schema version must be 7")
+    require(campaign.get("schema_version") == 8,
+            "campaign schema version must be 8")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -467,6 +488,8 @@ def validate_campaign_bindings(campaign: Any,
     services = campaign.get("services")
     scripts = campaign.get("scripts")
     story_flags = campaign.get("story_flags")
+    interactions = campaign.get("map_interactions")
+    dungeon_templates = campaign.get("dungeon_templates")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -485,6 +508,10 @@ def validate_campaign_bindings(campaign: Any,
     require(isinstance(scripts, list), "campaign scripts must be an array")
     require(isinstance(story_flags, list),
             "campaign story flags must be an array")
+    require(isinstance(interactions, list),
+            "campaign map interactions must be an array")
+    require(isinstance(dungeon_templates, list),
+            "campaign dungeon templates must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -595,14 +622,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
-            "world_transformation", "stable_ids", "save",
+            "dungeon_interactions", "world_transformation",
+            "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 12,
-            "rules contract version must be 12")
+    require(document["contract_version"] == 13,
+            "rules contract version must be 13")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1230,6 +1258,147 @@ def validate_rules(data: Any, campaign: Any | None = None,
         },
         "battle explanation audit differs",
     )
+
+    dungeon = require_keys(
+        document["dungeon_interactions"],
+        {
+            "kinds", "activation", "persistent_kinds",
+            "door_collision", "hazard_hp_floor", "teleport_safety",
+            "template_roles", "required_bindings",
+            "minimum_authored_templates", "state_round_trip", "audit",
+        },
+        "dungeon interaction contract",
+    )
+    require_exact_list(
+        dungeon["kinds"],
+        DUNGEON_INTERACTION_KINDS,
+        "dungeon interaction kinds",
+    )
+    require(
+        dungeon["activation"] == DUNGEON_INTERACTION_ACTIVATION,
+        "dungeon interaction activation differs",
+    )
+    require_exact_list(
+        dungeon["persistent_kinds"],
+        DUNGEON_PERSISTENT_KINDS,
+        "persistent dungeon interaction kinds",
+    )
+    require(
+        dungeon["door_collision"] ==
+        "blocked-until-completion-flag",
+        "dungeon door collision policy differs",
+    )
+    require(
+        dungeon["hazard_hp_floor"] == 1,
+        "dungeon hazard HP floor differs",
+    )
+    require(
+        dungeon["teleport_safety"] == "same-zone-land",
+        "dungeon teleport safety policy differs",
+    )
+    require_exact_list(
+        dungeon["template_roles"],
+        DUNGEON_INTERACTION_KINDS,
+        "dungeon template roles",
+    )
+    require_exact_list(
+        dungeon["required_bindings"],
+        DUNGEON_REQUIRED_BINDINGS,
+        "dungeon required bindings",
+    )
+    require(
+        dungeon["minimum_authored_templates"] == 1,
+        "dungeon authored-template minimum differs",
+    )
+    require(
+        dungeon["state_round_trip"] ==
+        "semantic-story-flags-save-v11",
+        "dungeon state round-trip policy differs",
+    )
+    dungeon_audit = require_keys(
+        dungeon["audit"],
+        {"runtime_mode", "report_bytes", "interaction_count"},
+        "dungeon interaction audit",
+    )
+    require(
+        dungeon_audit == {
+            "runtime_mode": "dungeon-kit-test",
+            "report_bytes": 64,
+            "interaction_count": 8,
+        },
+        "dungeon interaction audit differs",
+    )
+    if campaign is not None:
+        interactions = campaign.get("map_interactions")
+        templates = campaign.get("dungeon_templates")
+        events_by_id = {
+            event.get("id"): event
+            for event in campaign.get("events", [])
+            if isinstance(event, dict)
+        }
+        regions_by_id = {
+            region.get("id"): region
+            for region in campaign.get("encounter_regions", [])
+            if isinstance(region, dict)
+        }
+        require(
+            isinstance(interactions, list) and
+            isinstance(templates, list),
+            "campaign dungeon interaction records are absent",
+        )
+        require(
+            len(templates) >= dungeon["minimum_authored_templates"],
+            "campaign has too few authored dungeon templates",
+        )
+        interactions_by_id = {
+            interaction.get("id"): interaction
+            for interaction in interactions
+            if isinstance(interaction, dict)
+        }
+        require(
+            len(interactions_by_id) == len(interactions),
+            "campaign dungeon interaction IDs are absent or duplicated",
+        )
+        require(
+            set(
+                interaction.get("kind")
+                for interaction in interactions
+                if isinstance(interaction, dict)
+            ) == set(DUNGEON_INTERACTION_KINDS),
+            "campaign dungeon interaction kind coverage differs",
+        )
+        for template in templates:
+            require(
+                isinstance(template, dict) and
+                isinstance(template.get("roles"), dict) and
+                list(template["roles"]) == DUNGEON_INTERACTION_KINDS,
+                "campaign dungeon template roles differ",
+            )
+            for kind, interaction_id in template["roles"].items():
+                interaction = interactions_by_id.get(interaction_id)
+                require(
+                    interaction is not None and
+                    interaction.get("kind") == kind and
+                    interaction.get("zone") == template.get("zone") and
+                    template.get("world") in interaction.get("worlds", []),
+                    "campaign dungeon template role binding differs",
+                )
+            require(
+                template.get("encounter_region") in regions_by_id and
+                template.get("scripted_battle") in events_by_id and
+                template.get("checkpoint") in events_by_id and
+                template.get("recovery") ==
+                    template["roles"]["shortcut"],
+                "campaign dungeon required binding differs",
+            )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text,
+                "FANTASY_MAP_INTERACTION_KIND_COUNT",
+            ) == len(DUNGEON_INTERACTION_KINDS),
+            "dungeon interaction runtime kind count differs",
+        )
 
     transformation = require_keys(
         document["world_transformation"],

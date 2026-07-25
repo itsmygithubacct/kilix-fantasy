@@ -133,6 +133,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --magic-contract-test
 	./$(BIN) --event-state-test
 	./$(BIN) --world-transform-test
+	./$(BIN) --dungeon-kit-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

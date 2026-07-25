@@ -50,8 +50,8 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 6
-        self.rejected(campaign, "schema_version must be 7")
+        campaign["schema_version"] = 7
+        self.rejected(campaign, "schema_version must be 8")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -70,6 +70,37 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign["summons"][0],
         )
         self.rejected(campaign, "stable summon order")
+
+    def test_dungeon_interactions_and_template_bindings_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["map_interactions"][0]["flag"] = None
+        self.rejected(campaign, "map interaction 0 persistence is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["map_interactions"][3]["requires"] = []
+        self.rejected(campaign, "map interaction 3 gate has no prerequisite")
+        campaign = deepcopy(self.campaign)
+        campaign["dungeon_templates"][0]["roles"]["treasure"] = (
+            "interaction.rootglass-relay-whisper"
+        )
+        self.rejected(
+            campaign, "dungeon template 0 identity or roles are invalid"
+        )
+        campaign = deepcopy(self.campaign)
+        campaign["dungeon_templates"][0]["checkpoint"] = (
+            "event.rootglass-relay-warden"
+        )
+        self.rejected(campaign, "dungeon template 0 checkpoint is invalid")
+
+    def test_generated_header_contains_dungeon_catalogs(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_MAP_INTERACTION_COUNT 8", header)
+        self.assertIn("#define FANTASY_DUNGEON_TEMPLATE_COUNT 1", header)
+        self.assertIn("FANTASY_MAP_INTERACTIONS", header)
+        self.assertIn("FANTASY_DUNGEON_TEMPLATES", header)
 
     def test_generated_header_is_replaced_atomically(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,5 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -70,7 +70,14 @@
     "story.manyroad-briefing",
     "challenge.open-ledger-wager",
     "challenge.seedvault-guard",
-    "challenge.gale-vigil"
+    "challenge.gale-vigil",
+    "treasure.rootglass-relay-cache",
+    "secret.rootglass-relay-whisper",
+    "puzzle.rootglass-north-switch",
+    "puzzle.rootglass-door-open",
+    "puzzle.rootglass-relay-solved",
+    "shortcut.rootglass-relay-return",
+    "boss.rootglass-relay-warden"
   ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -1346,12 +1353,12 @@
             "#.###.#.##########.#",
             "#...#.#.P....!.....#",
             "###.#.######+#####.#",
-            "#...#..%...#.......#",
-            "#.######.#.#######.#",
-            "#......#.#.....C...#",
+            "#..>#......#.%.....#",
+            "#.######.####.######",
+            "#......#.#..P..C...#",
             "#.####.#.#####.###.#",
             "#..P.N.#.....#.....#",
-            "#......#.....#....B#",
+            "#......#.....#+...B#",
             "####################"
           ]
         },
@@ -1961,6 +1968,122 @@
           "rows": ["####################", "#>.................#", "#..^^^^.....~~==...#", "#..^..^.....~..=...#", "#..^..^.P...~..N...#", "#..^^^^.....~~==...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
         }
       ]
+    }
+  ],
+  "map_interactions": [
+    {
+      "id": "interaction.rootglass-relay-cache",
+      "zone": "rootglass-hollow", "x": 13, "y": 3,
+      "kind": "treasure", "worlds": ["world.overprint"],
+      "flag": "treasure.rootglass-relay-cache",
+      "requires": [], "forbids": [],
+      "arg": 1, "value": 2,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "Two ethers wait in the relay cache.",
+      "locked_text": "The relay cache is empty."
+    },
+    {
+      "id": "interaction.rootglass-relay-whisper",
+      "zone": "rootglass-hollow", "x": 16, "y": 5,
+      "kind": "hidden", "worlds": ["world.overprint"],
+      "flag": "secret.rootglass-relay-whisper",
+      "requires": [], "forbids": [],
+      "arg": 2, "value": 1,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "A whispered route mark conceals an antidote.",
+      "locked_text": "Only the empty route mark remains."
+    },
+    {
+      "id": "interaction.rootglass-north-switch",
+      "zone": "rootglass-hollow", "x": 8, "y": 3,
+      "kind": "switch", "worlds": ["world.overprint"],
+      "flag": "puzzle.rootglass-north-switch",
+      "requires": [], "forbids": [],
+      "arg": 0, "value": 0,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "The north relay switch wakes the sealed glass door.",
+      "locked_text": "The north relay switch is already aligned."
+    },
+    {
+      "id": "interaction.rootglass-relay-door",
+      "zone": "rootglass-hollow", "x": 12, "y": 4,
+      "kind": "door", "worlds": ["world.overprint"],
+      "flag": "puzzle.rootglass-door-open",
+      "requires": ["puzzle.rootglass-north-switch"], "forbids": [],
+      "arg": 0, "value": 0,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "The aligned relay opens the glass door.",
+      "locked_text": "The glass door waits for the north relay switch."
+    },
+    {
+      "id": "interaction.rootglass-relay-hazard",
+      "zone": "rootglass-hollow", "x": 13, "y": 5,
+      "kind": "hazard", "worlds": ["world.overprint"],
+      "flag": null,
+      "requires": [], "forbids": [],
+      "arg": 0, "value": 12,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "Splintered rootglass cuts across the active formation.",
+      "locked_text": "The rootglass remains dangerous."
+    },
+    {
+      "id": "interaction.rootglass-relay-one-way",
+      "zone": "rootglass-hollow", "x": 3, "y": 5,
+      "kind": "one-way", "worlds": ["world.overprint"],
+      "flag": null,
+      "requires": ["scenario.relay-second-party"], "forbids": [],
+      "arg": 0, "value": 0,
+      "next_zone": "rootglass-hollow", "next_x": 18, "next_y": 3,
+      "text": "The answered relay carries the party across the sealed divide.",
+      "locked_text": "A second party must answer before this relay can carry anyone."
+    },
+    {
+      "id": "interaction.rootglass-relay-puzzle",
+      "zone": "rootglass-hollow", "x": 12, "y": 7,
+      "kind": "puzzle", "worlds": ["world.overprint"],
+      "flag": "puzzle.rootglass-relay-solved",
+      "requires": [
+        "puzzle.rootglass-north-switch",
+        "scenario.relay-second-party"
+      ],
+      "forbids": [],
+      "arg": 0, "value": 0,
+      "next_zone": null, "next_x": 0, "next_y": 0,
+      "text": "Both relay answers settle into one route through the hollow.",
+      "locked_text": "The relay plate needs the north switch and the second party."
+    },
+    {
+      "id": "interaction.rootglass-relay-shortcut",
+      "zone": "rootglass-hollow", "x": 14, "y": 10,
+      "kind": "shortcut", "worlds": ["world.overprint"],
+      "flag": "shortcut.rootglass-relay-return",
+      "requires": ["boss.rootglass-relay-warden"], "forbids": [],
+      "arg": 0, "value": 0,
+      "next_zone": "rootglass-hollow", "next_x": 2, "next_y": 1,
+      "text": "The released relay folds a safe return to the entrance.",
+      "locked_text": "The relay warden still binds this return route."
+    }
+  ],
+  "dungeon_templates": [
+    {
+      "id": "dungeon.rootglass-relay",
+      "zone": "rootglass-hollow",
+      "world": "world.overprint",
+      "encounter_region": "region.rootglass-overprint",
+      "roles": {
+        "treasure": "interaction.rootglass-relay-cache",
+        "hidden": "interaction.rootglass-relay-whisper",
+        "switch": "interaction.rootglass-north-switch",
+        "door": "interaction.rootglass-relay-door",
+        "hazard": "interaction.rootglass-relay-hazard",
+        "one-way": "interaction.rootglass-relay-one-way",
+        "puzzle": "interaction.rootglass-relay-puzzle",
+        "shortcut": "interaction.rootglass-relay-shortcut"
+      },
+      "scripted_battle": "event.rootglass-relay-warden",
+      "checkpoint": "event.rootglass-relay-waystone",
+      "boss_flag": "boss.rootglass-relay-warden",
+      "recovery": "interaction.rootglass-relay-shortcut"
     }
   ],
   "scripts": [
@@ -2654,6 +2777,20 @@
       "skip": [
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.rootglass-relay-warden",
+      "program": [
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: The relay made a guardian from every route it was denied."},
+        {"op": "battle", "args": [43, 0, 0], "text": ""},
+        {"op": "flag", "args": [0, "boss.rootglass-relay-warden", 0], "text": ""},
+        {"op": "dialogue", "args": [8, 0, 0], "text": "Cairn: It is listening now. Open the return instead of sealing it."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "flag", "args": [0, "boss.rootglass-relay-warden", 0], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
@@ -2803,7 +2940,9 @@
     {"id": "event.last-atlas-confrontation", "zone": 14, "x": 14, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.last-atlas-complete", "requires": ["character.cairn-crown-refused"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.last-atlas-confrontation", "lines": ["Neral Quoin waits at the Authority Leaf.", "", ""]},
     {"id": "event.open-ledger-wager", "zone": 13, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.open-ledger-wager", "lines": ["The Open Ledger posts a witnessed duel and an exact purse.", "", ""]},
     {"id": "event.seedvault-guard", "zone": 10, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.seedvault-guard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.seedvault-guard", "lines": ["Mosswake asks the party to separate attackers from a living seedvault.", "", ""]},
-    {"id": "event.gale-vigil", "zone": 12, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.gale-vigil", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.gale-vigil", "lines": ["The Revised Orrery opens a six-pulse storm vigil.", "", ""]}
+    {"id": "event.gale-vigil", "zone": 12, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.gale-vigil", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.gale-vigil", "lines": ["The Revised Orrery opens a six-pulse storm vigil.", "", ""]},
+    {"id": "event.rootglass-relay-waystone", "zone": 2, "x": 15, "y": 7, "kind": "save_point", "worlds": ["world.overprint"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The relay waystone records a route through the sealed divide.", "", ""]},
+    {"id": "event.rootglass-relay-warden", "zone": 2, "x": 18, "y": 10, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "boss.rootglass-relay-warden", "requires": ["puzzle.rootglass-relay-solved"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.rootglass-relay-warden", "lines": ["The Relay Warden gathers every rejected route into one body.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -2881,7 +3020,8 @@
     {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [30], "reward_item": 3, "reward_quantity": 2},
     {"zone": 13, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [28], "party_limit": 1},
     {"zone": 10, "boss": 0, "formation": "side", "objective": {"kind": "protect", "value": 0, "target": 1}, "escape": "locked", "rewards": "none", "enemies": [20, 27, 21]},
-    {"zone": 12, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 6, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [25, 26]}
+    {"zone": 12, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 6, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [25, 26]},
+    {"zone": 2, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4], "reward_item": 1, "reward_quantity": 1}
   ],
   "encounter_regions": [
     {

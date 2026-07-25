@@ -66,7 +66,18 @@
       {"id": "site.ten-covenant-federation", "zone": "pale-orchard", "event": "event.ten-covenant-federation"},
       {"id": "site.meridian-covenant", "zone": "meridian-commons", "event": "event.covenant-meridian"}
     ],
-    "interiors": [],
+    "interiors": [
+      {"id": "interior.rootglass-relay-antechamber", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-one-way"},
+      {"id": "interior.rootglass-north-switch-gallery", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-north-switch"},
+      {"id": "interior.rootglass-relay-cache-alcove", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-cache"},
+      {"id": "interior.rootglass-glass-door-landing", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-door"},
+      {"id": "interior.rootglass-splinter-run", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-hazard"},
+      {"id": "interior.rootglass-whisper-niche", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-whisper"},
+      {"id": "interior.rootglass-answer-plate", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-puzzle"},
+      {"id": "interior.rootglass-waystone-chamber", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-waystone"},
+      {"id": "interior.rootglass-warden-vault", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-warden"},
+      {"id": "interior.rootglass-return-fold", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-shortcut"}
+    ],
     "enemy_families": [
       {"id": "family.slime-knight", "members": ["Slime Knight"], "role": "durable opening physical"},
       {"id": "family.cave-moth", "members": ["Cave Moth"], "role": "aerial elemental caster"},
@@ -112,7 +123,8 @@
       {"id": "optional.ten-covenant-federation", "event": "event.ten-covenant-federation"},
       {"id": "optional.open-ledger-wager", "event": "event.open-ledger-wager"},
       {"id": "optional.seedvault-guard", "event": "event.seedvault-guard"},
-      {"id": "optional.gale-vigil", "event": "event.gale-vigil"}
+      {"id": "optional.gale-vigil", "event": "event.gale-vigil"},
+      {"id": "optional.rootglass-relay-warden", "event": "event.rootglass-relay-warden"}
     ]
   }
 }

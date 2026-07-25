@@ -1266,6 +1266,28 @@ static int input_test(void)
     return EXIT_SUCCESS;
 }
 
+static int dungeon_kit_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_dungeon_kit_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL dungeon-kit: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_DUNGEON_KIT_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL dungeon-kit hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_DUNGEON_KIT_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS dungeon-kit game=%s templates=1 interactions=8 "
+        "boss=resumable recovery=checkpoint-shortcut hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int controls_check(const char *path)
 {
     game_input input;
@@ -1491,7 +1513,8 @@ static void usage(const char *program)
         "--battle-speed-test | --battle-settings-test | "
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
-        "--event-state-test | --world-transform-test | --input-test | "
+        "--event-state-test | --world-transform-test | "
+        "--dungeon-kit-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1543,6 +1566,8 @@ int main(int argc, char **argv)
         return event_state_contract_test();
     if (argc == 2 && strcmp(argv[1], "--world-transform-test") == 0)
         return world_transform_test();
+    if (argc == 2 && strcmp(argv[1], "--dungeon-kit-test") == 0)
+        return dungeon_kit_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

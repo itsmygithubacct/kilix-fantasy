@@ -2044,6 +2044,86 @@ static bool story_mask_overlaps(
     return false;
 }
 
+static bool map_interaction_matches(
+    const game_state *game, const fantasy_map_interaction_data *interaction,
+    int x, int y)
+{
+    uint32_t world_bit;
+    if (!game || !interaction ||
+        game->world_state < FANTASY_WORLD_CROWNED ||
+        game->world_state > FANTASY_WORLD_MANYROAD)
+        return false;
+    world_bit = UINT32_C(1) << (unsigned int)game->world_state;
+    return interaction->zone == game->zone &&
+           interaction->x == x && interaction->y == y &&
+           (interaction->world_mask & world_bit) != 0u;
+}
+
+static int map_interaction_at(
+    const game_state *game, int x, int y,
+    fantasy_map_interaction_kind kind)
+{
+    int index;
+    for (index = 0; index < FANTASY_MAP_INTERACTION_COUNT; ++index) {
+        const fantasy_map_interaction_data *interaction =
+            &FANTASY_MAP_INTERACTIONS[index];
+        if (interaction->kind == kind &&
+            map_interaction_matches(game, interaction, x, y))
+            return index;
+    }
+    return -1;
+}
+
+static bool map_interaction_is_action(
+    fantasy_map_interaction_kind kind)
+{
+    return kind == FANTASY_MAP_INTERACTION_TREASURE ||
+           kind == FANTASY_MAP_INTERACTION_HIDDEN ||
+           kind == FANTASY_MAP_INTERACTION_SWITCH ||
+           kind == FANTASY_MAP_INTERACTION_DOOR ||
+           kind == FANTASY_MAP_INTERACTION_PUZZLE ||
+           kind == FANTASY_MAP_INTERACTION_SHORTCUT;
+}
+
+static int action_interaction_at_or_near(
+    const game_state *game, bool include_hidden)
+{
+    int target_distance;
+    int index;
+    if (!game) return -1;
+    for (target_distance = 0; target_distance <= 1; ++target_distance) {
+        for (index = 0; index < FANTASY_MAP_INTERACTION_COUNT; ++index) {
+            const fantasy_map_interaction_data *interaction =
+                &FANTASY_MAP_INTERACTIONS[index];
+            int distance;
+            if (!map_interaction_is_action(interaction->kind) ||
+                (!include_hidden &&
+                 interaction->kind == FANTASY_MAP_INTERACTION_HIDDEN) ||
+                interaction->zone != game->zone)
+                continue;
+            distance =
+                (interaction->x > game->player_x ?
+                 interaction->x - game->player_x :
+                 game->player_x - interaction->x) +
+                (interaction->y > game->player_y ?
+                 interaction->y - game->player_y :
+                 game->player_y - interaction->y);
+            if (
+                distance == target_distance &&
+                (
+                    interaction->kind != FANTASY_MAP_INTERACTION_HIDDEN ||
+                    distance == 0
+                ) &&
+                map_interaction_matches(
+                    game, interaction, interaction->x, interaction->y
+                )
+            )
+                return index;
+        }
+    }
+    return -1;
+}
+
 int game_story_flag_find(const char *id)
 {
     int index;
@@ -2162,6 +2242,19 @@ bool game_world_event_completed(const game_state *game, int x, int y)
         if (event->zone == game->zone && event->x == x && event->y == y &&
             (event->world_mask & world_bit) != 0u)
             return story_flag_index_is_set(game, event->flag);
+    }
+    return false;
+}
+
+bool game_world_interaction_completed(const game_state *game, int x, int y)
+{
+    int index;
+    if (!game) return false;
+    for (index = 0; index < FANTASY_MAP_INTERACTION_COUNT; ++index) {
+        const fantasy_map_interaction_data *interaction =
+            &FANTASY_MAP_INTERACTIONS[index];
+        if (map_interaction_matches(game, interaction, x, y))
+            return story_flag_index_is_set(game, interaction->flag);
     }
     return false;
 }
@@ -2334,6 +2427,21 @@ static bool world_cell_walkable(void *context, kilix_world_cell cell)
     uint32_t terrain = tile_terrain(tile);
     int vehicle = game ? game->vehicle_mode - 1 : -1;
     if (terrain == 0u) return false;
+    if (
+        game &&
+        map_interaction_at(
+            game, (int)cell.x, (int)cell.y,
+            FANTASY_MAP_INTERACTION_DOOR
+        ) >= 0
+    ) {
+        int interaction = map_interaction_at(
+            game, (int)cell.x, (int)cell.y,
+            FANTASY_MAP_INTERACTION_DOOR
+        );
+        if (!story_flag_index_is_set(
+                game, FANTASY_MAP_INTERACTIONS[interaction].flag))
+            return false;
+    }
     if (vehicle < 0)
         return terrain == FANTASY_TERRAIN_LAND;
     if (vehicle >= FANTASY_VEHICLE_COUNT)
@@ -2379,6 +2487,123 @@ static int event_at_or_near(const game_state *game)
         if (distance <= 1) return index;
     }
     return -1;
+}
+
+static bool trigger_step_interaction(game_state *game)
+{
+    int index;
+    if (!game) return false;
+    for (index = 0; index < FANTASY_MAP_INTERACTION_COUNT; ++index) {
+        const fantasy_map_interaction_data *interaction =
+            &FANTASY_MAP_INTERACTIONS[index];
+        int party;
+        if (
+            (
+                interaction->kind != FANTASY_MAP_INTERACTION_HAZARD &&
+                interaction->kind != FANTASY_MAP_INTERACTION_ONE_WAY
+            ) ||
+            !map_interaction_matches(
+                game, interaction, game->player_x, game->player_y
+            )
+        )
+            continue;
+        if (
+            !story_mask_satisfied(game, interaction->requires) ||
+            story_mask_overlaps(game, interaction->forbids)
+        ) {
+            set_message(game, interaction->locked_text);
+            return true;
+        }
+        if (interaction->kind == FANTASY_MAP_INTERACTION_HAZARD) {
+            for (party = 0; party < FANTASY_PARTY_COUNT; ++party) {
+                fantasy_party_member *member = &game->party[party];
+                if (
+                    game_party_member_participates(game, party) &&
+                    member->hp > 0
+                )
+                    member->hp = maximum_int(
+                        1, member->hp - interaction->value
+                    );
+            }
+            set_message(game, interaction->text);
+            return true;
+        }
+        if (!game_set_world_state(
+                game, game->world_state, interaction->next_zone,
+                interaction->next_x, interaction->next_y
+            )) {
+            set_message(game, "The authored one-way route is unavailable.");
+            return true;
+        }
+        set_message(game, interaction->text);
+        return true;
+    }
+    return false;
+}
+
+static game_event activate_map_interaction(
+    game_state *game, int interaction_index)
+{
+    const fantasy_map_interaction_data *interaction;
+    bool completed;
+    if (
+        !game || interaction_index < 0 ||
+        interaction_index >= FANTASY_MAP_INTERACTION_COUNT
+    )
+        return GAME_EVENT_ERROR;
+    interaction = &FANTASY_MAP_INTERACTIONS[interaction_index];
+    completed = story_flag_index_is_set(game, interaction->flag);
+    if (
+        !story_mask_satisfied(game, interaction->requires) ||
+        story_mask_overlaps(game, interaction->forbids)
+    ) {
+        set_message(game, interaction->locked_text);
+        return GAME_EVENT_ERROR;
+    }
+    if (interaction->kind == FANTASY_MAP_INTERACTION_SHORTCUT) {
+        if (!completed) {
+            if (!story_flag_assign(game, interaction->flag, true))
+                return GAME_EVENT_ERROR;
+            telemetry_increment(&game->telemetry.events_completed);
+        }
+        if (!game_set_world_state(
+                game, game->world_state, interaction->next_zone,
+                interaction->next_x, interaction->next_y
+            )) {
+            set_message(game, "The authored shortcut destination is unsafe.");
+            return GAME_EVENT_ERROR;
+        }
+        set_message(game, interaction->text);
+        return completed ? GAME_EVENT_CONFIRM : GAME_EVENT_QUEST;
+    }
+    if (completed) {
+        set_message(game, interaction->locked_text);
+        return GAME_EVENT_CONFIRM;
+    }
+    if (
+        interaction->kind == FANTASY_MAP_INTERACTION_TREASURE ||
+        interaction->kind == FANTASY_MAP_INTERACTION_HIDDEN
+    ) {
+        if (
+            interaction->arg < 0 ||
+            interaction->arg >= FANTASY_INVENTORY_COUNT ||
+            game->inventory[interaction->arg] >
+                99 - interaction->value
+        ) {
+            set_message(game, "That inventory stack cannot hold the full reward.");
+            return GAME_EVENT_ERROR;
+        }
+        game->inventory[interaction->arg] += interaction->value;
+        telemetry_add_u32(
+            &game->telemetry.items_acquired,
+            (uint32_t)interaction->value
+        );
+    }
+    if (!story_flag_assign(game, interaction->flag, true))
+        return GAME_EVENT_ERROR;
+    telemetry_increment(&game->telemetry.events_completed);
+    set_message(game, interaction->text);
+    return GAME_EVENT_QUEST;
 }
 
 static bool party_alive(const game_state *game)
@@ -5893,6 +6118,7 @@ game_event game_move(game_state *game, int dx, int dy)
     int vehicle;
     int party_index;
     int movement;
+    bool step_interaction = false;
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_CHRONICLE)
         return move_chronicle(game, dx, dy);
@@ -5944,18 +6170,29 @@ game_event game_move(game_state *game, int dx, int dy)
         if (game->encounter_meter < UINT16_MAX)
             game->encounter_meter++;
         moved++;
+        if (trigger_step_interaction(game)) {
+            step_interaction = true;
+            break;
+        }
     }
     if (moved == 0) {
+        int door = map_interaction_at(
+            game, game->player_x + dx, game->player_y + dy,
+            FANTASY_MAP_INTERACTION_DOOR
+        );
         uint32_t terrain = tile_terrain(
             game_zone_tile(game, game->player_x + dx, game->player_y + dy));
-        set_message(
-            game,
-            terrain == FANTASY_TERRAIN_SHALLOW ||
-            terrain == FANTASY_TERRAIN_DEEP ?
-            "This water route needs a compatible boarded vessel." :
-            (terrain == FANTASY_TERRAIN_MOUNTAIN ?
-             "Only a ridge-capable mount or aircraft can cross here." :
-             "The party cannot cross that terrain."));
+        if (door >= 0)
+            set_message(game, FANTASY_MAP_INTERACTIONS[door].locked_text);
+        else
+            set_message(
+                game,
+                terrain == FANTASY_TERRAIN_SHALLOW ||
+                terrain == FANTASY_TERRAIN_DEEP ?
+                "This water route needs a compatible boarded vessel." :
+                (terrain == FANTASY_TERRAIN_MOUNTAIN ?
+                 "Only a ridge-capable mount or aircraft can cross here." :
+                 "The party cannot cross that terrain."));
         return GAME_EVENT_ERROR;
     }
     game->walk_ticks = 12u;
@@ -5965,7 +6202,12 @@ game_event game_move(game_state *game, int dx, int dy)
     game->party_vehicle[game->active_party_group] = game->vehicle_mode;
     game->party_position_mask |=
         UINT32_C(1) << (unsigned int)game->active_party_group;
-    if (event_at_or_near(game) >= 0)
+    if (step_interaction)
+        return GAME_EVENT_CONFIRM;
+    if (
+        event_at_or_near(game) >= 0 ||
+        action_interaction_at_or_near(game, false) >= 0
+    )
         set_message(game, "An event is nearby. Press Enter to interact.");
     else
         (void)snprintf(game->message, sizeof game->message,
@@ -9142,6 +9384,7 @@ game_event game_action(game_state *game)
 {
     const fantasy_event_data *event;
     int event_index;
+    int interaction_index;
     if (!game) return GAME_EVENT_NONE;
     if (game->mode == GAME_MODE_ENCOUNTER)
         return game_confirm_battle_command(game);
@@ -9179,6 +9422,9 @@ game_event game_action(game_state *game)
     game->party_vehicle[game->active_party_group] = game->vehicle_mode;
     game->party_position_mask |=
         UINT32_C(1) << (unsigned int)game->active_party_group;
+    interaction_index = action_interaction_at_or_near(game, true);
+    if (interaction_index >= 0)
+        return activate_map_interaction(game, interaction_index);
     event_index = event_at_or_near(game);
     if (event_index < 0) {
         set_message(game, "There is nothing to interact with here.");
@@ -25193,6 +25439,424 @@ bool game_battle_explanation_selftest(
         return fail_test(
             error, error_size,
             "battle explanation deterministic replays diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static bool test_dungeon_kit_fixture(
+    uint8_t report[64], char *error, size_t error_size)
+{
+    const fantasy_dungeon_template_data *dungeon;
+    game_state game;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    size_t report_offset = 0u;
+    uint32_t kind_coverage = 0u;
+    uint32_t persistence = 0u;
+    uint32_t template_vector;
+    uint32_t treasure_vector;
+    uint32_t hidden_vector;
+    uint32_t door_vector = 0u;
+    uint32_t hazard_vector;
+    uint32_t one_way_vector = 0u;
+    uint32_t puzzle_vector = 0u;
+    uint32_t checkpoint_vector;
+    uint32_t boss_vector;
+    uint32_t shortcut_vector;
+    int treasure_flag;
+    int hidden_flag;
+    int switch_flag;
+    int door_flag;
+    int puzzle_flag;
+    int shortcut_flag;
+    int boss_flag;
+    int scenario_flag;
+    int boss_event;
+    int inventory_before;
+    int hp_before;
+    int guard;
+    int index;
+
+    if (
+        FANTASY_DUNGEON_TEMPLATE_COUNT != 1 ||
+        FANTASY_MAP_INTERACTION_COUNT !=
+            FANTASY_MAP_INTERACTION_KIND_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "dungeon template or interaction count drifted"
+        );
+    dungeon = &FANTASY_DUNGEON_TEMPLATES[0];
+    if (
+        strcmp(dungeon->id, "dungeon.rootglass-relay") != 0 ||
+        dungeon->zone != 2 ||
+        dungeon->world != FANTASY_WORLD_OVERPRINT ||
+        dungeon->encounter_region < 0 ||
+        dungeon->encounter_region >= FANTASY_ENCOUNTER_REGION_COUNT ||
+        FANTASY_ENCOUNTER_REGIONS[
+            dungeon->encounter_region
+        ].encounter_count < 1
+    )
+        return fail_test(
+            error, error_size, "dungeon template binding is invalid"
+        );
+    for (index = 0;
+         index < FANTASY_MAP_INTERACTION_KIND_COUNT; ++index) {
+        int role = dungeon->roles[index];
+        if (
+            role < 0 || role >= FANTASY_MAP_INTERACTION_COUNT ||
+            FANTASY_MAP_INTERACTIONS[role].kind !=
+                (fantasy_map_interaction_kind)index
+        )
+            return fail_test(
+                error, error_size, "dungeon role binding is invalid"
+            );
+        kind_coverage |= UINT32_C(1) << (unsigned int)index;
+    }
+    if (
+        dungeon->recovery_interaction !=
+            dungeon->roles[FANTASY_MAP_INTERACTION_SHORTCUT] ||
+        dungeon->scripted_battle_event < 0 ||
+        dungeon->scripted_battle_event >= FANTASY_EVENT_COUNT ||
+        dungeon->checkpoint_event < 0 ||
+        dungeon->checkpoint_event >= FANTASY_EVENT_COUNT ||
+        FANTASY_EVENTS[dungeon->checkpoint_event].kind !=
+            FANTASY_EVENT_SAVE_POINT
+    )
+        return fail_test(
+            error, error_size, "dungeon recovery or checkpoint is invalid"
+        );
+
+    treasure_flag =
+        game_story_flag_find("treasure.rootglass-relay-cache");
+    hidden_flag =
+        game_story_flag_find("secret.rootglass-relay-whisper");
+    switch_flag =
+        game_story_flag_find("puzzle.rootglass-north-switch");
+    door_flag =
+        game_story_flag_find("puzzle.rootglass-door-open");
+    puzzle_flag =
+        game_story_flag_find("puzzle.rootglass-relay-solved");
+    shortcut_flag =
+        game_story_flag_find("shortcut.rootglass-relay-return");
+    boss_flag =
+        game_story_flag_find("boss.rootglass-relay-warden");
+    scenario_flag =
+        game_story_flag_find("scenario.relay-second-party");
+    boss_event = test_event_index_by_id("event.rootglass-relay-warden");
+    if (
+        treasure_flag < 0 || hidden_flag < 0 || switch_flag < 0 ||
+        door_flag < 0 || puzzle_flag < 0 || shortcut_flag < 0 ||
+        boss_flag < 0 || scenario_flag < 0 || boss_event < 0 ||
+        dungeon->boss_flag != boss_flag ||
+        dungeon->scripted_battle_event != boss_event
+    )
+        return fail_test(
+            error, error_size, "dungeon stable identifiers are invalid"
+        );
+
+    game_init(&game);
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 13, 3))
+        return fail_test(
+            error, error_size, "treasure setup failed"
+        );
+    inventory_before = game.inventory[1];
+    if (
+        game_action(&game) != GAME_EVENT_QUEST ||
+        game.inventory[1] != inventory_before + 2 ||
+        !story_flag_index_is_set(&game, treasure_flag) ||
+        !game_world_interaction_completed(&game, 13, 3) ||
+        game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.inventory[1] != inventory_before + 2
+    )
+        return fail_test(
+            error, error_size, "recoverable treasure interaction failed"
+        );
+    treasure_vector =
+        (uint32_t)(game.inventory[1] - inventory_before) |
+        (UINT32_C(1) << 8u) |
+        (UINT32_C(1) << 9u);
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 15, 5) ||
+        game_action(&game) != GAME_EVENT_ERROR ||
+        story_flag_index_is_set(&game, hidden_flag) ||
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        strstr(game.message, "Press Enter") != NULL
+    )
+        return fail_test(
+            error, error_size, "hidden interaction leaked a nearby prompt"
+        );
+    inventory_before = game.inventory[2];
+    if (
+        game_action(&game) != GAME_EVENT_QUEST ||
+        game.inventory[2] != inventory_before + 1 ||
+        !story_flag_index_is_set(&game, hidden_flag)
+    )
+        return fail_test(
+            error, error_size, "hidden interaction discovery failed"
+        );
+    hidden_vector =
+        (uint32_t)(game.inventory[2] - inventory_before) |
+        (UINT32_C(1) << 8u) |
+        (UINT32_C(1) << 9u);
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 12, 3) ||
+        game_move(&game, 0, 1) != GAME_EVENT_ERROR ||
+        game.player_x != 12 || game.player_y != 3 ||
+        story_flag_index_is_set(&game, door_flag)
+    )
+        return fail_test(
+            error, error_size, "closed door collision failed"
+        );
+    door_vector |= UINT32_C(1);
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 12, 7) ||
+        game_action(&game) != GAME_EVENT_ERROR ||
+        story_flag_index_is_set(&game, puzzle_flag)
+    )
+        return fail_test(
+            error, error_size, "locked puzzle gate failed"
+        );
+    puzzle_vector |= UINT32_C(1);
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 8, 3) ||
+        game_action(&game) != GAME_EVENT_QUEST ||
+        !story_flag_index_is_set(&game, switch_flag)
+    )
+        return fail_test(
+            error, error_size, "relay switch interaction failed"
+        );
+    door_vector |= UINT32_C(1) << 1u;
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 12, 5) ||
+        game_action(&game) != GAME_EVENT_QUEST ||
+        !story_flag_index_is_set(&game, door_flag) ||
+        !game_world_interaction_completed(&game, 12, 4) ||
+        game_move(&game, 0, -1) != GAME_EVENT_CONFIRM ||
+        game.player_x != 12 || game.player_y != 4
+    )
+        return fail_test(
+            error, error_size, "opened door traversal failed"
+        );
+    door_vector |= UINT32_C(1) << 2u;
+
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 12, 5))
+        return fail_test(
+            error, error_size, "hazard setup failed"
+        );
+    game.party[0].hp = 5;
+    hp_before = game.party[1].hp;
+    if (
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game.player_x != 13 || game.player_y != 5 ||
+        game.party[0].hp != 1 ||
+        game.party[1].hp != maximum_int(1, hp_before - 12)
+    )
+        return fail_test(
+            error, error_size, "hazard damage floor failed"
+        );
+    hazard_vector =
+        (uint32_t)game.party[0].hp |
+        ((uint32_t)game.party[1].hp << 8u) |
+        ((uint32_t)hp_before << 16u);
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 2, 5) ||
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game.player_x != 3 || game.player_y != 5 ||
+        !story_flag_assign(&game, scenario_flag, true) ||
+        game_move(&game, -1, 0) != GAME_EVENT_CONFIRM ||
+        game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game.player_x != 18 || game.player_y != 3
+    )
+        return fail_test(
+            error, error_size, "one-way relay behavior failed"
+        );
+    one_way_vector =
+        UINT32_C(1) |
+        ((uint32_t)game.player_x << 8u) |
+        ((uint32_t)game.player_y << 16u);
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 12, 7) ||
+        game_action(&game) != GAME_EVENT_QUEST ||
+        !story_flag_index_is_set(&game, puzzle_flag)
+    )
+        return fail_test(
+            error, error_size, "relay puzzle completion failed"
+        );
+    puzzle_vector |= UINT32_C(1) << 1u;
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 15, 7) ||
+        game_action(&game) != GAME_EVENT_REST ||
+        game.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
+        game.checkpoint_zone != 2 ||
+        game.checkpoint_x != 15 || game.checkpoint_y != 7
+    )
+        return fail_test(
+            error, error_size, "dungeon checkpoint failed"
+        );
+    checkpoint_vector =
+        (uint32_t)game.checkpoint_x |
+        ((uint32_t)game.checkpoint_y << 8u) |
+        ((uint32_t)game.checkpoint_zone << 16u) |
+        ((uint32_t)game.checkpoint_world << 24u);
+
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 18, 10))
+        return fail_test(
+            error, error_size, "boss setup failed"
+        );
+    if (
+        game_action(&game) == GAME_EVENT_ERROR ||
+        game.event_script != boss_event
+    )
+        return fail_test(
+            error, error_size, "scripted boss did not start"
+        );
+    guard = 0;
+    while (
+        game.event_script >= 0 &&
+        game.mode != GAME_MODE_ENCOUNTER &&
+        guard++ < 16
+    ) {
+        if (game_action(&game) == GAME_EVENT_ERROR)
+            return fail_test(
+                error, error_size, "scripted boss prelude failed"
+            );
+    }
+    if (
+        game.mode != GAME_MODE_ENCOUNTER ||
+        game.encounter_id != 43 ||
+        game.event_script != boss_event
+    )
+        return fail_test(
+            error, error_size, "scripted boss encounter binding failed"
+        );
+    for (index = 0; index < game.enemy_count; ++index)
+        game.enemies[index].hp = 0;
+    complete_battle(&game);
+    if (
+        !drive_authored_event(&game, 32) ||
+        !story_flag_index_is_set(&game, boss_flag)
+    )
+        return fail_test(
+            error, error_size, "scripted boss did not resume and settle"
+        );
+    boss_vector =
+        (uint32_t)game.encounter_id |
+        ((uint32_t)boss_event << 8u) |
+        (UINT32_C(1) << 24u);
+
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 14, 10) ||
+        game_action(&game) != GAME_EVENT_QUEST ||
+        !story_flag_index_is_set(&game, shortcut_flag) ||
+        game.player_x != 2 || game.player_y != 1 ||
+        game.zone != 2 ||
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 2, 14, 10) ||
+        game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.player_x != 2 || game.player_y != 1 ||
+        game.zone != 2
+    )
+        return fail_test(
+            error, error_size, "reusable shortcut recovery failed"
+        );
+    shortcut_vector =
+        (uint32_t)game.player_x |
+        ((uint32_t)game.player_y << 8u) |
+        ((uint32_t)game.zone << 16u) |
+        (UINT32_C(1) << 24u);
+
+    if (
+        !game_validate(&game, error, error_size) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload)
+    )
+        return fail_test(
+            error, error_size, "dungeon state save round trip failed"
+        );
+    for (index = 0; index < 7; ++index) {
+        const int flags[7] = {
+            treasure_flag, hidden_flag, switch_flag, door_flag,
+            puzzle_flag, shortcut_flag, boss_flag
+        };
+        if (!story_flag_index_is_set(&restored, flags[index]))
+            return fail_test(
+                error, error_size,
+                "dungeon persistent flag was not restored"
+            );
+        persistence |= UINT32_C(1) << (unsigned int)index;
+    }
+
+    template_vector =
+        (uint32_t)dungeon->zone |
+        ((uint32_t)dungeon->world << 8u) |
+        ((uint32_t)dungeon->encounter_region << 16u);
+    test_special_report_field(report, &report_offset, UINT32_C(0x44554e47));
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_MAP_INTERACTION_COUNT |
+        ((uint32_t)FANTASY_DUNGEON_TEMPLATE_COUNT << 16u));
+    test_special_report_field(report, &report_offset, kind_coverage);
+    test_special_report_field(report, &report_offset, template_vector);
+    test_special_report_field(report, &report_offset, treasure_vector);
+    test_special_report_field(report, &report_offset, hidden_vector);
+    test_special_report_field(report, &report_offset, door_vector);
+    test_special_report_field(report, &report_offset, hazard_vector);
+    test_special_report_field(report, &report_offset, one_way_vector);
+    test_special_report_field(report, &report_offset, puzzle_vector);
+    test_special_report_field(report, &report_offset, checkpoint_vector);
+    test_special_report_field(report, &report_offset, boss_vector);
+    test_special_report_field(report, &report_offset, shortcut_vector);
+    test_special_report_field(report, &report_offset, persistence);
+    test_special_report_field(
+        report, &report_offset,
+        game.telemetry.events_completed |
+        (game.telemetry.items_acquired << 16u));
+    test_special_report_field(
+        report, &report_offset,
+        kilixstate_crc32(payload, sizeof payload));
+    if (report_offset != 64u)
+        return fail_test(
+            error, error_size, "dungeon report length drifted"
+        );
+    return true;
+}
+
+bool game_dungeon_kit_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[64] = {0};
+    uint8_t second[64] = {0};
+    if (
+        !test_dungeon_kit_fixture(
+            first, error, error_size) ||
+        !test_dungeon_kit_fixture(
+            second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "dungeon deterministic replays diverged"
+        );
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

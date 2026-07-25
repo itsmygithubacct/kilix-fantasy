@@ -135,7 +135,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail(f"invalid packaged content contract: {exc}")
         if (
             profile_report["requirements"] != 95
-            or profile_report["stable_ids"] != 496
+            or profile_report["stable_ids"] != 507
             or profile_report["save_version"] != 11
             or profile_report["save_bytes"] != 4096
         ):

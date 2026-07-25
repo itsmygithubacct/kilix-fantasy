@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (63, 20, 0),
+            (65, 18, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 496)
+        self.assertEqual(report["stable_ids"], 507)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 12)
+        self.assertEqual(report["contract_version"], 13)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -237,6 +237,22 @@ class ProfileContractTests(unittest.TestCase):
         rules["world_transformation"]["migration_versions"] = [10, 11]
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "world transformation migration versions"
+        ):
+            self.validate(rules=rules)
+
+    def test_dungeon_interaction_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["dungeon_interactions"]["activation"]["hidden"] = (
+            "action-exact-or-adjacent"
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "interaction activation"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["dungeon_interactions"]["template_roles"].remove("shortcut")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "template roles"
         ):
             self.validate(rules=rules)
 

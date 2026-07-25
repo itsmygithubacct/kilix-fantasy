@@ -34,6 +34,8 @@ MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
 MAX_COMMAND_KIT = 3
 MAX_COMMAND_SEQUENCE = 4
+MAX_MAP_INTERACTIONS = 64
+MAX_DUNGEON_TEMPLATES = 16
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
     "dialogue": "FANTASY_EVENT_DIALOGUE",
@@ -47,6 +49,21 @@ EVENT_KINDS = {
     "script": "FANTASY_EVENT_SCRIPT",
     "service": "FANTASY_EVENT_SERVICE",
 }
+MAP_INTERACTION_KINDS = {
+    "treasure": "FANTASY_MAP_INTERACTION_TREASURE",
+    "hidden": "FANTASY_MAP_INTERACTION_HIDDEN",
+    "switch": "FANTASY_MAP_INTERACTION_SWITCH",
+    "door": "FANTASY_MAP_INTERACTION_DOOR",
+    "hazard": "FANTASY_MAP_INTERACTION_HAZARD",
+    "one-way": "FANTASY_MAP_INTERACTION_ONE_WAY",
+    "puzzle": "FANTASY_MAP_INTERACTION_PUZZLE",
+    "shortcut": "FANTASY_MAP_INTERACTION_SHORTCUT",
+}
+MAP_INTERACTION_ACTION_KINDS = {
+    "treasure", "hidden", "switch", "door", "puzzle", "shortcut",
+}
+MAP_INTERACTION_STEP_KINDS = {"hazard", "one-way"}
+DUNGEON_ROLE_KEYS = set(MAP_INTERACTION_KINDS)
 WORLD_STATES = {
     "world.crowned": "FANTASY_WORLD_CROWNED",
     "world.overprint": "FANTASY_WORLD_OVERPRINT",
@@ -452,8 +469,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 7:
-        fail("schema_version must be 7")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 8:
+        fail("schema_version must be 8")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -1154,6 +1171,169 @@ def load_campaign(
                         "contains an unknown tile"
                     )
 
+    zone_indexes = {
+        zone["id"]: index for index, zone in enumerate(zones)
+    }
+    interactions = data.get("map_interactions")
+    if (
+        not isinstance(interactions, list)
+        or not 1 <= len(interactions) <= MAX_MAP_INTERACTIONS
+    ):
+        fail(
+            "map_interactions must contain "
+            f"1..{MAX_MAP_INTERACTIONS} records"
+        )
+    interaction_ids: set[str] = set()
+    interaction_by_id: dict[str, dict] = {}
+    interaction_position_worlds: dict[
+        tuple[int, int, int], set[str]
+    ] = {}
+    interaction_produced_flags: set[str] = set()
+    required_interaction_tiles = {
+        "treasure": "!",
+        "hidden": ".",
+        "switch": "P",
+        "door": "+",
+        "hazard": "%",
+        "one-way": ">",
+        "puzzle": "P",
+        "shortcut": "+",
+    }
+    for index, interaction in enumerate(interactions):
+        if not isinstance(interaction, dict) or set(interaction) != {
+            "id", "zone", "x", "y", "kind", "worlds", "flag",
+            "requires", "forbids", "arg", "value", "next_zone",
+            "next_x", "next_y", "text", "locked_text",
+        }:
+            fail(f"map interaction {index} fields are invalid")
+        interaction_id = interaction.get("id")
+        zone_id = interaction.get("zone")
+        x = interaction.get("x")
+        y = interaction.get("y")
+        kind = interaction.get("kind")
+        worlds = interaction.get("worlds")
+        flag_id = interaction.get("flag")
+        requires = interaction.get("requires")
+        forbids = interaction.get("forbids")
+        if (
+            not isinstance(interaction_id, str)
+            or STABLE_ID.fullmatch(interaction_id) is None
+            or not interaction_id.startswith("interaction.")
+            or interaction_id in interaction_ids
+        ):
+            fail(f"map interaction {index} identity is invalid")
+        if (
+            zone_id not in zone_indexes
+            or not is_integer(x)
+            or not is_integer(y)
+            or not 0 <= x < WIDTH
+            or not 0 <= y < HEIGHT
+            or kind not in MAP_INTERACTION_KINDS
+            or not isinstance(worlds, list)
+            or not worlds
+            or any(world not in WORLD_STATES for world in worlds)
+            or len(worlds) != len(set(worlds))
+        ):
+            fail(f"map interaction {index} placement is invalid")
+        if (
+            (flag_id is not None and flag_id not in story_flag_indexes)
+            or not isinstance(requires, list)
+            or not isinstance(forbids, list)
+            or any(flag not in story_flag_indexes for flag in requires)
+            or any(flag not in story_flag_indexes for flag in forbids)
+            or len(requires) != len(set(requires))
+            or len(forbids) != len(set(forbids))
+            or set(requires) & set(forbids)
+            or flag_id in set(requires) | set(forbids)
+        ):
+            fail(f"map interaction {index} flag contract is invalid")
+        if (
+            (kind in MAP_INTERACTION_ACTION_KINDS and flag_id is None)
+            or (kind in MAP_INTERACTION_STEP_KINDS and flag_id is not None)
+        ):
+            fail(f"map interaction {index} persistence is invalid")
+        if flag_id is not None:
+            if flag_id in interaction_produced_flags:
+                fail("map interaction completion flags must be unique")
+            interaction_produced_flags.add(flag_id)
+        if (
+            not is_integer(interaction.get("arg"))
+            or not is_integer(interaction.get("value"))
+            or not is_integer(interaction.get("next_x"))
+            or not is_integer(interaction.get("next_y"))
+            or not valid_text(interaction.get("text"), 120)
+            or not valid_text(interaction.get("locked_text"), 120)
+        ):
+            fail(f"map interaction {index} values are invalid")
+        if kind in {"treasure", "hidden"}:
+            if (
+                not 0 <= interaction["arg"] < MAX_INVENTORY_ITEMS
+                or not 1 <= interaction["value"] <= 99
+                or interaction.get("next_zone") is not None
+                or interaction["next_x"] != 0
+                or interaction["next_y"] != 0
+            ):
+                fail(f"map interaction {index} reward is invalid")
+        elif kind == "hazard":
+            if (
+                interaction["arg"] != 0
+                or not 1 <= interaction["value"] <= 999
+                or interaction.get("next_zone") is not None
+                or interaction["next_x"] != 0
+                or interaction["next_y"] != 0
+            ):
+                fail(f"map interaction {index} hazard is invalid")
+        elif kind in {"one-way", "shortcut"}:
+            next_zone = interaction.get("next_zone")
+            next_x = interaction["next_x"]
+            next_y = interaction["next_y"]
+            if (
+                interaction["arg"] != 0
+                or interaction["value"] != 0
+                or next_zone not in zone_indexes
+                or next_zone != zone_id
+                or not 0 <= next_x < WIDTH
+                or not 0 <= next_y < HEIGHT
+            ):
+                fail(f"map interaction {index} destination is invalid")
+            for world in worlds:
+                world_index = EXPECTED_WORLD_IDS.index(world)
+                tile = zones[zone_indexes[next_zone]]["variants"][
+                    world_index
+                ]["rows"][next_y][next_x]
+                if TILE_TERRAINS.get(tile) != "land":
+                    fail(
+                        f"map interaction {index} destination is unsafe"
+                    )
+        elif (
+            interaction["arg"] != 0
+            or interaction["value"] != 0
+            or interaction.get("next_zone") is not None
+            or interaction["next_x"] != 0
+            or interaction["next_y"] != 0
+        ):
+            fail(f"map interaction {index} unused values differ")
+        if kind in {"door", "puzzle", "shortcut"} and not requires:
+            fail(f"map interaction {index} gate has no prerequisite")
+        position = (zone_indexes[zone_id], x, y)
+        occupied_worlds = interaction_position_worlds.setdefault(
+            position, set()
+        )
+        if occupied_worlds & set(worlds):
+            fail(f"duplicate map interaction position {position}")
+        occupied_worlds.update(worlds)
+        for world in worlds:
+            world_index = EXPECTED_WORLD_IDS.index(world)
+            tile = zones[zone_indexes[zone_id]]["variants"][
+                world_index
+            ]["rows"][y][x]
+            if tile != required_interaction_tiles[kind]:
+                fail(
+                    f"map interaction {index} lacks its authored map symbol"
+                )
+        interaction_ids.add(interaction_id)
+        interaction_by_id[interaction_id] = interaction
+
     for index, vehicle in enumerate(vehicles):
         start_position = vehicle["start"]
         zone = start_position["zone"]
@@ -1796,6 +1976,14 @@ def load_campaign(
             "the authored scene catalog"
         )
 
+    script_battles = {
+        script["id"]: {
+            instruction["args"][0]
+            for instruction in script["program"]
+            if instruction["op"] == "battle"
+        }
+        for script in scripts
+    }
     events = data.get("events")
     if isinstance(events, list) and len(events) > MAX_EVENT_RECORDS:
         fail("events exceed the one-byte save index capacity")
@@ -1944,11 +2132,19 @@ def load_campaign(
             rows = zones[zone]["variants"][world_index]["rows"]
             if rows[y][x] == "#":
                 fail(f"event {index} anchor is blocked")
-            symbol = required_tiles[kind]
+            symbols = {required_tiles[kind]}
+            if (
+                kind == "script"
+                and any(
+                    encounters[encounter]["boss"] == 1
+                    for encounter in script_battles[script_id]
+                )
+            ):
+                symbols.add("B")
             symbol_nearby = any(
                 0 <= x + dx < WIDTH
                 and 0 <= y + dy < HEIGHT
-                and rows[y + dy][x + dx] == symbol
+                and rows[y + dy][x + dx] in symbols
                 for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))
             )
             if not symbol_nearby:
@@ -1958,14 +2154,6 @@ def load_campaign(
                 )
 
     stable_boss_encounters: set[int] = set()
-    script_battles = {
-        script["id"]: {
-            instruction["args"][0]
-            for instruction in script["program"]
-            if instruction["op"] == "battle"
-        }
-        for script in scripts
-    }
     for event in events:
         if event["flag"] is None:
             continue
@@ -1980,11 +2168,20 @@ def load_campaign(
         "character.cairn-enabled",
         "world.route-anomalies",
     }
+    produced_flags.update(interaction_produced_flags)
     for index, event in enumerate(events):
         if (
             set(event["requires"]) | set(event["forbids"])
         ) - produced_flags - externally_produced_flags:
             fail(f"event {index} references a flag no event produces")
+    for index, interaction in enumerate(interactions):
+        if (
+            set(interaction["requires"]) | set(interaction["forbids"])
+        ) - produced_flags - externally_produced_flags:
+            fail(
+                f"map interaction {index} references a flag no event "
+                "or interaction produces"
+            )
 
     for world_index, world in enumerate(EXPECTED_WORLD_IDS):
         zone_entries: dict[int, set[tuple[int, int]]] = {}
@@ -2016,21 +2213,50 @@ def load_campaign(
             rows = zone["variants"][world_index]["rows"]
             frontier = list(zone_entries.get(zone_index, set()))
             reachable = set(frontier)
-            while frontier:
-                current_x, current_y = frontier.pop()
-                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                    position = (current_x + dx, current_y + dy)
-                    next_x, next_y = position
+            while True:
+                while frontier:
+                    current_x, current_y = frontier.pop()
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        position = (current_x + dx, current_y + dy)
+                        next_x, next_y = position
+                        if (
+                            position in reachable
+                            or not 0 <= next_x < WIDTH
+                            or not 0 <= next_y < HEIGHT
+                        ):
+                            continue
+                        if rows[next_y][next_x] == "#":
+                            continue
+                        reachable.add(position)
+                        frontier.append(position)
+                for interaction in interactions:
                     if (
-                        position in reachable
-                        or not 0 <= next_x < WIDTH
-                        or not 0 <= next_y < HEIGHT
+                        interaction["zone"] != zone["id"]
+                        or world not in interaction["worlds"]
+                        or interaction["kind"] not in
+                            {"one-way", "shortcut"}
+                        or (interaction["x"], interaction["y"])
+                            not in reachable
                     ):
                         continue
-                    if rows[next_y][next_x] == "#":
-                        continue
-                    reachable.add(position)
-                    frontier.append(position)
+                    destination = (
+                        interaction["next_x"], interaction["next_y"]
+                    )
+                    if destination not in reachable:
+                        reachable.add(destination)
+                        frontier.append(destination)
+                if not frontier:
+                    break
+            for interaction_index, interaction in enumerate(interactions):
+                if (
+                    world in interaction["worlds"]
+                    and interaction["zone"] == zone["id"]
+                    and (interaction["x"], interaction["y"]) not in reachable
+                ):
+                    fail(
+                        f"map interaction {interaction_index} is unreachable "
+                        f"from every {world} zone entry"
+                    )
             for event_index, event in enumerate(events):
                 if (
                     world in event["worlds"]
@@ -2066,15 +2292,146 @@ def load_campaign(
             if new_flags != attainable_flags:
                 attainable_flags = new_flags
                 changed = True
+        for interaction in interactions:
+            if (
+                zone_indexes[interaction["zone"]] not in accessible_zones
+                or set(interaction["requires"]) - attainable_flags
+            ):
+                continue
+            if (
+                interaction["flag"] is not None
+                and interaction["flag"] not in attainable_flags
+            ):
+                attainable_flags.add(interaction["flag"])
+                changed = True
     for event_index, event in enumerate(events):
         if set(event["requires"]) - attainable_flags:
             fail(f"event {event_index} is gated behind an unattainable campaign path")
+    for interaction_index, interaction in enumerate(interactions):
+        if set(interaction["requires"]) - attainable_flags:
+            fail(
+                f"map interaction {interaction_index} is gated behind "
+                "an unattainable campaign path"
+            )
+
+    dungeon_templates = data.get("dungeon_templates")
+    if (
+        not isinstance(dungeon_templates, list)
+        or not 1 <= len(dungeon_templates) <= MAX_DUNGEON_TEMPLATES
+    ):
+        fail(
+            "dungeon_templates must contain "
+            f"1..{MAX_DUNGEON_TEMPLATES} records"
+        )
+    event_by_id = {event["id"]: event for event in events}
+    region_by_id = {
+        region["id"]: region for region in encounter_regions
+    }
+    template_ids: set[str] = set()
+    assigned_interactions: set[str] = set()
+    for index, template in enumerate(dungeon_templates):
+        if not isinstance(template, dict) or set(template) != {
+            "id", "zone", "world", "encounter_region", "roles",
+            "scripted_battle", "checkpoint", "boss_flag", "recovery",
+        }:
+            fail(f"dungeon template {index} fields are invalid")
+        template_id = template.get("id")
+        zone_id = template.get("zone")
+        world = template.get("world")
+        roles = template.get("roles")
+        scripted_battle_id = template.get("scripted_battle")
+        checkpoint_id = template.get("checkpoint")
+        boss_flag = template.get("boss_flag")
+        recovery_id = template.get("recovery")
+        if (
+            not isinstance(template_id, str)
+            or STABLE_ID.fullmatch(template_id) is None
+            or not template_id.startswith("dungeon.")
+            or template_id in template_ids
+            or zone_id not in zone_indexes
+            or world not in WORLD_STATES
+            or "dungeon" not in zones[zone_indexes[zone_id]]["kind"]
+            or not isinstance(roles, dict)
+            or set(roles) != DUNGEON_ROLE_KEYS
+            or any(
+                not isinstance(value, str)
+                or value not in interaction_by_id
+                for value in roles.values()
+            )
+            or len(set(roles.values())) != len(roles)
+        ):
+            fail(f"dungeon template {index} identity or roles are invalid")
+        for kind, interaction_id in roles.items():
+            interaction = interaction_by_id[interaction_id]
+            if (
+                interaction["kind"] != kind
+                or interaction["zone"] != zone_id
+                or world not in interaction["worlds"]
+            ):
+                fail(
+                    f"dungeon template {index} interaction role is invalid"
+                )
+            if interaction_id in assigned_interactions:
+                fail("map interactions may belong to only one dungeon template")
+            assigned_interactions.add(interaction_id)
+        region = region_by_id.get(template.get("encounter_region"))
+        if (
+            region is None
+            or region["zone"] != zone_indexes[zone_id]
+            or world not in region["worlds"]
+            or not region["encounters"]
+        ):
+            fail(f"dungeon template {index} encounter set is invalid")
+        scripted_battle = event_by_id.get(scripted_battle_id)
+        if (
+            scripted_battle is None
+            or scripted_battle["zone"] != zone_indexes[zone_id]
+            or world not in scripted_battle["worlds"]
+            or scripted_battle["kind"] != "script"
+            or scripted_battle["flag"] != boss_flag
+            or boss_flag not in story_flag_indexes
+            or boss_flag not in
+                script_produced_flags[scripted_battle["script"]]
+            or not any(
+                encounters[encounter]["boss"] == 1
+                for encounter in script_battles[
+                    scripted_battle["script"]
+                ]
+            )
+        ):
+            fail(f"dungeon template {index} scripted battle is invalid")
+        checkpoint = event_by_id.get(checkpoint_id)
+        if (
+            checkpoint is None
+            or checkpoint["zone"] != zone_indexes[zone_id]
+            or world not in checkpoint["worlds"]
+            or checkpoint["kind"] != "save_point"
+        ):
+            fail(f"dungeon template {index} checkpoint is invalid")
+        if (
+            recovery_id != roles["shortcut"]
+            or interaction_by_id[recovery_id]["kind"] != "shortcut"
+        ):
+            fail(f"dungeon template {index} recovery route is invalid")
+        template_ids.add(template_id)
+    if assigned_interactions != interaction_ids:
+        fail("every map interaction must belong to one dungeon template")
 
     return data
 
 
 def render_header(data: dict, source: Path) -> str:
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    zone_indexes = {
+        zone["id"]: index for index, zone in enumerate(data["zones"])
+    }
+    event_indexes = {
+        event["id"]: index for index, event in enumerate(data["events"])
+    }
+    interaction_indexes = {
+        interaction["id"]: index
+        for index, interaction in enumerate(data["map_interactions"])
+    }
     command_indexes = {
         command["id"]: index for index, command in enumerate(data["commands"])
     }
@@ -2138,6 +2495,10 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_FORM_COUNT {len(data['forms'])}",
         f"#define FANTASY_ZONE_COUNT {len(data['zones'])}",
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
+        f"#define FANTASY_MAP_INTERACTION_COUNT "
+        f"{len(data['map_interactions'])}",
+        f"#define FANTASY_DUNGEON_TEMPLATE_COUNT "
+        f"{len(data['dungeon_templates'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
         f"{len(flattened_instructions)}",
         f"#define FANTASY_STORY_FLAG_COUNT {len(data['story_flags'])}",
@@ -2431,6 +2792,41 @@ def render_header(data: dict, source: Path) -> str:
         )
     lines.extend((
         "};",
+        "static const fantasy_map_interaction_data "
+        "FANTASY_MAP_INTERACTIONS[FANTASY_MAP_INTERACTION_COUNT] = {",
+    ))
+    for interaction in data["map_interactions"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(interaction["id"]),
+                str(zone_indexes[interaction["zone"]]),
+                str(interaction["x"]), str(interaction["y"]),
+                MAP_INTERACTION_KINDS[interaction["kind"]],
+                world_mask_expression(interaction["worlds"]),
+                (
+                    "-1"
+                    if interaction["flag"] is None
+                    else str(story_flag_indexes[interaction["flag"]])
+                ),
+                story_mask_initializer(
+                    interaction["requires"], story_flag_indexes
+                ),
+                story_mask_initializer(
+                    interaction["forbids"], story_flag_indexes
+                ),
+                str(interaction["arg"]), str(interaction["value"]),
+                (
+                    "-1"
+                    if interaction["next_zone"] is None
+                    else str(zone_indexes[interaction["next_zone"]])
+                ),
+                str(interaction["next_x"]), str(interaction["next_y"]),
+                c_string(interaction["text"]),
+                c_string(interaction["locked_text"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
         "static const fantasy_encounter_region_data "
         "FANTASY_ENCOUNTER_REGIONS[FANTASY_ENCOUNTER_REGION_COUNT] = {",
     ))
@@ -2531,6 +2927,29 @@ def render_header(data: dict, source: Path) -> str:
         ]
         values.append("{" + ", ".join(c_string(line) for line in event["lines"]) + "}")
         lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_dungeon_template_data "
+        "FANTASY_DUNGEON_TEMPLATES[FANTASY_DUNGEON_TEMPLATE_COUNT] = {",
+    ))
+    for template in data["dungeon_templates"]:
+        role_indexes = [
+            interaction_indexes[template["roles"][kind]]
+            for kind in MAP_INTERACTION_KINDS
+        ]
+        lines.append(
+            "    {" + ", ".join((
+                c_string(template["id"]),
+                str(zone_indexes[template["zone"]]),
+                WORLD_STATES[template["world"]],
+                str(region_indexes[template["encounter_region"]]),
+                "{" + ", ".join(map(str, role_indexes)) + "}",
+                str(event_indexes[template["scripted_battle"]]),
+                str(event_indexes[template["checkpoint"]]),
+                str(story_flag_indexes[template["boss_flag"]]),
+                str(interaction_indexes[template["recovery"]]),
+            )) + "},"
+        )
     lines.append("};")
     lines.append("static const fantasy_enemy_data FANTASY_ENEMY_CATALOG[FANTASY_ENEMY_CATALOG_COUNT] = {")
     for enemy in data["enemies"]:

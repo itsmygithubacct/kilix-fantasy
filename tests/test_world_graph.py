@@ -90,6 +90,23 @@ class WorldGraphTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("without recording a checkpoint", result.stderr)
 
+    def test_one_way_route_must_reach_the_dungeon_workflow(self):
+        data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        interaction = next(
+            entry
+            for entry in data["map_interactions"]
+            if entry["kind"] == "one-way"
+        )
+        interaction["next_x"] = 2
+        interaction["next_y"] = 5
+        result = self.run_validator(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(
+            "unreachable authored interactions" in result.stderr
+            or "unreachable authored events" in result.stderr,
+            result.stderr,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

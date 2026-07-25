@@ -122,7 +122,7 @@ def validate_dashboard(
     require(document["targets"] == TARGETS, "scale targets differ")
     require(document["subtargets"] == SUBTARGETS, "scale subtargets differ")
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 7, "campaign schema must be 7")
+    require(campaign.get("schema_version") == 8, "campaign schema must be 8")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity differs")
     require(isinstance(rules, dict), "rules must be an object")
@@ -154,7 +154,7 @@ def validate_dashboard(
     )
     interiors = validate_classification_entries(
         classifications["interiors"],
-        {"id", "zone", "event"},
+        {"id", "zone", "anchor"},
         "interior",
         "interior",
     )
@@ -183,6 +183,7 @@ def validate_dashboard(
     summons = campaign.get("summons")
     services = campaign.get("services")
     worlds = campaign.get("world_states")
+    interactions = campaign.get("map_interactions")
     for label, collection in (
         ("zones", zones),
         ("events", events),
@@ -196,11 +197,17 @@ def validate_dashboard(
         ("summons", summons),
         ("services", services),
         ("world states", worlds),
+        ("map interactions", interactions),
     ):
         require(isinstance(collection, list), f"campaign {label} must be an array")
 
     zone_ids = {zone.get("id") for zone in zones if isinstance(zone, dict)}
     event_ids = {event.get("id") for event in events if isinstance(event, dict)}
+    interaction_ids = {
+        interaction.get("id")
+        for interaction in interactions
+        if isinstance(interaction, dict)
+    }
     enemy_names = [
         enemy.get("name") for enemy in enemies if isinstance(enemy, dict)
     ]
@@ -213,6 +220,14 @@ def validate_dashboard(
         len(event_ids) == len(events)
         and all(isinstance(identifier, str) for identifier in event_ids),
         "campaign event IDs are absent or not unique",
+    )
+    require(
+        len(interaction_ids) == len(interactions)
+        and all(
+            isinstance(identifier, str)
+            for identifier in interaction_ids
+        ),
+        "campaign interaction IDs are absent or not unique",
     )
     require(
         len(enemy_names) == len(enemies)
@@ -229,8 +244,8 @@ def validate_dashboard(
         "site events must be unique",
     )
     require(
-        len({entry["event"] for entry in interiors}) == len(interiors),
-        "interior events must be unique",
+        len({entry["anchor"] for entry in interiors}) == len(interiors),
+        "interior anchors must be unique",
     )
     require(
         len({entry["event"] for entry in optional}) == len(optional),
@@ -238,9 +253,34 @@ def validate_dashboard(
     )
     for entry in hubs:
         require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
-    for entry in sites + interiors:
+    for entry in sites:
         require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
         require(entry["event"] in event_ids, f"{entry['id']} references no event")
+    event_zones = {
+        event["id"]: zones[event["zone"]]["id"]
+        for event in events
+        if (
+            isinstance(event, dict)
+            and isinstance(event.get("zone"), int)
+            and 0 <= event["zone"] < len(zones)
+        )
+    }
+    interaction_zones = {
+        interaction["id"]: interaction.get("zone")
+        for interaction in interactions
+        if isinstance(interaction, dict)
+    }
+    anchor_zones = {**event_zones, **interaction_zones}
+    for entry in interiors:
+        require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
+        require(
+            entry["anchor"] in event_ids | interaction_ids,
+            f"{entry['id']} references no event or interaction anchor",
+        )
+        require(
+            anchor_zones.get(entry["anchor"]) == entry["zone"],
+            f"{entry['id']} anchor belongs to another zone",
+        )
     for entry in optional:
         require(entry["event"] in event_ids, f"{entry['id']} references no event")
 

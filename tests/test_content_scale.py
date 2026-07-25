@@ -49,10 +49,10 @@ class ContentScaleTests(unittest.TestCase):
         )
         self.assertEqual(report["metrics"]["major_hubs"], 10)
         self.assertEqual(report["metrics"]["major_sites"], 24)
-        self.assertEqual(report["metrics"]["minor_interiors"], 0)
+        self.assertEqual(report["metrics"]["minor_interiors"], 10)
         self.assertEqual(report["metrics"]["enemy_records"], 31)
-        self.assertEqual(report["metrics"]["encounter_formations"], 43)
-        self.assertEqual(report["submetrics"]["boss_setpieces"], 15)
+        self.assertEqual(report["metrics"]["encounter_formations"], 44)
+        self.assertEqual(report["submetrics"]["boss_setpieces"], 16)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
         dashboard = deepcopy(self.dashboard)
@@ -87,6 +87,14 @@ class ContentScaleTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ScaleError, "optional sequence events must be unique"
+        ):
+            self.validate(dashboard=dashboard)
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["interiors"][1]["anchor"] = (
+            dashboard["classifications"]["interiors"][0]["anchor"]
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "interior anchors must be unique"
         ):
             self.validate(dashboard=dashboard)
 

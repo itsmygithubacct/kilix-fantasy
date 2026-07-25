@@ -15,6 +15,13 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
   puzzles, 16 services, waystones, dialogue, and scripted battles all come
   from campaign data.
+- The Rootglass Relay is the first reusable dungeon template: eight authored
+  interaction roles bind a treasure, unprompted secret, switch, gated door,
+  nonlethal floor hazard, one-way relay, prerequisite puzzle, and reusable
+  return shortcut to an encounter region, scripted boss, checkpoint, and
+  recovery route. Step and action semantics, persistence, collision changes,
+  safe relocation, and save/load continuation are data-driven.
+  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `c5253be9`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -24,7 +31,7 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `5eccea1d`; current and version-10 saves retain the transformed world,
+  at CRC `bf2a700f`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -55,7 +62,7 @@ traversable postgame. Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `69508635`, alongside
+  and scripted-outcome save/resume behavior at CRC `8fae11b3`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -264,9 +271,9 @@ defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 496 stable IDs, including
+portable packages. The rules manifest freezes 507 stable IDs, including
 semantic story flags, worlds, vehicles, encounter regions, services, scripts,
-and authored events.
+authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
 `make test-scale` reports current progress without treating incomplete scale as
@@ -275,7 +282,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 218
+must account for every media hash. `make test-release-clean` scans all 219
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -329,8 +336,8 @@ battle reward/eligibility/defeat coverage, protected-goods lifecycle checks,
 row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
-an 85-case compiler rejection corpus covering
-all 26 authored record families, 43 cross-record relations, and 16 spell
+the 98-case compiler rejection corpus covering
+all 28 authored record families, 54 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller

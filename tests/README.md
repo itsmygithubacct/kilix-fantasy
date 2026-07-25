@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 85-case malformed-content corpus at
-CRC `079589a5`. Every one of 26 campaign/cinematic record families, 43
+`test_compiler_negative.py` freezes the 98-case malformed-content corpus at
+CRC `4302cc90`. Every one of 28 campaign/cinematic record families, 54
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -143,18 +143,27 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `0db093f3`. It freezes all eight condition families, six inspection
+against CRC `ad7c5261`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `5eccea1d`. It visits and walks all 51 world/zone variants, freezes
+CRC `bf2a700f`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
 safe legacy-world default for version 9. It also binds encounter-region
 backdrops and all eight authored music scenes to the runtime.
+
+`test_dungeon_kit.py` runs the Rootglass Relay audit twice against CRC
+`c5253be9`. Its 64-byte report covers all eight authored interaction kinds,
+exactly-once treasure and secret rewards, hidden prompt policy, door collision,
+switch and puzzle prerequisites, nonlethal hazards, locked and active one-way
+travel, the waystone checkpoint, resumable scripted boss, reusable recovery
+shortcut, and version-11 persistence. The compiler and world-graph suites
+separately freeze template role coverage, binding integrity, interaction
+reachability, and destination safety.
 
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
 against CRC `c109320d`. It covers member and slot masks, a locked alternate
@@ -180,10 +189,11 @@ camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 129 events, 32 encounter regions, every recovery route,
-all three ending eligibility paths, and postgame reachability from authored
-data; its negative cases reject a stranded traversal role, missing finale,
-unsafe transformation checkpoint, or divergent ending postcondition.
+world/zone variants, 131 events, eight map interactions, 32 encounter regions,
+every recovery route, all three ending eligibility paths, and postgame
+reachability from authored data; its negative cases reject a stranded
+traversal role, missing finale, unsafe transformation checkpoint, unreachable
+one-way destination, or divergent ending postcondition.
 
 `test_telemetry.py` runs the fixed-seed local-session fixture twice and
 requires byte-identical canonical JSON. It checks catalog array dimensions,
@@ -194,7 +204,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `69508635`. The in-process fixture rejects an underfunded Open
+against CRC `8fae11b3`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,

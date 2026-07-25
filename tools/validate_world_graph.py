@@ -82,6 +82,18 @@ def build_foot_components(
         tuple[str, int], list[set[tuple[int, int]]]
     ] = {}
     cell_component: dict[tuple[str, int, int, int], int] = {}
+    closed_doors = {
+        (world, interaction["zone"], interaction["x"], interaction["y"])
+        for interaction in data.get("map_interactions", [])
+        if (
+            isinstance(interaction, dict)
+            and interaction.get("kind") == "door"
+        )
+        for world in interaction.get("worlds", [])
+    }
+    zone_indexes = {
+        zone["id"]: index for index, zone in enumerate(data["zones"])
+    }
     for world_id in world_ids:
         for zone_index in range(len(data["zones"])):
             rows = variant_for(data, world_id, zone_index)["rows"]
@@ -89,7 +101,14 @@ def build_foot_components(
             zone_components: list[set[tuple[int, int]]] = []
             for y, row in enumerate(rows):
                 for x, tile in enumerate(row):
-                    if tile in BLOCKED_ON_FOOT or (x, y) in seen:
+                    zone_id = data["zones"][zone_index]["id"]
+                    if (
+                        tile in BLOCKED_ON_FOOT or
+                        (
+                            world_id, zone_id, x, y
+                        ) in closed_doors or
+                        (x, y) in seen
+                    ):
                         continue
                     frontier = [(x, y)]
                     seen.add((x, y))
@@ -112,6 +131,12 @@ def build_foot_components(
                                 or next_x >= len(rows[next_y])
                                 or rows[next_y][next_x]
                                 in BLOCKED_ON_FOOT
+                                or (
+                                    world_id,
+                                    data["zones"][zone_index]["id"],
+                                    next_x,
+                                    next_y,
+                                ) in closed_doors
                             ):
                                 continue
                             seen.add(position)
@@ -123,6 +148,8 @@ def build_foot_components(
                             (world_id, zone_index, cell_x, cell_y)
                         ] = component_index
             components[(world_id, zone_index)] = zone_components
+    if len(zone_indexes) != len(data["zones"]):
+        fail("zone IDs are not unique")
     return components, cell_component
 
 
@@ -159,6 +186,33 @@ def interaction_components(
                 (world_id, event["zone"], cell_component[key])
             )
     return result
+
+
+def map_interaction_components(
+    data: dict[str, Any],
+    interaction: dict[str, Any],
+    world_id: str,
+    cell_component: dict[tuple[str, int, int, int], int],
+) -> set[tuple[str, int, int]]:
+    zone_indexes = {
+        zone["id"]: index for index, zone in enumerate(data["zones"])
+    }
+    zone = zone_indexes.get(interaction["zone"])
+    if zone is None:
+        fail(f"{interaction['id']} references no zone")
+    candidates = [(interaction["x"], interaction["y"])]
+    if interaction["kind"] not in {"hazard", "one-way"}:
+        candidates.extend((
+            (interaction["x"] - 1, interaction["y"]),
+            (interaction["x"] + 1, interaction["y"]),
+            (interaction["x"], interaction["y"] - 1),
+            (interaction["x"], interaction["y"] + 1),
+        ))
+    return {
+        (world_id, zone, cell_component[(world_id, zone, x, y)])
+        for x, y in candidates
+        if (world_id, zone, x, y) in cell_component
+    }
 
 
 def new_script_state(
@@ -452,6 +506,11 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         fail("world graph requires distinct pre/post world states")
     if any(event["forbids"] for event in data["events"]):
         fail("world graph proof requires monotonic event availability")
+    if any(
+        interaction["forbids"]
+        for interaction in data.get("map_interactions", [])
+    ):
+        fail("world graph proof requires monotonic interaction availability")
     for script in data["scripts"]:
         for instruction in script["skip"]:
             if instruction["op"] == "flag" and instruction["args"][0] != 0:
@@ -475,7 +534,11 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
 
     reached = {(start["world"], start["zone"], start_component)}
     reached_events: set[int] = set()
+    reached_interactions: set[int] = set()
     processed: set[tuple[int, tuple[str, int, int]]] = set()
+    processed_interactions: set[
+        tuple[int, tuple[str, int, int]]
+    ] = set()
     flags: set[str] = set()
     unlocked = 0
     party_group = 0
@@ -491,6 +554,72 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     changed = True
     while changed:
         changed = False
+        for interaction_index, interaction in enumerate(
+            data.get("map_interactions", [])
+        ):
+            if (
+                interaction["flag"] is not None and
+                interaction_index in reached_interactions
+            ):
+                continue
+            for world in interaction["worlds"]:
+                components = map_interaction_components(
+                    data, interaction, world, cell_component
+                )
+                for component in sorted(components & reached):
+                    process_key = (interaction_index, component)
+                    if (
+                        interaction["flag"] is None and
+                        process_key in processed_interactions
+                    ):
+                        continue
+                    if (
+                        not set(interaction["requires"]).issubset(flags)
+                        or set(interaction["forbids"]) & flags
+                    ):
+                        continue
+                    processed_interactions.add(process_key)
+                    reached_interactions.add(interaction_index)
+                    changed = True
+                    if interaction["flag"] is not None:
+                        flags.add(interaction["flag"])
+                    if interaction["kind"] == "door":
+                        reached.update(components)
+                    if interaction["kind"] in {"one-way", "shortcut"}:
+                        zone_indexes = {
+                            zone["id"]: index
+                            for index, zone in enumerate(data["zones"])
+                        }
+                        destination_zone = zone_indexes[
+                            interaction["next_zone"]
+                        ]
+                        require_land(
+                            data, world, destination_zone,
+                            interaction["next_x"], interaction["next_y"],
+                            interaction["id"],
+                        )
+                        destination_component = cell_component.get((
+                            world,
+                            destination_zone,
+                            interaction["next_x"],
+                            interaction["next_y"],
+                        ))
+                        if destination_component is None:
+                            fail(
+                                f"{interaction['id']} reaches no "
+                                "foot component"
+                            )
+                        reached.add((
+                            world,
+                            destination_zone,
+                            destination_component,
+                        ))
+                    break
+                if (
+                    interaction["flag"] is not None and
+                    interaction_index in reached_interactions
+                ):
+                    break
         for event_index, event in enumerate(data["events"]):
             if event["flag"] is not None and event_index in reached_events:
                 continue
@@ -620,6 +749,17 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
             if index not in reached_events
         ]
         fail("unreachable authored events: " + ", ".join(missing))
+    if len(reached_interactions) != len(
+        data.get("map_interactions", [])
+    ):
+        missing = [
+            interaction["id"]
+            for index, interaction in enumerate(
+                data.get("map_interactions", [])
+            )
+            if index not in reached_interactions
+        ]
+        fail("unreachable authored interactions: " + ", ".join(missing))
     reached_worlds = {world for world, _, _ in reached}
     if reached_worlds != set(world_ids):
         fail("not every world state is reachable")
@@ -819,6 +959,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         "worlds": len(reached_worlds),
         "world_zones": len(reached_world_zones),
         "events": len(reached_events),
+        "interactions": len(reached_interactions),
         "vehicles": len(exercised_vehicles),
         "party_groups": len(party_groups),
         "services": len(services_seen),

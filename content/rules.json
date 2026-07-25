@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 12,
+  "contract_version": 13,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -545,6 +545,62 @@
       "runtime_mode": "battle-explanation-test"
     }
   },
+  "dungeon_interactions": {
+    "kinds": [
+      "treasure",
+      "hidden",
+      "switch",
+      "door",
+      "hazard",
+      "one-way",
+      "puzzle",
+      "shortcut"
+    ],
+    "activation": {
+      "treasure": "action-exact-or-adjacent",
+      "hidden": "action-exact-no-prompt",
+      "switch": "action-exact-or-adjacent",
+      "door": "action-exact-or-adjacent",
+      "hazard": "step",
+      "one-way": "step",
+      "puzzle": "action-exact-or-adjacent",
+      "shortcut": "action-exact-or-adjacent-reusable"
+    },
+    "persistent_kinds": [
+      "treasure",
+      "hidden",
+      "switch",
+      "door",
+      "puzzle",
+      "shortcut"
+    ],
+    "door_collision": "blocked-until-completion-flag",
+    "hazard_hp_floor": 1,
+    "teleport_safety": "same-zone-land",
+    "template_roles": [
+      "treasure",
+      "hidden",
+      "switch",
+      "door",
+      "hazard",
+      "one-way",
+      "puzzle",
+      "shortcut"
+    ],
+    "required_bindings": [
+      "encounter-region",
+      "scripted-boss",
+      "checkpoint",
+      "shortcut-recovery"
+    ],
+    "minimum_authored_templates": 1,
+    "state_round_trip": "semantic-story-flags-save-v11",
+    "audit": {
+      "runtime_mode": "dungeon-kit-test",
+      "report_bytes": 64,
+      "interaction_count": 8
+    }
+  },
   "world_transformation": {
     "states": [
       "world.crowned",
@@ -812,7 +868,8 @@
         "formation.neral-quoin",
         "formation.open-ledger-wager",
         "formation.seedvault-guard",
-        "formation.gale-vigil"
+        "formation.gale-vigil",
+        "formation.rootglass-relay-warden"
       ],
       "vehicle": [
         "vehicle.reed-skiff",
@@ -906,7 +963,8 @@
         "script.last-atlas-confrontation",
         "script.open-ledger-wager",
         "script.seedvault-guard",
-        "script.gale-vigil"
+        "script.gale-vigil",
+        "script.rootglass-relay-warden"
       ],
       "event": [
         "event.ione-call",
@@ -1037,7 +1095,9 @@
         "event.last-atlas-confrontation",
         "event.open-ledger-wager",
         "event.seedvault-guard",
-        "event.gale-vigil"
+        "event.gale-vigil",
+        "event.rootglass-relay-waystone",
+        "event.rootglass-relay-warden"
       ],
       "story_flag": [
         "story.ione-call",
@@ -1108,7 +1168,14 @@
         "story.manyroad-briefing",
         "challenge.open-ledger-wager",
         "challenge.seedvault-guard",
-        "challenge.gale-vigil"
+        "challenge.gale-vigil",
+        "treasure.rootglass-relay-cache",
+        "secret.rootglass-relay-whisper",
+        "puzzle.rootglass-north-switch",
+        "puzzle.rootglass-door-open",
+        "puzzle.rootglass-relay-solved",
+        "shortcut.rootglass-relay-return",
+        "boss.rootglass-relay-warden"
       ]
     },
     "legacy_index_bindings": {

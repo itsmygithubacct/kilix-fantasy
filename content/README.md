@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-7 schema requires:
+The version-8 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -19,6 +19,13 @@ The version-7 schema requires:
   field use, animation, audio, and automatic-use value;
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
 - unique zone IDs and unique event positions;
+- bounded treasure, hidden, switch, door, hazard, one-way, puzzle, and
+  shortcut interactions with explicit activation requirements, safe
+  same-zone destinations, persistent semantic flags, and authored map
+  anchors;
+- dungeon templates that bind exactly one interaction of every role to an
+  encounter region, scripted boss, checkpoint service, boss completion flag,
+  and reusable recovery shortcut;
 - bounded event dialogue, explicit requirement/reward flags, and valid
   transition destinations or boss references, with the matching map symbol at
   each event anchor or an adjacent tile;
@@ -38,12 +45,13 @@ The version-7 schema requires:
 
 Run `make test-content` after editing. The campaign compiler resolves every
 script and boss-scene reference against the cinematic index in addition to
-rejecting unknown tiles, blocked event positions, duplicate events, dangling
+rejecting unknown tiles, blocked event positions, duplicate events,
+unreachable interactions, incomplete dungeon templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 26 authored record families, 43
-cross-record relations, and all 16 spell fields. Its exact messages produce
-corpus CRC `079589a5`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 28 authored record families, 54
+cross-record relations, and all 16 spell fields. Its 98 exact messages produce
+corpus CRC `4302cc90`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
