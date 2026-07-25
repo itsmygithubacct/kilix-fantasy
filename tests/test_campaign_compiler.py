@@ -43,10 +43,10 @@ class CampaignCompilerTests(unittest.TestCase):
         second = COMPILER.render_header(loaded, self.source)
         self.assertEqual(first, second)
 
-    def test_phase_five_schema_and_catalog_order_are_frozen(self) -> None:
+    def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 5
-        self.rejected(campaign, "schema_version must be 6")
+        campaign["schema_version"] = 6
+        self.rejected(campaign, "schema_version must be 7")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -98,20 +98,34 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_event_programs_are_finite_and_forward_only(self) -> None:
         campaign = deepcopy(self.campaign)
+        script = next(
+            entry
+            for entry in campaign["scripts"]
+            if any(
+                instruction["op"] == "branch"
+                for instruction in entry["program"]
+            )
+        )
         branch = next(
             instruction
-            for instruction in campaign["scripts"][0]["program"]
+            for instruction in script["program"]
             if instruction["op"] == "branch"
         )
         branch["args"][2] = 0
-        self.rejected(campaign, "instruction 9 contract")
+        self.rejected(campaign, "instruction .* contract")
         campaign = deepcopy(self.campaign)
         program = campaign["scripts"][0]["program"]
         program[-1:-1] = [
             {"op": "wait", "args": [1, 0, 0], "text": ""}
-            for _ in range(12)
+            for _ in range(33)
         ]
         self.rejected(campaign, "32-step resumable-event limit")
+
+    def test_event_catalog_fits_the_save_continuation_index(self) -> None:
+        campaign = deepcopy(self.campaign)
+        while len(campaign["events"]) <= COMPILER.MAX_EVENT_RECORDS:
+            campaign["events"].append(deepcopy(campaign["events"][-1]))
+        self.rejected(campaign, "one-byte save index capacity")
 
     def test_service_world_bindings_are_enforced(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -120,8 +134,45 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_campaign_flag_cycles_are_rejected(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["events"][0]["requires"] = 4096
+        campaign["events"][0]["requires"] = [
+            "story.phase-five-finale"
+        ]
         self.rejected(campaign, "unattainable campaign path")
+
+    def test_semantic_story_flag_contracts_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["story_flags"][-1] = campaign["story_flags"][-2]
+        self.rejected(campaign, "stable semantic order")
+        campaign = deepcopy(self.campaign)
+        campaign["events"][0]["requires"] = ["story.not-authored"]
+        self.rejected(campaign, "flag contract")
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            entry
+            for script in campaign["scripts"]
+            for entry in script["program"]
+            if entry["op"] == "flag"
+        )
+        instruction["args"][1] = "story.not-authored"
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            entry
+            for script in campaign["scripts"]
+            for entry in script["program"]
+            if entry["op"] == "objective"
+        )
+        instruction["args"][0] = 100
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            entry
+            for script in campaign["scripts"]
+            for entry in script["program"]
+            if entry["op"] == "cinematic"
+        )
+        instruction["text"] = "../cinematic"
+        self.rejected(campaign, "instruction .* contract")
 
     def test_runtime_domains_are_enforced(self) -> None:
         campaign = deepcopy(self.campaign)

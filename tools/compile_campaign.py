@@ -22,7 +22,9 @@ MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
 MAX_SHOP_SLOTS = 24
 MAX_REGION_ENCOUNTERS = 4
-MAX_EVENT_INSTRUCTIONS = 256
+MAX_EVENT_RECORDS = 255
+MAX_EVENT_INSTRUCTIONS = 1024
+MAX_STORY_FLAGS = 96
 WORLD_STATE_COUNT = 3
 VEHICLE_COUNT = 4
 SERVICE_COUNT_LIMIT = 16
@@ -96,6 +98,8 @@ EVENT_OPCODES = {
     "world": "FANTASY_EVENT_OP_WORLD",
     "party-switch": "FANTASY_EVENT_OP_PARTY_SWITCH",
     "checkpoint": "FANTASY_EVENT_OP_CHECKPOINT",
+    "objective": "FANTASY_EVENT_OP_OBJECTIVE",
+    "cinematic": "FANTASY_EVENT_OP_CINEMATIC",
     "end": "FANTASY_EVENT_OP_END",
 }
 ELEMENTS = {
@@ -329,6 +333,31 @@ EXPECTED_LEGACY_EVENT_IDS = [
     "event.crater-save", "event.verse-resonance",
     "event.crowned-wyrm",
 ]
+EXPECTED_LEGACY_STORY_FLAGS = [
+    "story.ione-call",
+    "capability.reed-skiff",
+    "story.sen-lesson",
+    "story.pell-warning",
+    "story.rue-notation",
+    "treasure.rootglass-ether",
+    "capability.formation-ledger",
+    "boss.rootglass-sentinel",
+    "treasure.archive-antidote",
+    "story.oru-sigils",
+    "treasure.crater-phoenix",
+    "story.verse-resonance",
+    "boss.crowned-wyrm",
+    "character.cairn-enabled",
+    "world.route-anomalies",
+    "world.overprint-active",
+    "scenario.relay-conclave",
+    "capability.lantern-barge",
+    "capability.rootstrider",
+    "scenario.relay-second-party",
+    "world.manyroad-stable",
+    "capability.starling-kite",
+    "story.phase-five-finale",
+]
 
 
 def fail(message: str) -> "NoReturn":
@@ -351,6 +380,16 @@ def world_mask_expression(values: list[str]) -> str:
     ) or "UINT32_C(0)"
 
 
+def story_mask_initializer(
+    values: list[str], indexes: dict[str, int]
+) -> str:
+    words = [0, 0, 0]
+    for value in values:
+        index = indexes[value]
+        words[index // 32] |= 1 << (index % 32)
+    return "{" + ", ".join(f"UINT32_C({word})" for word in words) + "}"
+
+
 def is_integer(value: object) -> bool:
     """JSON booleans are not valid campaign integers."""
     return type(value) is int
@@ -371,11 +410,34 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 6:
-        fail("schema_version must be 6")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 7:
+        fail("schema_version must be 7")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
+
+    story_flags = data.get("story_flags")
+    if (
+        not isinstance(story_flags, list)
+        or not len(EXPECTED_LEGACY_STORY_FLAGS)
+        <= len(story_flags)
+        <= MAX_STORY_FLAGS
+        or story_flags[:len(EXPECTED_LEGACY_STORY_FLAGS)]
+        != EXPECTED_LEGACY_STORY_FLAGS
+        or any(
+            not isinstance(flag_id, str)
+            or STABLE_ID.fullmatch(flag_id) is None
+            for flag_id in story_flags
+        )
+        or len(story_flags) != len(set(story_flags))
+    ):
+        fail(
+            "story_flags must preserve stable semantic order "
+            f"within the {MAX_STORY_FLAGS}-flag capacity"
+        )
+    story_flag_indexes = {
+        flag_id: index for index, flag_id in enumerate(story_flags)
+    }
 
     progression = data.get("progression")
     if (
@@ -1392,6 +1454,7 @@ def load_campaign(path: Path) -> dict:
     if not isinstance(scripts, list) or not scripts:
         fail("at least one event script is required")
     script_ids: set[str] = set()
+    script_produced_flags: dict[str, set[str]] = {}
     represented_opcodes: set[str] = set()
     instruction_total = 0
     for script_index, script in enumerate(scripts):
@@ -1408,6 +1471,7 @@ def load_campaign(path: Path) -> dict:
         ):
             fail(f"script {script_index} identity is invalid")
         script_ids.add(script_id)
+        script_produced_flags[script_id] = set()
         for part_name in ("program", "skip"):
             instructions = script.get(part_name)
             if not isinstance(instructions, list) or not instructions:
@@ -1426,8 +1490,23 @@ def load_campaign(path: Path) -> dict:
                     or instruction.get("op") not in EVENT_OPCODES
                     or not isinstance(instruction.get("args"), list)
                     or len(instruction["args"]) != 3
-                    or any(not is_integer(value)
-                           for value in instruction["args"])
+                    or (
+                        instruction.get("op") == "flag"
+                        and (
+                            not is_integer(instruction["args"][0])
+                            or not isinstance(
+                                instruction["args"][1], str
+                            )
+                            or not is_integer(instruction["args"][2])
+                        )
+                    )
+                    or (
+                        instruction.get("op") != "flag"
+                        and any(
+                            not is_integer(value)
+                            for value in instruction["args"]
+                        )
+                    )
                     or not isinstance(instruction.get("text"), str)
                     or len(instruction["text"]) > 94
                     or any(
@@ -1486,7 +1565,8 @@ def load_campaign(path: Path) -> dict:
                         not 1 <= a <= 60 or b != 0 or c != 0 or text
                     ))
                     or (op == "flag" and (
-                        a not in (0, 1, 2) or not 0 <= b < 32
+                        a not in (0, 1, 2)
+                        or b not in story_flag_indexes
                         or c != 0 or text
                     ))
                     or (op == "variable" and (
@@ -1537,6 +1617,14 @@ def load_campaign(path: Path) -> dict:
                     or (op == "checkpoint" and (
                         a not in (0, 1) or b != 0 or c != 0 or text
                     ))
+                    or (op == "objective" and (
+                        not 1 <= a <= 99 or b != 0 or c != 0
+                        or not text
+                    ))
+                    or (op == "cinematic" and (
+                        a != 0 or b != 0 or c != 0
+                        or CINEMATIC_ID.fullmatch(text) is None
+                    ))
                     or (op == "end" and (
                         a != 0 or b != 0 or c != 0 or text
                     ))
@@ -1554,6 +1642,12 @@ def load_campaign(path: Path) -> dict:
                         f"script {script_index} skip instruction "
                         f"{instruction_index} can suspend"
                     )
+                if (
+                    part_name == "skip"
+                    and op == "flag"
+                    and a == 0
+                ):
+                    script_produced_flags[script_id].add(b)
             instruction_total += len(instructions)
     if instruction_total > MAX_EVENT_INSTRUCTIONS:
         fail("event scripts exceed the instruction capacity")
@@ -1561,6 +1655,8 @@ def load_campaign(path: Path) -> dict:
         fail("event scripts must exercise every retained opcode")
 
     events = data.get("events")
+    if isinstance(events, list) and len(events) > MAX_EVENT_RECORDS:
+        fail("events exceed the one-byte save index capacity")
     if (
         not isinstance(events, list)
         or len(events) < len(EXPECTED_LEGACY_EVENT_IDS)
@@ -1572,8 +1668,8 @@ def load_campaign(path: Path) -> dict:
         fail("events must preserve the stable legacy event order")
     event_ids: set[str] = set()
     position_worlds: dict[tuple[int, int, int], set[str]] = {}
-    event_flags: set[int] = set()
-    produced_flags = 0
+    event_flags: set[str] = set()
+    produced_flags: set[str] = set()
     required_tiles = {
         "dialogue": "N",
         "transition": ">",
@@ -1630,29 +1726,37 @@ def load_campaign(path: Path) -> dict:
                     any(ord(character) < 32 or ord(character) == 127 for character in line)
                     for line in lines)):
             fail(f"event {index} must contain three <=94 character lines")
-        for field in (
-            "arg", "flag", "requires", "forbids",
-            "next_zone", "next_x", "next_y"
-        ):
+        for field in ("arg", "next_zone", "next_x", "next_y"):
             if not is_integer(event.get(field)):
                 fail(f"event {index} field {field} is invalid")
+        flag_id = event.get("flag")
+        requires = event.get("requires")
+        forbids = event.get("forbids")
         if (
-            not 0 <= event["flag"] <= MAX_U32
-            or not 0 <= event["requires"] <= MAX_U32
-            or not 0 <= event["forbids"] <= MAX_U32
-            or event["requires"] & event["forbids"]
+            (flag_id is not None and flag_id not in story_flag_indexes)
+            or not isinstance(requires, list)
+            or not isinstance(forbids, list)
+            or any(flag not in story_flag_indexes for flag in requires)
+            or any(flag not in story_flag_indexes for flag in forbids)
+            or len(requires) != len(set(requires))
+            or len(forbids) != len(set(forbids))
+            or set(requires) & set(forbids)
         ):
             fail(f"event {index} flag contract is invalid")
-        if event["flag"] != 0:
-            if event["flag"] & (event["flag"] - 1) or event["flag"] in event_flags:
-                fail(f"event {index} completion flag must be a unique single bit")
-            event_flags.add(event["flag"])
-            produced_flags |= event["flag"]
+        if flag_id is not None:
+            if flag_id in event_flags:
+                fail(
+                    f"event {index} completion flag must be "
+                    "a unique semantic flag"
+                )
+            event_flags.add(flag_id)
+            produced_flags.add(flag_id)
         kind = event["kind"]
         script_id = event.get("script")
         if kind == "script":
             if script_id not in script_ids or event["arg"] != 0:
                 fail(f"event {index} script binding is invalid")
+            produced_flags.update(script_produced_flags[script_id])
         elif script_id is not None:
             fail(f"event {index} non-script binding is invalid")
         if kind == "boss":
@@ -1711,8 +1815,14 @@ def load_campaign(path: Path) -> dict:
                     f"in {world}"
                 )
 
+    externally_produced_flags = {
+        "character.cairn-enabled",
+        "world.route-anomalies",
+    }
     for index, event in enumerate(events):
-        if (event["requires"] | event["forbids"]) & ~produced_flags:
+        if (
+            set(event["requires"]) | set(event["forbids"])
+        ) - produced_flags - externally_produced_flags:
             fail(f"event {index} references a flag no event produces")
 
     for world_index, world in enumerate(EXPECTED_WORLD_IDS):
@@ -1772,23 +1882,31 @@ def load_campaign(path: Path) -> dict:
                     )
 
     accessible_zones = {start["zone"]}
-    attainable_flags = 0
+    attainable_flags: set[str] = set(externally_produced_flags)
     changed = True
     while changed:
         changed = False
         for event in events:
-            if (event["zone"] not in accessible_zones or
-                    event["requires"] & ~attainable_flags):
+            if (
+                event["zone"] not in accessible_zones
+                or set(event["requires"]) - attainable_flags
+            ):
                 continue
             if event["kind"] == "transition" and event["next_zone"] not in accessible_zones:
                 accessible_zones.add(event["next_zone"])
                 changed = True
-            new_flags = attainable_flags | event["flag"]
+            new_flags = set(attainable_flags)
+            if event["flag"] is not None:
+                new_flags.add(event["flag"])
+            if event["kind"] == "script":
+                new_flags.update(
+                    script_produced_flags[event["script"]]
+                )
             if new_flags != attainable_flags:
                 attainable_flags = new_flags
                 changed = True
     for event_index, event in enumerate(events):
-        if event["requires"] & ~attainable_flags:
+        if set(event["requires"]) - attainable_flags:
             fail(f"event {event_index} is gated behind an unattainable campaign path")
 
     return data
@@ -1812,13 +1930,31 @@ def render_header(data: dict, source: Path) -> str:
         region["id"]: index
         for index, region in enumerate(data["encounter_regions"])
     }
+    story_flag_indexes = {
+        flag_id: index
+        for index, flag_id in enumerate(data["story_flags"])
+    }
     flattened_instructions: list[dict] = []
     script_ranges: dict[str, tuple[int, int, int, int]] = {}
     for script in data["scripts"]:
         program_start = len(flattened_instructions)
-        flattened_instructions.extend(script["program"])
+        for instruction in script["program"]:
+            normalized = dict(instruction)
+            normalized["args"] = list(instruction["args"])
+            if instruction["op"] == "flag":
+                normalized["args"][1] = story_flag_indexes[
+                    instruction["args"][1]
+                ]
+            flattened_instructions.append(normalized)
         skip_start = len(flattened_instructions)
-        flattened_instructions.extend(script["skip"])
+        for instruction in script["skip"]:
+            normalized = dict(instruction)
+            normalized["args"] = list(instruction["args"])
+            if instruction["op"] == "flag":
+                normalized["args"][1] = story_flag_indexes[
+                    instruction["args"][1]
+                ]
+            flattened_instructions.append(normalized)
         script_ranges[script["id"]] = (
             program_start, len(script["program"]),
             skip_start, len(script["skip"]),
@@ -1835,6 +1971,7 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
         f"{len(flattened_instructions)}",
+        f"#define FANTASY_STORY_FLAG_COUNT {len(data['story_flags'])}",
         f"#define FANTASY_ENCOUNTER_REGION_COUNT "
         f"{len(data['encounter_regions'])}",
         f"#define FANTASY_SERVICE_COUNT {len(data['services'])}",
@@ -1864,6 +2001,15 @@ def render_header(data: dict, source: Path) -> str:
         "\"compiled world-state count mismatch\");",
         f"_Static_assert(FANTASY_VEHICLE_COUNT == {len(data['vehicles'])}, "
         "\"compiled vehicle count mismatch\");",
+        "_Static_assert(FANTASY_STORY_FLAG_WORD_COUNT == 3, "
+        "\"compiled story flag word count mismatch\");",
+        "static const char *const "
+        "FANTASY_STORY_FLAG_IDS[FANTASY_STORY_FLAG_COUNT] = {",
+        *(
+            "    " + c_string(flag_id) + ","
+            for flag_id in data["story_flags"]
+        ),
+        "};",
         "static const fantasy_signature_command_data "
         "FANTASY_SIGNATURE_COMMANDS[FANTASY_SIGNATURE_COMMAND_COUNT] = {",
     ]
@@ -2199,9 +2345,17 @@ def render_header(data: dict, source: Path) -> str:
             EVENT_KINDS[event["kind"]],
             world_mask_expression(event["worlds"]),
             str(event["arg"]),
-            f"UINT32_C({event['flag']})",
-            f"UINT32_C({event['requires']})",
-            f"UINT32_C({event['forbids']})",
+            (
+                "-1"
+                if event["flag"] is None
+                else str(story_flag_indexes[event["flag"]])
+            ),
+            story_mask_initializer(
+                event["requires"], story_flag_indexes
+            ),
+            story_mask_initializer(
+                event["forbids"], story_flag_indexes
+            ),
             *(str(event[field])
               for field in ("next_zone", "next_x", "next_y")),
             *(str(value) for value in script_range),

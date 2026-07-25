@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Schema, binding, and anti-inflation tests for the content dashboard."""
+
+from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "validate_content_scale", ROOT / "tools" / "validate_content_scale.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+VALIDATOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(VALIDATOR)
+
+
+class ContentScaleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.dashboard = json.loads(
+            (ROOT / "content/scale.json").read_text(encoding="utf-8")
+        )
+        cls.campaign = json.loads(
+            (ROOT / "content/campaign.json").read_text(encoding="utf-8")
+        )
+        cls.rules = json.loads(
+            (ROOT / "content/rules.json").read_text(encoding="utf-8")
+        )
+
+    def validate(
+        self,
+        dashboard: dict | None = None,
+        campaign: dict | None = None,
+    ) -> dict:
+        return VALIDATOR.validate_dashboard(
+            dashboard if dashboard is not None else self.dashboard,
+            campaign if campaign is not None else self.campaign,
+            self.rules,
+        )
+
+    def test_checked_in_dashboard_matches_authored_content(self) -> None:
+        report = self.validate()
+        self.assertEqual((report["met"], report["total"]), (5, 17))
+        self.assertEqual(
+            (report["subtargets_met"], report["subtargets_total"]), (1, 3)
+        )
+        self.assertEqual(report["metrics"]["major_hubs"], 4)
+        self.assertEqual(report["metrics"]["major_sites"], 9)
+        self.assertEqual(report["metrics"]["minor_interiors"], 0)
+        self.assertEqual(report["metrics"]["enemy_records"], 20)
+        self.assertEqual(report["metrics"]["encounter_formations"], 24)
+        self.assertEqual(report["submetrics"]["boss_setpieces"], 8)
+
+    def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
+        dashboard = deepcopy(self.dashboard)
+        dashboard["targets"]["enemy_records"] = 20
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "scale targets differ"
+        ):
+            self.validate(dashboard=dashboard)
+
+    def test_enemy_families_cover_each_enemy_once(self) -> None:
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["enemy_families"][1]["members"] = [
+            "Slime Knight"
+        ]
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "classify every enemy exactly once"
+        ):
+            self.validate(dashboard=dashboard)
+
+    def test_classifications_must_bind_to_campaign(self) -> None:
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["sites"][0]["event"] = (
+            "event.absent-site"
+        )
+        with self.assertRaisesRegex(VALIDATOR.ScaleError, "references no event"):
+            self.validate(dashboard=dashboard)
+
+    def test_classification_references_cannot_inflate_counts(self) -> None:
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["optional_sequences"][1]["event"] = (
+            dashboard["classifications"]["optional_sequences"][0]["event"]
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "optional sequence events must be unique"
+        ):
+            self.validate(dashboard=dashboard)
+
+
+if __name__ == "__main__":
+    unittest.main()

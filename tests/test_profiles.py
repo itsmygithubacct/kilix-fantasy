@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 221)
+        self.assertEqual(report["stable_ids"], 385)
         self.assertEqual(report["save_bytes"], 4096)
-        self.assertEqual(report["save_version"], 10)
-        self.assertEqual(report["contract_version"], 5)
+        self.assertEqual(report["save_version"], 11)
+        self.assertEqual(report["contract_version"], 6)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -143,6 +143,15 @@ class ProfileContractTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["commands"][0]["id"] = "command.changed"
         with self.assertRaisesRegex(VALIDATOR.ContractError, "stable command IDs"):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["story_flags"][23], campaign["story_flags"][24] = (
+            campaign["story_flags"][24],
+            campaign["story_flags"][23],
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "stable story flag IDs"
+        ):
             self.validate(campaign=campaign)
 
 

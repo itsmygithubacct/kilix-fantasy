@@ -34,6 +34,9 @@
 #define FANTASY_VEHICLE_COUNT 4
 #define FANTASY_EVENT_ACTOR_COUNT 4
 #define FANTASY_EVENT_VARIABLE_COUNT 4
+#define FANTASY_STORY_FLAG_WORD_COUNT 3
+#define FANTASY_STORY_FLAG_CAPACITY \
+    (FANTASY_STORY_FLAG_WORD_COUNT * 32)
 #define FANTASY_COMMAND_KIT_CAPACITY 3
 #define FANTASY_RUNTIME_COMMAND_CAPACITY 5
 #define FANTASY_COMMAND_SEQUENCE_CAPACITY 4
@@ -59,12 +62,12 @@
 #define FANTASY_BESTIARY_WORDS 4
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xacbff965)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d57ad90)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x59640c51)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x7ca225b6)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x3d9aec02)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x4cab613b)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x67ac831d)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x35c8f069)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -639,7 +642,9 @@ typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_PARTY_SWITCH = 21,
     FANTASY_EVENT_OP_CHECKPOINT = 22,
     FANTASY_EVENT_OP_END = 23,
-    FANTASY_EVENT_OP_COUNT = 24
+    FANTASY_EVENT_OP_OBJECTIVE = 24,
+    FANTASY_EVENT_OP_CINEMATIC = 25,
+    FANTASY_EVENT_OP_COUNT = 26
 } fantasy_event_opcode;
 
 typedef enum fantasy_event_kind {
@@ -702,9 +707,9 @@ typedef struct fantasy_event_data {
     fantasy_event_kind kind;
     uint32_t world_mask;
     int arg;
-    uint32_t flag;
-    uint32_t requires;
-    uint32_t forbids;
+    int flag;
+    uint32_t requires[FANTASY_STORY_FLAG_WORD_COUNT];
+    uint32_t forbids[FANTASY_STORY_FLAG_WORD_COUNT];
     int next_zone;
     int next_x;
     int next_y;
@@ -1128,6 +1133,7 @@ typedef struct game_state {
     int quest_stage;
     uint32_t world_flags;
     uint32_t event_flags;
+    uint32_t extended_flags[FANTASY_STORY_FLAG_WORD_COUNT - 1];
     uint32_t steps;
     uint32_t tick;
     game_player_facing player_facing;
@@ -1315,6 +1321,8 @@ const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
+int game_story_flag_find(const char *id);
+bool game_story_flag(const game_state *game, const char *id);
 int game_shop_count(void);
 const char *game_shop_name(int slot);
 int game_shop_price(int slot);

@@ -54,15 +54,16 @@ COLLECTION_COUNTS = {
     "summon": 18,
     "gear": 24,
     "item": 4,
-    "zone": 5,
-    "enemy": 9,
-    "formation": 9,
+    "zone": 10,
+    "enemy": 20,
+    "formation": 24,
     "vehicle": 4,
     "world": 3,
-    "region": 10,
-    "service": 6,
-    "script": 5,
-    "event": 47,
+    "region": 25,
+    "service": 11,
+    "script": 15,
+    "event": 85,
+    "story_flag": 65,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -74,6 +75,7 @@ LEGACY_BINDINGS = {
     "formation": 8,
     "event": 28,
     "vehicle": 1,
+    "story_flag": 23,
 }
 ACTOR_PHASES = [
     "filling", "ready", "selecting", "queued", "preparing", "executing",
@@ -172,7 +174,8 @@ SAVE_DOMAINS = [
     "battle-script", "magic-learning", "summon-state",
     "world-variants", "vehicles", "party-locations", "encounter-cadence",
     "event-continuations", "event-actors", "event-camera",
-    "event-variables", "checkpoint-world", "settings",
+    "event-variables", "semantic-story-flags", "checkpoint-world",
+    "settings",
 ]
 
 
@@ -337,8 +340,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 6,
-            "campaign schema version must be 6")
+    require(campaign.get("schema_version") == 7,
+            "campaign schema version must be 7")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -356,6 +359,7 @@ def validate_campaign_bindings(campaign: Any,
     regions = campaign.get("encounter_regions")
     services = campaign.get("services")
     scripts = campaign.get("scripts")
+    story_flags = campaign.get("story_flags")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -372,6 +376,8 @@ def validate_campaign_bindings(campaign: Any,
             "campaign encounter regions must be an array")
     require(isinstance(services, list), "campaign services must be an array")
     require(isinstance(scripts, list), "campaign scripts must be an array")
+    require(isinstance(story_flags, list),
+            "campaign story flags must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -446,6 +452,10 @@ def validate_campaign_bindings(campaign: Any,
         [entry.get("id") for entry in events] == collections["event"],
         "stable event IDs differ from campaign index order",
     )
+    require(
+        story_flags == collections["story_flag"],
+        "stable story flag IDs differ from campaign index order",
+    )
 
 
 def parse_define(text: str, name: str, expression: str) -> int:
@@ -472,8 +482,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 5,
-            "rules contract version must be 5")
+    require(document["contract_version"] == 6,
+            "rules contract version must be 6")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -666,7 +676,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
             require(isinstance(identifier, str) and
                     matcher.fullmatch(identifier) is not None,
                     f"invalid stable ID in {collection}: {identifier!r}")
-            require(identifier.startswith(f"{collection}."),
+            require(
+                collection == "story_flag" or
+                identifier.startswith(f"{collection}."),
                     f"stable ID uses the wrong namespace: {identifier}")
         all_ids.extend(identifiers)
     require(len(all_ids) == len(set(all_ids)),
@@ -691,11 +703,11 @@ def validate_rules(data: Any, campaign: Any | None = None,
         },
         "save contract",
     )
-    require(save["version"] == 10, "current save version must be 10")
+    require(save["version"] == 11, "current save version must be 11")
     require(save["payload_bytes"] == 4096,
             "current save payload must be 4096 bytes")
-    require(save["serialized_fields_bytes"] == 4083,
-            "serialized save fields must occupy 4083 bytes")
+    require(save["serialized_fields_bytes"] == 4091,
+            "serialized save fields must occupy 4091 bytes")
     require(save["byte_order"] == "little", "save byte order must be little")
     require(save["zero_reserved_bytes"] is True,
             "reserved save bytes must be zero")
@@ -705,7 +717,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             {
                 "1": 40, "2": 160, "3": 512, "4": 512,
                 "5": 4096, "6": 4096, "7": 4096, "8": 4096,
-                "9": 4096,
+                "9": 4096, "10": 4096,
             },
             "legacy save sizes differ from the frozen contract")
     require_exact_list(save["stable_boundaries"], SAVE_BOUNDARIES,
@@ -735,14 +747,14 @@ def validate_rules(data: Any, campaign: Any | None = None,
         )
         legacy_bytes = parse_define(source_text, "GAME_V5_BYTES", r"([0-9]+)u")
         fields_bytes = parse_define(
-            source_text, "GAME_V10_FIELDS_BYTES", r"([0-9]+)u"
+            source_text, "GAME_V11_FIELDS_BYTES", r"([0-9]+)u"
         )
         require(source_version == save["version"],
                 "GAME_SAVE_VERSION differs from the save contract")
         require(legacy_bytes == save["legacy_payload_bytes"]["5"],
                 "GAME_V5_BYTES differs from the save contract")
         require(fields_bytes == save["serialized_fields_bytes"],
-                "GAME_V10_FIELDS_BYTES differs from the save contract")
+                "GAME_V11_FIELDS_BYTES differs from the save contract")
     return len(all_ids)
 
 

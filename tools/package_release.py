@@ -57,6 +57,7 @@ def main() -> int:
     parser.add_argument("--campaign", required=True, type=Path)
     parser.add_argument("--profiles", required=True, type=Path)
     parser.add_argument("--rules", required=True, type=Path)
+    parser.add_argument("--scale", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     files = {
@@ -64,6 +65,7 @@ def main() -> int:
         "content/campaign.json": args.campaign.read_bytes(),
         "content/profiles.json": args.profiles.read_bytes(),
         "content/rules.json": args.rules.read_bytes(),
+        "content/scale.json": args.scale.read_bytes(),
         "README.md": Path("README.md").read_bytes(),
         "LICENSE": Path("LICENSE").read_bytes(),
         "packaging/kilix-content.json": Path("packaging/kilix-content.json").read_bytes(),

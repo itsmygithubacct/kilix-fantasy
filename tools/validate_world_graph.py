@@ -32,7 +32,7 @@ VEHICLE_ROLE_TERRAIN = {
     "vehicle.starling-kite": "mountain",
 }
 SUSPENDING_EVENT_OPS = frozenset(
-    {"dialogue", "choice", "wait", "battle", "service"}
+    {"dialogue", "choice", "wait", "battle", "service", "cinematic"}
 )
 
 
@@ -166,7 +166,7 @@ def new_script_state(
     zone: int,
     x: int,
     y: int,
-    flags: int,
+    flags: set[str],
     unlocked: int,
     party_group: int,
     checkpoint: tuple[str, int, int, int],
@@ -176,7 +176,7 @@ def new_script_state(
         "zone": zone,
         "x": x,
         "y": y,
-        "flags": flags,
+        "flags": set(flags),
         "unlocked": unlocked,
         "party_group": party_group,
         "checkpoint": checkpoint,
@@ -186,6 +186,8 @@ def new_script_state(
         "gear": {},
         "roster": {},
         "parties": {},
+        "quest_stage": 0,
+        "cinematic_seen": set(),
     }
 
 
@@ -195,7 +197,7 @@ def durable_script_signature(state: dict[str, Any]) -> tuple[Any, ...]:
         state["zone"],
         state["x"],
         state["y"],
-        state["flags"],
+        tuple(sorted(state["flags"])),
         state["unlocked"],
         state["party_group"],
         state["checkpoint"],
@@ -205,6 +207,8 @@ def durable_script_signature(state: dict[str, Any]) -> tuple[Any, ...]:
         tuple(sorted(state["gear"].items())),
         tuple(sorted(state["roster"].items())),
         tuple(sorted(state["parties"].items())),
+        state["quest_stage"],
+        tuple(sorted(state["cinematic_seen"])),
     )
 
 
@@ -240,13 +244,15 @@ def execute_script(
         elif op == "variable":
             variables[b] = c if a == 0 else variables[b] + c
         elif op == "flag":
-            bit = 1 << b
             if a == 0:
-                state["flags"] |= bit
+                state["flags"].add(b)
             elif a == 1:
-                state["flags"] &= ~bit
+                state["flags"].discard(b)
             else:
-                state["flags"] ^= bit
+                if b in state["flags"]:
+                    state["flags"].remove(b)
+                else:
+                    state["flags"].add(b)
         elif op == "goods":
             collection = state["items"] if a == 0 else state["gear"]
             collection[b] = collection.get(b, 0) + c
@@ -302,6 +308,10 @@ def execute_script(
                     state["y"],
                 )
                 checkpoint_needed = False
+        elif op == "objective":
+            state["quest_stage"] = max(state["quest_stage"], a)
+        elif op == "cinematic":
+            state["cinematic_seen"].add(instruction["text"])
         elif op == "branch":
             pc = c if variables[a] == b else pc + 1
             continue
@@ -426,7 +436,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     world_ids = [entry["id"] for entry in data["world_states"]]
     if len(world_ids) < 2 or len(world_ids) != len(set(world_ids)):
         fail("world graph requires distinct pre/post world states")
-    if any(event["forbids"] != 0 for event in data["events"]):
+    if any(event["forbids"] for event in data["events"]):
         fail("world graph proof requires monotonic event availability")
     for script in data["scripts"]:
         for instruction in script["skip"]:
@@ -452,7 +462,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     reached = {(start["world"], start["zone"], start_component)}
     reached_events: set[int] = set()
     processed: set[tuple[int, tuple[str, int, int]]] = set()
-    flags = 0
+    flags: set[str] = set()
     unlocked = 0
     party_group = 0
     party_groups = {0}
@@ -468,7 +478,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     while changed:
         changed = False
         for event_index, event in enumerate(data["events"]):
-            if event["flag"] != 0 and event_index in reached_events:
+            if event["flag"] is not None and event_index in reached_events:
                 continue
             for world in event["worlds"]:
                 components = interaction_components(
@@ -476,11 +486,11 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
                 )
                 for component in sorted(components & reached):
                     process_key = (event_index, component)
-                    if event["flag"] == 0 and process_key in processed:
+                    if event["flag"] is None and process_key in processed:
                         continue
                     if (
-                        flags & event["requires"] != event["requires"]
-                        or flags & event["forbids"]
+                        not set(event["requires"]).issubset(flags)
+                        or set(event["forbids"]) & flags
                     ):
                         continue
                     processed.add(process_key)
@@ -555,7 +565,8 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
                         destination_zone = skipped["zone"]
                         destination_x = skipped["x"]
                         destination_y = skipped["y"]
-                    flags |= event["flag"]
+                    if event["flag"] is not None:
+                        flags.add(event["flag"])
                     if kind in {"transition", "script"}:
                         require_land(
                             data,
@@ -585,7 +596,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
                             )
                         )
                     break
-                if event["flag"] != 0 and event_index in reached_events:
+                if event["flag"] is not None and event_index in reached_events:
                     break
 
     if len(reached_events) != len(data["events"]):
@@ -661,7 +672,7 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         for instruction in finale_script["program"]
     ):
         fail("the Phase 5 finale does not enter an encounter")
-    if flags & finale["flag"] != finale["flag"]:
+    if finale["flag"] not in flags:
         fail("the Phase 5 finale completion flag is unattainable")
 
     symbols = {

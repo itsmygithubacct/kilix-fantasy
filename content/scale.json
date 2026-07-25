@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "updated_at": "2026-07-24",
+  "basis": "Primary-profile original content scale target",
+  "targets": {
+    "permanent_roster": 12,
+    "temporary_guests_forms": 4,
+    "world_regions_states": 2,
+    "major_hubs": 10,
+    "major_sites": 24,
+    "minor_interiors": 80,
+    "enemy_role_families": 20,
+    "enemy_records": 100,
+    "encounter_formations": 160,
+    "weapons": 48,
+    "defensive_gear": 72,
+    "relics": 48,
+    "goods": 80,
+    "spells_arts": 48,
+    "summons_mentors": 18,
+    "shop_inventories": 30,
+    "optional_sequences": 24
+  },
+  "subtargets": {
+    "distinct_command_kits": 10,
+    "boss_setpieces": 24,
+    "multipart_phase_designs": 12
+  },
+  "classifications": {
+    "hubs": [
+      {"id": "hub.lumen-village", "zone": "lumen-village"},
+      {"id": "hub.bracken-ferry", "zone": "bracken-ferry"},
+      {"id": "hub.sable-quay", "zone": "blackwake-lighthouse"},
+      {"id": "hub.meridian-commons", "zone": "meridian-commons"}
+    ],
+    "sites": [
+      {"id": "site.verdant-march", "zone": "verdant-march", "event": "event.ione-call"},
+      {"id": "site.rootglass-hollow", "zone": "rootglass-hollow", "event": "event.rootglass-sentinel"},
+      {"id": "site.sky-archive", "zone": "sky-archive", "event": "event.oru-wyrm-sigils"},
+      {"id": "site.crown-crater", "zone": "crown-crater", "event": "event.crowned-wyrm"},
+      {"id": "site.lantern-cut", "zone": "lantern-cut", "event": "event.lantern-cut-rescue"},
+      {"id": "site.reedmaze-weir", "zone": "bracken-ferry", "event": "event.reedmaze-weir"},
+      {"id": "site.drowned-registry", "zone": "drowned-registry", "event": "event.drowned-registry"},
+      {"id": "site.blackwake-lighthouse", "zone": "blackwake-lighthouse", "event": "event.blackwake-lighthouse"},
+      {"id": "site.census-engine", "zone": "meridian-commons", "event": "event.overprint-decision"}
+    ],
+    "interiors": [],
+    "enemy_families": [
+      {"id": "family.slime-knight", "members": ["Slime Knight"], "role": "durable opening physical"},
+      {"id": "family.cave-moth", "members": ["Cave Moth"], "role": "aerial elemental caster"},
+      {"id": "family.march-wolf", "members": ["March Wolf"], "role": "countering pursuit predator"},
+      {"id": "family.archive-wisp", "members": ["Archive Wisp"], "role": "absorbing archive caster"},
+      {"id": "family.glass-golem", "members": ["Glass Golem"], "role": "armored affinity puzzle"},
+      {"id": "family.rootglass-eye", "members": ["Rootglass Eye"], "role": "transforming sentinel"},
+      {"id": "family.wyrm-tail", "members": ["Wyrm Tail"], "role": "final-action multipart limb"},
+      {"id": "family.wyrm-core", "members": ["Wyrm Core"], "role": "spawning phase controller"},
+      {"id": "family.wyrm-crown", "members": ["Wyrm Crown"], "role": "final-action ward"},
+      {"id": "family.folded-strider", "members": ["Folded Strider"], "role": "countering route flanker"},
+      {"id": "family.blank-moth", "members": ["Blank Moth"], "role": "magic-resistant omission caster"},
+      {"id": "family.reed-lock-crab", "members": ["Reed Lock Crab"], "role": "armored water counter"},
+      {"id": "family.silt-echo", "members": ["Silt Echo"], "role": "absorbing terrain echo"},
+      {"id": "family.ledger-leech", "members": ["Ledger Leech"], "role": "final-action attrition"},
+      {"id": "family.name-wraith", "members": ["Name Wraith"], "role": "condition-resistant executioner"},
+      {"id": "family.glassfin-raider", "members": ["Glassfin Raider"], "role": "fast elemental counter"},
+      {"id": "family.beacon-husk", "members": ["Beacon Husk"], "role": "transforming harbor tank"},
+      {"id": "family.rain-census-drone", "members": ["Rain Census Drone"], "role": "elemental route control"},
+      {"id": "family.route-collapse", "members": ["Route Collapse"], "role": "spawning environmental phase"},
+      {"id": "family.census-seal", "members": ["Census Seal"], "role": "transforming final-action boss"}
+    ],
+    "optional_sequences": [
+      {"id": "optional.rootglass-cache", "event": "event.rootglass-ether-coffer"},
+      {"id": "optional.archive-seal", "event": "event.archive-antidote-seal"},
+      {"id": "optional.crater-cache", "event": "event.crater-phoenix-cache"}
+    ]
+  }
+}

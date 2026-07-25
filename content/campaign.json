@@ -1,6 +1,73 @@
 {
-  "schema_version": 6,
+  "schema_version": 7,
   "campaign_id": "kilix-fantasy-crystal-road",
+  "story_flags": [
+    "story.ione-call",
+    "capability.reed-skiff",
+    "story.sen-lesson",
+    "story.pell-warning",
+    "story.rue-notation",
+    "treasure.rootglass-ether",
+    "capability.formation-ledger",
+    "boss.rootglass-sentinel",
+    "treasure.archive-antidote",
+    "story.oru-sigils",
+    "treasure.crater-phoenix",
+    "story.verse-resonance",
+    "boss.crowned-wyrm",
+    "character.cairn-enabled",
+    "world.route-anomalies",
+    "world.overprint-active",
+    "scenario.relay-conclave",
+    "capability.lantern-barge",
+    "capability.rootstrider",
+    "scenario.relay-second-party",
+    "world.manyroad-stable",
+    "capability.starling-kite",
+    "story.phase-five-finale",
+    "story.lantern-cut-rescue",
+    "recruit.tamsin",
+    "recruit.nyra",
+    "recruit.edda",
+    "recruit.rue",
+    "story.open-margin-complete",
+    "story.census-of-rain",
+    "story.missing-names-disclosed",
+    "story.overprint-decision",
+    "recruit.fen",
+    "recruit.kiva",
+    "recruit.ione",
+    "recruit.oru",
+    "recruit.ilex",
+    "guest.neral-quoin-active",
+    "principle.consent",
+    "principle.witness",
+    "principle.revision",
+    "scenario.rootward-complete",
+    "scenario.tideward-complete",
+    "scenario.skyward-complete",
+    "story.pale-orchard-reunion",
+    "covenant.lumen",
+    "covenant.archive",
+    "covenant.bracken",
+    "covenant.sable",
+    "covenant.bellweather",
+    "covenant.mosswake",
+    "covenant.emberstep",
+    "covenant.orrery",
+    "covenant.orchard",
+    "covenant.meridian",
+    "story.last-atlas-open",
+    "boss.atlas-needle",
+    "boss.atlas-measure",
+    "boss.atlas-seal",
+    "character.cairn-crown-refused",
+    "quoin.surrender-available",
+    "story.last-atlas-complete",
+    "ending.common-road",
+    "ending.open-margin",
+    "ending.living-atlas"
+  ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
     "level_cap": 30,
@@ -39,8 +106,8 @@
       "id": "vehicle.lantern-barge", "name": "Lantern Barge",
       "role": "deep-water vessel", "movement": ["shallow", "deep"],
       "landing": ["land"], "speed": 1, "encounters": "normal",
-      "worlds": ["world.overprint", "world.manyroad"],
-      "start": {"world": "world.overprint", "zone": 0, "x": 12, "y": 6},
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "start": {"world": "world.crowned", "zone": 8, "x": 12, "y": 6},
       "visual": 1, "audio": 5
     },
     {
@@ -1134,7 +1201,7 @@
             "#..................#",
             "#..######....~~~...#",
             "#............~~~...#",
-            "#....V.......~~~...#",
+            "#...V~.......~~~...#",
             "#.........####.....#",
             "#..>...............#",
             "#..~~~~......N.....#",
@@ -1216,7 +1283,7 @@
             "#..##.##....##.##..#",
             "#..................#",
             "#....N.......N.....#",
-            "#........P.........#",
+            "#........>.........#",
             "#..#####....#####..#",
             "#.................>#",
             "####################"
@@ -1234,7 +1301,7 @@
             "#..##.##....##.##..#",
             "#..................#",
             "#....N.......N.....#",
-            "#........P.........#",
+            "#........>.........#",
             "#..#####....#####..#",
             "#.................>#",
             "####################"
@@ -1383,9 +1450,9 @@
             "#....~~~~....~~~~..#",
             "#........C.........#",
             "#.######....######.#",
-            "#............P.....#",
+            "#............>.....#",
             "#....N.............#",
-            "#................B.#",
+            "#................P.#",
             "####################"
           ]
         },
@@ -1428,46 +1495,360 @@
           ]
         }
       ]
+    },
+    {
+      "id": "lantern-cut",
+      "kind": "field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Lantern Cut",
+          "encounter_region": "region.lantern-crowned",
+          "music": 5, "backdrop": 0,
+          "rows": [
+            "####################",
+            "#>................>#",
+            "#..####....####....#",
+            "#..#..#....#..#....#",
+            "#..#..#..P.#..#....#",
+            "#..####....####....#",
+            "#....%......+......#",
+            "#..........N.......#",
+            "#...C..............#",
+            "#.....~~~~~~.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.overprint", "name": "Lantern Fold",
+          "encounter_region": "region.lantern-overprint",
+          "music": 6, "backdrop": 2,
+          "rows": [
+            "####################",
+            "#>................>#",
+            "#..####....####....#",
+            "#..#..#..^.#..#....#",
+            "#..#..#..P.#..#....#",
+            "#..####....####....#",
+            "#....%..^^..+......#",
+            "#..........N.......#",
+            "#...C..............#",
+            "#.....======.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.manyroad", "name": "Lantern Crossing",
+          "encounter_region": "region.lantern-manyroad",
+          "music": 7, "backdrop": 3,
+          "rows": [
+            "####################",
+            "#>................>#",
+            "#..####....####....#",
+            "#..#..#..^.#..#....#",
+            "#..#..#..P.#..#....#",
+            "#..####....####....#",
+            "#....%..^^..+......#",
+            "#..........N.......#",
+            "#...C..............#",
+            "#.....~~==~~.......#",
+            "#.................>#",
+            "####################"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bracken-ferry",
+      "kind": "town-field",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Bracken Ferry and Reedmaze",
+          "encounter_region": "region.bracken-crowned",
+          "music": 1, "backdrop": 0,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..~~~~.....~~~~...#",
+            "#..~..~.....~..~...#",
+            "#..~..~.P...~.N....#",
+            "#..~~~~.....~~~~...#",
+            "#..................#",
+            "#...S.........C....#",
+            "#..................#",
+            "#.....V....!.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.overprint", "name": "Bracken Double Channel",
+          "encounter_region": "region.bracken-overprint",
+          "music": 6, "backdrop": 2,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..====.....~~~~...#",
+            "#..=..=..^^.~..~...#",
+            "#..=..=.P...~.N....#",
+            "#..====.....~~~~...#",
+            "#........%.........#",
+            "#...S.........C....#",
+            "#..................#",
+            "#.....V....!.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.manyroad", "name": "Bracken Alternating Locks",
+          "encounter_region": "region.bracken-manyroad",
+          "music": 7, "backdrop": 3,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..~~==.....==~~...#",
+            "#..~..=..^^.=..~...#",
+            "#..~..=.P...=.N....#",
+            "#..~~==.....==~~...#",
+            "#........%.........#",
+            "#...S.........C....#",
+            "#..................#",
+            "#.....V....!.......#",
+            "#.................>#",
+            "####################"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drowned-registry",
+      "kind": "dungeon",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Drowned Registry",
+          "encounter_region": "region.registry-crowned",
+          "music": 2, "backdrop": 1,
+          "rows": [
+            "####################",
+            "#>....#............#",
+            "#.###.#.##########.#",
+            "#...#.#............#",
+            "###.#.####P...####.#",
+            "#...#.N....#.......#",
+            "#.######.#.#######.#",
+            "#......#.#.....!...#",
+            "#...C..#.#.........#",
+            "#.####.#.#####.###.#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.overprint", "name": "Registry of Missing Names",
+          "encounter_region": "region.registry-overprint",
+          "music": 6, "backdrop": 2,
+          "rows": [
+            "####################",
+            "#>....#............#",
+            "#.###.#.##########.#",
+            "#...#.#..%.........#",
+            "###.#.####P...####.#",
+            "#...#.N....#.......#",
+            "#.######.#.#######.#",
+            "#..====#.#.....!...#",
+            "#...C==#.#.........#",
+            "#.####.#.#####.###.#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.manyroad", "name": "Witness Registry",
+          "encounter_region": "region.registry-manyroad",
+          "music": 7, "backdrop": 3,
+          "rows": [
+            "####################",
+            "#>....#............#",
+            "#.###.#.##########.#",
+            "#...#.#..+.........#",
+            "###.#.####P...####.#",
+            "#...#.N....#.......#",
+            "#.######.#.#######.#",
+            "#..~~~~#.#.....!...#",
+            "#...C~~#.#.........#",
+            "#.####.#.#####.###.#",
+            "#.................>#",
+            "####################"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blackwake-lighthouse",
+      "kind": "harbor-dungeon",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Sable Quay and Blackwake",
+          "encounter_region": "region.blackwake-crowned",
+          "music": 5, "backdrop": 1,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..=====...==.==...#",
+            "#..=...=...=...=...#",
+            "#..=...=...=.P.=...#",
+            "#..=====...==.==...#",
+            "#...........V......#",
+            "#.......P..........#",
+            "#...S.........C....#",
+            "#.....~~~~~~.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.overprint", "name": "Blackwake Remembered",
+          "encounter_region": "region.blackwake-overprint",
+          "music": 6, "backdrop": 2,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..=====...=====...#",
+            "#..=...=.^.=...=...#",
+            "#..=...=.^.=.P.=...#",
+            "#..=====...=====...#",
+            "#...........V......#",
+            "#.......P...%......#",
+            "#...S.........C....#",
+            "#.....======.......#",
+            "#.................>#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.manyroad", "name": "Sable Shared Harbor",
+          "encounter_region": "region.blackwake-manyroad",
+          "music": 7, "backdrop": 3,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#..~~===...==.~~...#",
+            "#..~...=.^.=...~...#",
+            "#..~...=.^.=.P.~...#",
+            "#..~~===...===~~...#",
+            "#...........V......#",
+            "#.......P...+......#",
+            "#...S.........C....#",
+            "#.....~~==~~.......#",
+            "#.................>#",
+            "####################"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meridian-commons",
+      "kind": "capital",
+      "variants": [
+        {
+          "world": "world.crowned", "name": "Meridian Commons",
+          "encounter_region": "region.meridian-crowned",
+          "music": 3, "backdrop": 0,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#.........N........#",
+            "#..#####....#####..#",
+            "#..#.P.#....#.P.#..#",
+            "#..##.##....##.##..#",
+            "#...S.........C....#",
+            "#..................#",
+            "#....P...P.......P.#",
+            "#..#####....#####..#",
+            "#..................#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.overprint", "name": "Meridian Overprint",
+          "encounter_region": "region.meridian-overprint",
+          "music": 6, "backdrop": 2,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#.........N........#",
+            "#..#####.^^.#####..#",
+            "#..#.P.#.^^.#.P.#..#",
+            "#..##.##....##.##..#",
+            "#...S.........C....#",
+            "#.......%..........#",
+            "#....P...P.......P.#",
+            "#..#####.==.#####..#",
+            "#..................#",
+            "####################"
+          ]
+        },
+        {
+          "world": "world.manyroad", "name": "Meridian Public Lines",
+          "encounter_region": "region.meridian-manyroad",
+          "music": 7, "backdrop": 3,
+          "rows": [
+            "####################",
+            "#>.................#",
+            "#.........N........#",
+            "#..#####.^^.#####..#",
+            "#..#.P.#.^^.#.P.#..#",
+            "#..##.##....##.##..#",
+            "#...S.........C....#",
+            "#.......+..........#",
+            "#....P...P.......P.#",
+            "#..#####.~~.#####..#",
+            "#..................#",
+            "####################"
+          ]
+        }
+      ]
     }
   ],
   "scripts": [
     {
       "id": "script.overprint-awakening",
       "program": [
-        {"op": "actor-spawn", "args": [0, 12, 8], "text": ""},
-        {"op": "actor-move", "args": [0, 13, 8], "text": ""},
+        {"op": "actor-spawn", "args": [0, 16, 8], "text": ""},
+        {"op": "actor-move", "args": [0, 17, 8], "text": ""},
         {"op": "actor-pose", "args": [0, 2, 1], "text": ""},
-        {"op": "camera", "args": [2, 0, 12], "text": ""},
+        {"op": "camera", "args": [2, 0, 16], "text": ""},
         {"op": "audio", "args": [4, 0, 0], "text": ""},
         {"op": "effect", "args": [12, 0, 0], "text": ""},
-        {"op": "dialogue", "args": [-1, 3, 0], "text": "The uncrowned crystal writes a second horizon across the March."},
+        {"op": "dialogue", "args": [-1, 3, 0], "text": "Witnessed ink enters the engine. A second horizon crosses Meridian Commons."},
         {"op": "wait", "args": [2, 0, 0], "text": ""},
-        {"op": "choice", "args": [0, 1, 0], "text": "Carry both histories|Keep only the safe road"},
-        {"op": "branch", "args": [0, 0, 13], "text": ""},
-        {"op": "variable", "args": [0, 1, 7], "text": ""},
-        {"op": "goods", "args": [0, 1, 1], "text": ""},
-        {"op": "money", "args": [25, 0, 0], "text": ""},
-        {"op": "flag", "args": [0, 15, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.overprint-world-shift"},
+        {"op": "flag", "args": [0, "world.overprint-active", 0], "text": ""},
+        {"op": "variable", "args": [0, 0, 1], "text": ""},
+        {"op": "roster", "args": [14, 6, 0], "text": ""},
         {"op": "vehicle", "args": [0, 0, 0], "text": ""},
         {"op": "roster", "args": [4, 1, 0], "text": ""},
         {"op": "party", "args": [4, 1, 0], "text": ""},
         {"op": "world", "args": [1, 0, 514], "text": ""},
         {"op": "transition", "args": [0, 2, 2], "text": ""},
         {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [19, 0, 0], "text": "Objective: survey the Overprint and keep every altered route answerable."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.overprint-world-shift"},
+        {"op": "flag", "args": [0, "world.overprint-active", 0], "text": ""},
         {"op": "variable", "args": [0, 0, 1], "text": ""},
-        {"op": "variable", "args": [0, 1, 7], "text": ""},
-        {"op": "goods", "args": [0, 1, 1], "text": ""},
-        {"op": "money", "args": [25, 0, 0], "text": ""},
-        {"op": "flag", "args": [0, 15, 0], "text": ""},
+        {"op": "roster", "args": [14, 6, 0], "text": ""},
         {"op": "vehicle", "args": [0, 0, 0], "text": ""},
         {"op": "roster", "args": [4, 1, 0], "text": ""},
         {"op": "party", "args": [4, 1, 0], "text": ""},
         {"op": "world", "args": [1, 0, 514], "text": ""},
         {"op": "transition", "args": [0, 2, 2], "text": ""},
         {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
+        {"op": "objective", "args": [19, 0, 0], "text": "Objective: survey the Overprint and keep every altered route answerable."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
     },
@@ -1559,62 +1940,310 @@
         {"op": "money", "args": [40, 0, 0], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.crowned-wyrm-aftermath",
+      "program": [
+        {"op": "dialogue", "args": [0, 0, 0], "text": "The Crowned Wyrm lowers three living sigils across the crater road."},
+        {"op": "battle", "args": [7, 0, 0], "text": ""},
+        {"op": "flag", "args": [0, "boss.crowned-wyrm", 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.crown-unbound"},
+        {"op": "flag", "args": [0, "character.cairn-enabled", 0], "text": ""},
+        {"op": "flag", "args": [0, "world.route-anomalies", 0], "text": ""},
+        {"op": "roster", "args": [12, 2, 0], "text": ""},
+        {"op": "objective", "args": [9, 0, 0], "text": "Objective: follow Cairn beyond Crown Crater and find the missing survey."},
+        {"op": "dialogue", "args": [12, 2, 0], "text": "Cairn: The Crown is open. Someone is already drawing through the gap."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "flag", "args": [0, "boss.crowned-wyrm", 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.crown-unbound"},
+        {"op": "flag", "args": [0, "character.cairn-enabled", 0], "text": ""},
+        {"op": "flag", "args": [0, "world.route-anomalies", 0], "text": ""},
+        {"op": "roster", "args": [12, 2, 0], "text": ""},
+        {"op": "objective", "args": [9, 0, 0], "text": "Objective: follow Cairn beyond Crown Crater and find the missing survey."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.lantern-cut-rescue",
+      "program": [
+        {"op": "dialogue", "args": [14, 0, 0], "text": "Quoin: Blue stakes on my count. The old milestones are moving again."},
+        {"op": "battle", "args": [9, 0, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lantern-cut-rescue"},
+        {"op": "money", "args": [35, 0, 0], "text": ""},
+        {"op": "objective", "args": [10, 0, 0], "text": "Objective: cross Reedmaze Weir with Tamsin and recover the survey route."},
+        {"op": "dialogue", "args": [3, 1, 0], "text": "Tamsin: Quoin saved the crossing. I am staying to learn what it cost."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lantern-cut-rescue"},
+        {"op": "money", "args": [35, 0, 0], "text": ""},
+        {"op": "objective", "args": [10, 0, 0], "text": "Objective: cross Reedmaze Weir with Tamsin and recover the survey route."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.reedmaze-weir",
+      "program": [
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Hold the weir. If the lock turns twice, the missing road drowns."},
+        {"op": "battle", "args": [13, 0, 0], "text": ""},
+        {"op": "roster", "args": [3, 1, 0], "text": ""},
+        {"op": "vehicle", "args": [0, 0, 0], "text": ""},
+        {"op": "objective", "args": [11, 0, 0], "text": "Objective: take the Reed Skiff to the Drowned Registry."},
+        {"op": "dialogue", "args": [3, 1, 0], "text": "Tamsin: This is not an escort now. Put my name on the party ledger."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [3, 1, 0], "text": ""},
+        {"op": "vehicle", "args": [0, 0, 0], "text": ""},
+        {"op": "objective", "args": [11, 0, 0], "text": "Objective: take the Reed Skiff to the Drowned Registry."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.drowned-registry",
+      "program": [
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The Registry calls us blank because its paper stops at the waterline."},
+        {"op": "battle", "args": [16, 0, 0], "text": ""},
+        {"op": "roster", "args": [4, 1, 0], "text": ""},
+        {"op": "goods", "args": [0, 2, 3], "text": ""},
+        {"op": "objective", "args": [12, 0, 0], "text": "Objective: carry Nyra's recovered names to Blackwake Lighthouse."},
+        {"op": "dialogue", "args": [4, 1, 0], "text": "Nyra: I will read the names aloud until Meridian admits they exist."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [4, 1, 0], "text": ""},
+        {"op": "goods", "args": [0, 2, 3], "text": ""},
+        {"op": "objective", "args": [12, 0, 0], "text": "Objective: carry Nyra's recovered names to Blackwake Lighthouse."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.blackwake-lighthouse",
+      "program": [
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Blackwake still shines. The Census simply stopped looking seaward."},
+        {"op": "battle", "args": [19, 0, 0], "text": ""},
+        {"op": "roster", "args": [11, 1, 0], "text": ""},
+        {"op": "vehicle", "args": [0, 1, 0], "text": ""},
+        {"op": "objective", "args": [13, 0, 0], "text": "Objective: question Rue about the blank ink beneath Sable Quay."},
+        {"op": "dialogue", "args": [11, 1, 0], "text": "Edda: Take the Lantern Barge. I will sound every harbor we pass."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [11, 1, 0], "text": ""},
+        {"op": "vehicle", "args": [0, 1, 0], "text": ""},
+        {"op": "objective", "args": [13, 0, 0], "text": "Objective: question Rue about the blank ink beneath Sable Quay."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.blank-ink-disclosure",
+      "program": [
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: This ink does not erase names. It prints a world where they never counted."},
+        {"op": "choice", "args": [1, 0, 1], "text": "Ask each household first|Let Rue revise the archive"},
+        {"op": "branch", "args": [1, 0, 5], "text": ""},
+        {"op": "flag", "args": [0, "principle.revision", 0], "text": ""},
+        {"op": "branch", "args": [1, 1, 6], "text": ""},
+        {"op": "flag", "args": [0, "principle.consent", 0], "text": ""},
+        {"op": "roster", "args": [9, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.rue", 0], "text": ""},
+        {"op": "objective", "args": [14, 0, 0], "text": "Objective: bring the blank-ink proof to the Census of Rain in Meridian."},
+        {"op": "dialogue", "args": [9, 1, 0], "text": "Rue: I helped write the notation. I will help make its omissions public."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "flag", "args": [0, "principle.consent", 0], "text": ""},
+        {"op": "roster", "args": [9, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.rue", 0], "text": ""},
+        {"op": "objective", "args": [14, 0, 0], "text": "Objective: bring the blank-ink proof to the Census of Rain in Meridian."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.census-of-rain",
+      "program": [
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: The Census is a promise to notice, not a license to decide who is real."},
+        {"op": "roster", "args": [7, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.fen", 0], "text": ""},
+        {"op": "roster", "args": [8, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.kiva", 0], "text": ""},
+        {"op": "roster", "args": [10, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.ione", 0], "text": ""},
+        {"op": "objective", "args": [15, 0, 0], "text": "Objective: disclose the missing names at the Meridian records desk."},
+        {"op": "dialogue", "args": [7, 1, 0], "text": "Fen: Then the ward crews, the pilots, and I will stand in the record together."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [7, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.fen", 0], "text": ""},
+        {"op": "roster", "args": [8, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.kiva", 0], "text": ""},
+        {"op": "roster", "args": [10, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.ione", 0], "text": ""},
+        {"op": "objective", "args": [15, 0, 0], "text": "Objective: disclose the missing names at the Meridian records desk."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.missing-names",
+      "program": [
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: The omitted households form a route. Someone selected every absence."},
+        {"op": "roster", "args": [5, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.ilex", 0], "text": ""},
+        {"op": "roster", "args": [6, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.oru", 0], "text": ""},
+        {"op": "objective", "args": [16, 0, 0], "text": "Objective: stop the route crisis before Quoin seals the Census Engine."},
+        {"op": "dialogue", "args": [6, 1, 0], "text": "Oru: A public record needs witnesses at its margins. We are coming."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [5, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.ilex", 0], "text": ""},
+        {"op": "roster", "args": [6, 1, 0], "text": ""},
+        {"op": "flag", "args": [0, "recruit.oru", 0], "text": ""},
+        {"op": "objective", "args": [16, 0, 0], "text": "Objective: stop the route crisis before Quoin seals the Census Engine."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.meridian-route-crisis",
+      "program": [
+        {"op": "roster", "args": [14, 2, 0], "text": ""},
+        {"op": "dialogue", "args": [14, 0, 0], "text": "Quoin: The engine can hold one safe map. Debate after the flood is contained."},
+        {"op": "battle", "args": [22, 0, 0], "text": ""},
+        {"op": "objective", "args": [17, 0, 0], "text": "Objective: confront Quoin at the Overprint table."},
+        {"op": "dialogue", "args": [2, 1, 0], "text": "Sol: Safety without a witness is only another locked gate."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [14, 2, 0], "text": ""},
+        {"op": "objective", "args": [17, 0, 0], "text": "Objective: confront Quoin at the Overprint table."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.overprint-decision",
+      "program": [
+        {"op": "dialogue", "args": [14, 0, 0], "text": "Quoin: Choose now. One authorized map, or every unstable road at once."},
+        {"op": "battle", "args": [23, 0, 0], "text": ""},
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.overprint-decision"},
+        {"op": "choice", "args": [0, 0, 1], "text": "Wait for public witnesses|Print under public revision"},
+        {"op": "branch", "args": [0, 0, 7], "text": ""},
+        {"op": "flag", "args": [0, "principle.revision", 0], "text": ""},
+        {"op": "branch", "args": [0, 1, 8], "text": ""},
+        {"op": "flag", "args": [0, "principle.witness", 0], "text": ""},
+        {"op": "objective", "args": [18, 0, 0], "text": "Objective: activate the Census Engine under the chosen public constraint."},
+        {"op": "dialogue", "args": [0, 1, 0], "text": "Arden: No hidden crown. Whatever we print remains open to answer."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "cinematic", "args": [0, 0, 0], "text": "cin.overprint-decision"},
+        {"op": "flag", "args": [0, "principle.witness", 0], "text": ""},
+        {"op": "objective", "args": [18, 0, 0], "text": "Objective: activate the Census Engine under the chosen public constraint."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
-    {"id": "event.ione-call", "zone": 0, "x": 3, "y": 2, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": 1, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Keeper Ione: Three shards wake beyond the old roads.", "The Rootglass shard answers courage, not conquest.", "Quest accepted: follow the southern trail."]},
-    {"id": "event.enter-lumen", "zone": 0, "x": 15, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": 1, "next_x": 2, "next_y": 1, "script": null, "lines": ["The lantern road enters Lumen Village.", "", ""]},
-    {"id": "event.enter-rootglass", "zone": 0, "x": 3, "y": 8, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 1, "forbids": 0, "next_zone": 2, "next_x": 2, "next_y": 1, "script": null, "lines": ["The crystal verse opens Rootglass Hollow.", "", ""]},
-    {"id": "event.reed-skiff-loan", "zone": 0, "x": 5, "y": 6, "kind": "vehicle", "worlds": ["world.crowned"], "arg": 0, "flag": 2, "requires": 1, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The reedwright lends you the shallow-water skiff.", "Water routes are now passable from the overworld.", "Press Enter at the skiff to board or beach it."]},
-    {"id": "event.sen-ice-lesson", "zone": 0, "x": 14, "y": 9, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": 4, "requires": 2, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Keeper Sen: Ice remembers where fire only consumes.", "Mira learns Blizzard and Sol learns Esuna.", "A northern star marks the Sky Archive."]},
-    {"id": "event.enter-archive", "zone": 0, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 4, "forbids": 0, "next_zone": 3, "next_x": 2, "next_y": 1, "script": null, "lines": ["The star stair rises into the Sky Archive.", "", ""]},
+    {"id": "event.ione-call", "zone": 0, "x": 3, "y": 2, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": "story.ione-call", "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Keeper Ione: Three Verses wake beyond the old roads.", "The Root Verse answers courage, not conquest.", "Quest accepted: follow the southern trail."]},
+    {"id": "event.enter-lumen", "zone": 0, "x": 15, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 1, "next_x": 2, "next_y": 1, "script": null, "lines": ["The lantern road enters Lumen Village.", "", ""]},
+    {"id": "event.enter-rootglass", "zone": 0, "x": 3, "y": 8, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.ione-call"], "forbids": [], "next_zone": 2, "next_x": 2, "next_y": 1, "script": null, "lines": ["The crystal Verse opens Rootglass Hollow.", "", ""]},
+    {"id": "event.reed-skiff-loan", "zone": 0, "x": 4, "y": 6, "kind": "vehicle", "worlds": ["world.crowned"], "arg": 0, "flag": "capability.reed-skiff", "requires": ["story.ione-call"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The reedwright lends you the shallow-water skiff.", "Water routes are now passable from the overworld.", "Press Enter at the skiff to board or beach it."]},
+    {"id": "event.sen-ice-lesson", "zone": 0, "x": 14, "y": 9, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": "story.sen-lesson", "requires": ["capability.reed-skiff"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Keeper Sen: Ice remembers where fire only consumes.", "Mira learns Blizzard and Sol learns Esuna.", "A northern star marks the Sky Archive."]},
+    {"id": "event.enter-archive", "zone": 0, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.sen-lesson"], "forbids": [], "next_zone": 3, "next_x": 2, "next_y": 1, "script": null, "lines": ["The star stair rises into the Sky Archive.", "", ""]},
 
-    {"id": "event.leave-lumen", "zone": 1, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": 0, "next_x": 15, "next_y": 2, "script": null, "lines": ["The march opens beyond the gate.", "", ""]},
-    {"id": "event.lumen-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mallow & Steel stocks travel goods.", "", ""]},
-    {"id": "event.lumen-inn", "zone": 1, "x": 13, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 1, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The inn crystal restores the party and records a checkpoint.", "", ""]},
-    {"id": "event.pell-rootglass-warning", "zone": 1, "x": 5, "y": 7, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": 8, "requires": 1, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mayor Pell: Rootglass creatures follow a buried crown.", "Bring back its green shard and the ferries will sail.", "A steel rondel is added to the armory."]},
-    {"id": "event.rue-storm-notation", "zone": 1, "x": 13, "y": 7, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": 16, "requires": 4, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Scholar Rue deciphers the storm notation.", "Mira learns Thunder; Sol receives a ward charm.", "The Crown Crater route appears on the chart."]},
-    {"id": "event.open-crater-road", "zone": 1, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 16, "forbids": 0, "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["The chart leads toward Crown Crater.", "", ""]},
+    {"id": "event.leave-lumen", "zone": 1, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 0, "next_x": 15, "next_y": 2, "script": null, "lines": ["The march opens beyond the gate.", "", ""]},
+    {"id": "event.lumen-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mallow & Steel stocks travel goods.", "", ""]},
+    {"id": "event.lumen-inn", "zone": 1, "x": 13, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 1, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The inn crystal restores the party and records a checkpoint.", "", ""]},
+    {"id": "event.pell-rootglass-warning", "zone": 1, "x": 5, "y": 7, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": "story.pell-warning", "requires": ["story.ione-call"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Mayor Pell: Rootglass creatures follow a buried crown.", "Bring back its green shard and the ferries will sail.", "A steel rondel is added to the armory."]},
+    {"id": "event.rue-storm-notation", "zone": 1, "x": 13, "y": 7, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": "story.rue-notation", "requires": ["story.sen-lesson"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Scholar Rue deciphers the storm notation.", "Mira learns Thunder; Sol receives a ward charm.", "The Crown Crater route appears on the chart."]},
+    {"id": "event.open-crater-road", "zone": 1, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.rue-notation"], "forbids": [], "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["The chart leads toward Crown Crater.", "", ""]},
 
-    {"id": "event.leave-rootglass", "zone": 2, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": 0, "next_x": 4, "next_y": 8, "script": null, "lines": ["Daylight spills into the hollow.", "", ""]},
-    {"id": "event.rootglass-ether-coffer", "zone": 2, "x": 13, "y": 3, "kind": "chest", "worlds": ["world.crowned"], "arg": 1, "flag": 32, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The rootglass coffer holds two ethers.", "", ""]},
-    {"id": "event.rootglass-save", "zone": 2, "x": 14, "y": 7, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["A quiet crystal records the descent.", "", ""]},
-    {"id": "event.glass-mural", "zone": 2, "x": 5, "y": 9, "kind": "cutscene", "worlds": ["world.crowned"], "arg": 0, "flag": 64, "requires": 8, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Arden lowers his blade before the glass mural.", "The crown was built to bind the crystals, not protect them.", "Formation command unlocked: change front and back rows."]},
-    {"id": "event.rootglass-sentinel", "zone": 2, "x": 18, "y": 10, "kind": "boss", "worlds": ["world.crowned"], "arg": 5, "flag": 128, "requires": 64, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Rootglass Sentinel blocks the green shard.", "", ""]},
+    {"id": "event.leave-rootglass", "zone": 2, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 0, "next_x": 4, "next_y": 8, "script": null, "lines": ["Daylight spills into the hollow.", "", ""]},
+    {"id": "event.rootglass-ether-coffer", "zone": 2, "x": 13, "y": 3, "kind": "chest", "worlds": ["world.crowned"], "arg": 1, "flag": "treasure.rootglass-ether", "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The rootglass coffer holds two ethers.", "", ""]},
+    {"id": "event.rootglass-save", "zone": 2, "x": 14, "y": 7, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["A quiet crystal records the descent.", "", ""]},
+    {"id": "event.glass-mural", "zone": 2, "x": 5, "y": 9, "kind": "cutscene", "worlds": ["world.crowned"], "arg": 0, "flag": "capability.formation-ledger", "requires": ["story.pell-warning"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Arden lowers his blade before the glass mural.", "The Crown was built to bind the crystals, not protect them.", "Formation command unlocked: change front and back rows."]},
+    {"id": "event.rootglass-sentinel", "zone": 2, "x": 18, "y": 10, "kind": "boss", "worlds": ["world.crowned"], "arg": 5, "flag": "boss.rootglass-sentinel", "requires": ["capability.formation-ledger"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Rootglass Sentinel blocks the green shard.", "", ""]},
 
-    {"id": "event.leave-archive", "zone": 3, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": 0, "next_x": 17, "next_y": 10, "script": null, "lines": ["The star stair returns to the march.", "", ""]},
-    {"id": "event.archive-antidote-seal", "zone": 3, "x": 5, "y": 4, "kind": "chest", "worlds": ["world.crowned"], "arg": 2, "flag": 256, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["An archive seal contains three antidotes.", "", ""]},
-    {"id": "event.oru-wyrm-sigils", "zone": 3, "x": 13, "y": 4, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": 512, "requires": 16, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Archivist Oru: The Crowned Wyrm has three living sigils.", "Break its tail, then weather the core's second phase.", "The party receives the Prism Mail."]},
-    {"id": "event.archive-save", "zone": 3, "x": 6, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The archive crystal restores the party.", "", ""]},
-    {"id": "event.archive-relic-shop", "zone": 3, "x": 13, "y": 8, "kind": "shop", "worlds": ["world.crowned"], "arg": 2, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The archive quartermaster opens the relic shelf.", "", ""]},
-    {"id": "event.crater-lift", "zone": 3, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 512, "forbids": 0, "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["A sealed lift descends toward Crown Crater.", "", ""]},
+    {"id": "event.leave-archive", "zone": 3, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 0, "next_x": 17, "next_y": 10, "script": null, "lines": ["The star stair returns to the march.", "", ""]},
+    {"id": "event.archive-antidote-seal", "zone": 3, "x": 5, "y": 4, "kind": "chest", "worlds": ["world.crowned"], "arg": 2, "flag": "treasure.archive-antidote", "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["An archive seal contains three antidotes.", "", ""]},
+    {"id": "event.oru-wyrm-sigils", "zone": 3, "x": 13, "y": 4, "kind": "dialogue", "worlds": ["world.crowned"], "arg": 0, "flag": "story.oru-sigils", "requires": ["story.rue-notation", "boss.rootglass-sentinel"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Archivist Oru: The Crowned Wyrm has three living sigils.", "Break its tail, then weather the core's second phase.", "The party receives the Prism Mail."]},
+    {"id": "event.archive-save", "zone": 3, "x": 6, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The archive crystal restores the party.", "", ""]},
+    {"id": "event.archive-relic-shop", "zone": 3, "x": 13, "y": 8, "kind": "shop", "worlds": ["world.crowned"], "arg": 2, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The archive quartermaster opens the relic shelf.", "", ""]},
+    {"id": "event.crater-lift", "zone": 3, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.oru-sigils"], "forbids": [], "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["A sealed lift descends toward Crown Crater.", "", ""]},
 
-    {"id": "event.leave-crater", "zone": 4, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": 0, "requires": 0, "forbids": 0, "next_zone": 1, "next_x": 17, "next_y": 10, "script": null, "lines": ["The crater road returns to Lumen.", "", ""]},
-    {"id": "event.crater-phoenix-cache", "zone": 4, "x": 10, "y": 4, "kind": "chest", "worlds": ["world.crowned"], "arg": 3, "flag": 1024, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["A fallen standard hides a phoenix feather.", "", ""]},
-    {"id": "event.crater-save", "zone": 4, "x": 9, "y": 6, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": 0, "requires": 0, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The final waystone records your return path.", "", ""]},
-    {"id": "event.verse-resonance", "zone": 4, "x": 5, "y": 9, "kind": "cutscene", "worlds": ["world.crowned"], "arg": 0, "flag": 2048, "requires": 512, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The three verses resonate inside the crater.", "Mira: We choose what the crystal becomes after the crown.", "Final encounter unlocked."]},
-    {"id": "event.crowned-wyrm", "zone": 4, "x": 17, "y": 10, "kind": "boss", "worlds": ["world.crowned"], "arg": 7, "flag": 4096, "requires": 2048, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Crowned Wyrm unfolds into three sigils.", "", ""]},
+    {"id": "event.leave-crater", "zone": 4, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 1, "next_x": 17, "next_y": 10, "script": null, "lines": ["The crater road returns to Lumen.", "", ""]},
+    {"id": "event.crater-phoenix-cache", "zone": 4, "x": 10, "y": 4, "kind": "chest", "worlds": ["world.crowned"], "arg": 3, "flag": "treasure.crater-phoenix", "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["A fallen standard hides a phoenix feather.", "", ""]},
+    {"id": "event.crater-save", "zone": 4, "x": 9, "y": 6, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The final waystone records your return path.", "", ""]},
+    {"id": "event.verse-resonance", "zone": 4, "x": 5, "y": 9, "kind": "cutscene", "worlds": ["world.crowned"], "arg": 0, "flag": "story.verse-resonance", "requires": ["story.oru-sigils"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The three verses resonate inside the crater.", "Mira: We choose what the crystal becomes after the Crown.", "Final encounter unlocked."]},
+    {"id": "event.crowned-wyrm", "zone": 4, "x": 17, "y": 10, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "boss.crowned-wyrm", "requires": ["story.verse-resonance"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.crowned-wyrm-aftermath", "lines": ["The Crowned Wyrm unfolds into three sigils.", "", ""]},
 
-    {"id": "event.overprint-awakening", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": 32768, "requires": 4096, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.overprint-awakening", "lines": ["The uncrowned crystal begins an authored world transition.", "", ""]},
-    {"id": "event.relay-conclave", "zone": 0, "x": 3, "y": 2, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": 65536, "requires": 32768, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.three-party-relay", "lines": ["Three parties divide the relay without dividing personal state.", "", ""]},
-    {"id": "event.overprint-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.overprint", "world.manyroad"], "arg": 2, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The route exchange serves both transformed worlds.", "", ""]},
-    {"id": "event.overprint-inn", "zone": 1, "x": 13, "y": 4, "kind": "save_point", "worlds": ["world.overprint", "world.manyroad"], "arg": 1, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The shared inn restores every separated roster record.", "", ""]},
-    {"id": "event.lantern-barge-mooring", "zone": 0, "x": 12, "y": 6, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 1, "flag": 131072, "requires": 65536, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Lantern Barge opens deep-water lanes.", "", ""]},
-    {"id": "event.rootstrider-grove", "zone": 0, "x": 3, "y": 9, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 2, "flag": 262144, "requires": 65536, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Rootstrider crosses land and high root without encounters.", "", ""]},
-    {"id": "event.relay-second-party", "zone": 2, "x": 3, "y": 9, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": 524288, "requires": 393216, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.relay-second-party", "lines": ["The second relay switch transfers control to the third party.", "", ""]},
-    {"id": "event.manyroad-crossing", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": 1048576, "requires": 524288, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.manyroad-crossing", "lines": ["The three relay routes reconcile into the Manyroad.", "", ""]},
-    {"id": "event.starling-kite-dock", "zone": 3, "x": 15, "y": 8, "kind": "vehicle", "worlds": ["world.manyroad"], "arg": 3, "flag": 2097152, "requires": 1048576, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Starling Kite grants free flight and safe marked landings.", "", ""]},
-    {"id": "event.phase-five-finale", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": 4194304, "requires": 2097152, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.phase-five-finale", "lines": ["The world-system fixture reaches its final encounter.", "", ""]},
+    {"id": "event.overprint-awakening", "zone": 9, "x": 17, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "world.overprint-active", "requires": ["story.overprint-decision"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.overprint-awakening", "lines": ["The witnessed Census Engine begins an authored world transition.", "", ""]},
+    {"id": "event.relay-conclave", "zone": 0, "x": 3, "y": 2, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "scenario.relay-conclave", "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.three-party-relay", "lines": ["Three parties divide the relay without dividing personal state.", "", ""]},
+    {"id": "event.overprint-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.overprint", "world.manyroad"], "arg": 2, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The route exchange serves both transformed worlds.", "", ""]},
+    {"id": "event.overprint-inn", "zone": 1, "x": 13, "y": 4, "kind": "save_point", "worlds": ["world.overprint", "world.manyroad"], "arg": 1, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The shared inn restores every separated roster record.", "", ""]},
+    {"id": "event.lantern-barge-mooring", "zone": 8, "x": 12, "y": 6, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 1, "flag": "capability.lantern-barge", "requires": ["scenario.relay-conclave"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Lantern Barge opens deep-water lanes.", "", ""]},
+    {"id": "event.rootstrider-grove", "zone": 0, "x": 3, "y": 9, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 2, "flag": "capability.rootstrider", "requires": ["scenario.relay-conclave"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Rootstrider crosses land and high root without encounters.", "", ""]},
+    {"id": "event.relay-second-party", "zone": 2, "x": 3, "y": 9, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "scenario.relay-second-party", "requires": ["capability.lantern-barge", "capability.rootstrider"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.relay-second-party", "lines": ["The second relay switch transfers control to the third party.", "", ""]},
+    {"id": "event.manyroad-crossing", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "world.manyroad-stable", "requires": ["scenario.relay-second-party"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.manyroad-crossing", "lines": ["The three relay routes reconcile into the Manyroad.", "", ""]},
+    {"id": "event.starling-kite-dock", "zone": 3, "x": 15, "y": 8, "kind": "vehicle", "worlds": ["world.manyroad"], "arg": 3, "flag": "capability.starling-kite", "requires": ["world.manyroad-stable"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Starling Kite grants free flight and safe marked landings.", "", ""]},
+    {"id": "event.phase-five-finale", "zone": 4, "x": 13, "y": 8, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.phase-five-finale", "requires": ["capability.starling-kite"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.phase-five-finale", "lines": ["The world-system fixture reaches its final encounter.", "", ""]},
 
-    {"id": "event.overprint-enter-lumen", "zone": 0, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 1, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Lumen.", "", ""]},
-    {"id": "event.overprint-enter-rootglass", "zone": 0, "x": 3, "y": 8, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 2, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Rootglass.", "", ""]},
-    {"id": "event.overprint-leave-rootglass", "zone": 2, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 0, "next_x": 4, "next_y": 8, "script": null, "lines": ["The relay path returns to the March.", "", ""]},
-    {"id": "event.overprint-leave-lumen", "zone": 1, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 0, "next_x": 17, "next_y": 10, "script": null, "lines": ["The anchorage opens onto the March.", "", ""]},
-    {"id": "event.overprint-enter-archive", "zone": 1, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 3, "next_x": 2, "next_y": 1, "script": null, "lines": ["The high route enters the Archive.", "", ""]},
-    {"id": "event.overprint-leave-archive", "zone": 3, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 1, "next_x": 17, "next_y": 10, "script": null, "lines": ["The Archive route returns to Lumen.", "", ""]},
-    {"id": "event.overprint-enter-crater", "zone": 3, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["The relay descends to the Crown route.", "", ""]},
-    {"id": "event.overprint-leave-crater", "zone": 4, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": 3, "next_x": 17, "next_y": 10, "script": null, "lines": ["The Crown route returns to the Archive.", "", ""]},
-    {"id": "event.archive-information", "zone": 3, "x": 13, "y": 4, "kind": "service", "worlds": ["world.overprint", "world.manyroad"], "arg": 3, "flag": 0, "requires": 32768, "forbids": 0, "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Archive Desk compares both surviving route histories.", "", ""]}
+    {"id": "event.overprint-enter-lumen", "zone": 0, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 1, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Lumen.", "", ""]},
+    {"id": "event.overprint-enter-rootglass", "zone": 0, "x": 3, "y": 8, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 2, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed road enters Rootglass.", "", ""]},
+    {"id": "event.overprint-leave-rootglass", "zone": 2, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 0, "next_x": 4, "next_y": 8, "script": null, "lines": ["The relay path returns to the March.", "", ""]},
+    {"id": "event.overprint-leave-lumen", "zone": 1, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 0, "next_x": 17, "next_y": 10, "script": null, "lines": ["The anchorage opens onto the March.", "", ""]},
+    {"id": "event.overprint-enter-archive", "zone": 1, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 3, "next_x": 2, "next_y": 1, "script": null, "lines": ["The high route enters the Archive.", "", ""]},
+    {"id": "event.overprint-leave-archive", "zone": 3, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 1, "next_x": 17, "next_y": 10, "script": null, "lines": ["The Archive route returns to Lumen.", "", ""]},
+    {"id": "event.overprint-enter-crater", "zone": 3, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 4, "next_x": 2, "next_y": 1, "script": null, "lines": ["The relay descends to the Crown route.", "", ""]},
+    {"id": "event.overprint-leave-crater", "zone": 4, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 3, "next_x": 17, "next_y": 10, "script": null, "lines": ["The Crown route returns to the Archive.", "", ""]},
+    {"id": "event.archive-information", "zone": 3, "x": 13, "y": 4, "kind": "service", "worlds": ["world.overprint", "world.manyroad"], "arg": 3, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Archive Desk compares both surviving route histories.", "", ""]},
+
+    {"id": "event.crater-open-margin", "zone": 4, "x": 13, "y": 8, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["character.cairn-enabled"], "forbids": [], "next_zone": 5, "next_x": 2, "next_y": 1, "script": null, "lines": ["Cairn opens the eastern road into Lantern Cut.", "", ""]},
+
+    {"id": "event.lantern-return-crater", "zone": 5, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["character.cairn-enabled"], "forbids": [], "next_zone": 4, "next_x": 13, "next_y": 8, "script": null, "lines": ["The cut climbs back toward Crown Crater.", "", ""]},
+    {"id": "event.lantern-cut-rescue", "zone": 5, "x": 9, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.lantern-cut-rescue", "requires": ["character.cairn-enabled"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.lantern-cut-rescue", "lines": ["The missing survey crew braces a moving bridge.", "", ""]},
+    {"id": "event.lantern-waystone", "zone": 5, "x": 4, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Lantern Cut waystone records the rescued crossing.", "", ""]},
+    {"id": "event.lantern-enter-bracken", "zone": 5, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.lantern-cut-rescue"], "forbids": [], "next_zone": 6, "next_x": 2, "next_y": 1, "script": null, "lines": ["Tamsin leads the survey into Bracken Ferry.", "", ""]},
+
+    {"id": "event.bracken-return-lantern", "zone": 6, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 5, "next_x": 17, "next_y": 10, "script": null, "lines": ["The west lock returns to Lantern Cut.", "", ""]},
+    {"id": "event.bracken-supply", "zone": 6, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.crowned"], "arg": 6, "flag": null, "requires": ["story.lantern-cut-rescue"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Bracken chandlery opens its flood kit.", "", ""]},
+    {"id": "event.bracken-rest", "zone": 6, "x": 14, "y": 7, "kind": "save_point", "worlds": ["world.crowned"], "arg": 7, "flag": null, "requires": ["story.lantern-cut-rescue"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The ferryhouse offers a dry bed and a current chart.", "", ""]},
+    {"id": "event.reedmaze-weir", "zone": 6, "x": 8, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "recruit.tamsin", "requires": ["story.lantern-cut-rescue"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.reedmaze-weir", "lines": ["The moving weir traps the survey route.", "", ""]},
+    {"id": "event.bracken-enter-registry", "zone": 6, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["recruit.tamsin"], "forbids": [], "next_zone": 7, "next_x": 2, "next_y": 1, "script": null, "lines": ["The skiff channel reaches the Drowned Registry.", "", ""]},
+
+    {"id": "event.registry-return-bracken", "zone": 7, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 6, "next_x": 17, "next_y": 10, "script": null, "lines": ["The drainage stair returns to Bracken Ferry.", "", ""]},
+    {"id": "event.drowned-registry", "zone": 7, "x": 10, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "recruit.nyra", "requires": ["recruit.tamsin"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.drowned-registry", "lines": ["Nyra holds a ledger above the rising black water.", "", ""]},
+    {"id": "event.registry-waystone", "zone": 7, "x": 4, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["A registry seal becomes a working waystone.", "", ""]},
+    {"id": "event.registry-enter-blackwake", "zone": 7, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["recruit.nyra"], "forbids": [], "next_zone": 8, "next_x": 2, "next_y": 1, "script": null, "lines": ["Nyra's tide chart leads to Sable Quay.", "", ""]},
+
+    {"id": "event.blackwake-return-registry", "zone": 8, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 7, "next_x": 17, "next_y": 10, "script": null, "lines": ["The quay road returns to the Registry.", "", ""]},
+    {"id": "event.blackwake-lighthouse", "zone": 8, "x": 13, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "recruit.edda", "requires": ["recruit.nyra"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.blackwake-lighthouse", "lines": ["Edda defends the last working harbor light.", "", ""]},
+    {"id": "event.blank-ink-disclosure", "zone": 8, "x": 8, "y": 7, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.open-margin-complete", "requires": ["recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.blank-ink-disclosure", "lines": ["Rue lays the blank-ink notation beneath the lighthouse lens.", "", ""]},
+    {"id": "event.sable-chandler", "zone": 8, "x": 4, "y": 8, "kind": "shop", "worlds": ["world.crowned"], "arg": 8, "flag": null, "requires": ["recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Sable chandler stocks route-tested equipment.", "", ""]},
+    {"id": "event.blackwake-waystone", "zone": 8, "x": 14, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Blackwake's beacon records the party and its barge.", "", ""]},
+    {"id": "event.blackwake-enter-meridian", "zone": 8, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": 9, "next_x": 2, "next_y": 1, "script": null, "lines": ["The public road opens toward Meridian Commons.", "", ""]},
+
+    {"id": "event.meridian-return-blackwake", "zone": 9, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 8, "next_x": 17, "next_y": 10, "script": null, "lines": ["The western avenue returns to Sable Quay.", "", ""]},
+    {"id": "event.meridian-records-desk", "zone": 9, "x": 10, "y": 2, "kind": "service", "worlds": ["world.crowned"], "arg": 9, "flag": null, "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The public desk compares the Census against the recovered names.", "", ""]},
+    {"id": "event.census-of-rain", "zone": 9, "x": 5, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.census-of-rain", "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.census-of-rain", "lines": ["Ione calls the Census of Rain into public session.", "", ""]},
+    {"id": "event.missing-names", "zone": 9, "x": 14, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.missing-names-disclosed", "requires": ["story.census-of-rain"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.missing-names", "lines": ["Ilex traces the omitted households into one deliberate route.", "", ""]},
+    {"id": "event.meridian-chandler", "zone": 9, "x": 4, "y": 6, "kind": "shop", "worlds": ["world.crowned"], "arg": 8, "flag": null, "requires": ["story.census-of-rain"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Commons chandler honors Sable's open account.", "", ""]},
+    {"id": "event.meridian-clinic", "zone": 9, "x": 14, "y": 6, "kind": "save_point", "worlds": ["world.crowned"], "arg": 10, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Meridian clinic restores the roster and records a checkpoint.", "", ""]},
+    {"id": "event.meridian-route-crisis", "zone": 9, "x": 5, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "guest.neral-quoin-active", "requires": ["story.missing-names-disclosed"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.meridian-route-crisis", "lines": ["The Census Engine turns every omission into a collapsing street.", "", ""]},
+    {"id": "event.overprint-decision", "zone": 9, "x": 9, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.overprint-decision", "requires": ["guest.neral-quoin-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.overprint-decision", "lines": ["Quoin waits beside the brass print key.", "", ""]},
+
+    {"id": "event.transformed-enter-lantern", "zone": 1, "x": 9, "y": 8, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 5, "next_x": 2, "next_y": 1, "script": null, "lines": ["The transformed east road reaches Lantern Cut.", "", ""]},
+    {"id": "event.transformed-lantern-return", "zone": 5, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 1, "next_x": 9, "next_y": 8, "script": null, "lines": ["The folded road returns to Lumen.", "", ""]},
+    {"id": "event.transformed-lantern-forward", "zone": 5, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 6, "next_x": 2, "next_y": 1, "script": null, "lines": ["The folded survey continues into Bracken.", "", ""]},
+    {"id": "event.transformed-bracken-return", "zone": 6, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 5, "next_x": 17, "next_y": 10, "script": null, "lines": ["The alternating locks return to Lantern.", "", ""]},
+    {"id": "event.transformed-bracken-forward", "zone": 6, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 7, "next_x": 2, "next_y": 1, "script": null, "lines": ["The double channel enters the Registry.", "", ""]},
+    {"id": "event.transformed-registry-return", "zone": 7, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 6, "next_x": 17, "next_y": 10, "script": null, "lines": ["The witness stair returns to Bracken.", "", ""]},
+    {"id": "event.transformed-registry-forward", "zone": 7, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 8, "next_x": 2, "next_y": 1, "script": null, "lines": ["The restored names point toward Blackwake.", "", ""]},
+    {"id": "event.transformed-blackwake-return", "zone": 8, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 7, "next_x": 17, "next_y": 10, "script": null, "lines": ["The shared harbor returns to the Registry.", "", ""]},
+    {"id": "event.transformed-blackwake-forward", "zone": 8, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 9, "next_x": 2, "next_y": 1, "script": null, "lines": ["The beacon road enters transformed Meridian.", "", ""]},
+    {"id": "event.transformed-meridian-return", "zone": 9, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.overprint", "world.manyroad"], "arg": 0, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": 8, "next_x": 17, "next_y": 10, "script": null, "lines": ["The public lines return to Blackwake.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -1625,7 +2254,18 @@
     {"name": "Rootglass Eye", "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70, "magic_points": 8},
     {"name": "Wyrm Tail", "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0, "magic_points": 4},
     {"name": "Wyrm Core", "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120, "magic_points": 12},
-    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0, "magic_points": 5}
+    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0, "magic_points": 5},
+    {"name": "Folded Strider", "level": 9, "hp": 118, "attack": 16, "defense": 7, "magic_defense": 5, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["slow"], "traits": ["counter"], "ai": 2, "xp": 44, "gil": 38, "magic_points": 6},
+    {"name": "Blank Moth", "level": 9, "hp": 96, "attack": 14, "defense": 4, "magic_defense": 10, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": ["water"], "absorbs": [], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 42, "gil": 41, "magic_points": 7},
+    {"name": "Reed Lock Crab", "level": 10, "hp": 150, "attack": 17, "defense": 12, "magic_defense": 5, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": ["ice"], "absorbs": [], "status_immunities": ["poison", "blind"], "traits": ["counter"], "ai": 3, "xp": 50, "gil": 46, "magic_points": 6},
+    {"name": "Silt Echo", "level": 10, "hp": 112, "attack": 15, "defense": 6, "magic_defense": 12, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["confusion", "charm"], "traits": [], "ai": 1, "xp": 49, "gil": 45, "magic_points": 8},
+    {"name": "Ledger Leech", "level": 11, "hp": 138, "attack": 18, "defense": 7, "magic_defense": 13, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep"], "traits": ["final-action"], "ai": 2, "xp": 58, "gil": 52, "magic_points": 9},
+    {"name": "Name Wraith", "level": 12, "hp": 176, "attack": 19, "defense": 8, "magic_defense": 15, "element": "shadow", "weakness": "holy", "resists": ["ice"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "doom"], "traits": ["final-action"], "ai": 4, "xp": 67, "gil": 61, "magic_points": 10},
+    {"name": "Glassfin Raider", "level": 12, "hp": 165, "attack": 21, "defense": 11, "magic_defense": 9, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["ice"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 3, "xp": 65, "gil": 66, "magic_points": 8},
+    {"name": "Beacon Husk", "level": 13, "hp": 260, "attack": 23, "defense": 15, "magic_defense": 14, "element": "fire", "weakness": "water", "resists": ["fire", "holy"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["poison", "sleep", "stop"], "traits": ["transform"], "ai": 4, "xp": 84, "gil": 78, "magic_points": 12},
+    {"name": "Rain Census Drone", "level": 13, "hp": 188, "attack": 22, "defense": 13, "magic_defense": 16, "element": "lightning", "weakness": "earth", "resists": ["lightning", "water"], "immune": ["wind"], "absorbs": [], "status_immunities": ["silence", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 76, "gil": 72, "magic_points": 11},
+    {"name": "Route Collapse", "level": 14, "hp": 360, "attack": 26, "defense": 17, "magic_defense": 18, "element": "earth", "weakness": "wind", "resists": ["earth", "shadow"], "immune": ["lightning"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 112, "gil": 96, "magic_points": 15},
+    {"name": "Census Seal", "level": 15, "hp": 420, "attack": 28, "defense": 20, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 145, "gil": 120, "magic_points": 18}
   ],
   "encounters": [
     {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1]},
@@ -1636,7 +2276,22 @@
     {"zone": 2, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5]},
     {"zone": 4, "boss": 0, "formation": "back", "objective": {"kind": "scripted", "value": 2, "target": -1}, "escape": "normal", "enemies": [4, 3]},
     {"zone": 4, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [6, 7, 8], "on_complete_cinematic": "cin.crown-unbound"},
-    {"zone": 4, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4]}
+    {"zone": 4, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4]},
+    {"zone": 5, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [9, 10]},
+    {"zone": 5, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [10, 9, 10]},
+    {"zone": 6, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [11, 12]},
+    {"zone": 6, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [11, 11, 12]},
+    {"zone": 6, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [11, 12]},
+    {"zone": 7, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [13, 14]},
+    {"zone": 7, "boss": 0, "formation": "side", "objective": {"kind": "survive", "value": 4, "target": -1}, "escape": "normal", "enemies": [14, 13]},
+    {"zone": 7, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [14]},
+    {"zone": 8, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [15, 16]},
+    {"zone": 8, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [15, 15, 16]},
+    {"zone": 8, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [16, 15]},
+    {"zone": 9, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [17, 10]},
+    {"zone": 9, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [17, 13, 14]},
+    {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [18, 17]},
+    {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [19]}
   ],
   "encounter_regions": [
     {
@@ -1702,6 +2357,100 @@
       "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 15, "terrain": "holy",
       "backdrop": 3, "encounters": [6]
+    },
+    {
+      "id": "region.lantern-crowned", "zone": 5,
+      "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
+      "step_min": 10, "step_max": 15, "terrain": "wind",
+      "backdrop": 0, "encounters": [9, 10]
+    },
+    {
+      "id": "region.lantern-overprint", "zone": 5,
+      "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
+      "step_min": 7, "step_max": 11, "terrain": "shadow",
+      "backdrop": 2, "encounters": [9, 10]
+    },
+    {
+      "id": "region.lantern-manyroad", "zone": 5,
+      "worlds": ["world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 11, "step_max": 16, "terrain": "holy",
+      "backdrop": 3, "encounters": [9, 10]
+    },
+    {
+      "id": "region.bracken-crowned", "zone": 6,
+      "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
+      "step_min": 9, "step_max": 14, "terrain": "water",
+      "backdrop": 0, "encounters": [11, 12]
+    },
+    {
+      "id": "region.bracken-overprint", "zone": 6,
+      "worlds": ["world.overprint"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 6, "step_max": 10, "terrain": "shadow",
+      "backdrop": 2, "encounters": [11, 12]
+    },
+    {
+      "id": "region.bracken-manyroad", "zone": 6,
+      "worlds": ["world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 10, "step_max": 15, "terrain": "earth",
+      "backdrop": 3, "encounters": [11, 12]
+    },
+    {
+      "id": "region.registry-crowned", "zone": 7,
+      "worlds": ["world.crowned"], "terrains": ["land"],
+      "step_min": 8, "step_max": 12, "terrain": "shadow",
+      "backdrop": 1, "encounters": [14, 15]
+    },
+    {
+      "id": "region.registry-overprint", "zone": 7,
+      "worlds": ["world.overprint"], "terrains": ["land", "deep"],
+      "step_min": 6, "step_max": 9, "terrain": "water",
+      "backdrop": 2, "encounters": [14, 15]
+    },
+    {
+      "id": "region.registry-manyroad", "zone": 7,
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow"],
+      "step_min": 9, "step_max": 14, "terrain": "holy",
+      "backdrop": 3, "encounters": [14, 15]
+    },
+    {
+      "id": "region.blackwake-crowned", "zone": 8,
+      "worlds": ["world.crowned"], "terrains": ["land", "shallow", "deep"],
+      "step_min": 9, "step_max": 13, "terrain": "fire",
+      "backdrop": 1, "encounters": [17, 18]
+    },
+    {
+      "id": "region.blackwake-overprint", "zone": 8,
+      "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
+      "step_min": 6, "step_max": 10, "terrain": "shadow",
+      "backdrop": 2, "encounters": [17, 18]
+    },
+    {
+      "id": "region.blackwake-manyroad", "zone": 8,
+      "worlds": ["world.manyroad"],
+      "terrains": ["land", "shallow", "deep", "mountain"],
+      "step_min": 10, "step_max": 16, "terrain": "water",
+      "backdrop": 3, "encounters": [17, 18]
+    },
+    {
+      "id": "region.meridian-crowned", "zone": 9,
+      "worlds": ["world.crowned"], "terrains": ["land"],
+      "step_min": 12, "step_max": 18, "terrain": "lightning",
+      "backdrop": 0, "encounters": [20, 21]
+    },
+    {
+      "id": "region.meridian-overprint", "zone": 9,
+      "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
+      "step_min": 7, "step_max": 11, "terrain": "shadow",
+      "backdrop": 2, "encounters": [20, 21]
+    },
+    {
+      "id": "region.meridian-manyroad", "zone": 9,
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "mountain"],
+      "step_min": 11, "step_max": 17, "terrain": "holy",
+      "backdrop": 3, "encounters": [20, 21]
     }
   ],
   "services": [
@@ -1740,6 +2489,36 @@
       "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
       "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
       "message": "The waystone records position, party, vehicle, world, and event continuation."
+    },
+    {
+      "id": "service.bracken-supply", "name": "Bracken Supply",
+      "kind": "shop", "cost": 0, "shop_start": 8, "shop_count": 4,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "message": "Flood medicine and defensive gear for the Reedmaze crossings."
+    },
+    {
+      "id": "service.bracken-rest", "name": "Bracken Ferryhouse",
+      "kind": "inn", "cost": 32, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "message": "The ferryhouse restores the roster and records the current lock."
+    },
+    {
+      "id": "service.sable-chandler", "name": "Sable Chandler",
+      "kind": "shop", "cost": 0, "shop_start": 12, "shop_count": 4,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "message": "Harbor relics and storm gear tested along the Open Margin."
+    },
+    {
+      "id": "service.meridian-records", "name": "Meridian Records",
+      "kind": "information", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "message": "The public desk lists omissions, witnesses, and every submitted revision."
+    },
+    {
+      "id": "service.meridian-clinic", "name": "Meridian Clinic",
+      "kind": "checkpoint", "cost": 0, "shop_start": -1, "shop_count": 0,
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "message": "The clinic restores every available member and records a public checkpoint."
     }
   ],
   "shop": [
@@ -1750,6 +2529,14 @@
     {"name": "Phoenix Feather", "item": 3, "price": 54, "gear": -1},
     {"name": "Rootglass Coat", "item": -1, "price": 135, "gear": 13},
     {"name": "Wayfarer Thread", "item": -1, "price": 145, "gear": 21},
-    {"name": "Null Compass", "item": -1, "price": 180, "gear": 23}
+    {"name": "Null Compass", "item": -1, "price": 180, "gear": 23},
+    {"name": "Antidote", "item": 2, "price": 26, "gear": -1},
+    {"name": "Phoenix Feather", "item": 3, "price": 58, "gear": -1},
+    {"name": "Mirror Buckler", "item": -1, "price": 125, "gear": 10},
+    {"name": "Courier Mantle", "item": -1, "price": 165, "gear": 14},
+    {"name": "Tide Seal", "item": -1, "price": 190, "gear": 19},
+    {"name": "Hush Bell", "item": -1, "price": 205, "gear": 20},
+    {"name": "Ether", "item": 1, "price": 38, "gear": -1},
+    {"name": "Storm Circlet", "item": -1, "price": 220, "gear": 12}
   ]
 }

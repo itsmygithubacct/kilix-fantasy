@@ -454,8 +454,9 @@ static int graphics_test(void)
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
     uint32_t event_hash;
-    uint32_t choice_hash;
+    uint32_t scripted_cinematic_hash;
     size_t loaded_resources = 0u;
+    int story_index;
     int tick;
     if (!game_graphics_selftest(&loaded_resources)) {
         (void)fprintf(stderr,
@@ -552,41 +553,51 @@ static int graphics_test(void)
     store_hash(scene_hashes + 40u, hash);
 
     game_init(&game);
-    game.world_flags |= UINT32_C(4096) |
-                        GAME_WORLD_FLAG_FORMATION;
-    game.event_flags |= UINT32_C(4096) |
-                        GAME_WORLD_FLAG_FORMATION;
+    story_index = game_story_flag_find("story.overprint-decision");
+    if (story_index < 0 || story_index >= 32)
+        goto failed;
+    game.world_flags |=
+        (UINT32_C(1) << (unsigned int)story_index) |
+        GAME_WORLD_FLAG_FORMATION;
+    game.event_flags = game.world_flags;
+    if (!game_roster_set_condition(
+            &game, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_ROSTER_GUEST))
+        goto failed;
     if (!game_set_world_state(
-            &game, FANTASY_WORLD_CROWNED, 4, 13, 8) ||
+            &game, FANTASY_WORLD_CROWNED, 9, 17, 8) ||
         game_action(&game) != GAME_EVENT_CONFIRM ||
         game.mode != GAME_MODE_EVENT ||
-        game.event_wait != 12 ||
+        game.event_wait != 16 ||
         game.event_actors[0].visible == 0 ||
         !render_scene_hash(&renderer, &game, &graphics, &event_hash))
         goto failed;
     store_hash(scene_hashes + 44u, event_hash);
 
-    for (tick = 0; tick < 12; ++tick) game_update(&game);
-    if (game.mode != GAME_MODE_DIALOGUE ||
-        game_action(&game) != GAME_EVENT_CONFIRM ||
-        game.mode != GAME_MODE_EVENT ||
-        game.event_wait != 2)
+    for (tick = 0;
+         tick < 64 && game.mode != GAME_MODE_CINEMATIC;
+         ++tick) {
+        if (game.mode == GAME_MODE_EVENT && game.event_wait > 0)
+            game_update(&game);
+        else
+            (void)game_action(&game);
+    }
+    if (game.mode != GAME_MODE_CINEMATIC ||
+        !render_scene_hash(
+            &renderer, &game, &graphics, &scripted_cinematic_hash) ||
+        scripted_cinematic_hash == event_hash)
         goto failed;
-    game_update(&game);
-    game_update(&game);
-    if (game.mode != GAME_MODE_CHOICE ||
-        !render_scene_hash(&renderer, &game, &graphics, &choice_hash) ||
-        choice_hash == event_hash)
-        goto failed;
-    store_hash(scene_hashes + 48u, choice_hash);
+    store_hash(scene_hashes + 48u, scripted_cinematic_hash);
 
-    if (game_back(&game) != GAME_EVENT_QUEST ||
+    if (game_back(&game) != GAME_EVENT_CINEMATIC_COMPLETE ||
+        game.mode != GAME_MODE_EVENT ||
+        game_action(&game) != GAME_EVENT_QUEST ||
         game.mode != GAME_MODE_WORLD ||
         game.world_state != FANTASY_WORLD_OVERPRINT ||
         (game.vehicle_unlocked & UINT32_C(1)) == 0u ||
         !render_scene_hash(&renderer, &game, &graphics, &hash) ||
         hash == asset_world_hash ||
-        hash == choice_hash)
+        hash == scripted_cinematic_hash)
         goto failed;
     store_hash(scene_hashes + 52u, hash);
 

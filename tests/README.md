@@ -10,7 +10,7 @@ unknown versions, oversized formations, duplicate actor IDs, invalid boss
 phases, malformed tactical state, impossible bestiary discovery, inactive
 condition durations, foreign signature kits, malformed forms and roster
 identities, invalid log entries, and nonzero reserves. It directly migrates
-versions 3–9 and round-trips every version-10 campaign, cinematic, roster,
+versions 3–10 and round-trips every version-11 campaign, cinematic, roster,
 scenario-party, alternate-form, command, ATB, formation, objective,
 condition, bestiary, battle-log, transformed-world, vehicle, party-location,
 encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
@@ -41,24 +41,31 @@ equip/remove/optimize transitions, fixed-order stat and affinity stacking,
 two-hand/dual-wield conflicts, command-replacing and command-adding relic
 order, reduced MP costs, encounter modifiers, spell-source removal and
 permanence, summon eligibility/invocation/learning/level growth, and exact
-version-10 continuation. Physical, magical, support, speed, condition, and
+version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
-The Phase 5 fixture executes all 24 event operations, saves during a timed
-camera move, party-selection service, and scripted battle, compares full and
-skipped postconditions, switches and reunites all three parties, transforms
+The Phase 5 fixture executes all 26 event operations, saves during a timed
+camera move, scripted cinematic, party-selection service, and scripted battle,
+compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
-all four vehicles. `test_world_graph.py` independently proves all 15
-world/zone variants, 47 events, 10 encounter regions, every recovery route,
+all four vehicles. `test_world_graph.py` independently proves all 30
+world/zone variants, 85 events, 25 encounter regions, every recovery route,
 and the final encounter from authored data; its negative cases reject a
 stranded traversal role, missing finale, or unsafe transformation checkpoint.
+
+Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
+Open Margin, Census, missing-name, Quoin, Census Seal, and Overprint events as
+minimum-active-party, ordinary-formation, alternate-party/choice, and
+completionist profiles. They use real battles and cinematics, round-trip saves
+after the Registry and world shift, and require identical durable story state
+where routes converge.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
-cinematic, Chronicle, timed authored-event, branch-choice, and transformed-world
-states. It verifies both world and cinematic missing-asset fallbacks and
+cinematic, Chronicle, timed authored-event, scripted-cinematic, and
+transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
 enforces one fourteen-scene aggregate CRC. Standalone render goldens cover the
 high-contrast multipart boss, the Phase 4 loadout panel, and the Crown Unbound
 presentation.
@@ -66,10 +73,11 @@ presentation.
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait semantics, stable namespaces,
 campaign index bindings, and save/runtime constant agreement.
-`test_campaign_compiler.py`, `test_world_graph.py`, and
-`test_cinematic_compiler.py` cover schema
+`test_campaign_compiler.py`, `test_world_graph.py`,
+`test_cinematic_compiler.py`, and `test_content_scale.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative
-integrity, and atomic deterministic generation. The release gate also rejects
+integrity, exact production targets, anti-inflation bindings, the one-byte
+event-continuation boundary, and atomic deterministic generation. The release gate also rejects
 checksum tampering and traversal entries, builds the archive twice
 byte-for-byte, and runs its version, simulation, campaign, audio,
 graphics-decoder, and all render-golden checks from an extracted package

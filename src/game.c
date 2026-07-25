@@ -7,7 +7,8 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
-#define GAME_SAVE_VERSION UINT32_C(10)
+#define GAME_SAVE_VERSION UINT32_C(11)
+#define GAME_V11_FIELDS_BYTES 4091u
 #define GAME_V10_FIELDS_BYTES 4083u
 #define GAME_V9_FIELDS_BYTES 4014u
 #define GAME_V8_FIELDS_BYTES 3988u
@@ -1087,15 +1088,33 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
         !roster_condition_can_form(member->condition))
         return false;
     position = (int)(member - game->party);
-    if (position < FANTASY_PARTY_COUNT &&
-        party_group != game->active_party_group)
-        return false;
     if (party_slot >= 0)
         for (index = 0; index < FANTASY_ROSTER_COUNT; ++index)
             if (&game->party[index] != member &&
                 game->party[index].party_owner == party_group &&
                 game->party[index].party_slot == party_slot)
                 return false;
+    if (position < FANTASY_PARTY_COUNT &&
+        party_group != game->active_party_group) {
+        int reserve;
+        if ((game->party_required[game->active_party_group] &
+             (UINT32_C(1) << (unsigned int)roster_id)) != 0u)
+            return false;
+        for (reserve = FANTASY_PARTY_COUNT;
+             reserve < FANTASY_ROSTER_COUNT; ++reserve) {
+            fantasy_party_member *replacement = &game->party[reserve];
+            if (replacement->party_owner ==
+                    game->active_party_group &&
+                replacement->condition == FANTASY_ROSTER_READY &&
+                roster_member_can_battle(replacement) &&
+                game_formation_assign(
+                    game, position, replacement->roster_id))
+                break;
+        }
+        if (reserve == FANTASY_ROSTER_COUNT) return false;
+        member = game_roster_member_mut(game, roster_id);
+        if (!member) return false;
+    }
     member->party_owner = party_group;
     member->party_slot = party_slot;
     if (party_group != game->active_party_group &&
@@ -1557,6 +1576,91 @@ char game_zone_tile(const game_state *game, int x, int y)
     return zone_variant_data(game)->rows[y][x];
 }
 
+static uint32_t story_flag_word(const game_state *game, int word)
+{
+    if (!game || word < 0 || word >= FANTASY_STORY_FLAG_WORD_COUNT)
+        return 0u;
+    return word == 0 ? game->world_flags :
+           game->extended_flags[word - 1];
+}
+
+static bool story_flag_index_is_set(const game_state *game, int index)
+{
+    uint32_t bit;
+    if (!game || index < 0 || index >= FANTASY_STORY_FLAG_COUNT)
+        return false;
+    bit = UINT32_C(1) << (unsigned int)(index % 32);
+    return (story_flag_word(game, index / 32) & bit) != 0u;
+}
+
+static bool story_flag_assign(game_state *game, int index, bool value)
+{
+    kilix_story_state story;
+    uint64_t words[2];
+    uint32_t bit;
+    if (!game || index < 0 || index >= FANTASY_STORY_FLAG_COUNT)
+        return false;
+    words[0] =
+        (uint64_t)game->world_flags |
+        (uint64_t)game->extended_flags[0] << 32;
+    words[1] = (uint64_t)game->extended_flags[1];
+    if (kilix_story_state_bind(&story, words, 2u, NULL, 0u) !=
+            KILIX_STORY_OK ||
+        kilix_story_flag_set(&story, (uint32_t)index, value) !=
+            KILIX_STORY_OK)
+        return false;
+    game->world_flags = (uint32_t)words[0];
+    game->extended_flags[0] = (uint32_t)(words[0] >> 32);
+    game->extended_flags[1] = (uint32_t)words[1];
+    if (index < 32) {
+        bit = UINT32_C(1) << (unsigned int)index;
+        if (value)
+            game->event_flags |= bit;
+        else
+            game->event_flags &= ~bit;
+    }
+    return true;
+}
+
+static bool story_mask_satisfied(
+    const game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int word;
+    if (!game || !mask) return false;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word)
+        if ((story_flag_word(game, word) & mask[word]) != mask[word])
+            return false;
+    return true;
+}
+
+static bool story_mask_overlaps(
+    const game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int word;
+    if (!game || !mask) return false;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word)
+        if ((story_flag_word(game, word) & mask[word]) != 0u)
+            return true;
+    return false;
+}
+
+int game_story_flag_find(const char *id)
+{
+    int index;
+    if (!id) return -1;
+    for (index = 0; index < FANTASY_STORY_FLAG_COUNT; ++index)
+        if (strcmp(FANTASY_STORY_FLAG_IDS[index], id) == 0)
+            return index;
+    return -1;
+}
+
+bool game_story_flag(const game_state *game, const char *id)
+{
+    return story_flag_index_is_set(game, game_story_flag_find(id));
+}
+
 bool game_world_event_completed(const game_state *game, int x, int y)
 {
     int index;
@@ -1567,8 +1671,7 @@ bool game_world_event_completed(const game_state *game, int x, int y)
             UINT32_C(1) << (unsigned int)game->world_state;
         if (event->zone == game->zone && event->x == x && event->y == y &&
             (event->world_mask & world_bit) != 0u)
-            return event->flag != 0u &&
-                   (game->event_flags & event->flag) != 0u;
+            return story_flag_index_is_set(game, event->flag);
     }
     return false;
 }
@@ -4267,7 +4370,8 @@ static game_event begin_cinematic(game_state *game, int index, bool replay)
     game_mode return_mode;
     if (!game || !cinematic || bit == 0u ||
         (game->mode != GAME_MODE_WORLD &&
-         game->mode != GAME_MODE_CHRONICLE))
+         game->mode != GAME_MODE_CHRONICLE &&
+         game->mode != GAME_MODE_EVENT))
         return GAME_EVENT_NONE;
     if ((game->world_flags & cinematic->requires_world_flags) !=
         cinematic->requires_world_flags) {
@@ -4285,7 +4389,9 @@ static game_event begin_cinematic(game_state *game, int index, bool replay)
     }
     return_mode =
         replay && game->mode == GAME_MODE_CHRONICLE ?
-        GAME_MODE_CHRONICLE : GAME_MODE_WORLD;
+        GAME_MODE_CHRONICLE :
+        (!replay && game->event_script >= 0 ?
+         GAME_MODE_EVENT : GAME_MODE_WORLD);
     game->mode = GAME_MODE_CINEMATIC;
     game->cinematic_id = index;
     game->cinematic_page = 0;
@@ -4358,6 +4464,24 @@ static game_event move_chronicle(game_state *game, int dx, int dy)
     return GAME_EVENT_CONFIRM;
 }
 
+static bool apply_cinematic_postcondition(game_state *game, int index)
+{
+    const fantasy_cinematic_data *cinematic = game_cinematic_at(index);
+    uint32_t bit = cinematic_bit(index);
+    if (!game || !cinematic || bit == 0u ||
+        (game->world_flags & cinematic->requires_world_flags) !=
+            cinematic->requires_world_flags)
+        return false;
+    if ((game->cinematic_seen & bit) == 0u) {
+        game->world_flags |= cinematic->completion_world_flags;
+        game->event_flags |= cinematic->completion_world_flags;
+        game->quest_stage = maximum_int(
+            game->quest_stage, cinematic->completion_quest_stage);
+        game->cinematic_seen |= bit;
+    }
+    return true;
+}
+
 static game_event complete_cinematic(game_state *game)
 {
     const fantasy_cinematic_data *cinematic;
@@ -4376,15 +4500,14 @@ static game_event complete_cinematic(game_state *game)
     }
     replay = game->cinematic_replay != 0;
     return_mode = game->cinematic_return_mode;
-    if (!replay && (game->cinematic_seen & bit) == 0u) {
-        game->world_flags |= cinematic->completion_world_flags;
-        game->quest_stage = maximum_int(
-            game->quest_stage, cinematic->completion_quest_stage);
-        game->cinematic_seen |= bit;
-    }
+    if (!replay && !apply_cinematic_postcondition(
+            game, game->cinematic_id))
+        return GAME_EVENT_ERROR;
     game->mode =
         replay && return_mode == GAME_MODE_CHRONICLE ?
-        GAME_MODE_CHRONICLE : GAME_MODE_WORLD;
+        GAME_MODE_CHRONICLE :
+        (!replay && return_mode == GAME_MODE_EVENT ?
+         GAME_MODE_EVENT : GAME_MODE_WORLD);
     clear_cinematic_cursor(game);
     set_message(game, cinematic->completion_message);
     return replay ? GAME_EVENT_CONFIRM : GAME_EVENT_CINEMATIC_COMPLETE;
@@ -5941,13 +6064,6 @@ bool game_battle_replay(game_state *game,
             game->atb_tick == through_tick);
 }
 
-static uint32_t story_bit_index(uint32_t mask)
-{
-    uint32_t index = 0u;
-    while (index < 32u && (mask & (UINT32_C(1) << index)) == 0u) ++index;
-    return index;
-}
-
 static void grant_gear(game_state *game, int gear)
 {
     if (!game || gear < 0 || gear >= FANTASY_GEAR_COUNT) return;
@@ -5958,30 +6074,13 @@ static void grant_gear(game_state *game, int gear)
 
 static void apply_event_reward(game_state *game, const fantasy_event_data *event)
 {
-    kilix_story_action actions[2];
-    kilix_story_state story;
-    uint64_t flags;
-    uint32_t index;
-    if (event->flag == 0u || (game->event_flags & event->flag) != 0u) return;
-    index = story_bit_index(event->flag);
-    if (index >= 32u) return;
-    flags = (uint64_t)game->world_flags |
-            (uint64_t)game->event_flags << 32;
-    if (kilix_story_state_bind(&story, &flags, 1u, NULL, 0u) !=
-        KILIX_STORY_OK)
+    if (!game || !event || event->flag < 0 ||
+        story_flag_index_is_set(game, event->flag) ||
+        !story_flag_assign(game, event->flag, true))
         return;
-    actions[0] = (kilix_story_action){
-        KILIX_STORY_ACTION_SET_FLAG, index, 0
-    };
-    actions[1] = (kilix_story_action){
-        KILIX_STORY_ACTION_SET_FLAG, UINT32_C(32) + index, 0
-    };
-    if (kilix_story_apply_actions(&story, actions, 2u) != KILIX_STORY_OK)
-        return;
-    game->world_flags = (uint32_t)flags;
-    game->event_flags = (uint32_t)(flags >> 32);
-    if (event->flag == UINT32_C(1)) game->quest_stage = maximum_int(game->quest_stage, 1);
-    if (event->flag == UINT32_C(4)) {
+    if (event->flag == 0)
+        game->quest_stage = maximum_int(game->quest_stage, 1);
+    if (event->flag == 2) {
         fantasy_party_member *mira =
             game_roster_member_mut(game, FANTASY_ROSTER_MIRA);
         fantasy_party_member *sol =
@@ -5994,8 +6093,8 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
                 UINT32_C(1) << FANTASY_SPELL_ESUNA;
         game->quest_stage = maximum_int(game->quest_stage, 3);
     }
-    if (event->flag == UINT32_C(8)) grant_gear(game, 3);
-    if (event->flag == UINT32_C(16)) {
+    if (event->flag == 3) grant_gear(game, 3);
+    if (event->flag == 4) {
         fantasy_party_member *mira =
             game_roster_member_mut(game, FANTASY_ROSTER_MIRA);
         if (mira)
@@ -6004,11 +6103,12 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
         grant_gear(game, 8);
         game->quest_stage = maximum_int(game->quest_stage, 5);
     }
-    if (event->flag == UINT32_C(512)) {
+    if (event->flag == 9) {
         grant_gear(game, 7);
         game->quest_stage = maximum_int(game->quest_stage, 6);
     }
-    if (event->flag == UINT32_C(2048)) game->quest_stage = maximum_int(game->quest_stage, 7);
+    if (event->flag == 11)
+        game->quest_stage = maximum_int(game->quest_stage, 7);
     if (event->kind == FANTASY_EVENT_DIALOGUE ||
         event->kind == FANTASY_EVENT_CUTSCENE)
         game->gil = saturating_add_int(game->gil, 12);
@@ -6027,7 +6127,7 @@ static game_event finish_dialogue(game_state *game)
     game->dialogue_event = -1;
     game->dialogue_line = 0;
     set_message(game, "The chronicle records this change in the world.");
-    return event->flag != 0u ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
+    return event->flag >= 0 ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
 }
 
 static game_event continue_dialogue(game_state *game)
@@ -6256,18 +6356,11 @@ static bool apply_event_operation(
             maximum_int(game->flash_ticks, instruction->a);
         return true;
     case FANTASY_EVENT_OP_FLAG:
-        bit = UINT32_C(1) << (unsigned int)instruction->b;
-        if (instruction->a == 0) {
-            game->world_flags |= bit;
-            game->event_flags |= bit;
-        } else if (instruction->a == 1) {
-            game->world_flags &= ~bit;
-            game->event_flags &= ~bit;
-        } else {
-            game->world_flags ^= bit;
-            game->event_flags ^= bit;
-        }
-        return true;
+        return story_flag_assign(
+            game, instruction->b,
+            instruction->a == 0 ? true :
+            (instruction->a == 1 ? false :
+             !story_flag_index_is_set(game, instruction->b)));
     case FANTASY_EVENT_OP_VARIABLE:
         if (instruction->a == 0)
             game->event_variables[instruction->b] = instruction->c;
@@ -6360,6 +6453,22 @@ static bool apply_event_operation(
             game->checkpoint_y = game->player_y;
         }
         return true;
+    case FANTASY_EVENT_OP_OBJECTIVE:
+        game->quest_stage = maximum_int(
+            game->quest_stage, instruction->a);
+        set_message(game, instruction->text);
+        return true;
+    case FANTASY_EVENT_OP_CINEMATIC:
+        {
+            const fantasy_cinematic_data *cinematic;
+            index = game_cinematic_find(instruction->text);
+            cinematic = game_cinematic_at(index);
+            if (!cinematic ||
+                !apply_cinematic_postcondition(game, index))
+                return false;
+            set_message(game, cinematic->completion_message);
+            return true;
+        }
     default:
         return false;
     }
@@ -6368,7 +6477,7 @@ static bool apply_event_operation(
 static game_event finish_event_script(game_state *game)
 {
     const fantasy_event_data *event = active_script_event(game);
-    uint32_t flag;
+    int flag;
     if (!event) {
         clear_event_runtime(game);
         game->mode = GAME_MODE_WORLD;
@@ -6381,7 +6490,7 @@ static game_event finish_event_script(game_state *game)
     clear_event_runtime(game);
     game->mode = GAME_MODE_WORLD;
     set_message(game, "The authored scene settles into the world state.");
-    return flag != 0u ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
+    return flag >= 0 ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
 }
 
 static game_event event_script_fault(game_state *game)
@@ -6482,6 +6591,20 @@ static game_event run_event_script(game_state *game)
                 if (game->mode == GAME_MODE_WORLD)
                     game->mode = GAME_MODE_EVENT;
                 return result;
+            }
+        case FANTASY_EVENT_OP_CINEMATIC:
+            {
+                game_event result;
+                mark_event_step(game, step);
+                game->event_pc++;
+                result = game_begin_cinematic_id(
+                    game, instruction->text);
+                if (game->mode == GAME_MODE_CINEMATIC)
+                    return result;
+                if (result != GAME_EVENT_CONFIRM)
+                    return event_script_fault(game);
+                game->mode = GAME_MODE_EVENT;
+                break;
             }
         case FANTASY_EVENT_OP_END:
             mark_event_step(game, step);
@@ -6597,11 +6720,11 @@ game_event game_action(game_state *game)
         return GAME_EVENT_ERROR;
     }
     event = &FANTASY_EVENTS[event_index];
-    if ((game->world_flags & event->requires) != event->requires) {
+    if (!story_mask_satisfied(game, event->requires)) {
         set_message(game, "A missing quest flag seals this route or event.");
         return GAME_EVENT_ERROR;
     }
-    if ((game->world_flags & event->forbids) != 0u) {
+    if (story_mask_overlaps(game, event->forbids)) {
         set_message(game, "A completed world change closes this event.");
         return GAME_EVENT_ERROR;
     }
@@ -6630,14 +6753,14 @@ game_event game_action(game_state *game)
     if (event->kind == FANTASY_EVENT_VEHICLE) {
         uint32_t bit =
             UINT32_C(1) << (unsigned int)event->arg;
-        if ((game->world_flags & event->flag) == 0u)
+        if (!story_flag_index_is_set(game, event->flag))
             apply_event_reward(game, event);
         game->vehicle_unlocked |= bit;
         if (event->arg == 0) game->world_flags |= WORLD_FLAG_SKIFF;
         return game_vehicle_action(game);
     }
     if (event->kind == FANTASY_EVENT_CHEST) {
-        if ((game->event_flags & event->flag) != 0u) {
+        if (story_flag_index_is_set(game, event->flag)) {
             set_message(game, "The authored chest is already empty.");
             return GAME_EVENT_CONFIRM;
         }
@@ -6649,20 +6772,20 @@ game_event game_action(game_state *game)
         return GAME_EVENT_QUEST;
     }
     if (event->kind == FANTASY_EVENT_BOSS) {
-        if ((game->event_flags & event->flag) != 0u) {
+        if (story_flag_index_is_set(game, event->flag)) {
             set_message(game, "Only a quiet crystal scar remains here.");
             return GAME_EVENT_CONFIRM;
         }
         return game_begin_encounter_id(game, event->arg);
     }
     if (event->kind == FANTASY_EVENT_SCRIPT) {
-        if ((game->event_flags & event->flag) != 0u) {
+        if (story_flag_index_is_set(game, event->flag)) {
             set_message(game, "This authored scene is already complete.");
             return GAME_EVENT_CONFIRM;
         }
         return start_event_script(game, event_index);
     }
-    if ((game->event_flags & event->flag) != 0u) {
+    if (story_flag_index_is_set(game, event->flag)) {
         set_message(game, "This conversation is complete; its world flag remains.");
         return GAME_EVENT_CONFIRM;
     }
@@ -7464,6 +7587,20 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->gil < 0 || game->quest_stage < 0 ||
                      game->quest_stage > 99))
         message = "campaign counters are invalid";
+    for (index =
+             (FANTASY_STORY_FLAG_COUNT + 31) / 32;
+         !message && index < FANTASY_STORY_FLAG_WORD_COUNT; ++index)
+        if (story_flag_word(game, index) != 0u)
+            message = "unused story flag words are not clear";
+    if (!message && FANTASY_STORY_FLAG_COUNT % 32 != 0) {
+        int word = FANTASY_STORY_FLAG_COUNT / 32;
+        uint32_t allowed =
+            (UINT32_C(1) <<
+             (unsigned int)(FANTASY_STORY_FLAG_COUNT % 32)) -
+            UINT32_C(1);
+        if ((story_flag_word(game, word) & ~allowed) != 0u)
+            message = "unused story flag bits are not clear";
+    }
     if (!message && (game->mode < GAME_MODE_WORLD ||
                      game->mode > GAME_MODE_CHOICE))
         message = "game mode is invalid";
@@ -7868,9 +8005,15 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             if (!cinematic || game->cinematic_page < 0 ||
                 game->cinematic_page >= cinematic->page_count ||
                 (game->cinematic_return_mode != GAME_MODE_WORLD &&
-                 game->cinematic_return_mode != GAME_MODE_CHRONICLE) ||
+                 game->cinematic_return_mode != GAME_MODE_CHRONICLE &&
+                 game->cinematic_return_mode != GAME_MODE_EVENT) ||
                 (game->cinematic_replay != 0 &&
                  game->cinematic_replay != 1) ||
+                (game->cinematic_return_mode == GAME_MODE_EVENT &&
+                 (game->cinematic_replay != 0 ||
+                  game->event_script < 0)) ||
+                (game->event_script >= 0 &&
+                 game->cinematic_return_mode != GAME_MODE_EVENT) ||
                 (game->world_flags & cinematic->requires_world_flags) !=
                  cinematic->requires_world_flags ||
                 (game->cinematic_replay != 0 &&
@@ -8424,7 +8567,7 @@ static size_t encode_save_version(
     int index;
     if (!game || !payload ||
         (version != UINT32_C(8) && version != UINT32_C(9) &&
-         version != UINT32_C(10)) ||
+         version != UINT32_C(10) && version != UINT32_C(11)) ||
         !game_validate(game, NULL, 0u))
         return 0u;
     (void)memset(payload, 0, GAME_SAVE_BYTES);
@@ -8694,10 +8837,17 @@ static size_t encode_save_version(
         for (index = 0; index < FANTASY_EVENT_VARIABLE_COUNT; ++index)
             write_i16(payload, &offset, game->event_variables[index]);
     }
-    return offset == (version >= UINT32_C(10) ?
-                      GAME_V10_FIELDS_BYTES :
+    if (version >= UINT32_C(11))
+        for (index = 0;
+             index < FANTASY_STORY_FLAG_WORD_COUNT - 1; ++index)
+            write_field(
+                payload, &offset, game->extended_flags[index]);
+    return offset == (version >= UINT32_C(11) ?
+                      GAME_V11_FIELDS_BYTES :
+                      (version >= UINT32_C(10) ?
+                       GAME_V10_FIELDS_BYTES :
                       (version >= UINT32_C(9) ?
-                       GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES)) ?
+                       GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES))) ?
            GAME_SAVE_BYTES : 0u;
 }
 
@@ -9640,7 +9790,7 @@ static void restore_event_boundary_message(game_state *game)
     }
 }
 
-static bool decode_v8_to_v10(game_state *game, const uint8_t *payload,
+static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
                              size_t size, uint32_t version)
 {
     game_state restored;
@@ -9653,7 +9803,7 @@ static bool decode_v8_to_v10(game_state *game, const uint8_t *payload,
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != version ||
         (version != UINT32_C(8) && version != UINT32_C(9) &&
-         version != UINT32_C(10)))
+         version != UINT32_C(10) && version != UINT32_C(11)))
         return false;
     game_init(&restored);
     if (!read_int_field(payload, &offset, &restored.player_x) ||
@@ -10033,10 +10183,19 @@ static bool decode_v8_to_v10(game_state *game, const uint8_t *payload,
     } else {
         initialize_legacy_world_extensions(&restored);
     }
-    if (offset != (version >= UINT32_C(10) ?
-                   GAME_V10_FIELDS_BYTES :
+    if (version >= UINT32_C(11))
+        for (index = 0;
+             index < FANTASY_STORY_FLAG_WORD_COUNT - 1; ++index) {
+            restored.extended_flags[index] =
+                get_u32(payload + offset);
+            offset += 4u;
+        }
+    if (offset != (version >= UINT32_C(11) ?
+                   GAME_V11_FIELDS_BYTES :
+                   (version >= UINT32_C(10) ?
+                    GAME_V10_FIELDS_BYTES :
                    (version >= UINT32_C(9) ?
-                    GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES)))
+                    GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES))))
         return false;
     for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
         if (payload[reserve] != 0u) return false;
@@ -10067,7 +10226,11 @@ static bool decode_v8_to_v10(game_state *game, const uint8_t *payload,
     } else if (restored.event_script >= 0) {
         restore_event_boundary_message(&restored);
     } else {
-        set_message(&restored, "Version-10 world chronicle restored.");
+        set_message(
+            &restored,
+            version == UINT32_C(10) ?
+            "Version-10 world chronicle migrated." :
+            "Version-11 story chronicle restored.");
     }
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
@@ -10076,20 +10239,26 @@ static bool decode_v8_to_v10(game_state *game, const uint8_t *payload,
 
 static bool decode_v8(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v10(
+    return decode_v8_to_v11(
         game, payload, size, UINT32_C(8));
 }
 
 static bool decode_v9(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v10(
+    return decode_v8_to_v11(
         game, payload, size, UINT32_C(9));
 }
 
 static bool decode_v10(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v10(
+    return decode_v8_to_v11(
         game, payload, size, UINT32_C(10));
+}
+
+static bool decode_v11(game_state *game, const uint8_t *payload, size_t size)
+{
+    return decode_v8_to_v11(
+        game, payload, size, UINT32_C(11));
 }
 
 typedef struct save_decode_context {
@@ -10174,6 +10343,13 @@ static bool migrate_v10(kilixstate_reader *reader, void *context)
         decode_v10(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v11(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v11(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
 {
     static const kilixstate_migration migrations[] = {
@@ -10186,7 +10362,8 @@ bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
         {UINT32_C(7), GAME_SAVE_BYTES - 4u, false, migrate_v7},
         {UINT32_C(8), GAME_SAVE_BYTES - 4u, false, migrate_v8},
         {UINT32_C(9), GAME_SAVE_BYTES - 4u, false, migrate_v9},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v10}
+        {UINT32_C(10), GAME_SAVE_BYTES - 4u, false, migrate_v10},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11}
     };
     save_decode_context context = {game, payload, size};
     if (!game || !payload || size < 8u) return false;
@@ -13201,7 +13378,8 @@ static bool drive_authored_event(game_state *game, int limit)
             else
                 (void)game_action(game);
         } else if (game->mode == GAME_MODE_DIALOGUE ||
-                   game->mode == GAME_MODE_CHOICE) {
+                   game->mode == GAME_MODE_CHOICE ||
+                   game->mode == GAME_MODE_CINEMATIC) {
             (void)game_action(game);
         } else if (game->mode == GAME_MODE_FORMATION ||
                    game->mode == GAME_MODE_SHOP) {
@@ -13223,6 +13401,287 @@ static bool drive_authored_event(game_state *game, int limit)
            game_validate(game, NULL, 0u);
 }
 
+static int test_event_index_by_id(const char *id)
+{
+    int index;
+    if (!id) return -1;
+    for (index = 0; index < FANTASY_EVENT_COUNT; ++index)
+        if (strcmp(FANTASY_EVENTS[index].id, id) == 0)
+            return index;
+    return -1;
+}
+
+static bool test_finish_encounter_immediately(game_state *game, int limit)
+{
+    int guard = 0;
+    while (game && game->mode == GAME_MODE_ENCOUNTER &&
+           guard++ < limit) {
+        int enemy;
+        for (enemy = 0;
+             game->mode == GAME_MODE_ENCOUNTER &&
+             enemy < game->enemy_count;
+             ++enemy)
+            if (game->enemies[enemy].hp > 0)
+                (void)damage_enemy(
+                    game, enemy, game->enemies[enemy].max_hp,
+                    FANTASY_ELEMENT_NONE);
+        if (game->mode == GAME_MODE_ENCOUNTER)
+            game_update(game);
+    }
+    return game && guard <= limit &&
+           game->mode != GAME_MODE_ENCOUNTER;
+}
+
+static bool test_run_plain_event_id(game_state *game, const char *id)
+{
+    const fantasy_event_data *event;
+    int event_index = test_event_index_by_id(id);
+    int guard = 0;
+    game_event result;
+    if (!game || event_index < 0) return false;
+    event = &FANTASY_EVENTS[event_index];
+    if ((event->world_mask &
+         (UINT32_C(1) << (unsigned int)game->world_state)) == 0u ||
+        !game_set_world_state(
+            game, game->world_state, event->zone, event->x, event->y))
+        return false;
+    result = game_action(game);
+    if (result == GAME_EVENT_NONE || result == GAME_EVENT_ERROR)
+        return false;
+    while (game->mode == GAME_MODE_DIALOGUE && guard++ < 8)
+        (void)game_action(game);
+    if (game->mode == GAME_MODE_ENCOUNTER &&
+        !test_finish_encounter_immediately(game, 128))
+        return false;
+    if (game->mode == GAME_MODE_CINEMATIC)
+        while (game->mode == GAME_MODE_CINEMATIC && guard++ < 32)
+            (void)game_action(game);
+    if (game->mode == GAME_MODE_SHOP ||
+        game->mode == GAME_MODE_FORMATION)
+        (void)game_back(game);
+    return game->mode == GAME_MODE_WORLD &&
+           game_validate(game, NULL, 0u);
+}
+
+static bool test_run_script_event_id(
+    game_state *game, const char *id, bool skip, bool choose_second)
+{
+    const fantasy_event_data *event;
+    int event_index = test_event_index_by_id(id);
+    int guard = 0;
+    game_event result;
+    if (!game || event_index < 0) return false;
+    event = &FANTASY_EVENTS[event_index];
+    if (event->kind != FANTASY_EVENT_SCRIPT ||
+        (event->world_mask &
+         (UINT32_C(1) << (unsigned int)game->world_state)) == 0u ||
+        !game_set_world_state(
+            game, game->world_state, event->zone, event->x, event->y))
+        return false;
+    result = game_action(game);
+    if (result == GAME_EVENT_NONE || result == GAME_EVENT_ERROR ||
+        game->event_script != event_index)
+        return false;
+    if (skip) {
+        result = game_back(game);
+        return result != GAME_EVENT_NONE &&
+               result != GAME_EVENT_ERROR &&
+               game->event_script < 0 &&
+               game->mode == GAME_MODE_WORLD &&
+               game_validate(game, NULL, 0u);
+    }
+    while (game->event_script >= 0 && guard++ < 512) {
+        if (!game_validate(game, NULL, 0u)) return false;
+        if (game->mode == GAME_MODE_EVENT) {
+            if (game->event_wait > 0)
+                game_update(game);
+            else
+                (void)game_action(game);
+        } else if (game->mode == GAME_MODE_DIALOGUE ||
+                   game->mode == GAME_MODE_CINEMATIC) {
+            (void)game_action(game);
+        } else if (game->mode == GAME_MODE_CHOICE) {
+            if (choose_second && game->event_choice == 0 &&
+                game_move(game, 1, 0) == GAME_EVENT_ERROR)
+                return false;
+            (void)game_action(game);
+        } else if (game->mode == GAME_MODE_FORMATION ||
+                   game->mode == GAME_MODE_SHOP) {
+            (void)game_back(game);
+        } else if (game->mode == GAME_MODE_ENCOUNTER) {
+            if (!test_finish_encounter_immediately(game, 128))
+                return false;
+        } else {
+            return false;
+        }
+    }
+    return game->event_script < 0 &&
+           game->mode == GAME_MODE_WORLD &&
+           game_validate(game, NULL, 0u);
+}
+
+static bool test_story_save_roundtrip(game_state *game)
+{
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    if (!game ||
+        game_save_encode(game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload))
+        return false;
+    *game = restored;
+    return game_validate(game, NULL, 0u);
+}
+
+static bool test_phase6_story_profile(int profile, int *failed_stage)
+{
+    game_state game;
+    bool skip = profile == 0;
+    bool choose_second = profile == 2;
+    int roster;
+    game_init(&game);
+    if (failed_stage) *failed_stage = 1;
+    if (!test_run_plain_event_id(&game, "event.ione-call") ||
+        !test_run_plain_event_id(&game, "event.reed-skiff-loan") ||
+        !test_run_plain_event_id(&game, "event.sen-ice-lesson") ||
+        !test_run_plain_event_id(&game, "event.pell-rootglass-warning") ||
+        !test_run_plain_event_id(&game, "event.rue-storm-notation") ||
+        !test_run_plain_event_id(&game, "event.glass-mural") ||
+        !test_run_plain_event_id(&game, "event.rootglass-sentinel") ||
+        !test_run_plain_event_id(&game, "event.oru-wyrm-sigils") ||
+        !test_run_plain_event_id(&game, "event.verse-resonance") ||
+        !test_run_script_event_id(
+            &game, "event.crowned-wyrm", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 2;
+    if (profile == 3 &&
+        (!test_run_plain_event_id(
+             &game, "event.rootglass-ether-coffer") ||
+         !test_run_plain_event_id(
+             &game, "event.archive-antidote-seal") ||
+         !test_run_plain_event_id(
+             &game, "event.crater-phoenix-cache")))
+        return false;
+    if (failed_stage) *failed_stage = 31;
+    if (!test_run_script_event_id(
+            &game, "event.lantern-cut-rescue", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 32;
+    if (!test_run_script_event_id(
+            &game, "event.reedmaze-weir", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 33;
+    if (!test_run_script_event_id(
+            &game, "event.drowned-registry", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 4;
+    if (profile == 1 &&
+        !game_formation_assign(
+            &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_NYRA))
+        return false;
+    if (failed_stage) *failed_stage = 5;
+    if (!test_story_save_roundtrip(&game) ||
+        !test_run_script_event_id(
+            &game, "event.blackwake-lighthouse", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 6;
+    if (profile == 3 &&
+        !game_formation_assign(
+            &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_EDDA))
+        return false;
+    if (failed_stage) *failed_stage = 7;
+    if (!test_run_script_event_id(
+            &game, "event.blank-ink-disclosure",
+            skip, choose_second) ||
+        !test_run_script_event_id(
+            &game, "event.census-of-rain", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 8;
+    if (profile == 2 &&
+        !game_formation_assign(
+            &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_KIVA))
+        return false;
+    if (failed_stage) *failed_stage = 91;
+    if (!test_run_script_event_id(
+            &game, "event.missing-names", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 92;
+    if (!test_run_script_event_id(
+            &game, "event.meridian-route-crisis", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 93;
+    if (!test_run_script_event_id(
+            &game, "event.overprint-decision",
+            skip, choose_second))
+        return false;
+    if (failed_stage) *failed_stage = 94;
+    if (!test_run_script_event_id(
+            &game, "event.overprint-awakening", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 95;
+    if (!test_story_save_roundtrip(&game))
+        return false;
+    if (failed_stage) *failed_stage = 10;
+    if (game.world_state != FANTASY_WORLD_OVERPRINT ||
+        game.zone != 0 || game.player_x != 2 || game.player_y != 2 ||
+        game.quest_stage < 19 ||
+        game.cinematic_seen !=
+            (UINT32_C(1) | UINT32_C(2) |
+             UINT32_C(4) | UINT32_C(8)) ||
+        !game_story_flag(&game, "story.open-margin-complete") ||
+        !game_story_flag(&game, "story.census-of-rain") ||
+        !game_story_flag(&game, "story.missing-names-disclosed") ||
+        !game_story_flag(&game, "story.overprint-decision") ||
+        !game_story_flag(&game, "world.overprint-active") ||
+        !game_story_flag(&game, "recruit.tamsin") ||
+        !game_story_flag(&game, "recruit.nyra") ||
+        !game_story_flag(&game, "recruit.edda") ||
+        !game_story_flag(&game, "recruit.rue") ||
+        game_roster_state(&game, FANTASY_ROSTER_NERAL_QUOIN) !=
+            FANTASY_ROSTER_STATE_DEPARTED)
+        return false;
+    if (failed_stage) *failed_stage = 11;
+    for (roster = FANTASY_ROSTER_NYRA;
+         roster <= FANTASY_ROSTER_EDDA; ++roster)
+        if (game_roster_state(&game, roster) ==
+                FANTASY_ROSTER_STATE_UNRECRUITED ||
+            game_roster_state(&game, roster) ==
+                FANTASY_ROSTER_STATE_DEPARTED)
+            return false;
+    if (failed_stage) *failed_stage = 12;
+    if (choose_second) {
+        if (!game_story_flag(&game, "principle.revision") ||
+            game_story_flag(&game, "principle.witness"))
+            return false;
+    } else if (!game_story_flag(&game, "principle.consent") ||
+               !game_story_flag(&game, "principle.witness")) {
+        return false;
+    }
+    if (failed_stage) *failed_stage = 13;
+    if (profile == 3 &&
+        (!game_story_flag(&game, "treasure.rootglass-ether") ||
+         !game_story_flag(&game, "treasure.archive-antidote") ||
+         !game_story_flag(&game, "treasure.crater-phoenix")))
+        return false;
+    return true;
+}
+
+static bool test_phase6_story_replays(char *error, size_t error_size)
+{
+    int profile;
+    for (profile = 0; profile < 4; ++profile) {
+        int failed_stage = 0;
+        if (!test_phase6_story_profile(profile, &failed_stage)) {
+            if (error && error_size > 0u)
+                (void)snprintf(
+                    error, error_size,
+                    "Phase 6 story replay %d failed at stage %d",
+                    profile, failed_stage);
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool test_phase5_world_events(char *error, size_t error_size)
 {
     game_state advanced;
@@ -13231,6 +13690,7 @@ static bool test_phase5_world_events(char *error, size_t error_size)
     uint8_t payload[GAME_SAVE_BYTES];
     int initial_gil;
     int index;
+    int cinematic_guard;
 
     game_init(&advanced);
     game_init(&skipped);
@@ -13240,10 +13700,22 @@ static bool test_phase5_world_events(char *error, size_t error_size)
                             GAME_WORLD_FLAG_FORMATION;
     skipped.world_flags = advanced.world_flags;
     skipped.event_flags = advanced.event_flags;
-    if (!game_set_world_state(
-            &advanced, FANTASY_WORLD_CROWNED, 4, 13, 8) ||
+    if (!story_flag_assign(
+            &advanced,
+            game_story_flag_find("story.overprint-decision"), true) ||
+        !story_flag_assign(
+            &skipped,
+            game_story_flag_find("story.overprint-decision"), true) ||
+        !game_roster_set_condition(
+            &advanced, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_ROSTER_GUEST) ||
+        !game_roster_set_condition(
+            &skipped, FANTASY_ROSTER_NERAL_QUOIN,
+            FANTASY_ROSTER_GUEST) ||
         !game_set_world_state(
-            &skipped, FANTASY_WORLD_CROWNED, 4, 13, 8))
+            &advanced, FANTASY_WORLD_CROWNED, 9, 17, 8) ||
+        !game_set_world_state(
+            &skipped, FANTASY_WORLD_CROWNED, 9, 17, 8))
         return fail_test(
             error, error_size,
             "world-transform event fixture could not be positioned");
@@ -13251,7 +13723,7 @@ static bool test_phase5_world_events(char *error, size_t error_size)
     if (game_action(&advanced) != GAME_EVENT_CONFIRM ||
         game_action(&skipped) != GAME_EVENT_CONFIRM ||
         advanced.mode != GAME_MODE_EVENT ||
-        advanced.event_wait != 12 ||
+        advanced.event_wait != 16 ||
         game_save_encode(&advanced, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mode != GAME_MODE_EVENT ||
@@ -13262,6 +13734,29 @@ static bool test_phase5_world_events(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "resumable event camera boundary did not persist");
+    advanced = restored;
+    for (cinematic_guard = 0;
+         advanced.event_script >= 0 &&
+         advanced.mode != GAME_MODE_CINEMATIC &&
+         cinematic_guard < 64; ++cinematic_guard) {
+        if (advanced.mode == GAME_MODE_EVENT &&
+            advanced.event_wait > 0)
+            game_update(&advanced);
+        else
+            (void)game_action(&advanced);
+    }
+    if (advanced.mode != GAME_MODE_CINEMATIC ||
+        advanced.cinematic_return_mode != GAME_MODE_EVENT ||
+        advanced.event_script < 0 ||
+        game_save_encode(&advanced, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_CINEMATIC ||
+        restored.cinematic_return_mode != GAME_MODE_EVENT ||
+        restored.event_script != advanced.event_script ||
+        restored.event_pc != advanced.event_pc)
+        return fail_test(
+            error, error_size,
+            "scripted cinematic continuation did not persist");
     advanced = restored;
     if (!drive_authored_event(&advanced, 128) ||
         game_back(&skipped) != GAME_EVENT_QUEST ||
@@ -13275,9 +13770,11 @@ static bool test_phase5_world_events(char *error, size_t error_size)
         (advanced.world_flags & UINT32_C(32768)) == 0u ||
         advanced.world_flags != skipped.world_flags ||
         advanced.event_flags != skipped.event_flags ||
+        advanced.cinematic_seen != skipped.cinematic_seen ||
+        advanced.quest_stage != skipped.quest_stage ||
         advanced.vehicle_unlocked != skipped.vehicle_unlocked ||
         advanced.inventory[0] != skipped.inventory[0] ||
-        advanced.gil != initial_gil + 25 ||
+        advanced.gil != initial_gil ||
         skipped.gil != advanced.gil ||
         advanced.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
         skipped.checkpoint_world != advanced.checkpoint_world ||
@@ -13285,6 +13782,10 @@ static bool test_phase5_world_events(char *error, size_t error_size)
             FANTASY_ROSTER_STATE_SEPARATED ||
         game_roster_state(&skipped, FANTASY_ROSTER_NYRA) !=
             FANTASY_ROSTER_STATE_SEPARATED ||
+        game_roster_state(&advanced, FANTASY_ROSTER_NERAL_QUOIN) !=
+            FANTASY_ROSTER_STATE_DEPARTED ||
+        game_roster_state(&skipped, FANTASY_ROSTER_NERAL_QUOIN) !=
+            FANTASY_ROSTER_STATE_DEPARTED ||
         !game_validate(&skipped, NULL, 0u))
         return fail_test(
             error, error_size,
@@ -13324,12 +13825,12 @@ static bool test_phase5_world_events(char *error, size_t error_size)
             error, error_size,
             "reed-skiff movement or landing role failed");
     if (!game_set_world_state(
-            &advanced, FANTASY_WORLD_OVERPRINT, 0, 12, 6) ||
+            &advanced, FANTASY_WORLD_OVERPRINT, 8, 12, 6) ||
         game_action(&advanced) == GAME_EVENT_ERROR ||
         advanced.vehicle_mode != 2 ||
         (advanced.vehicle_unlocked & UINT32_C(2)) == 0u ||
-        game_move(&advanced, 1, 0) != GAME_EVENT_CONFIRM ||
-        advanced.player_x != 13 ||
+        game_move(&advanced, 0, -1) != GAME_EVENT_CONFIRM ||
+        advanced.player_y != 5 ||
         game_vehicle_action(&advanced) != GAME_EVENT_QUEST)
         return fail_test(
             error, error_size,
@@ -13416,6 +13917,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t v10[GAME_SAVE_BYTES];
     uint8_t v9[GAME_SAVE_BYTES];
     uint8_t v8[GAME_SAVE_BYTES];
     uint8_t v7[GAME_SAVE_BYTES];
@@ -13453,6 +13955,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (!test_phase4_equipment_magic_summons(error, error_size))
         return false;
     if (!test_phase5_world_events(error, error_size))
+        return false;
+    if (!test_phase6_story_replays(error, error_size))
         return false;
 
     game_init(&game);
@@ -14020,12 +14524,27 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.inventory[FANTASY_ITEM_ETHER] = 7;
     game.party[1].learned_spells |= UINT32_C(1) << FANTASY_SPELL_THUNDER;
     game.accessibility_mode = 2;
-    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+    if (!story_flag_assign(
+            &game, game_story_flag_find("principle.witness"), true) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.world_flags != game.world_flags ||
+        restored.extended_flags[0] != game.extended_flags[0] ||
+        restored.extended_flags[1] != game.extended_flags[1] ||
+        !game_story_flag(&restored, "principle.witness") ||
         restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
         restored.accessibility_mode != 2)
-        return fail_test(error, error_size, "version-10 save round-trip failed");
+        return fail_test(error, error_size, "version-11 save round-trip failed");
+    if (encode_save_version(&game, v10, UINT32_C(10)) !=
+            GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, v10, sizeof v10) ||
+        restored.world_flags != game.world_flags ||
+        restored.extended_flags[0] != 0u ||
+        restored.extended_flags[1] != 0u ||
+        restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(error, error_size,
+                         "version-10 story migration failed");
     game.world_flags |= WORLD_FLAG_SKIFF;
     game.vehicle_unlocked |= UINT32_C(1);
     if (encode_save_version(&game, v9, UINT32_C(9)) != GAME_SAVE_BYTES ||
@@ -14047,6 +14566,11 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_validate(&restored, NULL, 0u))
         return fail_test(error, error_size,
                          "version-9 world migration failed");
+    (void)game_save_encode(&game, payload);
+    put_u32(payload + 4087u, UINT32_C(0x80000000));
+    if (game_save_decode(&restored, payload, sizeof payload))
+        return fail_test(error, error_size,
+                         "unused semantic story flag accepted");
     (void)game_save_encode(&game, payload);
     put_u32(payload + 298u, get_u32(payload + 112u));
     if (game_save_decode(&restored, payload, sizeof payload))
@@ -14274,7 +14798,7 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
     game_init(&game);
     if (!complete_test_dialogue(&game, 0, 3, 2, UINT32_C(1)))
         return fail_test(error, error_size, "campaign path: opening quest failed");
-    game.player_x = 5;
+    game.player_x = 4;
     game.player_y = 6;
     if (game_action(&game) == GAME_EVENT_NONE ||
         (game.world_flags & WORLD_FLAG_SKIFF) == 0u)
@@ -14307,36 +14831,56 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
     if (!complete_test_dialogue(&game, 3, 13, 4, UINT32_C(512)) ||
         !complete_test_dialogue(&game, 4, 5, 9, UINT32_C(2048)))
         return fail_test(error, error_size, "campaign path: final quests failed");
-    game.zone = 4;
-    game.player_x = 17;
-    game.player_y = 10;
-    if (game_action(&game) != GAME_EVENT_ENCOUNTER || game.enemy_count != 3)
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 4, 17, 10) ||
+        game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.event_script < 0 ||
+        !drive_authored_event(&game, 256))
         return fail_test(error, error_size, "campaign path: final boss missing");
-    for (tick = 0; tick < game.enemy_count; ++tick) game.enemies[tick].hp = 1;
-    game.selected_spell = FANTASY_SPELL_CRESCENT;
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
-        game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
-            GAME_EVENT_MAGIC)
-        return fail_test(error, error_size,
-                         "campaign path: finale action failed");
-    while (game.mode == GAME_MODE_ENCOUNTER) game_update(&game);
-    if (game.mode != GAME_MODE_CINEMATIC ||
-        (game.world_flags & UINT32_C(4096)) == 0u ||
-        game.quest_stage < 8)
-        return fail_test(error, error_size, "campaign path: finale flag failed");
-    while (game.mode == GAME_MODE_CINEMATIC) (void)game_action(&game);
     if (game.mode != GAME_MODE_WORLD ||
+        (game.world_flags & UINT32_C(4096)) == 0u ||
         (game.world_flags &
          (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES)) !=
          (WORLD_FLAG_CAIRN | WORLD_FLAG_ROUTE_ANOMALIES) ||
         (game.cinematic_seen & UINT32_C(1)) == 0u ||
+        game_roster_state(&game, FANTASY_ROSTER_CAIRN) !=
+            FANTASY_ROSTER_STATE_GUEST ||
         game.quest_stage < 9)
-        return fail_test(error, error_size,
-                         "campaign path: Crown Unbound postcondition failed");
+        return fail_test(error, error_size, "campaign path: finale flag failed");
     game.player_x = 9;
     game.player_y = 6;
     if (game_action(&game) != GAME_EVENT_REST)
         return fail_test(error, error_size, "campaign path: final checkpoint failed");
+    if (!test_run_script_event_id(
+            &game, "event.lantern-cut-rescue", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.reedmaze-weir", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.drowned-registry", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.blackwake-lighthouse", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.blank-ink-disclosure", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.census-of-rain", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.missing-names", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.meridian-route-crisis", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.overprint-decision", false, false) ||
+        !test_run_script_event_id(
+            &game, "event.overprint-awakening", false, false))
+        return fail_test(
+            error, error_size,
+            "campaign path: Open Margin or Census spine failed");
+    if (game.world_state != FANTASY_WORLD_OVERPRINT ||
+        game.quest_stage < 19 ||
+        !game_story_flag(&game, "story.overprint-decision") ||
+        !game_story_flag(&game, "world.overprint-active"))
+        return fail_test(
+            error, error_size,
+            "campaign path: Overprint transition failed");
     for (tick = 0; tick < 24000; ++tick) {
         game_autopilot(&game);
         game_update(&game);

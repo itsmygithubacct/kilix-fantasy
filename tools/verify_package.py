@@ -11,6 +11,7 @@ import re
 import zipfile
 
 from validate_profiles import ContractError, validate_contracts
+from validate_content_scale import ScaleError, validate_dashboard
 
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -54,6 +55,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "content/campaign.json",
             "content/profiles.json",
             "content/rules.json",
+            "content/scale.json",
             "assets/audio/core/fantasy/manifest.json",
             "assets/audio/source-provenance.json",
             "assets/graphics/README.md",
@@ -111,23 +113,33 @@ def verify(archive_path: Path) -> tuple[int, int]:
             profiles = json.loads(archive.read("content/profiles.json"))
             rules = json.loads(archive.read("content/rules.json"))
             campaign = json.loads(archive.read("content/campaign.json"))
+            scale = json.loads(archive.read("content/scale.json"))
             profile_report = validate_contracts(
                 profiles, rules, root=None, campaign=campaign
             )
+            scale_report = validate_dashboard(scale, campaign, rules)
         except (
             KeyError,
             UnicodeDecodeError,
             json.JSONDecodeError,
             ContractError,
+            ScaleError,
         ) as exc:
-            fail(f"invalid packaged profile contract: {exc}")
+            fail(f"invalid packaged content contract: {exc}")
         if (
             profile_report["requirements"] != 95
-            or profile_report["stable_ids"] != 221
-            or profile_report["save_version"] != 10
+            or profile_report["stable_ids"] != 385
+            or profile_report["save_version"] != 11
             or profile_report["save_bytes"] != 4096
         ):
             fail("packaged profile report mismatch")
+        if (
+            scale_report["met"] != 5
+            or scale_report["total"] != 17
+            or scale_report["subtargets_met"] != 1
+            or scale_report["subtargets_total"] != 3
+        ):
+            fail("packaged scale report mismatch")
 
         try:
             audio_manifest = json.loads(

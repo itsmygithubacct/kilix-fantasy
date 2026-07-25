@@ -5,7 +5,12 @@ explicit little-endian sequence of fixed-width fields followed by zeroed
 reserve space. The machine-readable policy, stable boundaries, and reserved
 domains are defined in `content/rules.json`.
 
-- Version 10 (`KFTN`, 4096 bytes) stores the current 4083-byte field sequence
+- Version 11 (`KFTN`, 4096 bytes) stores the current 4091-byte field sequence
+  and requires the remaining 5 bytes to be zero. It appends two semantic story
+  flag words to the version-10 sequence, expanding durable campaign state from
+  32 to 96 ordered flags. Scripted cinematics retain their parent authored
+  event and resume at the next stable instruction after playback or skip.
+- Version 10 (`KFTN`, 4096 bytes) stores its original 4083-byte field sequence
   and requires the remaining 13 bytes to be zero. In addition to every
   version-9 field, it records the checkpoint and current world variants,
   unlocked and parked vehicles, three independent party locations and travel
@@ -62,6 +67,6 @@ objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
 or battle-log state, blocked positions, inconsistent boss phases, impossible
 loadouts, and nonzero reserved bytes before replacing live state. The
 validation bound for enemy arrays is established before any formation
-iteration. New fields must consume reserved version-10 space or introduce a new
+iteration. New fields must consume reserved version-11 space or introduce a new
 payload version with direct tests for every retained migration path. The
-runtime currently accepts versions 1–10 and writes only version 10.
+runtime currently accepts versions 1–11 and writes only version 11.

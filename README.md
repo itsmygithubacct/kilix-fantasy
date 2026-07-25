@@ -2,29 +2,29 @@
 
 Kilix Fantasy is an original, data-driven party RPG campaign foundation built
 on the Kilix shared terminal-game stack. Version 0.8.0 contains a coherent
-Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
-Hollow, the Sky Archive, and the multipart Crowned Wyrm finale, followed by a
-system-complete transformed-world fixture for the next campaign-production
-stage.
+critical spine from the Verdant March through Lumen Village, Rootglass Hollow,
+the Sky Archive, and the multipart Crowned Wyrm, then through the Open Margin
+and Census of Rain to the persistent Overprint transformation. Full campaign
+production remains in progress.
 
 ## Implemented campaign and RPG systems
 
-- Five authored overworld, town, dungeon, and interior zones each have
-  Crowned, Overprint, and Manyroad variants. Collision, gated exits, ten
+- Ten authored overworld, town, dungeon, and interior zones each have
+  Crowned, Overprint, and Manyroad variants. Collision, gated exits, 25
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
-  puzzles, shops, inns, information, formation services, waystones, dialogue,
-  and scripted battles all come from campaign data.
+  puzzles, 11 services, waystones, dialogue, and scripted battles all come
+  from campaign data.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
   world availability, boarding, parking, and landing behavior.
-- A resumable event VM executes 24 bounded operations for dialogue, choices,
+- A resumable event VM executes 26 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, battles, transitions, vehicles, services, world
-  changes, party control, and checkpoints. Programs are limited to 32 steps
-  with forward-only branches; atomic skip programs converge on the same
-  durable postcondition without applying rewards twice.
+  changes, party control, checkpoints, objectives, and cinematics. Programs
+  are limited to 32 steps with forward-only branches; atomic skip programs
+  converge on the same durable postcondition without applying rewards twice.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
   guest, unavailable, separated, injured, and departed states preserve each
@@ -80,9 +80,10 @@ stage.
   independent of rendering. Enemy turns visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
-- An original graphics pack with party animation, nine enemy families,
-  thirty-two environment tiles, items/spells/statuses, portraits, interface
-  components, four encounter backdrops, and eleven illustrated story scenes.
+- An original graphics pack with party animation, nine illustrated enemy
+  families plus deterministic fallbacks for the expanded catalog, thirty-two
+  environment tiles, items/spells/statuses, portraits, interface components,
+  four encounter backdrops, and eleven illustrated story scenes.
   Grid-exact PNG atlases and 320x180 runtime images live under
   `assets/graphics/`, with P6-PPM compatibility exports retained for tooling
   and approved 640x360 cinematic options included in packages. A semantic
@@ -98,10 +99,11 @@ stage.
   deterministic missing-asset fallback. Cinematics support skip-equivalent
   story completion, stable-node save/resume, high contrast, reduced motion,
   and transcript replay through the Chronicle.
-  The current Crystal Road chapter triggers and records `cin.crown-unbound`;
-  the other ten approved scenes are packaged for their authored later-campaign
-  hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 4 KiB version-10 saves preserve the complete campaign, cinematic,
+  The current route triggers and records Crown Unbound, the Lantern Cut
+  rescue, the Overprint decision, and the transformed-world scene; later
+  illustrations remain absent from the Chronicle until their authored story
+  hooks are reached.
+- Crash-safe 4 KiB version-11 saves preserve the complete campaign, cinematic,
   fifteen-member roster, active and separated party ownership, alternate
   forms, observed arts, command continuation, ATB gauges/ready order,
   in-flight action, and timing settings together with formation, objective,
@@ -110,10 +112,11 @@ stage.
   equipped summons, summon-use state, permanent growth, world variants,
   parked vehicles, independent party locations, encounter cadence, and exact
   authored-event actors/camera/choice/battle continuation while retaining
-  zeroed, validated expansion space. The bounded dispatcher explicitly
-  migrates version 9 and every retained version 1–8 format.
+  semantic story flags and zeroed, validated expansion space. The bounded
+  dispatcher explicitly migrates version 10 and every retained version 1–9
+  format.
   Golden fixtures exercise the two smallest shipped payloads, while the
-  in-process suite verifies every migration path through version 9.
+  in-process suite verifies every migration path through version 10.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -121,9 +124,14 @@ The public implementation inventory is
 order, bounded target/effect records, stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
-campaign-binding, or runtime-constant drift. Both contracts are included in
-portable packages. The rules manifest freezes 221 stable IDs, including
-worlds, vehicles, encounter regions, services, scripts, and all 47 events.
+campaign-binding, or runtime-constant drift. These contracts are included in
+portable packages. The rules manifest freezes 385 stable IDs, including
+semantic story flags, worlds, vehicles, encounter regions, services, scripts,
+and authored events.
+The machine-checked [content/scale.json](content/scale.json) dashboard binds the
+primary-profile production targets to actual authored campaign records.
+`make test-scale` reports current progress without treating incomplete scale as
+a release failure; the dashboard is also validated inside portable packages.
 The game-local campaign and cinematic compilers validate their schemas,
 cross-references, localized copy, derivative checksums, and trigger links,
 then emit deterministic headers under `build/`; generated output is never
@@ -163,7 +171,7 @@ make package
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
 the 95-requirement profile report, the data-derived pre/post world solver,
-the 24,000-tick deterministic campaign,
+the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, checksum/traversal rejection, byte-reproducible
 packaging, and extracted-package smoke tests.
@@ -173,10 +181,11 @@ pinned sibling checkout is available at `../../python_sound_generator`.
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
 resources, renders fourteen screen states including formation, cinematic,
-Chronicle, authored event, choice, transformed world, high-contrast, and two
+Chronicle, authored event, scripted cinematic, transformed world,
+high-contrast, and two
 missing-asset fallbacks, and enforces aggregate and standalone cinematic
 goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
-while omitting the larger source masters.
+and the validated scale dashboard while omitting the larger source masters.
 
 ## Controls
 

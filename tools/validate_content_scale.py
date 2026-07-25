@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Validate and report Kilix Fantasy's primary-profile content dashboard."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import date
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any
+
+
+GAME = "kilix-fantasy"
+DATE = re.compile(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]")
+STABLE_ID = re.compile(r"[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*")
+TARGETS = {
+    "permanent_roster": 12,
+    "temporary_guests_forms": 4,
+    "world_regions_states": 2,
+    "major_hubs": 10,
+    "major_sites": 24,
+    "minor_interiors": 80,
+    "enemy_role_families": 20,
+    "enemy_records": 100,
+    "encounter_formations": 160,
+    "weapons": 48,
+    "defensive_gear": 72,
+    "relics": 48,
+    "goods": 80,
+    "spells_arts": 48,
+    "summons_mentors": 18,
+    "shop_inventories": 30,
+    "optional_sequences": 24,
+}
+SUBTARGETS = {
+    "distinct_command_kits": 10,
+    "boss_setpieces": 24,
+    "multipart_phase_designs": 12,
+}
+
+
+class ScaleError(ValueError):
+    """The content dashboard is malformed or does not bind to the campaign."""
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ScaleError(message)
+
+
+def require_object(
+    value: Any, keys: set[str], label: str
+) -> dict[str, Any]:
+    require(isinstance(value, dict), f"{label} must be an object")
+    require(set(value) == keys, f"{label} fields differ")
+    return value
+
+
+def require_id(value: Any, namespace: str, label: str) -> str:
+    require(
+        isinstance(value, str)
+        and STABLE_ID.fullmatch(value) is not None
+        and value.startswith(namespace + "."),
+        f"{label} has an invalid ID",
+    )
+    return value
+
+
+def validate_classification_entries(
+    entries: Any,
+    keys: set[str],
+    namespace: str,
+    label: str,
+) -> list[dict[str, Any]]:
+    require(isinstance(entries, list), f"{label} must be an array")
+    result: list[dict[str, Any]] = []
+    identifiers: set[str] = set()
+    for index, raw in enumerate(entries):
+        entry = require_object(raw, keys, f"{label} {index}")
+        identifier = require_id(
+            entry.get("id"), namespace, f"{label} {index}"
+        )
+        require(identifier not in identifiers, f"{label} IDs must be unique")
+        identifiers.add(identifier)
+        result.append(entry)
+    return result
+
+
+def validate_dashboard(
+    dashboard: Any, campaign: Any, rules: Any
+) -> dict[str, Any]:
+    document = require_object(
+        dashboard,
+        {
+            "schema_version",
+            "game",
+            "updated_at",
+            "basis",
+            "targets",
+            "subtargets",
+            "classifications",
+        },
+        "scale dashboard",
+    )
+    require(document["schema_version"] == 1, "scale schema must be 1")
+    require(document["game"] == GAME, "scale game identity differs")
+    require(
+        isinstance(document["updated_at"], str)
+        and DATE.fullmatch(document["updated_at"]) is not None,
+        "scale updated_at must be an ISO date",
+    )
+    try:
+        date.fromisoformat(document["updated_at"])
+    except ValueError as exc:
+        raise ScaleError("scale updated_at must be a valid date") from exc
+    require(
+        document["basis"] == "Primary-profile original content scale target",
+        "scale basis differs",
+    )
+    require(document["targets"] == TARGETS, "scale targets differ")
+    require(document["subtargets"] == SUBTARGETS, "scale subtargets differ")
+    require(isinstance(campaign, dict), "campaign must be an object")
+    require(campaign.get("schema_version") == 7, "campaign schema must be 7")
+    require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
+            "campaign identity differs")
+    require(isinstance(rules, dict), "rules must be an object")
+    try:
+        item_ids = rules["stable_ids"]["collections"]["item"]
+    except (KeyError, TypeError) as exc:
+        raise ScaleError("rules item collection is absent") from exc
+    require(isinstance(item_ids, list), "rules item collection must be an array")
+
+    classifications = require_object(
+        document["classifications"],
+        {
+            "hubs",
+            "sites",
+            "interiors",
+            "enemy_families",
+            "optional_sequences",
+        },
+        "scale classifications",
+    )
+    hubs = validate_classification_entries(
+        classifications["hubs"], {"id", "zone"}, "hub", "hub"
+    )
+    sites = validate_classification_entries(
+        classifications["sites"],
+        {"id", "zone", "event"},
+        "site",
+        "site",
+    )
+    interiors = validate_classification_entries(
+        classifications["interiors"],
+        {"id", "zone", "event"},
+        "interior",
+        "interior",
+    )
+    families = validate_classification_entries(
+        classifications["enemy_families"],
+        {"id", "members", "role"},
+        "family",
+        "enemy family",
+    )
+    optional = validate_classification_entries(
+        classifications["optional_sequences"],
+        {"id", "event"},
+        "optional",
+        "optional sequence",
+    )
+
+    zones = campaign.get("zones")
+    events = campaign.get("events")
+    enemies = campaign.get("enemies")
+    encounters = campaign.get("encounters")
+    roster = campaign.get("roster")
+    forms = campaign.get("forms")
+    gear = campaign.get("gear")
+    spells = campaign.get("spells")
+    commands = campaign.get("commands")
+    summons = campaign.get("summons")
+    services = campaign.get("services")
+    worlds = campaign.get("world_states")
+    for label, collection in (
+        ("zones", zones),
+        ("events", events),
+        ("enemies", enemies),
+        ("encounters", encounters),
+        ("roster", roster),
+        ("forms", forms),
+        ("gear", gear),
+        ("spells", spells),
+        ("commands", commands),
+        ("summons", summons),
+        ("services", services),
+        ("world states", worlds),
+    ):
+        require(isinstance(collection, list), f"campaign {label} must be an array")
+
+    zone_ids = {zone.get("id") for zone in zones if isinstance(zone, dict)}
+    event_ids = {event.get("id") for event in events if isinstance(event, dict)}
+    enemy_names = [
+        enemy.get("name") for enemy in enemies if isinstance(enemy, dict)
+    ]
+    require(
+        len(zone_ids) == len(zones)
+        and all(isinstance(identifier, str) for identifier in zone_ids),
+        "campaign zone IDs are absent or not unique",
+    )
+    require(
+        len(event_ids) == len(events)
+        and all(isinstance(identifier, str) for identifier in event_ids),
+        "campaign event IDs are absent or not unique",
+    )
+    require(
+        len(enemy_names) == len(enemies)
+        and all(isinstance(name, str) for name in enemy_names)
+        and len(set(enemy_names)) == len(enemies),
+        "campaign enemy names are absent or not unique",
+    )
+    require(
+        len({entry["zone"] for entry in hubs}) == len(hubs),
+        "hub zones must be unique",
+    )
+    require(
+        len({entry["event"] for entry in sites}) == len(sites),
+        "site events must be unique",
+    )
+    require(
+        len({entry["event"] for entry in interiors}) == len(interiors),
+        "interior events must be unique",
+    )
+    require(
+        len({entry["event"] for entry in optional}) == len(optional),
+        "optional sequence events must be unique",
+    )
+    for entry in hubs:
+        require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
+    for entry in sites + interiors:
+        require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
+        require(entry["event"] in event_ids, f"{entry['id']} references no event")
+    for entry in optional:
+        require(entry["event"] in event_ids, f"{entry['id']} references no event")
+
+    classified_enemies: list[str] = []
+    for family in families:
+        members = family["members"]
+        require(
+            isinstance(members, list)
+            and members
+            and all(isinstance(member, str) for member in members)
+            and len(members) == len(set(members)),
+            f"{family['id']} members are invalid",
+        )
+        require(
+            isinstance(family["role"], str)
+            and 3 <= len(family["role"]) <= 64,
+            f"{family['id']} role is invalid",
+        )
+        classified_enemies.extend(members)
+    require(
+        sorted(classified_enemies) == sorted(enemy_names)
+        and len(classified_enemies) == len(set(classified_enemies)),
+        "enemy families must classify every enemy exactly once",
+    )
+
+    permanent = [
+        member for member in roster
+        if isinstance(member, dict) and member.get("role") == "permanent"
+    ]
+    temporary = len(roster) - len(permanent) + len(forms)
+    gear_slots = {
+        slot: sum(
+            1 for item in gear
+            if isinstance(item, dict) and item.get("slot") == slot
+        )
+        for slot in ("weapon", "offhand", "head", "body", "relic")
+    }
+    metrics = {
+        "permanent_roster": len(permanent),
+        "temporary_guests_forms": temporary,
+        "world_regions_states": len(worlds),
+        "major_hubs": len(hubs),
+        "major_sites": len(sites),
+        "minor_interiors": len(interiors),
+        "enemy_role_families": len(families),
+        "enemy_records": len(enemies),
+        "encounter_formations": len(encounters),
+        "weapons": gear_slots["weapon"],
+        "defensive_gear":
+            gear_slots["offhand"] + gear_slots["head"] + gear_slots["body"],
+        "relics": gear_slots["relic"],
+        "goods": len(item_ids),
+        "spells_arts": len(spells) + len(commands),
+        "summons_mentors": len(summons),
+        "shop_inventories": sum(
+            1 for service in services
+            if isinstance(service, dict) and service.get("kind") == "shop"
+        ),
+        "optional_sequences": len(optional),
+    }
+    transform_enemies = {
+        index
+        for index, enemy in enumerate(enemies)
+        if isinstance(enemy, dict)
+        and "transform" in enemy.get("traits", [])
+    }
+    submetrics = {
+        "distinct_command_kits": len({
+            tuple(member.get("commands", [])) for member in permanent
+        }),
+        "boss_setpieces": sum(
+            1 for encounter in encounters
+            if isinstance(encounter, dict) and encounter.get("boss") == 1
+        ),
+        "multipart_phase_designs": sum(
+            1 for encounter in encounters
+            if isinstance(encounter, dict)
+            and encounter.get("boss") == 1
+            and (
+                len(encounter.get("enemies", [])) > 1
+                or any(
+                    enemy in transform_enemies
+                    for enemy in encounter.get("enemies", [])
+                )
+            )
+        ),
+    }
+    met = sum(metrics[key] >= TARGETS[key] for key in TARGETS)
+    subtargets_met = sum(
+        submetrics[key] >= SUBTARGETS[key] for key in SUBTARGETS
+    )
+    return {
+        "metrics": metrics,
+        "targets": dict(TARGETS),
+        "met": met,
+        "total": len(TARGETS),
+        "submetrics": submetrics,
+        "subtargets": dict(SUBTARGETS),
+        "subtargets_met": subtargets_met,
+        "subtargets_total": len(SUBTARGETS),
+    }
+
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ScaleError(f"cannot read {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ScaleError(f"invalid JSON in {path}: {exc}") from exc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dashboard", type=Path)
+    parser.add_argument("campaign", type=Path)
+    parser.add_argument("rules", type=Path)
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--require-complete", action="store_true")
+    args = parser.parse_args()
+    try:
+        report = validate_dashboard(
+            load_json(args.dashboard),
+            load_json(args.campaign),
+            load_json(args.rules),
+        )
+    except ScaleError as exc:
+        print(f"FAIL content-scale: {exc}", file=sys.stderr)
+        return 1
+    deficits = [
+        key for key, target in report["targets"].items()
+        if report["metrics"][key] < target
+    ]
+    subdeficits = [
+        key for key, target in report["subtargets"].items()
+        if report["submetrics"][key] < target
+    ]
+    if args.as_json:
+        print(json.dumps(report, sort_keys=True))
+    elif args.require_complete and (deficits or subdeficits):
+        print(
+            "FAIL content-scale: incomplete targets: "
+            + ", ".join(deficits + subdeficits),
+            file=sys.stderr,
+        )
+        return 1
+    else:
+        print(
+            "PASS content-scale "
+            f"targets={report['met']}/{report['total']} "
+            f"subtargets={report['subtargets_met']}/"
+            f"{report['subtargets_total']} "
+            f"hubs={report['metrics']['major_hubs']}/"
+            f"{report['targets']['major_hubs']} "
+            f"sites={report['metrics']['major_sites']}/"
+            f"{report['targets']['major_sites']} "
+            f"enemies={report['metrics']['enemy_records']}/"
+            f"{report['targets']['enemy_records']} "
+            f"formations={report['metrics']['encounter_formations']}/"
+            f"{report['targets']['encounter_formations']}"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
