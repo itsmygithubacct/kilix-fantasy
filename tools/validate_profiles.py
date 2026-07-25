@@ -123,6 +123,27 @@ ENEMY_AI_TRIGGER_PRIORITY = [
 ENEMY_AI_REACTIVE_TRIGGERS = [
     "time", "hp", "event", "element", "status", "prior-action",
 ]
+ENEMY_AI_WEIGHTED_ACTIONS = ["strike", "tactic", "pressure"]
+ENEMY_AI_PATTERN_WEIGHTS = [
+    [70, 20, 10],
+    [45, 40, 15],
+    [55, 30, 15],
+    [40, 35, 25],
+    [30, 30, 40],
+]
+ENEMY_AI_FORMATION_COORDINATION = ["pincer", "side", "multipart"]
+ENEMY_AI_FEATURE_MATRIX = [
+    "weighted-actions", "conditions", "phases", "counters",
+    "formation-coordination", "scripted-events", "transformation", "adds",
+    "multipart-bosses",
+]
+SPECIAL_SEQUENCE_KINDS = [
+    "solo-duel", "protected-target", "timed-survival",
+    "multi-party-switch", "scripted-outcome",
+]
+BATTLE_REWARD_DOMAINS = [
+    "xp", "gil", "item", "magic-points", "event-result",
+]
 RESOLUTION_ORDER = [
     "battle-end-gate", "forced-removal", "revival", "intercept", "cover",
     "reflection", "replacement", "primary-effects", "reactions",
@@ -565,15 +586,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
-            "formations", "objectives", "world_transformation",
-            "stable_ids", "save",
+            "formations", "objectives", "special_sequences",
+            "battle_rewards", "world_transformation", "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 10,
-            "rules contract version must be 10")
+    require(document["contract_version"] == 11,
+            "rules contract version must be 11")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -772,7 +793,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "pattern_count", "readiness_clock", "trigger_priority",
             "reactive_triggers", "low_hp_threshold",
             "weak_element_response", "event_source",
-            "prior_action_source", "catalog_soak_actions",
+            "prior_action_source", "weighted_actions",
+            "pattern_weights", "formation_coordination",
+            "feature_matrix", "catalog_soak_actions",
             "stuck_gauge_policy",
         },
         "enemy AI contract",
@@ -797,6 +820,23 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "enemy AI event source differs")
     require(enemy_ai["prior_action_source"] == "persistent-battle-log",
             "enemy AI prior-action source differs")
+    require_exact_list(
+        enemy_ai["weighted_actions"], ENEMY_AI_WEIGHTED_ACTIONS,
+        "enemy AI weighted actions",
+    )
+    require(
+        enemy_ai["pattern_weights"] == ENEMY_AI_PATTERN_WEIGHTS,
+        "enemy AI pattern weights differ",
+    )
+    require_exact_list(
+        enemy_ai["formation_coordination"],
+        ENEMY_AI_FORMATION_COORDINATION,
+        "enemy AI formation coordination",
+    )
+    require_exact_list(
+        enemy_ai["feature_matrix"], ENEMY_AI_FEATURE_MATRIX,
+        "enemy AI feature matrix",
+    )
     require(enemy_ai["catalog_soak_actions"] == 4,
             "enemy AI catalog soak depth differs")
     require(enemy_ai["stuck_gauge_policy"] == "bounded-ready-plus-action",
@@ -1014,6 +1054,84 @@ def validate_rules(data: Any, campaign: Any | None = None,
         objectives["battle_end_priority"],
         ["party-defeat", "protect-failure", "objective-victory"],
         "battle end priority",
+    )
+
+    special_sequences = require_keys(
+        document["special_sequences"],
+        {
+            "kinds", "party_limit_range", "save_boundary",
+            "scripted_results",
+        },
+        "special sequence contract",
+    )
+    require_exact_list(
+        special_sequences["kinds"], SPECIAL_SEQUENCE_KINDS,
+        "special sequence kinds",
+    )
+    require(
+        special_sequences["party_limit_range"] == [1, 4],
+        "special sequence party limit differs",
+    )
+    require(
+        special_sequences["save_boundary"] ==
+        "version-11-active-encounter",
+        "special sequence save boundary differs",
+    )
+    require_exact_list(
+        special_sequences["scripted_results"],
+        ["victory", "checkpoint-defeat"],
+        "special sequence scripted results",
+    )
+
+    battle_rewards = require_keys(
+        document["battle_rewards"],
+        {
+            "domains", "enemy_credit", "active_rate_percent",
+            "reserve_rate_percent", "knocked_out_policy", "guest_policy",
+            "form_policy", "item_capacity", "suppressed_policy",
+            "defeat_policy",
+        },
+        "battle reward contract",
+    )
+    require_exact_list(
+        battle_rewards["domains"], BATTLE_REWARD_DOMAINS,
+        "battle reward domains",
+    )
+    require(
+        battle_rewards["enemy_credit"] == "defeated-only",
+        "battle reward enemy-credit policy differs",
+    )
+    require(
+        battle_rewards["active_rate_percent"] == 100 and
+        battle_rewards["reserve_rate_percent"] == 50,
+        "battle reward participation rates differ",
+    )
+    require(
+        battle_rewards["knocked_out_policy"] ==
+        "no-growth-revive-one-hp",
+        "battle reward knocked-out policy differs",
+    )
+    require(
+        battle_rewards["guest_policy"] == "no-persistent-growth",
+        "battle reward guest policy differs",
+    )
+    require(
+        battle_rewards["form_policy"] ==
+        "base-roster-growth-persists",
+        "battle reward form policy differs",
+    )
+    require(
+        battle_rewards["item_capacity"] == 99,
+        "battle reward item capacity differs",
+    )
+    require(
+        battle_rewards["suppressed_policy"] == "no-battle-rewards",
+        "battle reward suppression policy differs",
+    )
+    require(
+        battle_rewards["defeat_policy"] ==
+        "checkpoint-recall-minus-12-gil",
+        "battle defeat policy differs",
     )
 
     transformation = require_keys(

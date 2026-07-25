@@ -77,14 +77,15 @@
 #define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c4f0698)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x193530f7)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x684e2fa0)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2cdd4e22)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2438aba4)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x38ed4b97)
-#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xb8f608d8)
+#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x69508635)
+#define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
 #define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xdd22f363)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
@@ -92,12 +93,12 @@
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
-#define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
+#define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xff5f03f4)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x3587fb1b)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x760d6f0e)
-#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0xf6a52910)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x84c75006)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x518a9198)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x0db093f3)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x5eccea1d)
@@ -918,7 +919,10 @@ typedef struct fantasy_encounter_data {
     int escape_allowed;
     int enemy_count;
     int enemies[FANTASY_ENEMY_COUNT];
+    int party_limit;
     int rewards_allowed;
+    int reward_item;
+    int reward_quantity;
     const char *on_complete_cinematic;
 } fantasy_encounter_data;
 
@@ -1441,6 +1445,8 @@ extern const game_profile GAME_PROFILE;
 const char *game_party_name(int index);
 const char *game_job_name(int index);
 const char *game_active_party_name(const game_state *game, int index);
+bool game_party_member_participates(
+    const game_state *game, int index);
 const char *game_active_job_name(const game_state *game, int index);
 int game_active_sprite(const game_state *game, int index);
 const fantasy_party_member *game_roster_member(const game_state *game,
@@ -1617,6 +1623,8 @@ bool game_genre_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size);
 bool game_special_sequence_selftest(uint32_t *hash, char *error,
                                     size_t error_size);
+bool game_battle_reward_selftest(uint32_t *hash, char *error,
+                                 size_t error_size);
 bool game_protected_goods_selftest(uint32_t *hash, char *error,
                                    size_t error_size);
 bool game_row_rules_selftest(uint32_t *hash, char *error,

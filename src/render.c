@@ -550,6 +550,8 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
                             int index, float y)
 {
     const fantasy_party_member *member = &game->party[index];
+    bool participating =
+        game_party_member_participates(game, index);
     bool attacking = game->standard_attack_ticks > 0 &&
                      game->standard_attack_actor == index;
     bool hit = game->enemy_attack_ticks > 0 &&
@@ -576,7 +578,8 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
                            (float)((game->enemy_attack_ticks & 1) * 2 - 1) :
                            0.0f),
                           y + 1.0f, 20, 22,
-                          member->hp > 0 ? 1.0f : 0.45f);
+                          member->hp > 0 && participating ?
+                          1.0f : 0.45f);
     if (attacking &&
         member->roster_id == FANTASY_ROSTER_ARDEN)
         draw_arden_extension_at(
@@ -585,7 +588,8 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
                    index == game->selected_party ? '>' : ' ',
                    game_active_party_name(game, index), member->level,
                    member->row == 0 ? 'F' : 'B',
-                   game_status_mask_name(member->statuses));
+                   participating ?
+                   game_status_mask_name(member->statuses) : "WATCH");
     text_at(canvas, view,
             attacking && member->roster_id == FANTASY_ROSTER_ARDEN ?
             51.0f : 45.0f,

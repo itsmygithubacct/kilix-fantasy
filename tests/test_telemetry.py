@@ -11,7 +11,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = 0x3DACC2A5
+EXPECTED_CRC = 0x866F8E7D
 
 
 class TelemetryTests(unittest.TestCase):

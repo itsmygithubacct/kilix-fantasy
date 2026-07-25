@@ -27,7 +27,7 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`760d6f0e`. It covers all eleven runtime modes, all seven action phases, and
+`84c75006`. It covers all eleven runtime modes, all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-five required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
@@ -36,7 +36,7 @@ VM, story, checkpoint, and settings markers; source and restored states then
 advance through the next transition in lockstep.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `f6a52910`. It freezes authored party-switch and map-transition
+against CRC `518a9198`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -79,10 +79,18 @@ in one committed resolution. The profile contract test separately rejects any
 reordering of the public twelve-stage resolution list.
 
 `test_enemy_ai.py` runs the enemy readiness and script soak twice against CRC
-`128627a0`. It compares party/enemy integer clock rates across every time
-status and battle speed, exercises ordered time/HP/event/element/status/prior
-action reactions, and completes four validated actions for every one of the 31
-catalog enemies without an illegal action or stuck gauge.
+`ff5f03f4`. It compares party/enemy integer clock rates across every time
+status and battle speed, covers every weighted branch in all five patterns,
+and exercises conditions, phases, counters, pincer/side/multipart
+coordination, scripted events, transformation, and spawned adds. It also
+completes four validated actions for every one of the 31 catalog enemies
+without an illegal action or stuck gauge.
+
+`test_battle_rewards.py` runs the reward and defeat matrix twice against CRC
+`e5545aa9`. It freezes configured XP, gil, item, magic-learning, and authored
+event results; full active and half reserve growth; knocked-out, guest, and
+transformed-member eligibility; defeated-enemy-only credit; capped item
+stacks; reward suppression; and checkpoint recovery without a victory grant.
 
 `test_cadence.py` runs the fixed-step cadence matrix twice against CRC
 `2b0fdaea`. Eight recorded actions remain identical through 300 combinations
@@ -177,11 +185,14 @@ of network, wall-clock timestamps, free-text, path, and identity data. The
 in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
-`test_special_sequences.py` replays the Open Ledger wager, Seedvault Guard,
-and Gale Vigil twice against a fixed CRC. The in-process fixture rejects an
-underfunded stake, proves skip settles the exact net prize once, resumes the
-duel and both objective types through saves, prevents repeat prizes, exercises protected
-target failure, and completes endurance on exactly its sixth pulse.
+`test_special_sequences.py` replays five special-sequence families twice
+against CRC `69508635`. The in-process fixture rejects an underfunded Open
+Ledger stake, proves skip settles the exact net prize once, keeps three
+spectators off the solo timeline, resumes protected-target and timed-survival
+objectives through saves, switches and restores an authored scenario party,
+and covers both scripted victory and checkpoint defeat. It also prevents
+repeat prizes, exercises protected-target failure, and completes endurance on
+exactly its sixth pulse.
 
 `test_input.py` runs the semantic device matrix and the same field, system,
 loadout, formation, shop, and ATB action walk on keyboard and controller. It
@@ -212,8 +223,8 @@ the Phase 4 loadout compatibility preview, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
-stable namespaces, campaign index bindings, and save/runtime constant
-agreement.
+weighted AI features, special-sequence and reward contracts, stable
+namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative

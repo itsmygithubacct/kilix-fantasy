@@ -51,9 +51,12 @@ traversable postgame. Broader content-scale production remains in progress.
   to be removed without striking its protected Constellation Loom, and Gale
   Vigil ends on exactly the sixth resolved pulse. All three are repeatable;
   only the first wager pays a prize, while later exhibitions and the other
-  challenges suppress ordinary battle rewards. The deterministic
-  `--special-sequence-test` covers replay, refusal, insufficient funds,
-  skip, failure, and save/resume boundaries.
+  challenges suppress ordinary battle rewards. The five-family special
+  sequence contract additionally covers authored multi-party switching and
+  scripted victory/defeat. The deterministic `--special-sequence-test`
+  freezes solo-duel, protected-target, timed-survival, multi-party-switch,
+  and scripted-outcome save/resume behavior at CRC `69508635`, alongside
+  replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
   guest, unavailable, separated, injured, and departed states preserve each
@@ -131,6 +134,17 @@ traversable postgame. Broader content-scale production remains in progress.
   Scan records discoveries in a persistent bestiary, and the on-screen
   forecast plus circular battle log expose target, element, status, reaction,
   transformation, and objective outcomes.
+- Victory credits only enemies actually defeated before the objective ends.
+  Encounter data can grant capped item stacks in addition to XP, gil, and
+  magic-learning points; reward-suppressed exhibitions leave all battle
+  rewards untouched so their event scripts can settle an authored result.
+  Participating survivors receive full growth, reserves receive half,
+  knocked-out participants receive no growth and revive at one HP, guests
+  retain no persistent growth, and temporary forms write growth to their
+  underlying roster identity without ending the form. Defeat recalls the
+  party to its checkpoint and deducts twelve gil without awarding battle
+  rewards. `--battle-reward-test` freezes all five reward domains and all five
+  eligibility cases at CRC `e5545aa9`.
 - Patterned enemy AI, defend/item consequences, repeated team escape, and
   multi-part bosses with phase changes and area attacks run on a deterministic
   60 Hz ATB clock. Party and enemy gauges, a selectable ready queue,
@@ -142,10 +156,14 @@ traversable postgame. Broader content-scale production remains in progress.
   `--action-lifecycle-test` freezes exact phase durations, death interruption,
   empty-side fizzle, reflection, replacement, and delayed leave/return at CRC
   `4a3f1cea`. The same integer readiness clock drives five enemy script
-  patterns whose ordered reactions can inspect time, HP, battle events,
-  elemental weakness hits, current conditions, and the prior party action.
-  `--enemy-ai-test` completes four bounded actions for all 31 catalog enemies
-  and freezes the reactive matrix at CRC `128627a0`. `--cadence-test` replays
+  patterns with three weighted action branches and ordered reactions that can
+  inspect time, HP, battle events, elemental weakness hits, current
+  conditions, and the prior party action. Pincer and side formations
+  coordinate target lanes, while multipart bosses coordinate parts across
+  phase, transformation, add, counter, and scripted-event behavior.
+  `--enemy-ai-test` reaches all nine feature families, all weighted branches,
+  and four bounded actions for every one of the 31 catalog enemies at CRC
+  `ff5f03f4`. `--cadence-test` replays
   eight recorded actions through 300 render/pause/message/presentation
   combinations at CRC `2b0fdaea`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
@@ -199,13 +217,13 @@ traversable postgame. Broader content-scale production remains in progress.
   format.
   `--save-boundary-test` freezes all eleven runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-five
-  required state domains at CRC `760d6f0e`. Every case must
+  required state domains at CRC `84c75006`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `f6a52910`. The Census of Rain now hands its
+  last-committed recovery at CRC `518a9198`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
@@ -217,7 +235,7 @@ traversable postgame. Broader content-scale production remains in progress.
   It contains no network activity, timestamps, free text, file paths, or
   identity fields, and it is neither included in saves nor enabled by default.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
-  release gate.
+  release gate at CRC `866f8e7d`.
 - Semantic controls provide the same field, shop, formation, loadout,
   cinematic, Chronicle, system-menu, and ATB paths to keyboards and common
   controllers. Controller discovery is hot-pluggable, held directions use
@@ -231,8 +249,9 @@ traversable postgame. Broader content-scale production remains in progress.
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
 [content/profiles.json](content/profiles.json), and the frozen clocks, action
-order, battle-settings policy, bounded target/effect records, event-state
-vocabulary, stable IDs, and save policy are defined by
+order, battle-settings policy, weighted enemy-AI matrix, special-sequence and
+battle-reward policies, bounded target/effect records, event-state vocabulary,
+stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
@@ -247,7 +266,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 216
+must account for every media hash. `make test-release-clean` scans all 217
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -296,8 +315,9 @@ the 95-requirement profile report, the data-derived pre/post world solver and
 51-variant runtime transformation/migration matrix,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
-schema-negative tests, deterministic special-sequence replay, protected-goods
-lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
+schema-negative tests, deterministic five-family special-sequence replay,
+battle reward/eligibility/defeat coverage, protected-goods lifecycle checks,
+row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 an 85-case compiler rejection corpus covering

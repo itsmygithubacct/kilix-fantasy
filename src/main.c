@@ -108,8 +108,32 @@ static int special_sequence_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS special-sequence game=%s sequences=3 replay=deterministic "
+        "PASS special-sequence game=%s sequences=5 replay=deterministic "
         "hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
+static int battle_reward_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_battle_reward_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL battle-reward: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_BATTLE_REWARD_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL battle-reward hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_BATTLE_REWARD_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS battle-reward game=%s domains=5 eligibility=5 "
+        "enemy-credit=defeated-only defeat=checkpoint hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -249,8 +273,8 @@ static int enemy_ai_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS enemy-ai game=%s patterns=5 reactions=6 catalog=31 "
-        "soak=stable hash=%08x\n",
+        "PASS enemy-ai game=%s patterns=5 weighted=3 features=9 "
+        "catalog=31 soak=stable hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1434,7 +1458,8 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | "
-        "--special-sequence-test | --protected-goods-test | "
+        "--special-sequence-test | --battle-reward-test | "
+        "--protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --resolution-priority-test | "
         "--enemy-ai-test | --cadence-test | "
@@ -1458,6 +1483,8 @@ int main(int argc, char **argv)
         return campaign_test();
     if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
         return special_sequence_test();
+    if (argc == 2 && strcmp(argv[1], "--battle-reward-test") == 0)
+        return battle_reward_test();
     if (argc == 2 && strcmp(argv[1], "--protected-goods-test") == 0)
         return protected_goods_test();
     if (argc == 2 && strcmp(argv[1], "--row-rules-test") == 0)

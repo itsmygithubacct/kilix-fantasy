@@ -115,6 +115,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
 	./$(BIN) --special-sequence-test
+	./$(BIN) --battle-reward-test
 	./$(BIN) --protected-goods-test
 	./$(BIN) --row-rules-test
 	./$(BIN) --equipment-eligibility-test

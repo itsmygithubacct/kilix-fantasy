@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (59, 24, 0),
+            (62, 21, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 496)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 10)
+        self.assertEqual(report["contract_version"], 11)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -122,6 +122,34 @@ class ProfileContractTests(unittest.TestCase):
         rules["clock"]["battle_settings"]["auto_battle"] = "automatic"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "auto-battle policy"
+        ):
+            self.validate(rules=rules)
+
+    def test_enemy_ai_feature_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["enemy_ai"]["pattern_weights"][0][0] -= 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "pattern weights"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["enemy_ai"]["feature_matrix"].remove("multipart-bosses")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "feature matrix"
+        ):
+            self.validate(rules=rules)
+
+    def test_special_sequence_and_reward_contracts_are_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["special_sequences"]["kinds"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "special sequence kinds"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["battle_rewards"]["enemy_credit"] = "all-present"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "enemy-credit policy"
         ):
             self.validate(rules=rules)
 

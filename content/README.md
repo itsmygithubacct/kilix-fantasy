@@ -26,8 +26,9 @@ The version-7 schema requires:
   affinities, condition immunities, reaction traits, AI patterns, and rewards;
 - one-to-three-enemy encounters with explicit normal, preemptive, back,
   pincer, or side formation, defeat-all, survival, protected-target, or
-  scripted objective, escape policy, and optional reward suppression for
-  reusable challenges;
+  scripted objective, escape policy, an optional one-to-four participant cap,
+  optional configured item/quantity rewards, and optional suppression of all
+  ordinary battle rewards for reusable challenges;
 - finite event programs with atomic, balance-checked wager operations,
   skip-safe durable postconditions, and bounded inspection of inventory,
   party ownership, roster lifecycle, stable boss completion, world variant,
@@ -54,8 +55,10 @@ replaced only after validation and durable flushes succeed.
 all 95 requirement IDs have a profile, priority, status, implementation phase,
 verification suite, and evidence list. `rules.json` freezes the deterministic
 clock and pause policy, the persistent five-entry battle-settings contract,
-action resolution order, effect and target vocabulary, bounded target/effect
-record schemas, the spell rendering, cue, field-use, timing, and
+action resolution order, the weighted enemy-AI and coordination matrix, five
+special-sequence families, battle reward eligibility and defeat recovery,
+effect and target vocabulary, bounded target/effect record schemas, the spell
+rendering, cue, field-use, timing, and
 automatic-selection contract, all eight event condition families, six state
 inspection kinds, 30 operations, stable content IDs, legacy index bindings,
 and the versioned save envelope before the larger runtime systems consume

@@ -311,6 +311,17 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["encounters"][-3]["rewards"] = "unbounded"
         self.rejected(campaign, "reward policy")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][0]["party_limit"] = 0
+        self.rejected(campaign, "party limit")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][0]["reward_item"] = 0
+        campaign["encounters"][0]["reward_quantity"] = 0
+        self.rejected(campaign, "configured item reward")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][-3]["reward_item"] = 0
+        campaign["encounters"][-3]["reward_quantity"] = 1
+        self.rejected(campaign, "suppressed rewards include an item")
 
     def test_affinities_and_traits_are_unambiguous(self) -> None:
         campaign = deepcopy(self.campaign)

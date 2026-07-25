@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 10,
+  "contract_version": 11,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -174,6 +174,34 @@
     "weak_element_response": "power-plus-slow",
     "event_source": "battle-flags",
     "prior_action_source": "persistent-battle-log",
+    "weighted_actions": [
+      "strike",
+      "tactic",
+      "pressure"
+    ],
+    "pattern_weights": [
+      [70, 20, 10],
+      [45, 40, 15],
+      [55, 30, 15],
+      [40, 35, 25],
+      [30, 30, 40]
+    ],
+    "formation_coordination": [
+      "pincer",
+      "side",
+      "multipart"
+    ],
+    "feature_matrix": [
+      "weighted-actions",
+      "conditions",
+      "phases",
+      "counters",
+      "formation-coordination",
+      "scripted-events",
+      "transformation",
+      "adds",
+      "multipart-bosses"
+    ],
     "catalog_soak_actions": 4,
     "stuck_gauge_policy": "bounded-ready-plus-action"
   },
@@ -441,6 +469,39 @@
       "protect-failure",
       "objective-victory"
     ]
+  },
+  "special_sequences": {
+    "kinds": [
+      "solo-duel",
+      "protected-target",
+      "timed-survival",
+      "multi-party-switch",
+      "scripted-outcome"
+    ],
+    "party_limit_range": [1, 4],
+    "save_boundary": "version-11-active-encounter",
+    "scripted_results": [
+      "victory",
+      "checkpoint-defeat"
+    ]
+  },
+  "battle_rewards": {
+    "domains": [
+      "xp",
+      "gil",
+      "item",
+      "magic-points",
+      "event-result"
+    ],
+    "enemy_credit": "defeated-only",
+    "active_rate_percent": 100,
+    "reserve_rate_percent": 50,
+    "knocked_out_policy": "no-growth-revive-one-hp",
+    "guest_policy": "no-persistent-growth",
+    "form_policy": "base-roster-growth-persists",
+    "item_capacity": 99,
+    "suppressed_policy": "no-battle-rewards",
+    "defeat_policy": "checkpoint-recall-minus-12-gil"
   },
   "world_transformation": {
     "states": [

@@ -15,6 +15,7 @@ import tempfile
 WIDTH = 20
 HEIGHT = 12
 MAX_ENEMIES = 3
+MAX_ACTIVE_PARTY = 4
 MAX_INVENTORY_ITEMS = 4
 MAX_GEAR = 24
 MAX_SPELLS = 24
@@ -1322,6 +1323,27 @@ def load_campaign(
             fail(f"encounter {index} escape policy is invalid")
         if encounter.get("rewards", "normal") not in ("normal", "none"):
             fail(f"encounter {index} reward policy is invalid")
+        party_limit = encounter.get("party_limit", MAX_ACTIVE_PARTY)
+        if (
+            not is_integer(party_limit)
+            or not 1 <= party_limit <= MAX_ACTIVE_PARTY
+        ):
+            fail(f"encounter {index} party limit is invalid")
+        reward_item = encounter.get("reward_item", -1)
+        reward_quantity = encounter.get("reward_quantity", 0)
+        if (
+            not is_integer(reward_item)
+            or not -1 <= reward_item < MAX_INVENTORY_ITEMS
+            or not is_integer(reward_quantity)
+            or not 0 <= reward_quantity <= 99
+            or (reward_item < 0) != (reward_quantity == 0)
+        ):
+            fail(f"encounter {index} configured item reward is invalid")
+        if (
+            encounter.get("rewards", "normal") == "none"
+            and reward_quantity != 0
+        ):
+            fail(f"encounter {index} suppressed rewards include an item")
         if encounter["boss"] == 1 and encounter["escape"] != "locked":
             fail(f"encounter {index} boss escape policy must be locked")
         cinematic = encounter.get("on_complete_cinematic")
@@ -2560,7 +2582,10 @@ def render_header(data: dict, source: Path) -> str:
             f"{1 if encounter['escape'] == 'normal' else 0}, "
             f"{len(encounter['enemies'])}, "
             + "{" + ", ".join(map(str, formation)) + "}, "
+            + f"{encounter.get('party_limit', MAX_ACTIVE_PARTY)}, "
             + f"{1 if encounter.get('rewards', 'normal') == 'normal' else 0}, "
+            + f"{encounter.get('reward_item', -1)}, "
+            + f"{encounter.get('reward_quantity', 0)}, "
             + cinematic_value + "},"
         )
     lines.append("};")

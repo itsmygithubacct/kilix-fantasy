@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic runtime coverage for the three authored special sequences."""
+"""Deterministic runtime coverage for five authored special sequence types."""
 
 from pathlib import Path
 import subprocess
@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "b8f608d8"
+EXPECTED_CRC = "69508635"
 
 
 class SpecialSequenceTests(unittest.TestCase):
@@ -23,13 +23,13 @@ class SpecialSequenceTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         return result.stdout
 
-    def test_wager_protect_and_endurance_replay_deterministically(self) -> None:
+    def test_five_sequence_families_replay_deterministically(self) -> None:
         first = self.replay()
         second = self.replay()
         self.assertEqual(first, second)
         self.assertEqual(
             first,
-            "PASS special-sequence game=kilix-fantasy sequences=3 "
+            "PASS special-sequence game=kilix-fantasy sequences=5 "
             f"replay=deterministic hash={EXPECTED_CRC}\n",
         )
 

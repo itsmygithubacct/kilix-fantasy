@@ -325,6 +325,22 @@ static void clear_enemy_attack(game_state *game)
     game->enemy_attack_damage = 0;
 }
 
+static int encounter_party_limit(const game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->encounter_id < 0 ||
+        game->encounter_id >= FANTASY_ENCOUNTER_COUNT)
+        return FANTASY_PARTY_COUNT;
+    return FANTASY_ENCOUNTERS[game->encounter_id].party_limit;
+}
+
+bool game_party_member_participates(
+    const game_state *game, int index)
+{
+    return game && index >= 0 &&
+           index < encounter_party_limit(game);
+}
+
 static bool battle_setting_enabled(
     const game_state *game, uint32_t setting)
 {
@@ -468,6 +484,7 @@ static void initialize_battle_runtime(game_state *game)
     game->escape_allowed = escape_allowed;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         game->party_atb[index].phase =
+            game_party_member_participates(game, index) &&
             game->party[index].hp > 0 ?
             FANTASY_ATB_FILLING : FANTASY_ATB_REMOVED;
     for (index = 0; index < FANTASY_ENEMY_COUNT; ++index)
@@ -2368,7 +2385,9 @@ static bool party_alive(const game_state *game)
 {
     int index;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].hp > 0) return true;
+        if (game_party_member_participates(game, index) &&
+            game->party[index].hp > 0)
+            return true;
     return false;
 }
 
@@ -2376,7 +2395,9 @@ static int first_living_party(const game_state *game)
 {
     int index;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].hp > 0) return index;
+        if (game_party_member_participates(game, index) &&
+            game->party[index].hp > 0)
+            return index;
     return -1;
 }
 
@@ -2386,7 +2407,9 @@ static int lowest_party_hp(const game_state *game)
     int index;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
-        if (member->hp <= 0) continue;
+        if (!game_party_member_participates(game, index) ||
+            member->hp <= 0)
+            continue;
         if (result < 0 || member->hp * game->party[result].max_hp <
                           game->party[result].hp * member->max_hp)
             result = index;
@@ -2574,7 +2597,9 @@ static void add_target_candidate(const game_state *game,
         return;
     if (actor.side == FANTASY_ACTOR_PARTY) {
         int party = party_index_for_actor_id(game, actor.actor_id);
-        if (party >= 0 && game->party[party].delayed_ticks > 0)
+        if (party >= 0 &&
+            (!game_party_member_participates(game, party) ||
+             game->party[party].delayed_ticks > 0))
             return;
     }
     hp = actor_hp(game, actor);
@@ -2721,7 +2746,8 @@ static int living_target_by_roll(const game_state *game, uint32_t roll)
     int count = 0;
     int index;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].hp > 0 &&
+        if (game_party_member_participates(game, index) &&
+            game->party[index].hp > 0 &&
             game->party[index].delayed_ticks == 0)
             living[count++] = index;
     if (count == 0) return -1;
@@ -2925,33 +2951,41 @@ static void recover_party(game_state *game)
 
 static void complete_battle(game_state *game)
 {
+    const fantasy_encounter_data *encounter;
     const char *on_complete_cinematic;
     int xp = 0;
     int magic_points = 0;
     int reward = 0;
+    int item_reward = 0;
+    int item_reward_quantity = 0;
     int active_level_total = 0;
     int catchup_level;
     bool leveled = false;
     int index;
     int gil_before;
     if (!game) return;
-    on_complete_cinematic =
+    encounter =
         game->encounter_id >= 0 &&
         game->encounter_id < FANTASY_ENCOUNTER_COUNT ?
-        FANTASY_ENCOUNTERS[game->encounter_id].on_complete_cinematic : NULL;
+        &FANTASY_ENCOUNTERS[game->encounter_id] : NULL;
+    on_complete_cinematic =
+        encounter ? encounter->on_complete_cinematic : NULL;
     gil_before = game->gil;
     telemetry_capture_knockouts(game);
-    if (game->encounter_id < 0 ||
-        game->encounter_id >= FANTASY_ENCOUNTER_COUNT ||
-        FANTASY_ENCOUNTERS[game->encounter_id].rewards_allowed != 0) {
+    if (!encounter || encounter->rewards_allowed != 0) {
         for (index = 0; index < game->enemy_count; ++index) {
             int kind = game->enemies[index].kind;
-            if (kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
+            if (game->enemies[index].hp <= 0 &&
+                kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
                 xp += FANTASY_ENEMY_CATALOG[kind].xp;
                 reward += FANTASY_ENEMY_CATALOG[kind].gil;
                 magic_points +=
                     FANTASY_ENEMY_CATALOG[kind].magic_points;
             }
+        }
+        if (encounter) {
+            item_reward = encounter->reward_item;
+            item_reward_quantity = encounter->reward_quantity;
         }
     }
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
@@ -2969,21 +3003,31 @@ static void complete_battle(game_state *game)
         int old_progress = 0;
         int new_progress = 0;
         uint32_t old_learned;
+        bool active =
+            index < FANTASY_PARTY_COUNT &&
+            game_party_member_participates(game, index);
+        bool knocked_out = active && member->hp <= 0;
         int spell;
+        if (knocked_out) {
+            member->hp = 1;
+            remove_status(&member->statuses, member->status_ticks,
+                          FANTASY_STATUS_KO);
+        }
         if (!data || !data->persistent_growth ||
             (member->condition != FANTASY_ROSTER_READY &&
-             member->condition != FANTASY_ROSTER_GUEST))
+             member->condition != FANTASY_ROSTER_GUEST) ||
+            knocked_out)
             continue;
         old_level = member->level;
         old_learned = member->learned_spells;
         for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
             old_progress += (int)member->spell_progress[spell];
-        award = xp * (index < FANTASY_PARTY_COUNT ?
+        award = xp * (active ?
                       FANTASY_ACTIVE_XP_PERCENT :
                       FANTASY_RESERVE_XP_PERCENT) / 100;
         learning_award =
             magic_points *
-            (index < FANTASY_PARTY_COUNT ?
+            (active ?
              FANTASY_ACTIVE_XP_PERCENT :
              FANTASY_RESERVE_XP_PERCENT) / 100;
         telemetry_add_u64(
@@ -2994,7 +3038,7 @@ static void complete_battle(game_state *game)
         member->xp = saturating_add_int(member->xp, award);
         if (advance_summon_learning(member, learning_award))
             leveled = true;
-        while (index >= FANTASY_PARTY_COUNT &&
+        while (!active &&
                member->level < catchup_level) {
             int needed = member->level * FANTASY_XP_FACTOR - member->xp;
             if (needed > 0)
@@ -3002,11 +3046,6 @@ static void complete_battle(game_state *game)
             if (!level_member(member)) break;
             telemetry_increment(&game->telemetry.catchup_levels);
             leveled = true;
-        }
-        if (index < FANTASY_PARTY_COUNT && member->hp <= 0) {
-            member->hp = 1;
-            remove_status(&member->statuses, member->status_ticks,
-                          FANTASY_STATUS_KO);
         }
         if (level_member(member)) leveled = true;
         if (member->level > old_level)
@@ -3026,6 +3065,26 @@ static void complete_battle(game_state *game)
     }
     game->gil = saturating_add_int(game->gil, reward);
     telemetry_record_gil_change(game, gil_before);
+    if (item_reward >= 0 &&
+        item_reward < FANTASY_INVENTORY_COUNT &&
+        item_reward_quantity > 0) {
+        int before = game->inventory[item_reward];
+        game->inventory[item_reward] =
+            minimum_int(
+                99,
+                saturating_add_int(
+                    game->inventory[item_reward],
+                    item_reward_quantity));
+        item_reward_quantity =
+            game->inventory[item_reward] - before;
+        if (item_reward_quantity > 0)
+            telemetry_add_u32(
+                &game->telemetry.items_acquired,
+                (uint32_t)item_reward_quantity);
+    } else {
+        item_reward = -1;
+        item_reward_quantity = 0;
+    }
     if (game->encounter_id == 5) {
         game->world_flags |= UINT32_C(128);
         game->event_flags |= UINT32_C(128);
@@ -3041,12 +3100,13 @@ static void complete_battle(game_state *game)
     game->boss_phase = 0;
     clear_battle_runtime(game);
     clear_standard_attack(game);
-    if (game->inventory[FANTASY_ITEM_POTION] < 99 &&
-        game->quest_stage % 2 == 0) {
-        game->inventory[FANTASY_ITEM_POTION]++;
-        telemetry_increment(&game->telemetry.items_acquired);
-    }
-    if (leveled)
+    if (item_reward_quantity > 0)
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Victory: %d XP, %d gil, and %s x%d.",
+            xp, reward, game_item_name(item_reward),
+            item_reward_quantity);
+    else if (leveled)
         (void)snprintf(game->message, sizeof game->message,
                        "Victory: %d XP, %d gil, and new spellcraft.", xp, reward);
     else
@@ -3316,7 +3376,8 @@ static fantasy_actor_ref cover_target(game_state *game,
         fantasy_actor_ref candidate = {
             FANTASY_ACTOR_PARTY, game->party[index].actor_id
         };
-        if (candidate.actor_id != target.actor_id &&
+        if (game_party_member_participates(game, index) &&
+            candidate.actor_id != target.actor_id &&
             game->party[index].hp > 0 && game->party[index].row == 0 &&
             (actor_traits(game, candidate) &
              FANTASY_TRAIT_COVER) != 0u)
@@ -3334,7 +3395,8 @@ static fantasy_actor_ref intercept_target(game_state *game,
         return target;
     if (target.side == FANTASY_ACTOR_PARTY) {
         for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-            if (game->party[index].actor_id != target.actor_id &&
+            if (game_party_member_participates(game, index) &&
+                game->party[index].actor_id != target.actor_id &&
                 game->party[index].hp > 0 &&
                 (actor_traits(
                      game,
@@ -4041,6 +4103,8 @@ static void apply_periodic_effects(game_state *game,
         int hp_before;
         int periodic = 0;
         if (side_index < FANTASY_PARTY_COUNT) {
+            if (!game_party_member_participates(game, side_index))
+                continue;
             actor = (fantasy_actor_ref){
                 FANTASY_ACTOR_PARTY,
                 game->party[side_index].actor_id
@@ -4199,8 +4263,25 @@ typedef enum fantasy_enemy_ai_trigger {
 
 enum { FANTASY_ENEMY_AI_PATTERN_COUNT = 5 };
 
+typedef enum fantasy_enemy_ai_weighted_action {
+    FANTASY_ENEMY_AI_STRIKE = 0,
+    FANTASY_ENEMY_AI_TACTIC = 1,
+    FANTASY_ENEMY_AI_PRESSURE = 2,
+    FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT = 3
+} fantasy_enemy_ai_weighted_action;
+
+static const uint8_t ENEMY_AI_PATTERN_WEIGHTS[
+    FANTASY_ENEMY_AI_PATTERN_COUNT][FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT] = {
+    {70u, 20u, 10u},
+    {45u, 40u, 15u},
+    {55u, 30u, 15u},
+    {40u, 35u, 25u},
+    {30u, 30u, 40u}
+};
+
 typedef struct fantasy_enemy_ai_decision {
     fantasy_enemy_ai_trigger trigger;
+    fantasy_enemy_ai_weighted_action weighted_action;
     fantasy_target_mode target_mode;
     fantasy_target_selection selection;
     int power;
@@ -4208,7 +4289,32 @@ typedef struct fantasy_enemy_ai_decision {
     uint16_t status_duration;
     bool guard;
     bool release_charge;
+    bool coordinated;
 } fantasy_enemy_ai_decision;
+
+static fantasy_enemy_ai_weighted_action enemy_ai_weighted_action(
+    int pattern, uint32_t roll)
+{
+    uint32_t total = 0u;
+    uint32_t selected;
+    int action;
+    if (pattern < 0 || pattern >= FANTASY_ENEMY_AI_PATTERN_COUNT)
+        return FANTASY_ENEMY_AI_STRIKE;
+    for (action = 0;
+         action < FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT; ++action)
+        total += ENEMY_AI_PATTERN_WEIGHTS[pattern][action];
+    if (total == 0u) return FANTASY_ENEMY_AI_STRIKE;
+    selected = roll % total;
+    for (action = 0;
+         action < FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT; ++action) {
+        uint32_t weight =
+            ENEMY_AI_PATTERN_WEIGHTS[pattern][action];
+        if (selected < weight)
+            return (fantasy_enemy_ai_weighted_action)action;
+        selected -= weight;
+    }
+    return FANTASY_ENEMY_AI_STRIKE;
+}
 
 static const fantasy_battle_log_entry *enemy_ai_latest_party_action(
     const game_state *game, int enemy_index)
@@ -4249,14 +4355,28 @@ static fantasy_enemy_ai_decision select_enemy_ai_decision(
         enemy_ai_latest_party_action(game, index);
     fantasy_enemy_ai_decision decision = {
         .trigger = FANTASY_ENEMY_AI_DEFAULT,
+        .weighted_action =
+            enemy_ai_weighted_action(data->ai_pattern, roll),
         .target_mode = FANTASY_TARGET_SINGLE_ENEMY,
         .selection = FANTASY_SELECTION_MANUAL,
         .power = data->attack,
         .status = FANTASY_STATUS_NONE,
         .status_duration = 0u,
         .guard = false,
-        .release_charge = false
+        .release_charge = false,
+        .coordinated = false
     };
+
+    if (decision.weighted_action == FANTASY_ENEMY_AI_TACTIC) {
+        decision.selection = FANTASY_SELECTION_LOWEST_HP;
+        decision.power = saturating_add_int(decision.power, 2);
+    } else if (decision.weighted_action ==
+               FANTASY_ENEMY_AI_PRESSURE) {
+        decision.selection = FANTASY_SELECTION_HIGHEST_THREAT;
+        decision.power = saturating_add_int(decision.power, 4);
+        if (data->ai_pattern >= 3)
+            decision.target_mode = FANTASY_TARGET_ALL_ENEMIES;
+    }
 
     if (data->ai_pattern == 3 && game->battle_round % 3 != 0) {
         decision.trigger = FANTASY_ENEMY_AI_TIME;
@@ -4336,6 +4456,28 @@ static fantasy_enemy_ai_decision select_enemy_ai_decision(
         enemy->phase == 1 && !decision.release_charge) {
         decision.power = saturating_add_int(decision.power, 9);
         decision.release_charge = true;
+    }
+    if ((decision.trigger == FANTASY_ENEMY_AI_DEFAULT ||
+         decision.trigger == FANTASY_ENEMY_AI_TIME) &&
+        game->enemy_count > 1 &&
+        (game->formation == FANTASY_FORMATION_PINCER ||
+         game->formation == FANTASY_FORMATION_SIDE)) {
+        decision.coordinated = true;
+        decision.target_mode = FANTASY_TARGET_SINGLE_ENEMY;
+        decision.selection =
+            ((index + game->battle_round) & 1) == 0 ?
+            FANTASY_SELECTION_HIGHEST_THREAT :
+            FANTASY_SELECTION_LOWEST_HP;
+    }
+    if ((decision.trigger == FANTASY_ENEMY_AI_DEFAULT ||
+         decision.trigger == FANTASY_ENEMY_AI_TIME) &&
+        game->boss_phase > 0 && game->enemy_count > 1) {
+        decision.coordinated = true;
+        decision.power =
+            saturating_add_int(decision.power, enemy->part + 1);
+        if (enemy->part > 0)
+            decision.selection =
+                FANTASY_SELECTION_HIGHEST_THREAT;
     }
     return decision;
 }
@@ -4492,7 +4634,8 @@ static void resolve_enemy_action(game_state *game, int index)
         int witness;
         for (witness = 0; witness < FANTASY_PARTY_COUNT; ++witness) {
             fantasy_party_member *member = &game->party[witness];
-            if (member->hp > 0 &&
+            if (game_party_member_participates(game, witness) &&
+                member->hp > 0 &&
                 enemy->kind >= 0 && enemy->kind < 32 &&
                 member_has_behavior(member,
                                     FANTASY_BEHAVIOR_LEARNED_ART)) {
@@ -4762,9 +4905,13 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     clear_standard_attack(game);
     game->battle_round = 0;
     game->defend_mask = 0u;
-    game->active_member = first_living_party(game);
     game->enemy_count = encounter->enemy_count;
     game->encounter_id = encounter_id;
+    game->active_member = first_living_party(game);
+    if (game->active_member < 0) {
+        recover_party(game);
+        return GAME_EVENT_ERROR;
+    }
     game->boss_phase = encounter->boss != 0 ? 1 : 0;
     game->formation = encounter->formation;
     game->objective = encounter->objective;
@@ -4853,7 +5000,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
             cursor_enemy : first_living_enemy(game);
         game->selected_party =
             cursor_party >= 0 &&
-            cursor_party < FANTASY_PARTY_COUNT ?
+            cursor_party < FANTASY_PARTY_COUNT &&
+            game_party_member_participates(game, cursor_party) ?
             cursor_party : lowest_party_hp(game);
         game->selected_spell = cursor_spell;
         game->selected_unique =
@@ -4967,6 +5115,7 @@ static void select_ready_front(game_state *game)
 
 static void party_becomes_ready(game_state *game, int actor)
 {
+    if (!game_party_member_participates(game, actor)) return;
     if (!ready_queue_contains(game, actor) &&
         game->ready_count < FANTASY_PARTY_COUNT)
         game->ready_queue[game->ready_count++] = actor;
@@ -5480,9 +5629,16 @@ game_event game_cycle_target(game_state *game, int direction)
             break;
         }
     }
-    game->selected_party += direction < 0 ? -1 : 1;
-    if (game->selected_party < 0) game->selected_party = FANTASY_PARTY_COUNT - 1;
-    game->selected_party %= FANTASY_PARTY_COUNT;
+    for (offset = 1; offset <= FANTASY_PARTY_COUNT; ++offset) {
+        int index = game->selected_party +
+                    (direction < 0 ? -offset : offset);
+        while (index < 0) index += FANTASY_PARTY_COUNT;
+        index %= FANTASY_PARTY_COUNT;
+        if (game_party_member_participates(game, index)) {
+            game->selected_party = index;
+            break;
+        }
+    }
     game->input_turn_armed = 0;
     game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
     (void)snprintf(game->message, sizeof game->message,
@@ -7159,7 +7315,8 @@ static void update_delayed_party_actions(game_state *game)
         fantasy_resolution resolution = {0};
         fantasy_actor_ref source;
         fantasy_effect effect;
-        if (member->delayed_ticks <= 0 ||
+        if (!game_party_member_participates(game, index) ||
+            member->delayed_ticks <= 0 ||
             game->party_atb[index].phase != FANTASY_ATB_REMOVED)
             continue;
         if (member->hp <= 0) {
@@ -7221,7 +7378,8 @@ static void update_battle(game_state *game)
     if (!pause_gauges) {
         for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
             fantasy_atb_actor *atb = &game->party_atb[index];
-            if (game->party[index].hp <= 0) {
+            if (!game_party_member_participates(game, index) ||
+                game->party[index].hp <= 0) {
                 ready_queue_remove(game, index);
                 atb->gauge = 0u;
                 atb->phase = FANTASY_ATB_REMOVED;
@@ -8997,7 +9155,8 @@ static int required_escape_attempts(const game_state *game)
     else
         required = FANTASY_ESCAPE_ATTEMPTS;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].hp > 0) {
+        if (game_party_member_participates(game, index) &&
+            game->party[index].hp > 0) {
             party_speed += escape_speed(game->party[index].speed,
                                         game->party[index].statuses);
             party_count++;
@@ -9760,6 +9919,11 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->active_member >= FANTASY_PARTY_COUNT ||
                      game->selected_party < 0 ||
                      game->selected_party >= FANTASY_PARTY_COUNT ||
+                     (game->mode == GAME_MODE_ENCOUNTER &&
+                      (!game_party_member_participates(
+                           game, game->active_member) ||
+                       !game_party_member_participates(
+                           game, game->selected_party))) ||
                      game->selected_spell < 0 ||
                      game->selected_spell >= FANTASY_SPELL_COUNT ||
                      game->selected_summon < -1 ||
@@ -10163,6 +10327,11 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             atb->phase > FANTASY_ATB_REMOVED)
             message = "party time gauge is invalid";
         else if (game->mode == GAME_MODE_ENCOUNTER &&
+                 !game_party_member_participates(game, index) &&
+                 (atb->phase != FANTASY_ATB_REMOVED ||
+                  atb->gauge != 0u))
+            message = "nonparticipating party actor remains on the time line";
+        else if (game->mode == GAME_MODE_ENCOUNTER &&
                  game->party[index].hp <= 0 &&
                  atb->phase != FANTASY_ATB_REMOVED)
             message = "defeated party actor remains on the time line";
@@ -10205,7 +10374,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                 break;
             }
             bit = UINT32_C(1) << (unsigned int)actor;
-            if ((ready_mask & bit) != 0u ||
+            if (!game_party_member_participates(game, actor) ||
+                (ready_mask & bit) != 0u ||
                 (game->party_atb[actor].phase != FANTASY_ATB_READY &&
                  game->party_atb[actor].phase != FANTASY_ATB_SELECTING)) {
                 message = "ready queue order is inconsistent";
@@ -10241,6 +10411,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             action->target_enemy >= game->enemy_count ||
             action->target_party < -1 ||
             action->target_party >= FANTASY_PARTY_COUNT ||
+            (action->target_party >= 0 &&
+             !game_party_member_participates(
+                 game, action->target_party)) ||
             action->spell < -1 || action->spell >= FANTASY_SPELL_COUNT ||
             action->summon < -1 ||
             action->summon >= FANTASY_SUMMON_COUNT ||
@@ -14469,6 +14642,8 @@ static bool test_phase3_progression(char *error, size_t error_size)
         game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "progression reward fixture setup failed");
+    for (index = 0; index < game.enemy_count; ++index)
+        game.enemies[index].hp = 0;
     complete_battle(&game);
     nyra = game_roster_member_mut(&game, FANTASY_ROSTER_NYRA);
     cairn = game_roster_member_mut(&game, FANTASY_ROSTER_CAIRN);
@@ -14500,6 +14675,8 @@ static bool test_phase3_progression(char *error, size_t error_size)
         game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "authored stat or magic growth failed");
+    for (index = 0; index < game.enemy_count; ++index)
+        game.enemies[index].hp = 0;
     complete_battle(&game);
     nyra = game_roster_member_mut(&game, FANTASY_ROSTER_NYRA);
     if (!nyra || nyra->level != 4 ||
@@ -16271,6 +16448,11 @@ static bool test_special_sequence_fixture(
     int wager_after_prize;
     int wager_after_repeat;
     int protected_hp;
+    uint32_t sequence_mask = 0u;
+    uint32_t save_mask = 0u;
+    uint32_t solo_participant_mask = 0u;
+    uint32_t scripted_result_mask = 0u;
+    int multi_party_group = -1;
     int step;
 
     if (!report) return fail_test(
@@ -16300,10 +16482,26 @@ static bool test_special_sequence_fixture(
             &game, "event.open-ledger-wager", 40) ||
         game.gil != 920 ||
         game.escape_allowed != 0 ||
-        FANTASY_ENCOUNTERS[40].rewards_allowed != 0)
+        FANTASY_ENCOUNTERS[40].rewards_allowed != 0 ||
+        FANTASY_ENCOUNTERS[40].party_limit != 1)
         return fail_test(
             error, error_size,
             "Open Ledger did not apply its atomic stake contract");
+    for (step = 0; step < FANTASY_PARTY_COUNT; ++step) {
+        if (game_party_member_participates(&game, step))
+            solo_participant_mask |=
+                UINT32_C(1) << (unsigned int)step;
+        if (step > 0 &&
+            (game.party_atb[step].phase != FANTASY_ATB_REMOVED ||
+             game.party_atb[step].gauge != 0u))
+            return fail_test(
+                error, error_size,
+                "Open Ledger spectator entered the solo timeline");
+    }
+    if (solo_participant_mask != UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "Open Ledger solo participant contract diverged");
     wager_after_stake = game.gil;
     if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
@@ -16319,6 +16517,8 @@ static bool test_special_sequence_fixture(
         return fail_test(
             error, error_size,
             "Open Ledger victory did not resume and settle exactly once");
+    sequence_mask |= UINT32_C(1) << 0;
+    save_mask |= UINT32_C(1) << 0;
     wager_after_prize = restored.gil;
     game = restored;
     {
@@ -16364,6 +16564,8 @@ static bool test_special_sequence_fixture(
         return fail_test(
             error, error_size,
             "Seedvault Guard success did not preserve its protected target");
+    sequence_mask |= UINT32_C(1) << 1;
+    save_mask |= UINT32_C(1) << 1;
 
     if (!test_prepare_special_sequence(&game, 1000) ||
         !test_start_special_battle(
@@ -16419,26 +16621,122 @@ static bool test_special_sequence_fixture(
         return fail_test(
             error, error_size,
             "Gale Vigil did not complete on its sixth pulse");
+    sequence_mask |= UINT32_C(1) << 2;
+    save_mask |= UINT32_C(1) << 2;
+
+    game_init(&game);
+    for (step = FANTASY_ROSTER_NYRA;
+         step <= FANTASY_ROSTER_EDDA; ++step)
+        if (!game_roster_set_condition(
+                &game, step, FANTASY_ROSTER_READY))
+            return fail_test(
+                error, error_size,
+                "multi-party fixture could not recruit its roster");
+    if (!game_roster_set_condition(
+            &game, FANTASY_ROSTER_CAIRN,
+            FANTASY_ROSTER_GUEST) ||
+        !story_flag_assign(
+            &game,
+            game_story_flag_find("world.overprint-active"),
+            true) ||
+        !story_flag_assign(
+            &game,
+            game_story_flag_find("story.open-margin-complete"),
+            true) ||
+        !game_set_world_state(
+            &game, FANTASY_WORLD_OVERPRINT, 9, 9, 8) ||
+        !test_run_script_event_id(
+            &game, "event.manyroad-overview", false, false) ||
+        !test_start_special_battle(
+            &game, "event.tideward-witness", 26) ||
+        game.active_party_group != 1 ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.active_party_group != 1 ||
+        !test_finish_encounter_immediately(&restored, 128) ||
+        !test_finish_special_script(&restored) ||
+        !game_story_flag(
+            &restored, "scenario.tideward-complete"))
+        return fail_test(
+            error, error_size,
+            "multi-party battle switch did not save and resume");
+    multi_party_group = restored.active_party_group;
+    sequence_mask |= UINT32_C(1) << 3;
+    save_mask |= UINT32_C(1) << 3;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 6) !=
+            GAME_EVENT_ENCOUNTER ||
+        game.objective != FANTASY_OBJECTIVE_SCRIPTED ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        !test_ready_party_actor(
+            &restored, FANTASY_JOB_KNIGHT) ||
+        game_scan_target(&restored) != GAME_EVENT_MAGIC ||
+        !test_finish_battle_action(&restored, 64) ||
+        restored.mode != GAME_MODE_WORLD ||
+        game_take_pending_event(&restored) != GAME_EVENT_VICTORY)
+        return fail_test(
+            error, error_size,
+            "scripted objective victory did not save and resume");
+    scripted_result_mask |= UINT32_C(1);
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 6) !=
+            GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "scripted objective defeat setup failed");
+    for (step = 0; step < FANTASY_PARTY_COUNT; ++step)
+        apply_hp_change(
+            &game, test_party_actor(&game, step),
+            -game.party[step].hp);
+    {
+        fantasy_resolution defeat = {0};
+        finish_resolution(&game, &defeat);
+    }
+    if (game.mode != GAME_MODE_WORLD ||
+        game_take_pending_event(&game) != GAME_EVENT_DEFEAT ||
+        game.gil != 68 ||
+        game.zone != game.checkpoint_zone ||
+        game.player_x != game.checkpoint_x ||
+        game.player_y != game.checkpoint_y)
+        return fail_test(
+            error, error_size,
+            "scripted objective defeat did not use checkpoint recovery");
+    scripted_result_mask |= UINT32_C(2);
+    sequence_mask |= UINT32_C(1) << 4;
+    save_mask |= UINT32_C(1) << 4;
+
+    if (sequence_mask != UINT32_C(0x1f) ||
+        save_mask != UINT32_C(0x1f) ||
+        scripted_result_mask != UINT32_C(3))
+        return fail_test(
+            error, error_size,
+            "special sequence type coverage is incomplete");
 
     test_special_report_field(
         report, &report_offset, UINT32_C(0x53505131));
-    test_special_report_field(report, &report_offset, 79u);
-    test_special_report_field(report, &report_offset, 1000u);
+    test_special_report_field(report, &report_offset, sequence_mask);
+    test_special_report_field(report, &report_offset, save_mask);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENCOUNTERS[40].party_limit);
+    test_special_report_field(
+        report, &report_offset, solo_participant_mask);
     test_special_report_field(
         report, &report_offset, (uint32_t)wager_after_stake);
     test_special_report_field(
         report, &report_offset, (uint32_t)wager_after_prize);
     test_special_report_field(
         report, &report_offset, (uint32_t)wager_after_repeat);
-    test_special_report_field(report, &report_offset, 40u);
-    test_special_report_field(report, &report_offset, 41u);
-    test_special_report_field(report, &report_offset, 42u);
     test_special_report_field(
         report, &report_offset, (uint32_t)protected_hp);
-    test_special_report_field(
-        report, &report_offset, (uint32_t)GAME_EVENT_DEFEAT);
     test_special_report_field(report, &report_offset, 6u);
     test_special_report_field(report, &report_offset, 3u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)multi_party_group);
+    test_special_report_field(
+        report, &report_offset, scripted_result_mask);
     test_special_report_field(
         report, &report_offset, (uint32_t)FANTASY_EVENT_COUNT);
     test_special_report_field(
@@ -16465,6 +16763,255 @@ bool game_special_sequence_selftest(
             "special sequence deterministic replays diverged");
     if (hash)
         *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_battle_reward_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    fantasy_resolution resolution;
+    const fantasy_party_member *member;
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t domain_mask = 0u;
+    uint32_t eligibility_mask = 0u;
+    int active_before;
+    int active_award;
+    int reserve_before;
+    int reserve_award;
+    int knocked_out_before;
+    int knocked_out_award;
+    int guest_before;
+    int guest_award;
+    int form_before;
+    int form_award;
+    int gil_before;
+    int gil_award;
+    int item_before;
+    int item_award;
+    int defeated_only_award;
+    int recovery_hp;
+    int index;
+
+    game_init(&game);
+    if (!game_roster_set_condition(
+            &game, FANTASY_ROSTER_NYRA,
+            FANTASY_ROSTER_READY) ||
+        !game_roster_set_condition(
+            &game, FANTASY_ROSTER_CAIRN,
+            FANTASY_ROSTER_GUEST) ||
+        !game_apply_form(&game, FANTASY_ROSTER_MIRA, 0))
+        return fail_test(
+            error, error_size,
+            "battle reward eligibility setup failed");
+    active_before =
+        game_roster_member(&game, FANTASY_ROSTER_ARDEN)->xp;
+    reserve_before =
+        game_roster_member(&game, FANTASY_ROSTER_NYRA)->xp;
+    knocked_out_before =
+        game_roster_member(&game, FANTASY_ROSTER_SOL)->xp;
+    guest_before =
+        game_roster_member(&game, FANTASY_ROSTER_CAIRN)->xp;
+    form_before =
+        game_roster_member(&game, FANTASY_ROSTER_MIRA)->xp;
+    gil_before = game.gil;
+    item_before = game.inventory[FANTASY_ITEM_POTION];
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "battle reward encounter setup failed");
+    apply_hp_change(
+        &game, (fantasy_actor_ref){
+            FANTASY_ACTOR_PARTY,
+            game_roster_member(
+                &game, FANTASY_ROSTER_SOL)->actor_id
+        },
+        -game_roster_member(
+            &game, FANTASY_ROSTER_SOL)->hp);
+    for (index = 0; index < game.enemy_count; ++index)
+        apply_hp_change(
+            &game, test_enemy_actor(&game, index),
+            -game.enemies[index].hp);
+    resolution = (fantasy_resolution){0};
+    finish_resolution(&game, &resolution);
+    member = game_roster_member(&game, FANTASY_ROSTER_ARDEN);
+    active_award = member ? member->xp - active_before : -1;
+    member = game_roster_member(&game, FANTASY_ROSTER_NYRA);
+    reserve_award = member ? member->xp - reserve_before : -1;
+    member = game_roster_member(&game, FANTASY_ROSTER_SOL);
+    knocked_out_award =
+        member ? member->xp - knocked_out_before : -1;
+    if (!member || member->hp != 1 ||
+        has_status(member->statuses, FANTASY_STATUS_KO))
+        return fail_test(
+            error, error_size,
+            "knocked-out reward recovery policy diverged");
+    member = game_roster_member(&game, FANTASY_ROSTER_CAIRN);
+    guest_award = member ? member->xp - guest_before : -1;
+    member = game_roster_member(&game, FANTASY_ROSTER_MIRA);
+    form_award = member ? member->xp - form_before : -1;
+    gil_award = game.gil - gil_before;
+    item_award =
+        game.inventory[FANTASY_ITEM_POTION] - item_before;
+    if (active_award != 21 ||
+        reserve_award != 10 ||
+        knocked_out_award != 0 ||
+        guest_award != 0 ||
+        form_award != 21 ||
+        !member || member->form != 0 ||
+        gil_award != 22 ||
+        item_award != 1 ||
+        game.telemetry.xp_awarded != UINT64_C(73) ||
+        game.telemetry.learning_points_awarded != UINT64_C(14) ||
+        game.telemetry.items_acquired != 1u ||
+        strstr(game.message, game_item_name(FANTASY_ITEM_POTION)) ==
+            NULL ||
+        game_take_pending_event(&game) != GAME_EVENT_VICTORY)
+        return fail_test(
+            error, error_size,
+            "battle reward eligibility matrix diverged");
+    domain_mask |= UINT32_C(1) | UINT32_C(2) |
+                   UINT32_C(4) | UINT32_C(8);
+    eligibility_mask = UINT32_C(0x1f);
+
+    game_init(&game);
+    active_before = game.party[0].xp;
+    gil_before = game.gil;
+    item_before = game.inventory[FANTASY_ITEM_POTION];
+    if (game_begin_encounter_id(&game, 1) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "defeated-only reward setup failed");
+    apply_hp_change(
+        &game, test_enemy_actor(&game, 0),
+        -game.enemies[0].hp);
+    for (index = 0; index < 3; ++index) {
+        resolution = (fantasy_resolution){0};
+        finish_resolution(&game, &resolution);
+    }
+    defeated_only_award = game.party[0].xp - active_before;
+    if (game.mode != GAME_MODE_WORLD ||
+        defeated_only_award !=
+            FANTASY_ENEMY_CATALOG[2].xp ||
+        game.gil - gil_before !=
+            FANTASY_ENEMY_CATALOG[2].gil ||
+        game.inventory[FANTASY_ITEM_POTION] != item_before ||
+        game_take_pending_event(&game) != GAME_EVENT_VICTORY)
+        return fail_test(
+            error, error_size,
+            "living survival enemies incorrectly granted rewards");
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_start_special_battle(
+            &game, "event.open-ledger-wager", 40))
+        return fail_test(
+            error, error_size,
+            "event-result reward setup failed");
+    active_before = game.party[0].xp;
+    item_before = game.inventory[FANTASY_ITEM_POTION];
+    if (!test_finish_encounter_immediately(&game, 128) ||
+        !test_finish_special_script(&game) ||
+        game.party[0].xp != active_before ||
+        game.inventory[FANTASY_ITEM_POTION] != item_before ||
+        game.gil != 1160 ||
+        !game_story_flag(
+            &game, "challenge.open-ledger-wager"))
+        return fail_test(
+            error, error_size,
+            "suppressed battle rewards or authored event result diverged");
+    domain_mask |= UINT32_C(16);
+
+    game_init(&game);
+    game.gil = 100;
+    game.checkpoint_zone = 0;
+    game.checkpoint_x = 3;
+    game.checkpoint_y = 4;
+    active_before = game.party[0].xp;
+    item_before = game.inventory[FANTASY_ITEM_POTION];
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "checkpoint defeat reward setup failed");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        apply_hp_change(
+            &game, test_party_actor(&game, index),
+            -game.party[index].hp);
+    resolution = (fantasy_resolution){0};
+    finish_resolution(&game, &resolution);
+    recovery_hp = game.party[0].hp;
+    if (game.mode != GAME_MODE_WORLD ||
+        game.gil != 88 ||
+        game.telemetry.defeat_gil_lost != UINT64_C(12) ||
+        game.telemetry.defeats != 1u ||
+        game.party[0].xp != active_before ||
+        game.inventory[FANTASY_ITEM_POTION] != item_before ||
+        game.zone != game.checkpoint_zone ||
+        game.player_x != game.checkpoint_x ||
+        game.player_y != game.checkpoint_y ||
+        recovery_hp !=
+            maximum_int(1, game.party[0].max_hp / 2) ||
+        game_take_pending_event(&game) != GAME_EVENT_DEFEAT)
+        return fail_test(
+            error, error_size,
+            "checkpoint defeat changed rewards or recovery policy");
+
+    game_init(&game);
+    game.inventory[FANTASY_ITEM_POTION] = 99;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "reward capacity setup failed");
+    for (index = 0; index < game.enemy_count; ++index)
+        apply_hp_change(
+            &game, test_enemy_actor(&game, index),
+            -game.enemies[index].hp);
+    resolution = (fantasy_resolution){0};
+    finish_resolution(&game, &resolution);
+    if (game.inventory[FANTASY_ITEM_POTION] != 99 ||
+        game.telemetry.items_acquired != 0u)
+        return fail_test(
+            error, error_size,
+            "configured item reward exceeded inventory capacity");
+
+    if (domain_mask != UINT32_C(0x1f) ||
+        eligibility_mask != UINT32_C(0x1f))
+        return fail_test(
+            error, error_size,
+            "battle reward domain coverage is incomplete");
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x52574431));
+    test_special_report_field(report, &report_offset, domain_mask);
+    test_special_report_field(
+        report, &report_offset, eligibility_mask);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)active_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)reserve_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)knocked_out_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)guest_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)form_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)gil_award);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)item_award);
+    test_special_report_field(report, &report_offset, 14u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)defeated_only_award);
+    test_special_report_field(report, &report_offset, 1160u);
+    test_special_report_field(report, &report_offset, 12u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)recovery_hp);
+    test_special_report_field(report, &report_offset, 99u);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "battle reward report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
 }
@@ -17586,6 +18133,10 @@ bool game_enemy_ai_selftest(
     size_t report_offset = 0u;
     uint32_t trigger_mask = 0u;
     uint32_t pattern_mask = 0u;
+    uint32_t weighted_mask = 0u;
+    uint32_t feature_mask = 0u;
+    uint32_t formation_mask = 0u;
+    uint32_t weight_digest = UINT32_C(2166136261);
     uint32_t clock_digest = UINT32_C(2166136261);
     uint32_t action_count = 0u;
     uint32_t validation_ticks = 0u;
@@ -17594,6 +18145,58 @@ bool game_enemy_ai_selftest(
     int battle_speed;
     int kind;
     int status;
+
+    for (kind = 0; kind < FANTASY_ENEMY_AI_PATTERN_COUNT; ++kind) {
+        uint32_t local_mask = 0u;
+        uint32_t total = 0u;
+        uint32_t roll;
+        int action;
+        int fixture_kind = -1;
+        for (action = 0;
+             action < FANTASY_ENEMY_CATALOG_COUNT; ++action)
+            if (FANTASY_ENEMY_CATALOG[action].ai_pattern == kind) {
+                fixture_kind = action;
+                break;
+            }
+        if (fixture_kind < 0 ||
+            !test_prepare_enemy_ai_kind(&game, fixture_kind))
+            return fail_test(
+                error, error_size,
+                "enemy AI weighted-pattern setup failed");
+        game.battle_round = 1;
+        for (action = 0;
+             action < FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT;
+             ++action) {
+            uint32_t weight = ENEMY_AI_PATTERN_WEIGHTS[kind][action];
+            if (weight == 0u)
+                return fail_test(
+                    error, error_size,
+                    "enemy AI weighted branch is unreachable");
+            total += weight;
+            weight_digest =
+                (weight_digest ^ weight) * UINT32_C(16777619);
+        }
+        if (total != UINT32_C(100))
+            return fail_test(
+                error, error_size,
+                "enemy AI pattern weights do not total 100");
+        for (roll = 0u; roll < total; ++roll) {
+            fantasy_enemy_ai_decision decision =
+                select_enemy_ai_decision(&game, 0, roll);
+            local_mask |=
+                UINT32_C(1) <<
+                (unsigned int)decision.weighted_action;
+        }
+        if (local_mask !=
+            (UINT32_C(1) <<
+             FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT) -
+                UINT32_C(1))
+            return fail_test(
+                error, error_size,
+                "enemy AI weighted branch coverage is incomplete");
+        weighted_mask |= local_mask;
+    }
+    feature_mask |= UINT32_C(1) << 0;
 
     for (battle_speed = 0;
          battle_speed < FANTASY_BATTLE_SPEED_COUNT;
@@ -17683,6 +18286,9 @@ bool game_enemy_ai_selftest(
                     "enemy AI reactive action was illegal");
         }
     }
+    feature_mask |=
+        (UINT32_C(1) << 1) |
+        (UINT32_C(1) << 5);
     {
         fantasy_actor_ref source;
         fantasy_actor_ref target;
@@ -17743,6 +18349,161 @@ bool game_enemy_ai_selftest(
             return fail_test(
                 error, error_size,
                 "enemy AI event priority diverged");
+    }
+    {
+        fantasy_enemy_ai_decision guard;
+        fantasy_enemy_ai_decision release;
+        if (!test_prepare_enemy_ai_kind(&game, 4))
+            return fail_test(
+                error, error_size,
+                "enemy AI phase setup failed");
+        game.battle_round = 1;
+        guard = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x2468ace0));
+        game.enemies[0].phase = 1;
+        game.battle_round = 3;
+        release = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x2468ace0));
+        if (!guard.guard || guard.release_charge ||
+            release.guard || !release.release_charge ||
+            release.power <= guard.power)
+            return fail_test(
+                error, error_size,
+                "enemy AI charge phase did not guard then release");
+        feature_mask |= UINT32_C(1) << 2;
+    }
+    {
+        fantasy_actor_ref source;
+        fantasy_actor_ref target;
+        fantasy_effect effect;
+        fantasy_resolution resolution = {0};
+        int before;
+        if (!test_prepare_enemy_ai_kind(&game, 2))
+            return fail_test(
+                error, error_size,
+                "enemy AI counter setup failed");
+        source = test_party_actor(&game, 0);
+        target = test_enemy_actor(&game, 0);
+        before = game.party[0].hp;
+        effect = (fantasy_effect){
+            .kind = FANTASY_EFFECT_DAMAGE,
+            .target = {
+                .mode = FANTASY_TARGET_SINGLE_ENEMY,
+                .selection = FANTASY_SELECTION_MANUAL,
+                .side = FANTASY_TARGET_SIDE_OPPOSING,
+                .row = FANTASY_TARGET_ROW_EITHER,
+                .count = 1,
+                .selected_actor_id = target.actor_id
+            },
+            .power = 1,
+            .chance = UINT16_MAX,
+            .flags = FANTASY_EFFECT_FLAG_PHYSICAL
+        };
+        apply_effect(&game, source, &effect, &resolution);
+        if (game.party[0].hp >= before ||
+            !test_log_has_reaction(
+                &game, FANTASY_TRAIT_COUNTER))
+            return fail_test(
+                error, error_size,
+                "enemy AI counter branch did not execute");
+        feature_mask |= UINT32_C(1) << 3;
+    }
+    {
+        fantasy_enemy_ai_decision pincer;
+        fantasy_enemy_ai_decision side;
+        game_init(&game);
+        if (game_begin_encounter_id(&game, 2) !=
+                GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "enemy AI pincer coordination setup failed");
+        game.battle_round = 1;
+        pincer = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x10203040));
+        if (!pincer.coordinated ||
+            pincer.selection != FANTASY_SELECTION_LOWEST_HP)
+            return fail_test(
+                error, error_size,
+                "enemy AI pincer coordination did not select its lane");
+        formation_mask |= UINT32_C(1);
+        game_init(&game);
+        if (game_begin_encounter_id(&game, 4) !=
+                GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "enemy AI side coordination setup failed");
+        game.battle_round = 1;
+        side = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x10203040));
+        if (!side.coordinated ||
+            side.selection !=
+                FANTASY_SELECTION_LOWEST_HP)
+            return fail_test(
+                error, error_size,
+                "enemy AI side coordination did not select its lane");
+        formation_mask |= UINT32_C(2);
+        feature_mask |= UINT32_C(1) << 4;
+    }
+    {
+        fantasy_actor_ref source;
+        fantasy_actor_ref core;
+        fantasy_effect effect;
+        fantasy_resolution resolution = {0};
+        fantasy_enemy_ai_decision multipart;
+        uint32_t removed_actor;
+        uint32_t core_actor;
+        game_init(&game);
+        if (game_begin_encounter_id(&game, 7) !=
+                GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "enemy AI multipart setup failed");
+        game.battle_round = 1;
+        multipart = select_enemy_ai_decision(
+            &game, 1, UINT32_C(0x55667788));
+        if (!multipart.coordinated ||
+            multipart.selection !=
+                FANTASY_SELECTION_HIGHEST_THREAT)
+            return fail_test(
+                error, error_size,
+                "enemy AI multipart coordination did not execute");
+        removed_actor = game.enemies[0].actor_id;
+        core_actor = game.enemies[1].actor_id;
+        apply_hp_change(
+            &game, test_enemy_actor(&game, 0),
+            -game.enemies[0].hp);
+        game.enemies[1].hp =
+            game.enemies[1].max_hp / 2 + 1;
+        source = test_party_actor(&game, 0);
+        core = test_enemy_actor(&game, 1);
+        effect = (fantasy_effect){
+            .kind = FANTASY_EFFECT_DAMAGE,
+            .target = {
+                .mode = FANTASY_TARGET_SINGLE_ENEMY,
+                .selection = FANTASY_SELECTION_MANUAL,
+                .side = FANTASY_TARGET_SIDE_OPPOSING,
+                .row = FANTASY_TARGET_ROW_EITHER,
+                .count = 1,
+                .selected_actor_id = core.actor_id
+            },
+            .power = 20,
+            .chance = UINT16_MAX,
+            .flags = FANTASY_EFFECT_FLAG_PHYSICAL |
+                     FANTASY_EFFECT_FLAG_NO_REACTION
+        };
+        apply_effect(&game, source, &effect, &resolution);
+        if (game.enemies[1].actor_id != core_actor ||
+            game.enemies[1].phase != 2 ||
+            game.enemies[0].hp <= 0 ||
+            game.enemies[0].actor_id == removed_actor ||
+            game.enemies[0].kind != 6)
+            return fail_test(
+                error, error_size,
+                "enemy AI transform/add branch did not execute");
+        feature_mask |=
+            (UINT32_C(1) << 6) |
+            (UINT32_C(1) << 7) |
+            (UINT32_C(1) << 8);
     }
 
     for (kind = 0; kind < FANTASY_ENEMY_CATALOG_COUNT; ++kind) {
@@ -17820,34 +18581,37 @@ bool game_enemy_ai_selftest(
         return fail_test(
             error, error_size,
             "enemy AI trigger coverage is incomplete");
+    if (weighted_mask !=
+            (UINT32_C(1) <<
+             FANTASY_ENEMY_AI_WEIGHTED_ACTION_COUNT) -
+                UINT32_C(1) ||
+        formation_mask != UINT32_C(3) ||
+        feature_mask != UINT32_C(0x1ff))
+        return fail_test(
+            error, error_size,
+            "enemy AI feature coverage is incomplete");
 
     test_special_report_field(
         report, &report_offset, UINT32_C(0x4149534f));
     test_special_report_field(report, &report_offset, trigger_mask);
     test_special_report_field(report, &report_offset, pattern_mask);
+    test_special_report_field(report, &report_offset, weighted_mask);
+    test_special_report_field(report, &report_offset, feature_mask);
+    test_special_report_field(report, &report_offset, formation_mask);
     test_special_report_field(
         report, &report_offset,
         (uint32_t)FANTASY_ENEMY_CATALOG_COUNT);
     test_special_report_field(report, &report_offset, action_count);
+    test_special_report_field(report, &report_offset, validation_ticks);
     test_special_report_field(report, &report_offset, max_wait);
     test_special_report_field(report, &report_offset, clock_digest);
+    test_special_report_field(report, &report_offset, weight_digest);
     test_special_report_field(
         report, &report_offset,
         (uint32_t)FANTASY_BATTLE_SPEED_COUNT);
     test_special_report_field(
         report, &report_offset,
         (uint32_t)(FANTASY_TIME_STOP + 1));
-    test_special_report_field(
-        report, &report_offset,
-        (uint32_t)FANTASY_TARGET_ALL_ENEMIES);
-    test_special_report_field(
-        report, &report_offset,
-        (uint32_t)FANTASY_SELECTION_LOWEST_HP);
-    test_special_report_field(
-        report, &report_offset, (uint32_t)FANTASY_STATUS_SLOW);
-    test_special_report_field(
-        report, &report_offset, (uint32_t)FANTASY_STATUS_SILENCE);
-    test_special_report_field(report, &report_offset, validation_ticks);
     test_special_report_field(
         report, &report_offset,
         (uint32_t)(FANTASY_ENEMY_CATALOG_COUNT * ACTIONS_PER_KIND));
