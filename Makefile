@@ -119,6 +119,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --row-rules-test
 	./$(BIN) --equipment-eligibility-test
 	./$(BIN) --action-lifecycle-test
+	./$(BIN) --resolution-priority-test
 	./$(BIN) --enemy-ai-test
 	./$(BIN) --cadence-test
 	./$(BIN) --battle-speed-test

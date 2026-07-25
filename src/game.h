@@ -85,6 +85,7 @@
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
+#define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
@@ -1586,6 +1587,8 @@ bool game_row_rules_selftest(uint32_t *hash, char *error,
 bool game_equipment_eligibility_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_action_lifecycle_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_resolution_priority_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_enemy_ai_selftest(
     uint32_t *hash, char *error, size_t error_size);

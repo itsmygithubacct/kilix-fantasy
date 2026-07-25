@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (57, 26, 0),
+            (58, 25, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -234,6 +234,14 @@ class ProfileContractTests(unittest.TestCase):
         rules["enemy_ai"]["catalog_soak_actions"] = 3
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "catalog soak depth"
+        ):
+            self.validate(rules=rules)
+
+    def test_resolution_priority_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["actions"]["resolution_order"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "action resolution order"
         ):
             self.validate(rules=rules)
 

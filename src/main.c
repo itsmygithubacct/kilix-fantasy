@@ -208,6 +208,31 @@ static int action_lifecycle_test(void)
     return EXIT_SUCCESS;
 }
 
+static int resolution_priority_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_resolution_priority_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL resolution-priority: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_RESOLUTION_PRIORITY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL resolution-priority hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_RESOLUTION_PRIORITY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS resolution-priority game=%s vectors=6 "
+        "redirect=intercept-cover-reflect reactions=counter-final "
+        "terminal=defeat-first hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int enemy_ai_test(void)
 {
     char error[160];
@@ -1375,7 +1400,8 @@ static void usage(const char *program)
         "usage: %s [--selftest | --campaign-test | "
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
-        "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
+        "--action-lifecycle-test | --resolution-priority-test | "
+        "--enemy-ai-test | --cadence-test | "
         "--battle-speed-test | "
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
@@ -1406,6 +1432,9 @@ int main(int argc, char **argv)
     if (argc == 2 &&
         strcmp(argv[1], "--action-lifecycle-test") == 0)
         return action_lifecycle_test();
+    if (argc == 2 &&
+        strcmp(argv[1], "--resolution-priority-test") == 0)
+        return resolution_priority_test();
     if (argc == 2 && strcmp(argv[1], "--enemy-ai-test") == 0)
         return enemy_ai_test();
     if (argc == 2 && strcmp(argv[1], "--cadence-test") == 0)

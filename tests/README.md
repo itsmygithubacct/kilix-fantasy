@@ -70,6 +70,14 @@ and cancelled-state persistence; stable-ID retargeting; invalid-target
 preflight; post-commit empty-side cost/fizzle; reflection and replacement
 priority; and delayed leave/return behavior.
 
+`test_resolution_priority.py` runs six atomic resolver vectors twice against
+CRC `abe96612`. It freezes removal before revival and the terminal gate;
+intercept, cover, reflection, replacement, and primary-effect log order;
+counter before periodic effects; death suppression of ordinary counters;
+final actions; and party-defeat precedence when the final enemy and party fall
+in one committed resolution. The profile contract test separately rejects any
+reordering of the public twelve-stage resolution list.
+
 `test_enemy_ai.py` runs the enemy readiness and script soak twice against CRC
 `128627a0`. It compares party/enemy integer clock rates across every time
 status and battle speed, exercises ordered time/HP/event/element/status/prior

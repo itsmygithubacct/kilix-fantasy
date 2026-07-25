@@ -17472,6 +17472,431 @@ bool game_enemy_ai_selftest(
     return true;
 }
 
+static const fantasy_battle_log_entry *
+test_battle_log_chronological(const game_state *game, int index)
+{
+    if (!game || index < 0 || index >= game->battle_log_count)
+        return NULL;
+    return game_battle_log_recent(
+        game, game->battle_log_count - index - 1);
+}
+
+bool game_resolution_priority_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    enum { TEST_RESOLUTION_VECTOR_COUNT = 6 };
+    game_state game;
+    fantasy_actor_ref source;
+    fantasy_actor_ref target;
+    fantasy_effect effect;
+    fantasy_effect revive;
+    fantasy_resolution resolution;
+    const fantasy_battle_log_entry *entry;
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t vector_mask = 0u;
+    uint32_t relation_mask = 0u;
+    int atomic_revive_hp;
+    int redirection_damage;
+    int replacement_damage;
+    int counter_damage;
+    int periodic_damage;
+    int final_effect_count;
+    int final_gil_loss;
+    int periodic_gil_loss;
+    int index;
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "resolution atomic-revival setup failed");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        clear_statuses(
+            &game.party[index].statuses,
+            game.party[index].status_ticks);
+    for (index = 0; index < FANTASY_PARTY_COUNT - 1; ++index)
+        apply_hp_change(
+            &game, test_party_actor(&game, index),
+            -game.party[index].hp);
+    source = test_party_actor(
+        &game, FANTASY_PARTY_COUNT - 1);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_REMOVE,
+        .target = {
+            .mode = FANTASY_TARGET_SELF,
+            .selection = FANTASY_SELECTION_AUTOMATIC,
+            .side = FANTASY_TARGET_SIDE_SOURCE,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1
+        },
+        .chance = UINT16_MAX
+    };
+    revive = (fantasy_effect){
+        .kind = FANTASY_EFFECT_REVIVE,
+        .target = {
+            .mode = FANTASY_TARGET_DEAD_ALLY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_ALLIED,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .include_ko = true,
+            .selected_actor_id = game.party[0].actor_id
+        },
+        .power = 25,
+        .chance = UINT16_MAX
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    if (party_alive(&game))
+        return fail_test(
+            error, error_size,
+            "forced removal did not create a pending defeat");
+    apply_effect(&game, source, &revive, &resolution);
+    atomic_revive_hp = game.party[0].hp;
+    finish_resolution(&game, &resolution);
+    if (atomic_revive_hp <= 0 ||
+        game.party[FANTASY_PARTY_COUNT - 1].hp != 0 ||
+        game.party_atb[0].phase != FANTASY_ATB_FILLING ||
+        game.mode != GAME_MODE_ENCOUNTER ||
+        game.pending_event != GAME_EVENT_NONE ||
+        game.last_effect_count != 2 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "revival did not precede the terminal battle gate");
+    vector_mask |= UINT32_C(1);
+    relation_mask |= UINT32_C(1);
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "resolution redirection-chain setup failed");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        game.party[index].traits = 0u;
+        clear_statuses(
+            &game.party[index].statuses,
+            game.party[index].status_ticks);
+    }
+    game.party[0].traits = FANTASY_TRAIT_INTERCEPT;
+    game.party[0].row = 0;
+    game.party[0].hp =
+        maximum_int(1, game.party[0].max_hp / 4);
+    game.party[1].traits = FANTASY_TRAIT_COVER;
+    game.party[1].row = 0;
+    set_status(
+        &game.party[1].statuses,
+        game.party[1].status_ticks,
+        FANTASY_STATUS_REFLECT, 0u);
+    game.party[3].row = 1;
+    source = test_enemy_actor(&game, 0);
+    target = test_party_actor(&game, 3);
+    redirection_damage = game.enemies[0].hp;
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_DAMAGE,
+        .target = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = target.actor_id
+        },
+        .power = 20,
+        .chance = UINT16_MAX,
+        .flags = FANTASY_EFFECT_FLAG_MAGICAL
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    redirection_damage -= game.enemies[0].hp;
+    if (game.battle_log_count != 4 ||
+        redirection_damage <= 0 ||
+        game.party[0].hp !=
+            maximum_int(1, game.party[0].max_hp / 4) ||
+        game.party[1].hp != game.party[1].max_hp ||
+        game.party[3].hp != game.party[3].max_hp)
+        return fail_test(
+            error, error_size,
+            "intercept-cover-reflect chain changed its target");
+    entry = test_battle_log_chronological(&game, 0);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags & FANTASY_TRAIT_INTERCEPT) == 0u)
+        return fail_test(
+            error, error_size,
+            "intercept did not resolve first");
+    entry = test_battle_log_chronological(&game, 1);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags & FANTASY_TRAIT_COVER) == 0u)
+        return fail_test(
+            error, error_size,
+            "cover did not resolve after intercept");
+    entry = test_battle_log_chronological(&game, 2);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags &
+         FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) == 0u)
+        return fail_test(
+            error, error_size,
+            "reflection did not resolve after cover");
+    entry = test_battle_log_chronological(&game, 3);
+    if (!entry || entry->kind != FANTASY_LOG_DAMAGE ||
+        entry->target_actor_id != source.actor_id)
+        return fail_test(
+            error, error_size,
+            "redirection chain did not finish with its primary effect");
+    vector_mask |= UINT32_C(2);
+    relation_mask |= UINT32_C(2) | UINT32_C(4) | UINT32_C(8);
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "resolution replacement-chain setup failed");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        game.party[index].traits = 0u;
+    game.party[0].traits = FANTASY_TRAIT_REPLACE_ATTACK;
+    set_status(
+        &game.enemies[0].statuses,
+        game.enemies[0].status_ticks,
+        FANTASY_STATUS_REFLECT, 0u);
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    replacement_damage = game.party[0].hp;
+    effect.target.selected_actor_id = target.actor_id;
+    effect.power = 20;
+    effect.elements = FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_FIRE);
+    effect.flags =
+        FANTASY_EFFECT_FLAG_MAGICAL |
+        FANTASY_EFFECT_FLAG_ATTACK;
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    replacement_damage -= game.party[0].hp;
+    if (game.battle_log_count != 3 ||
+        replacement_damage <= 0 ||
+        game.enemies[0].hp != game.enemies[0].max_hp)
+        return fail_test(
+            error, error_size,
+            "reflection-replacement chain changed its target");
+    entry = test_battle_log_chronological(&game, 0);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags &
+         FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) == 0u)
+        return fail_test(
+            error, error_size,
+            "reflection did not precede replacement");
+    entry = test_battle_log_chronological(&game, 1);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags & FANTASY_TRAIT_REPLACE_ATTACK) == 0u)
+        return fail_test(
+            error, error_size,
+            "replacement did not follow reflection");
+    entry = test_battle_log_chronological(&game, 2);
+    if (!entry || entry->kind != FANTASY_LOG_DAMAGE ||
+        entry->element != FANTASY_ELEMENT_LIGHTNING ||
+        entry->target_actor_id != source.actor_id)
+        return fail_test(
+            error, error_size,
+            "replacement did not precede the primary effect");
+    vector_mask |= UINT32_C(4);
+    relation_mask |= UINT32_C(16) | UINT32_C(32);
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "resolution counter-periodic setup failed");
+    game.enemies[0].kind = 2;
+    game.enemies[0].max_hp = 1000;
+    game.enemies[0].hp = 1000;
+    clear_statuses(
+        &game.party[0].statuses,
+        game.party[0].status_ticks);
+    set_status(
+        &game.party[0].statuses,
+        game.party[0].status_ticks,
+        FANTASY_STATUS_POISON, 0u);
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect.target.selected_actor_id = target.actor_id;
+    effect.power = 1;
+    effect.elements = 0u;
+    effect.flags = FANTASY_EFFECT_FLAG_PHYSICAL;
+    resolution = (fantasy_resolution){0};
+    counter_damage = game.party[0].hp;
+    apply_effect(&game, source, &effect, &resolution);
+    counter_damage -= game.party[0].hp;
+    periodic_damage = game.party[0].hp;
+    finish_resolution(&game, &resolution);
+    periodic_damage -= game.party[0].hp;
+    if (game.mode != GAME_MODE_ENCOUNTER ||
+        game.battle_log_count != 4 ||
+        counter_damage <= 0 ||
+        periodic_damage <= 0 ||
+        game.last_reaction_depth != 1 ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "counter-periodic resolution did not remain atomic");
+    entry = test_battle_log_chronological(&game, 0);
+    if (!entry || entry->kind != FANTASY_LOG_DAMAGE ||
+        entry->target_actor_id != target.actor_id)
+        return fail_test(
+            error, error_size,
+            "primary effect did not precede its counter");
+    entry = test_battle_log_chronological(&game, 1);
+    if (!entry || entry->kind != FANTASY_LOG_REACTION ||
+        (entry->flags & FANTASY_TRAIT_COUNTER) == 0u)
+        return fail_test(
+            error, error_size,
+            "counter reaction order drifted");
+    entry = test_battle_log_chronological(&game, 3);
+    if (!entry || entry->kind != FANTASY_LOG_DAMAGE ||
+        (entry->flags & FANTASY_EFFECT_FLAG_PERIODIC) == 0u)
+        return fail_test(
+            error, error_size,
+            "periodic effect did not follow reactions");
+    vector_mask |= UINT32_C(8);
+    relation_mask |= UINT32_C(64) | UINT32_C(128);
+
+    if (!test_prepare_enemy_ai_kind(&game, 28))
+        return fail_test(
+            error, error_size,
+            "resolution final-action setup failed");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        game.party[index].traits = 0u;
+        game.party[index].hp = 1;
+    }
+    game.enemies[0].hp = 1;
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect.target.selected_actor_id = target.actor_id;
+    effect.power = INT_MAX;
+    effect.elements = 0u;
+    effect.flags = FANTASY_EFFECT_FLAG_PHYSICAL;
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    final_effect_count = resolution.effect_count;
+    if (game.enemies[0].hp != 0 ||
+        party_alive(&game) ||
+        test_log_has_reaction(&game, FANTASY_TRAIT_COUNTER) ||
+        !test_log_has_reaction(
+            &game, FANTASY_TRAIT_FINAL_ACTION) ||
+        resolution.maximum_depth != 1)
+        return fail_test(
+            error, error_size,
+            "death did not suppress counter and permit final action");
+    index = game.gil;
+    finish_resolution(&game, &resolution);
+    final_gil_loss = index - game.gil;
+    if (game.mode != GAME_MODE_WORLD ||
+        game.pending_event != GAME_EVENT_DEFEAT ||
+        game.telemetry.defeats != 1u ||
+        game.telemetry.victories != 0u ||
+        final_gil_loss != minimum_int(index, 12) ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "party defeat did not outrank simultaneous victory");
+    vector_mask |= UINT32_C(16);
+    relation_mask |= UINT32_C(256) | UINT32_C(512);
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "resolution periodic-terminal setup failed");
+    game.enemy_count = 1;
+    game.enemies[0].hp = 1;
+    for (index = 1; index < FANTASY_PARTY_COUNT; ++index)
+        apply_hp_change(
+            &game, test_party_actor(&game, index),
+            -game.party[index].hp);
+    game.party[0].hp = 1;
+    clear_statuses(
+        &game.party[0].statuses,
+        game.party[0].status_ticks);
+    set_status(
+        &game.party[0].statuses,
+        game.party[0].status_ticks,
+        FANTASY_STATUS_POISON, 0u);
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect.target.selected_actor_id = target.actor_id;
+    effect.power = INT_MAX;
+    effect.elements = 0u;
+    effect.flags =
+        FANTASY_EFFECT_FLAG_PHYSICAL |
+        FANTASY_EFFECT_FLAG_NO_REACTION;
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    if (game.enemies[0].hp != 0 ||
+        game.party[0].hp != 1)
+        return fail_test(
+            error, error_size,
+            "periodic-terminal primary effect setup failed");
+    index = game.gil;
+    finish_resolution(&game, &resolution);
+    periodic_gil_loss = index - game.gil;
+    if (game.mode != GAME_MODE_WORLD ||
+        game.pending_event != GAME_EVENT_DEFEAT ||
+        game.telemetry.defeats != 1u ||
+        game.telemetry.victories != 0u ||
+        periodic_gil_loss != minimum_int(index, 12) ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "periodic defeat did not precede terminal victory");
+    vector_mask |= UINT32_C(32);
+    relation_mask |= UINT32_C(1024);
+
+    if (vector_mask !=
+            (UINT32_C(1) << TEST_RESOLUTION_VECTOR_COUNT) -
+            UINT32_C(1) ||
+        relation_mask != UINT32_C(2047))
+        return fail_test(
+            error, error_size,
+            "resolution priority coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x5052494f));
+    test_special_report_field(report, &report_offset, vector_mask);
+    test_special_report_field(report, &report_offset, relation_mask);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)atomic_revive_hp);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)redirection_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)replacement_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)counter_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)periodic_damage);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)final_effect_count);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)final_gil_loss);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)periodic_gil_loss);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_REACTION_DEPTH_LIMIT);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_EFFECT_BUDGET);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_LOG_REACTION);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)GAME_EVENT_DEFEAT);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)TEST_RESOLUTION_VECTOR_COUNT);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "resolution priority report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 enum {
     TEST_CADENCE_ACTION_COUNT = 8,
     TEST_CADENCE_THROUGH_TICK = 960,

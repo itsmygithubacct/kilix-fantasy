@@ -124,6 +124,10 @@ traversable postgame. Broader content-scale production remains in progress.
   transformation, spawned adds, and explicit intercept/cover/reflect/
   replacement/counter/final-action priority. Data-bound defeat-all, survival,
   protected-target, and scripted objectives share one battle-end path.
+  `--resolution-priority-test` drives six atomic interaction vectors through
+  removal/revival, redirection, replacement, counter, final-action, periodic,
+  and terminal gates at CRC `abe96612`; committed revival can avert defeat,
+  while party defeat outranks a simultaneous objective victory.
   Scan records discoveries in a persistent bestiary, and the on-screen
   forecast plus circular battle log expose target, element, status, reaction,
   transformation, and objective outcomes.
