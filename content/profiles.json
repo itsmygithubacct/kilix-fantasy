@@ -92,7 +92,7 @@
     {"id": "KF-PROD-005", "profile": "primary", "priority": "P1", "status": "partial", "phase": 8, "suite": "render-input-access", "evidence": ["src/game.c", "src/render.c", "runtime:graphics-test"]},
     {"id": "KF-PROD-006", "profile": "primary", "priority": "P1", "status": "partial", "phase": 8, "suite": "audio-license", "evidence": ["src/audio.c", "assets/audio/core/fantasy/manifest.json", "runtime:audio-test"]},
     {"id": "KF-PROD-007", "profile": "primary", "priority": "P1", "status": "partial", "phase": 8, "suite": "audio-license", "evidence": ["assets/audio/source-provenance.json", "assets/graphics/manifest.json"]},
-    {"id": "KF-PROD-008", "profile": "primary", "priority": "P1", "status": "missing", "phase": 8, "suite": "economy-progression", "evidence": []},
+    {"id": "KF-PROD-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "economy-progression", "evidence": ["src/game.h", "src/game.c", "src/telemetry.c", "src/main.c", "tests/test_telemetry.py", "runtime:telemetry-test"]},
     {"id": "KF-PROD-009", "profile": "primary", "priority": "P1", "status": "partial", "phase": 8, "suite": "campaign-headless", "evidence": ["src/game.c", "runtime:campaign-test"]},
     {"id": "KF-PROD-010", "profile": "primary", "priority": "P2", "status": "partial", "phase": 8, "suite": "render-input-access", "evidence": ["content/locales/en-US/cinematics.json", "tools/compile_cinematics.py"]},
     {"id": "KF-PROD-011", "profile": "primary", "priority": "P2", "status": "partial", "phase": 8, "suite": "render-input-access", "evidence": ["src/main.c", "runtime:graphics-test"]},

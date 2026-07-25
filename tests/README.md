@@ -55,6 +55,14 @@ all three ending eligibility paths, and postgame reachability from authored
 data; its negative cases reject a stranded traversal role, missing finale,
 unsafe transformation checkpoint, or divergent ending postcondition.
 
+`test_telemetry.py` runs the fixed-seed local-session fixture twice and
+requires byte-identical canonical JSON. It checks catalog array dimensions,
+representative timing, command, build, learning, economy, progression, and
+outcome counters, the enforced CRC, the explicit opt-in scope, and the absence
+of network, wall-clock timestamps, free-text, path, and identity data. The
+in-process fixture also proves that telemetry resets across a save/load
+session boundary.
+
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
 order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
@@ -84,4 +92,4 @@ event-continuation boundary, and atomic deterministic generation. The release ga
 checksum tampering and traversal entries, builds the archive twice
 byte-for-byte, and runs its version, simulation, campaign, audio,
 graphics-decoder, and all render-golden checks from an extracted package
-root.
+root, including the telemetry privacy fixture.

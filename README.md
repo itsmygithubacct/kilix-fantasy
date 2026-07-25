@@ -125,6 +125,14 @@ traversable postgame. Broader content-scale production remains in progress.
   format.
   Golden fixtures exercise the two smallest shipped payloads, while the
   in-process suite verifies every migration path through version 10.
+- Optional session telemetry is written only when the player launches with
+  `--telemetry-report FILE`. The local JSON report contains bounded aggregate
+  counters for ATB pressure, accepted commands, catalog-indexed party builds,
+  growth and summon learning, economy, progression, encounters, and outcomes.
+  It contains no network activity, timestamps, free text, file paths, or
+  identity fields, and it is neither included in saves nor enabled by default.
+  `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
+  release gate.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -181,8 +189,9 @@ make package
 the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
-schema-negative tests, checksum/traversal rejection, byte-reproducible
-packaging, and extracted-package smoke tests.
+schema-negative tests, deterministic telemetry privacy checks,
+checksum/traversal rejection, byte-reproducible packaging, and
+extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,

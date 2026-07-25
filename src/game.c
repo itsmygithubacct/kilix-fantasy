@@ -62,6 +62,166 @@ static const fantasy_event_data *active_script_event(
 static game_event run_event_script(game_state *game);
 static game_event skip_event_script(game_state *game);
 static void clear_event_runtime(game_state *game);
+static int member_gear_index(const fantasy_party_member *member, int slot);
+
+static void telemetry_increment(uint32_t *value)
+{
+    if (value && *value < UINT32_MAX) (*value)++;
+}
+
+static void telemetry_add_u32(uint32_t *value, uint32_t amount)
+{
+    if (!value) return;
+    if (amount > UINT32_MAX - *value)
+        *value = UINT32_MAX;
+    else
+        *value += amount;
+}
+
+static void telemetry_add_u64(uint64_t *value, uint64_t amount)
+{
+    if (!value) return;
+    if (amount > UINT64_MAX - *value)
+        *value = UINT64_MAX;
+    else
+        *value += amount;
+}
+
+static uint32_t telemetry_bit_count(uint32_t value)
+{
+    uint32_t count = 0u;
+    while (value != 0u) {
+        count += value & UINT32_C(1);
+        value >>= 1u;
+    }
+    return count;
+}
+
+static void telemetry_reset(game_state *game)
+{
+    int index;
+    if (!game) return;
+    (void)memset(&game->telemetry, 0, sizeof game->telemetry);
+    game->telemetry.maximum_quest_stage =
+        game->quest_stage > 0 ? (uint32_t)game->quest_stage : 0u;
+    game->telemetry.observed_story_flags[0] = game->world_flags;
+    for (index = 1; index < FANTASY_STORY_FLAG_WORD_COUNT; ++index)
+        game->telemetry.observed_story_flags[index] =
+            game->extended_flags[index - 1];
+}
+
+static void telemetry_record_gil_change(game_state *game, int before)
+{
+    if (!game) return;
+    if (game->gil > before)
+        telemetry_add_u64(
+            &game->telemetry.gil_earned,
+            (uint64_t)(game->gil - before));
+    else if (game->gil < before)
+        telemetry_add_u64(
+            &game->telemetry.gil_spent,
+            (uint64_t)(before - game->gil));
+}
+
+static void telemetry_capture_knockouts(game_state *game)
+{
+    uint32_t mask = 0u;
+    uint32_t newly_knocked_out;
+    int index;
+    if (!game) return;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (game->party[index].hp <= 0)
+            mask |= UINT32_C(1) << (unsigned int)index;
+    newly_knocked_out = mask & ~game->telemetry.observed_ko_mask;
+    telemetry_add_u32(
+        &game->telemetry.knockouts,
+        telemetry_bit_count(newly_knocked_out));
+    game->telemetry.observed_ko_mask = mask;
+}
+
+static void telemetry_observe_progress(game_state *game)
+{
+    int index;
+    if (!game) return;
+    if (game->quest_stage > 0 &&
+        (uint32_t)game->quest_stage >
+            game->telemetry.maximum_quest_stage)
+        game->telemetry.maximum_quest_stage =
+            (uint32_t)game->quest_stage;
+    for (index = 0; index < FANTASY_STORY_FLAG_WORD_COUNT; ++index) {
+        uint32_t current =
+            index == 0 ? game->world_flags :
+            game->extended_flags[index - 1];
+        uint32_t gained =
+            current & ~game->telemetry.observed_story_flags[index];
+        telemetry_add_u32(
+            &game->telemetry.story_flags_gained,
+            telemetry_bit_count(gained));
+        game->telemetry.observed_story_flags[index] = current;
+    }
+}
+
+static void telemetry_begin_tick(game_state *game)
+{
+    uint64_t party_hp = 0u;
+    uint64_t party_max_hp = 0u;
+    bool enemy_ready = false;
+    int index;
+    if (!game) return;
+    telemetry_add_u64(&game->telemetry.session_ticks, UINT64_C(1));
+    if (game->mode != GAME_MODE_ENCOUNTER) return;
+    telemetry_add_u64(&game->telemetry.battle_ticks, UINT64_C(1));
+    if (game->ready_count > 0)
+        telemetry_add_u64(
+            &game->telemetry.ready_wait_ticks, UINT64_C(1));
+    if (game->ready_count > 0 &&
+        (uint32_t)game->ready_count >
+            game->telemetry.maximum_ready_queue)
+        game->telemetry.maximum_ready_queue =
+            (uint32_t)game->ready_count;
+    for (index = 0; index < game->enemy_count; ++index)
+        if (game->enemy_atb[index].phase == FANTASY_ATB_READY) {
+            enemy_ready = true;
+            break;
+        }
+    if (enemy_ready)
+        telemetry_add_u64(
+            &game->telemetry.enemy_ready_ticks, UINT64_C(1));
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        if (game->party[index].hp > 0)
+            party_hp += (uint64_t)game->party[index].hp;
+        if (game->party[index].max_hp > 0)
+            party_max_hp += (uint64_t)game->party[index].max_hp;
+    }
+    if (party_max_hp > 0u && party_hp * UINT64_C(2) < party_max_hp)
+        telemetry_add_u64(
+            &game->telemetry.low_hp_ticks, UINT64_C(1));
+}
+
+static void telemetry_sample_build(game_state *game)
+{
+    int index;
+    if (!game) return;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        const fantasy_party_member *member = &game->party[index];
+        int slot;
+        if (member->roster_id >= 0 &&
+            member->roster_id < FANTASY_ROSTER_COUNT)
+            telemetry_increment(
+                &game->telemetry.roster_encounters[member->roster_id]);
+        if (member->equipped_summon >= 0 &&
+            member->equipped_summon < FANTASY_SUMMON_COUNT)
+            telemetry_increment(
+                &game->telemetry.summon_encounters[
+                    member->equipped_summon]);
+        for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
+            int gear = member_gear_index(member, slot);
+            if (gear >= 0 && gear < FANTASY_GEAR_COUNT)
+                telemetry_increment(
+                    &game->telemetry.gear_encounters[gear]);
+        }
+    }
+}
 
 static void set_message(game_state *game, const char *message)
 {
@@ -1261,6 +1421,8 @@ bool game_set_world_state(game_state *game, fantasy_world_state state,
     game->party_position_mask |=
         UINT32_C(1) << (unsigned int)game->active_party_group;
     reset_encounter_cadence(game);
+    if (state != old_state)
+        telemetry_increment(&game->telemetry.world_changes);
     return true;
 }
 
@@ -2420,6 +2582,10 @@ static void select_default_spell(game_state *game)
 
 static void recover_party(game_state *game)
 {
+    int gil_before;
+    if (!game) return;
+    gil_before = game->gil;
+    telemetry_capture_knockouts(game);
     restore_party(game, false);
     game->world_state = game->checkpoint_world;
     game->zone = game->checkpoint_zone;
@@ -2442,16 +2608,18 @@ static void recover_party(game_state *game)
     clear_standard_attack(game);
     clear_event_runtime(game);
     game->gil = game->gil > 12 ? game->gil - 12 : 0;
+    telemetry_record_gil_change(game, gil_before);
+    telemetry_add_u64(
+        &game->telemetry.defeat_gil_lost,
+        (uint64_t)(gil_before - game->gil));
+    telemetry_increment(&game->telemetry.defeats);
     game->pending_event = GAME_EVENT_DEFEAT;
     set_message(game, "The checkpoint crystal recalls the defeated party.");
 }
 
 static void complete_battle(game_state *game)
 {
-    const char *on_complete_cinematic =
-        game->encounter_id >= 0 &&
-        game->encounter_id < FANTASY_ENCOUNTER_COUNT ?
-        FANTASY_ENCOUNTERS[game->encounter_id].on_complete_cinematic : NULL;
+    const char *on_complete_cinematic;
     int xp = 0;
     int magic_points = 0;
     int reward = 0;
@@ -2459,6 +2627,14 @@ static void complete_battle(game_state *game)
     int catchup_level;
     bool leveled = false;
     int index;
+    int gil_before;
+    if (!game) return;
+    on_complete_cinematic =
+        game->encounter_id >= 0 &&
+        game->encounter_id < FANTASY_ENCOUNTER_COUNT ?
+        FANTASY_ENCOUNTERS[game->encounter_id].on_complete_cinematic : NULL;
+    gil_before = game->gil;
+    telemetry_capture_knockouts(game);
     for (index = 0; index < game->enemy_count; ++index) {
         int kind = game->enemies[index].kind;
         if (kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
@@ -2478,20 +2654,35 @@ static void complete_battle(game_state *game)
         fantasy_party_member *member = &game->party[index];
         const fantasy_roster_data *data = member_roster_data(member);
         int award;
+        int learning_award;
+        int old_level;
+        int old_progress = 0;
+        int new_progress = 0;
+        uint32_t old_learned;
+        int spell;
         if (!data || !data->persistent_growth ||
             (member->condition != FANTASY_ROSTER_READY &&
              member->condition != FANTASY_ROSTER_GUEST))
             continue;
+        old_level = member->level;
+        old_learned = member->learned_spells;
+        for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+            old_progress += (int)member->spell_progress[spell];
         award = xp * (index < FANTASY_PARTY_COUNT ?
                       FANTASY_ACTIVE_XP_PERCENT :
                       FANTASY_RESERVE_XP_PERCENT) / 100;
+        learning_award =
+            magic_points *
+            (index < FANTASY_PARTY_COUNT ?
+             FANTASY_ACTIVE_XP_PERCENT :
+             FANTASY_RESERVE_XP_PERCENT) / 100;
+        telemetry_add_u64(
+            &game->telemetry.xp_awarded, (uint64_t)award);
+        telemetry_add_u64(
+            &game->telemetry.learning_points_awarded,
+            (uint64_t)learning_award);
         member->xp = saturating_add_int(member->xp, award);
-        if (advance_summon_learning(
-                member,
-                magic_points *
-                (index < FANTASY_PARTY_COUNT ?
-                 FANTASY_ACTIVE_XP_PERCENT :
-                 FANTASY_RESERVE_XP_PERCENT) / 100))
+        if (advance_summon_learning(member, learning_award))
             leveled = true;
         while (index >= FANTASY_PARTY_COUNT &&
                member->level < catchup_level) {
@@ -2499,6 +2690,7 @@ static void complete_battle(game_state *game)
             if (needed > 0)
                 member->xp = saturating_add_int(member->xp, needed);
             if (!level_member(member)) break;
+            telemetry_increment(&game->telemetry.catchup_levels);
             leveled = true;
         }
         if (index < FANTASY_PARTY_COUNT && member->hp <= 0) {
@@ -2507,8 +2699,23 @@ static void complete_battle(game_state *game)
                           FANTASY_STATUS_KO);
         }
         if (level_member(member)) leveled = true;
+        if (member->level > old_level)
+            telemetry_add_u32(
+                &game->telemetry.level_ups,
+                (uint32_t)(member->level - old_level));
+        telemetry_add_u32(
+            &game->telemetry.spells_learned,
+            telemetry_bit_count(
+                member->learned_spells & ~old_learned));
+        for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+            new_progress += (int)member->spell_progress[spell];
+        if (new_progress > old_progress)
+            telemetry_add_u64(
+                &game->telemetry.spell_progress_gained,
+                (uint64_t)(new_progress - old_progress));
     }
     game->gil = saturating_add_int(game->gil, reward);
+    telemetry_record_gil_change(game, gil_before);
     if (game->encounter_id == 5) {
         game->world_flags |= UINT32_C(128);
         game->event_flags |= UINT32_C(128);
@@ -2525,14 +2732,17 @@ static void complete_battle(game_state *game)
     clear_battle_runtime(game);
     clear_standard_attack(game);
     if (game->inventory[FANTASY_ITEM_POTION] < 99 &&
-        game->quest_stage % 2 == 0)
+        game->quest_stage % 2 == 0) {
         game->inventory[FANTASY_ITEM_POTION]++;
+        telemetry_increment(&game->telemetry.items_acquired);
+    }
     if (leveled)
         (void)snprintf(game->message, sizeof game->message,
                        "Victory: %d XP, %d gil, and new spellcraft.", xp, reward);
     else
         (void)snprintf(game->message, sizeof game->message,
                        "Victory: the party earns %d XP and %d gil.", xp, reward);
+    telemetry_increment(&game->telemetry.victories);
     game->pending_event = GAME_EVENT_VICTORY;
     if (on_complete_cinematic)
         (void)game_begin_cinematic_id(game, on_complete_cinematic);
@@ -3986,6 +4196,7 @@ void game_init(game_state *game)
     game->last_command_element = FANTASY_ELEMENT_NONE;
     clear_battle_runtime(game);
     clear_standard_attack(game);
+    telemetry_reset(game);
     set_message(game, GAME_PROFILE.objective);
 }
 
@@ -3993,6 +4204,7 @@ void game_update(game_state *game)
 {
     int roster_index;
     if (!game) return;
+    telemetry_begin_tick(game);
     game->tick++;
     for (roster_index = 0;
          roster_index < FANTASY_ROSTER_COUNT; ++roster_index) {
@@ -4024,6 +4236,8 @@ void game_update(game_state *game)
             (void)run_event_script(game);
     }
     if (game->mode == GAME_MODE_ENCOUNTER) update_battle(game);
+    telemetry_capture_knockouts(game);
+    telemetry_observe_progress(game);
 }
 
 game_event game_begin_encounter_id(game_state *game, int encounter_id)
@@ -4140,6 +4354,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
         game->active_member >= 0 ?
         game->party[game->active_member].equipped_summon : -1;
     game->flash_ticks = game->accessibility_mode == 2 ? 0 : 8;
+    telemetry_increment(&game->telemetry.encounters_started);
+    telemetry_sample_build(game);
     (void)snprintf(game->message, sizeof game->message,
                    "Time gauges are filling; ready allies enter the command queue.");
     return GAME_EVENT_ENCOUNTER;
@@ -4483,6 +4699,7 @@ static bool apply_cinematic_postcondition(game_state *game, int index)
         game->quest_stage = maximum_int(
             game->quest_stage, cinematic->completion_quest_stage);
         game->cinematic_seen |= bit;
+        telemetry_increment(&game->telemetry.cinematics_completed);
     }
     return true;
 }
@@ -5496,6 +5713,8 @@ game_event game_battle_command(game_state *game, fantasy_command command)
     (void)snprintf(game->message, sizeof game->message,
                    "%s queues %s.",
                    game_active_party_name(game, actor_index), queued_name);
+    telemetry_increment(
+        &game->telemetry.party_commands[(int)command]);
     return command_event(command);
 }
 
@@ -5725,6 +5944,7 @@ static bool wait_context_pauses_gauges(const game_state *game)
 
 static void begin_enemy_action(game_state *game, int enemy)
 {
+    telemetry_increment(&game->telemetry.enemy_actions);
     game->enemy_atb[enemy].phase = FANTASY_ATB_QUEUED;
     game->enemy_atb[enemy].phase_ticks = 0u;
     game->battle_action = (fantasy_battle_action){
@@ -6071,18 +6291,25 @@ bool game_battle_replay(game_state *game,
 
 static void grant_gear(game_state *game, int gear)
 {
+    bool acquired;
     if (!game || gear < 0 || gear >= FANTASY_GEAR_COUNT) return;
+    acquired = game->gear_inventory[gear] == 0u;
     game->gear_owned |= UINT32_C(1) << (unsigned int)gear;
     if (game->gear_inventory[gear] == 0u)
         game->gear_inventory[gear] = 1u;
+    if (acquired)
+        telemetry_increment(&game->telemetry.gear_acquired);
 }
 
 static void apply_event_reward(game_state *game, const fantasy_event_data *event)
 {
+    int gil_before;
     if (!game || !event || event->flag < 0 ||
         story_flag_index_is_set(game, event->flag) ||
         !story_flag_assign(game, event->flag, true))
         return;
+    telemetry_increment(&game->telemetry.events_completed);
+    gil_before = game->gil;
     if (event->flag == 0)
         game->quest_stage = maximum_int(game->quest_stage, 1);
     if (event->flag == 2) {
@@ -6117,6 +6344,7 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
     if (event->kind == FANTASY_EVENT_DIALOGUE ||
         event->kind == FANTASY_EVENT_CUTSCENE)
         game->gil = saturating_add_int(game->gil, 12);
+    telemetry_record_gil_change(game, gil_before);
 }
 
 static game_event finish_dialogue(game_state *game)
@@ -6171,11 +6399,14 @@ static game_event use_service(game_state *game, int service_index)
         return GAME_EVENT_CONFIRM;
     }
     if (service->kind == FANTASY_SERVICE_INN) {
+        int gil_before = game->gil;
         if (game->gil < service->cost) {
             set_message(game, "The party cannot afford this inn.");
             return GAME_EVENT_ERROR;
         }
         game->gil -= service->cost;
+        telemetry_record_gil_change(game, gil_before);
+        telemetry_increment(&game->telemetry.inn_visits);
         restore_party(game, true);
         game->checkpoint_world = game->world_state;
         game->checkpoint_zone = game->zone;
@@ -6377,13 +6608,20 @@ static bool apply_event_operation(
         return true;
     case FANTASY_EVENT_OP_GOODS:
         if (instruction->a == 0) {
+            int before = game->inventory[instruction->b];
             game->inventory[instruction->b] =
                 minimum_int(
                     99,
                     saturating_add_int(
                         game->inventory[instruction->b],
                         instruction->c));
+            if (game->inventory[instruction->b] > before)
+                telemetry_add_u32(
+                    &game->telemetry.items_acquired,
+                    (uint32_t)(
+                        game->inventory[instruction->b] - before));
         } else {
+            uint8_t before = game->gear_inventory[instruction->b];
             int quantity =
                 (int)game->gear_inventory[instruction->b] +
                 instruction->c;
@@ -6391,11 +6629,18 @@ static bool apply_event_operation(
                 (uint8_t)minimum_int(99, quantity);
             game->gear_owned |=
                 UINT32_C(1) << (unsigned int)instruction->b;
+            if (game->gear_inventory[instruction->b] > before)
+                telemetry_add_u32(
+                    &game->telemetry.gear_acquired,
+                    (uint32_t)(
+                        game->gear_inventory[instruction->b] - before));
         }
         return true;
     case FANTASY_EVENT_OP_MONEY:
+        index = game->gil;
         game->gil = saturating_add_int(game->gil, instruction->a);
         if (game->gil < 0) game->gil = 0;
+        telemetry_record_gil_change(game, index);
         return true;
     case FANTASY_EVENT_OP_TRANSITION:
         game->zone = instruction->a;
@@ -6494,6 +6739,7 @@ static bool apply_event_operation(
 static game_event finish_event_script(game_state *game)
 {
     const fantasy_event_data *event = active_script_event(game);
+    bool completed_before_reward;
     int flag;
     if (!event) {
         clear_event_runtime(game);
@@ -6502,7 +6748,11 @@ static game_event finish_event_script(game_state *game)
         return GAME_EVENT_ERROR;
     }
     flag = event->flag;
+    completed_before_reward =
+        flag >= 0 && story_flag_index_is_set(game, flag);
     apply_event_reward(game, event);
+    if (completed_before_reward)
+        telemetry_increment(&game->telemetry.events_completed);
     game->flash_ticks = 0;
     clear_event_runtime(game);
     game->mode = GAME_MODE_WORLD;
@@ -6802,14 +7052,21 @@ game_event game_action(game_state *game)
         return game_vehicle_action(game);
     }
     if (event->kind == FANTASY_EVENT_CHEST) {
+        int before;
         if (story_flag_index_is_set(game, event->flag)) {
             set_message(game, "The authored chest is already empty.");
             return GAME_EVENT_CONFIRM;
         }
         apply_event_reward(game, event);
-        if (event->arg >= 0 && event->arg < FANTASY_INVENTORY_COUNT)
+        if (event->arg >= 0 && event->arg < FANTASY_INVENTORY_COUNT) {
+            before = game->inventory[event->arg];
             game->inventory[event->arg] = minimum_int(99,
                 game->inventory[event->arg] + (event->arg == 1 ? 2 : 1));
+            if (game->inventory[event->arg] > before)
+                telemetry_add_u32(
+                    &game->telemetry.items_acquired,
+                    (uint32_t)(game->inventory[event->arg] - before));
+        }
         set_message(game, event->lines[0]);
         return GAME_EVENT_QUEST;
     }
@@ -6842,6 +7099,7 @@ game_event game_shop_buy(game_state *game, int slot)
 {
     const fantasy_shop_data *entry;
     int entry_index;
+    int gil_before;
     if (!game || game->mode != GAME_MODE_SHOP)
         return GAME_EVENT_NONE;
     entry_index = service_shop_entry(game, slot);
@@ -6861,11 +7119,18 @@ game_event game_shop_buy(game_state *game, int slot)
         set_message(game, "That equipment stack is full.");
         return GAME_EVENT_ERROR;
     }
+    gil_before = game->gil;
     game->gil -= entry->price;
-    if (entry->item >= 0) game->inventory[entry->item]++;
+    telemetry_record_gil_change(game, gil_before);
+    telemetry_increment(&game->telemetry.purchases);
+    if (entry->item >= 0) {
+        game->inventory[entry->item]++;
+        telemetry_increment(&game->telemetry.items_acquired);
+    }
     if (entry->gear >= 0) {
         game->gear_owned |= UINT32_C(1) << (unsigned int)entry->gear;
         game->gear_inventory[entry->gear]++;
+        telemetry_increment(&game->telemetry.gear_acquired);
     }
     (void)snprintf(game->message, sizeof game->message,
                    "Purchased %s for %d gil.", entry->name, entry->price);
@@ -7369,6 +7634,7 @@ game_event game_back(game_state *game)
     }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         int required_attempts = required_escape_attempts(game);
+        int gil_before;
         if (game->escape_allowed == 0) {
             set_message(game, "This encounter's objective locks the escape route.");
             return GAME_EVENT_ERROR;
@@ -7402,7 +7668,10 @@ game_event game_back(game_state *game)
         game->boss_phase = 0;
         clear_battle_runtime(game);
         clear_standard_attack(game);
+        gil_before = game->gil;
         game->gil = game->gil > 8 ? game->gil - 8 : 0;
+        telemetry_record_gil_change(game, gil_before);
+        telemetry_increment(&game->telemetry.escapes);
         game->steps += 3u;
         set_message(game, "The party escapes, losing gil and route time.");
         return GAME_EVENT_CONFIRM;
@@ -10408,11 +10677,15 @@ bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
         {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11}
     };
     save_decode_context context = {game, payload, size};
+    bool decoded;
     if (!game || !payload || size < 8u) return false;
-    return kilixstate_migrate(
-               payload + 4u, size - 4u,
-               migrations, sizeof migrations / sizeof migrations[0],
-               &context, NULL) == KILIXSTATE_CODEC_OK;
+    decoded =
+        kilixstate_migrate(
+            payload + 4u, size - 4u,
+            migrations, sizeof migrations / sizeof migrations[0],
+            &context, NULL) == KILIXSTATE_CODEC_OK;
+    if (decoded) telemetry_reset(game);
+    return decoded;
 }
 
 kilixstate_result game_save_store(kilixstate_store *store, const game_state *game)
@@ -13560,6 +13833,270 @@ static bool test_run_script_event_id(
     return game->event_script < 0 &&
            game->mode == GAME_MODE_WORLD &&
            game_validate(game, NULL, 0u);
+}
+
+static bool telemetry_test_command(
+    game_state *game, int actor, fantasy_command command)
+{
+    game_event result;
+    if (!test_ready_party_actor(game, actor)) return false;
+    if (command == FANTASY_COMMAND_SKILL)
+        game->selected_spell = FANTASY_SPELL_FIRE;
+    if (command == FANTASY_COMMAND_UNIQUE)
+        game->selected_unique = 0;
+    result = game_battle_command(game, command);
+    return result != GAME_EVENT_NONE &&
+           result != GAME_EVENT_ERROR &&
+           test_finish_battle_action(game, 64);
+}
+
+bool game_telemetry_selftest(game_state *game, char *error,
+                             size_t error_size)
+{
+    static const char *const opening_events[] = {
+        "event.ione-call",
+        "event.reed-skiff-loan",
+        "event.sen-ice-lesson",
+        "event.pell-rootglass-warning",
+        "event.rue-storm-notation",
+        "event.glass-mural",
+        "event.rootglass-sentinel",
+        "event.oru-wyrm-sigils",
+        "event.verse-resonance"
+    };
+    fantasy_party_member *nyra;
+    fantasy_resolution resolution = {0};
+    int lesson_spell;
+    int index;
+    int attempts;
+    if (!game)
+        return fail_test(error, error_size,
+                         "telemetry fixture state is absent");
+    game_init(game);
+    game->gil = 600;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        game->party[index].xp = 240;
+        if (!level_member(&game->party[index]) ||
+            game->party[index].level != 5)
+            return fail_test(
+                error, error_size,
+                "telemetry fixture could not establish active levels");
+    }
+    game->party[FANTASY_JOB_KNIGHT].xp =
+        game->party[FANTASY_JOB_KNIGHT].level *
+        FANTASY_XP_FACTOR - 1;
+    if (!game_roster_set_condition(
+            game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture could not recruit reserve");
+    nyra = game_roster_member_mut(game, FANTASY_ROSTER_NYRA);
+    if (!nyra || nyra->equipped_summon < 0 ||
+        nyra->equipped_summon >= FANTASY_SUMMON_COUNT)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture reserve summon is absent");
+    lesson_spell =
+        FANTASY_SUMMONS[nyra->equipped_summon].spells[0];
+    if (lesson_spell < 0 || lesson_spell >= FANTASY_SPELL_COUNT)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture reserve lesson is absent");
+    nyra->spell_progress[lesson_spell] =
+        FANTASY_SPELL_PROGRESS_MAX - 1u;
+    telemetry_reset(game);
+
+    game->mode = GAME_MODE_SHOP;
+    game->shop_id = 0;
+    if (game_shop_buy(game, 0) != GAME_EVENT_PURCHASE ||
+        game_shop_buy(game, 2) != GAME_EVENT_PURCHASE ||
+        game_back(game) != GAME_EVENT_CONFIRM ||
+        use_service(game, 1) != GAME_EVENT_REST)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture economy actions failed");
+
+    if (game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture victory encounter failed to start");
+    for (index = 0; index < game->enemy_count; ++index) {
+        game->enemies[index].max_hp = 5000;
+        game->enemies[index].hp = 5000;
+        set_status(
+            &game->enemies[index].statuses,
+            game->enemies[index].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    }
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        game->party[index].hp =
+            maximum_int(1, game->party[index].max_hp / 4);
+    if (!test_ready_party_actor(game, FANTASY_JOB_KNIGHT))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture could not open a command window");
+    for (index = 0; index < 4; ++index) game_update(game);
+    if (game_battle_command(game, FANTASY_COMMAND_UNIQUE) !=
+            GAME_EVENT_MAGIC ||
+        !test_finish_battle_action(game, 64) ||
+        !telemetry_test_command(
+            game, FANTASY_JOB_BLACK_MAGE, FANTASY_COMMAND_SKILL) ||
+        !telemetry_test_command(
+            game, FANTASY_JOB_WHITE_MAGE, FANTASY_COMMAND_DEFEND) ||
+        !telemetry_test_command(
+            game, FANTASY_JOB_RIGGER, FANTASY_COMMAND_ATTACK))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture party command sequence failed");
+    apply_hp_change(
+        game, test_party_actor(game, FANTASY_JOB_RIGGER),
+        -game->party[FANTASY_JOB_RIGGER].max_hp);
+    if (!test_finish_encounter_immediately(game, 128) ||
+        game->mode != GAME_MODE_WORLD)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture victory did not resolve");
+
+    restore_party(game, true);
+    if (game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture escape encounter failed to start");
+    for (index = 0; index < game->enemy_count; ++index) {
+        set_status(
+            &game->enemies[index].statuses,
+            game->enemies[index].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+        game->enemy_atb[index].gauge = 0u;
+        game->enemy_atb[index].phase = FANTASY_ATB_FILLING;
+    }
+    game->enemy_atb[0].gauge = FANTASY_ATB_GAUGE_MAX;
+    game->enemy_atb[0].phase = FANTASY_ATB_READY;
+    game_update(game);
+    if (!game->battle_action.active ||
+        game->battle_action.side != FANTASY_ACTOR_ENEMY ||
+        !test_finish_battle_action(game, 64))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture enemy action failed");
+    for (attempts = 0;
+         game->mode == GAME_MODE_ENCOUNTER &&
+         attempts < FANTASY_ESCAPE_ATTEMPT_LIMIT;
+         ++attempts) {
+        game_event escaped;
+        if (!test_ready_party_actor(game, FANTASY_JOB_KNIGHT))
+            return fail_test(
+                error, error_size,
+                "telemetry fixture escape actor was not ready");
+        escaped = game_back(game);
+        if (escaped == GAME_EVENT_NONE || escaped == GAME_EVENT_ERROR)
+            return fail_test(
+                error, error_size,
+                "telemetry fixture escape attempt failed");
+    }
+    if (game->mode != GAME_MODE_WORLD)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture escape did not resolve");
+
+    if (game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture defeat encounter failed to start");
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        apply_hp_change(
+            game, test_party_actor(game, index),
+            -game->party[index].max_hp);
+    finish_resolution(game, &resolution);
+    if (game->mode != GAME_MODE_WORLD)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture defeat did not resolve");
+
+    for (index = 0;
+         index < (int)(sizeof opening_events / sizeof opening_events[0]);
+         ++index)
+        if (!test_run_plain_event_id(game, opening_events[index]))
+            return fail_test(
+                error, error_size,
+                "telemetry fixture opening event path failed");
+    if (!test_run_script_event_id(
+            game, "event.crowned-wyrm", false, false))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture cinematic event failed");
+    if (!game_set_world_state(
+            game, FANTASY_WORLD_OVERPRINT, 0, 2, 2) ||
+        !game_set_world_state(
+            game, FANTASY_WORLD_MANYROAD, 1, 2, 1))
+        return fail_test(
+            error, error_size,
+            "telemetry fixture world transitions failed");
+    game_update(game);
+
+    if (game->telemetry.session_ticks == 0u ||
+        game->telemetry.battle_ticks == 0u ||
+        game->telemetry.ready_wait_ticks == 0u ||
+        game->telemetry.enemy_ready_ticks == 0u ||
+        game->telemetry.low_hp_ticks == 0u ||
+        game->telemetry.party_commands[FANTASY_COMMAND_ATTACK] == 0u ||
+        game->telemetry.party_commands[FANTASY_COMMAND_SKILL] == 0u ||
+        game->telemetry.party_commands[FANTASY_COMMAND_DEFEND] == 0u ||
+        game->telemetry.party_commands[FANTASY_COMMAND_UNIQUE] == 0u ||
+        game->telemetry.enemy_actions == 0u ||
+        game->telemetry.maximum_ready_queue == 0u)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture timing or command counters are empty");
+    if (game->telemetry.xp_awarded == 0u ||
+        game->telemetry.learning_points_awarded == 0u ||
+        game->telemetry.spell_progress_gained == 0u ||
+        game->telemetry.level_ups == 0u ||
+        game->telemetry.catchup_levels == 0u ||
+        game->telemetry.spells_learned == 0u)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture learning counters are empty");
+    if (game->telemetry.gil_earned == 0u ||
+        game->telemetry.gil_spent == 0u ||
+        game->telemetry.defeat_gil_lost == 0u ||
+        game->telemetry.purchases == 0u ||
+        game->telemetry.inn_visits == 0u ||
+        game->telemetry.items_acquired == 0u ||
+        game->telemetry.gear_acquired == 0u)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture economy counters are empty");
+    if (game->telemetry.events_completed == 0u ||
+        game->telemetry.story_flags_gained == 0u ||
+        game->telemetry.cinematics_completed == 0u ||
+        game->telemetry.world_changes < 2u ||
+        game->telemetry.maximum_quest_stage == 0u ||
+        game->telemetry.encounters_started == 0u ||
+        game->telemetry.victories == 0u ||
+        game->telemetry.defeats == 0u ||
+        game->telemetry.escapes == 0u ||
+        game->telemetry.knockouts == 0u)
+        return fail_test(
+            error, error_size,
+            "telemetry fixture progression or outcome counters are empty");
+    if (!game_validate(game, error, error_size)) return false;
+    {
+        game_state restored;
+        uint8_t payload[GAME_SAVE_BYTES];
+        if (game_save_encode(game, payload) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, payload, sizeof payload) ||
+            restored.telemetry.session_ticks != 0u ||
+            restored.telemetry.encounters_started != 0u ||
+            restored.telemetry.story_flags_gained != 0u ||
+            restored.telemetry.maximum_quest_stage !=
+                (uint32_t)restored.quest_stage)
+            return fail_test(
+                error, error_size,
+                "telemetry crossed the save-session boundary");
+    }
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
 }
 
 static bool test_story_save_roundtrip(game_state *game)

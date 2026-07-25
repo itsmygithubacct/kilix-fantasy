@@ -43,7 +43,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 BIN := kilix-fantasy
 RELEASE_VERSION := 0.8.0
 SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
-	src/cinematics.c src/profile.c
+	src/cinematics.c src/profile.c src/telemetry.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
@@ -106,6 +106,7 @@ test: $(BIN) test-headless test-content test-audio test-graphics test-link
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
+	./$(BIN) --telemetry-test build/telemetry.json
 	./$(BIN) --render-test build/skeleton.ppm
 	./$(BIN) --cinematic-render-test build/cinematic.ppm
 	mkdir -p build/state-test

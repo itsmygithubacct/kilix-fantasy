@@ -130,6 +130,54 @@ static int campaign_test(void)
     return EXIT_SUCCESS;
 }
 
+static bool write_bytes(const char *path, const char *bytes, size_t size)
+{
+    FILE *stream;
+    bool written;
+    if (!path || !bytes || size == 0u) return false;
+    stream = fopen(path, "wb");
+    if (!stream) return false;
+    written = fwrite(bytes, 1u, size, stream) == size;
+    if (fclose(stream) != 0) written = false;
+    return written;
+}
+
+static int telemetry_test(const char *path)
+{
+    game_state game;
+    char report[GAME_TELEMETRY_REPORT_CAPACITY];
+    char error[160];
+    size_t report_size;
+    uint32_t hash;
+    if (!path ||
+        !game_telemetry_selftest(&game, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL telemetry: %s\n",
+            path ? error : "report path is absent");
+        return EXIT_FAILURE;
+    }
+    report_size =
+        game_telemetry_format(&game, report, sizeof report);
+    if (report_size == 0u || !write_bytes(path, report, report_size)) {
+        (void)fprintf(stderr, "FAIL telemetry: report write failed\n");
+        return EXIT_FAILURE;
+    }
+    hash = kilixstate_crc32(
+        (const uint8_t *)report, report_size);
+    if (hash != GAME_EXPECTED_TELEMETRY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL telemetry hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_TELEMETRY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS telemetry game=%s schema=%u bytes=%zu hash=%08x\n",
+        GAME_PROFILE.id, GAME_TELEMETRY_SCHEMA_VERSION,
+        report_size, hash);
+    return EXIT_SUCCESS;
+}
+
 static int render_test(const char *path)
 {
     ki_td_soft_renderer renderer = {0};
@@ -765,7 +813,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
     play_authored_audio(audio, game);
 }
 
-static int run_interactive(void)
+static int run_interactive(const char *telemetry_path)
 {
     kittyts_options terminal_options;
     kilix_game_clock clock;
@@ -881,6 +929,18 @@ static int run_interactive(void)
     }
 
     if (store_ready) (void)game_save_store(&store, &game);
+    if (telemetry_path) {
+        char report[GAME_TELEMETRY_REPORT_CAPACITY];
+        size_t report_size =
+            game_telemetry_format(&game, report, sizeof report);
+        if (report_size == 0u ||
+            !write_bytes(telemetry_path, report, report_size)) {
+            (void)fprintf(
+                stderr, "%s: telemetry report write failed\n",
+                GAME_PROFILE.id);
+            failed = true;
+        }
+    }
     kittyts_stop(&terminal_session);
     kilix_game_signals_restore(&signals);
     ki_td_soft_renderer_destroy(&renderer);
@@ -895,6 +955,7 @@ static void usage(const char *program)
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | --render-test FILE | "
         "--cinematic-render-test FILE | "
+        "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
         "--graphics-test | --version]\n",
         program);
@@ -902,7 +963,7 @@ static void usage(const char *program)
 
 int main(int argc, char **argv)
 {
-    if (argc == 1) return run_interactive();
+    if (argc == 1) return run_interactive(NULL);
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
@@ -910,6 +971,10 @@ int main(int argc, char **argv)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-render-test") == 0)
         return cinematic_render_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--telemetry-test") == 0)
+        return telemetry_test(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--telemetry-report") == 0)
+        return run_interactive(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--save-test") == 0)
         return save_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--fixture-test") == 0)

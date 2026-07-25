@@ -24,6 +24,8 @@
     (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
+#define GAME_TELEMETRY_SCHEMA_VERSION 1u
+#define GAME_TELEMETRY_REPORT_CAPACITY 8192u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
@@ -68,6 +70,7 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x4cab613b)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe7c0cbfe)
+#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1123,6 +1126,45 @@ typedef struct fantasy_event_actor {
     int visible;
 } fantasy_event_actor;
 
+typedef struct fantasy_telemetry {
+    uint64_t session_ticks;
+    uint64_t battle_ticks;
+    uint64_t ready_wait_ticks;
+    uint64_t enemy_ready_ticks;
+    uint64_t low_hp_ticks;
+    uint64_t xp_awarded;
+    uint64_t learning_points_awarded;
+    uint64_t spell_progress_gained;
+    uint64_t gil_earned;
+    uint64_t gil_spent;
+    uint64_t defeat_gil_lost;
+    uint32_t encounters_started;
+    uint32_t party_commands[FANTASY_COMMAND_COUNT];
+    uint32_t enemy_actions;
+    uint32_t maximum_ready_queue;
+    uint32_t roster_encounters[FANTASY_ROSTER_COUNT];
+    uint32_t gear_encounters[FANTASY_GEAR_COUNT];
+    uint32_t summon_encounters[FANTASY_SUMMON_COUNT];
+    uint32_t level_ups;
+    uint32_t catchup_levels;
+    uint32_t spells_learned;
+    uint32_t purchases;
+    uint32_t inn_visits;
+    uint32_t items_acquired;
+    uint32_t gear_acquired;
+    uint32_t events_completed;
+    uint32_t story_flags_gained;
+    uint32_t cinematics_completed;
+    uint32_t world_changes;
+    uint32_t maximum_quest_stage;
+    uint32_t victories;
+    uint32_t defeats;
+    uint32_t escapes;
+    uint32_t knockouts;
+    uint32_t observed_ko_mask;
+    uint32_t observed_story_flags[FANTASY_STORY_FLAG_WORD_COUNT];
+} fantasy_telemetry;
+
 typedef struct game_state {
     int player_x;
     int player_y;
@@ -1248,6 +1290,7 @@ typedef struct game_state {
     int last_effect_count;
     int last_reaction_depth;
     int resolution_capped;
+    fantasy_telemetry telemetry;
     game_event pending_event;
     bool quit;
     char message[128];
@@ -1409,6 +1452,10 @@ kilixstate_result game_save_store(kilixstate_store *store,
                                   const game_state *game);
 kilixstate_result game_load_store(kilixstate_store *store,
                                   game_state *game);
+size_t game_telemetry_format(const game_state *game, char *report,
+                             size_t report_size);
+bool game_telemetry_selftest(game_state *game, char *error,
+                             size_t error_size);
 
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
