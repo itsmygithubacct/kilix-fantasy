@@ -183,16 +183,26 @@ EFFECT_RECORD_SCHEMA = {
 SAVE_BOUNDARIES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
     "formation-menu", "cinematic", "chronicle", "authored-event",
-    "event-choice",
+    "event-choice", "protected-ledger",
 ]
 SAVE_DOMAINS = [
     "roster-state", "party-formations", "multi-party-ownership",
-    "command-kits", "alternate-forms", "atb-gauges", "action-queue",
-    "battle-script", "magic-learning", "summon-state",
+    "command-kits", "alternate-forms", "inventory-and-currency",
+    "equipment", "rng", "atb-gauges", "action-queue", "battle-script",
+    "magic-learning", "summon-state",
     "world-variants", "vehicles", "party-locations", "encounter-cadence",
-    "event-continuations", "event-actors", "event-camera",
-    "event-variables", "semantic-story-flags", "checkpoint-world",
-    "settings",
+    "event-continuations", "pending-transitions", "event-actors",
+    "event-camera", "event-variables", "semantic-story-flags",
+    "checkpoint-world", "settings",
+]
+SAVE_GAME_MODES = [
+    "world", "encounter", "dialogue", "shop", "equipment-menu",
+    "cinematic", "chronicle", "formation-menu", "authored-event",
+    "event-choice", "protected-ledger",
+]
+SAVE_EVENT_RESUME_MODES = [
+    "dialogue", "wait", "choice", "formation-service", "encounter",
+    "cinematic",
 ]
 
 
@@ -800,6 +810,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "version", "payload_bytes", "serialized_fields_bytes", "byte_order",
             "zero_reserved_bytes", "atomic_write_required",
             "legacy_payload_bytes", "stable_boundaries", "reserved_domains",
+            "boundary_matrix",
         },
         "save contract",
     )
@@ -824,6 +835,44 @@ def validate_rules(data: Any, campaign: Any | None = None,
                        "stable save boundaries")
     require_exact_list(save["reserved_domains"], SAVE_DOMAINS,
                        "reserved save domains")
+    boundary_matrix = require_keys(
+        save["boundary_matrix"],
+        {
+            "game_modes", "action_phases", "event_resume_modes",
+            "round_trip", "continuation", "required_domains", "case_count",
+        },
+        "save boundary matrix",
+    )
+    require_exact_list(
+        boundary_matrix["game_modes"], SAVE_GAME_MODES,
+        "save boundary game modes",
+    )
+    require_exact_list(
+        boundary_matrix["action_phases"], ACTION_PHASES,
+        "save boundary action phases",
+    )
+    require_exact_list(
+        boundary_matrix["event_resume_modes"], SAVE_EVENT_RESUME_MODES,
+        "save boundary event resume modes",
+    )
+    require(
+        boundary_matrix["round_trip"] ==
+        "encode-decode-reencode-byte-identical",
+        "save boundary round-trip policy differs",
+    )
+    require(
+        boundary_matrix["continuation"] ==
+        "source-and-restored-lockstep",
+        "save boundary continuation policy differs",
+    )
+    require(
+        boundary_matrix["required_domains"] == len(SAVE_DOMAINS),
+        "save boundary domain count differs",
+    )
+    require(
+        boundary_matrix["case_count"] == 18,
+        "save boundary case count differs",
+    )
     require(save["serialized_fields_bytes"] < save["payload_bytes"],
             "save envelope has no reserved expansion space")
 

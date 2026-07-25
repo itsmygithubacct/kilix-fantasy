@@ -113,6 +113,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --action-lifecycle-test
 	./$(BIN) --enemy-ai-test
 	./$(BIN) --cadence-test
+	./$(BIN) --save-boundary-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json
@@ -206,6 +207,7 @@ sanitize:
 		$(MAKE) test CC=clang CFLAGS="$(SANITIZE_CFLAGS)"
 
 release-gate:
+	$(MAKE) clean
 	$(MAKE) test
 	$(MAKE) test-shared
 	$(MAKE) test-clang

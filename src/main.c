@@ -284,6 +284,30 @@ static int cadence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int save_boundary_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_save_boundary_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL save-boundary: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_SAVE_BOUNDARY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL save-boundary hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_SAVE_BOUNDARY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS save-boundary game=%s boundaries=11 phases=7 "
+        "domains=25 event-resume=6 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -1228,7 +1252,7 @@ static void usage(const char *program)
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
-        "--input-test | "
+        "--save-boundary-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
@@ -1259,6 +1283,8 @@ int main(int argc, char **argv)
         return enemy_ai_test();
     if (argc == 2 && strcmp(argv[1], "--cadence-test") == 0)
         return cadence_test();
+    if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
+        return save_boundary_test();
     if (argc == 2 && strcmp(argv[1], "--input-test") == 0)
         return input_test();
     if (argc == 3 && strcmp(argv[1], "--controls") == 0)

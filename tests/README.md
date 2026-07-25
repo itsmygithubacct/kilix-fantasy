@@ -15,6 +15,14 @@ scenario-party, alternate-form, command, ATB, formation, objective,
 condition, bestiary, battle-log, transformed-world, vehicle, party-location,
 encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
 
+`test_save_boundaries.py` runs the atomic save matrix twice against CRC
+`d6dc00c5`. It covers all eleven runtime modes, all seven action phases, and
+six nested authored-event resume forms. Twenty-five required domains must
+round-trip byte-identically, including nondefault roster/multi-party,
+equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
+VM, story, checkpoint, and settings markers; source and restored states then
+advance through the next transition in lockstep.
+
 The Phase 2 interaction matrices cover every target mode and retarget policy,
 all five formations, all eight elements plus non-elemental damage, equipment
 affinities, split power, rows, guard, variance, criticals, caps, every

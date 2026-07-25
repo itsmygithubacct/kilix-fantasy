@@ -885,7 +885,8 @@
       "cinematic",
       "chronicle",
       "authored-event",
-      "event-choice"
+      "event-choice",
+      "protected-ledger"
     ],
     "reserved_domains": [
       "roster-state",
@@ -893,6 +894,9 @@
       "multi-party-ownership",
       "command-kits",
       "alternate-forms",
+      "inventory-and-currency",
+      "equipment",
+      "rng",
       "atb-gauges",
       "action-queue",
       "battle-script",
@@ -903,12 +907,49 @@
       "party-locations",
       "encounter-cadence",
       "event-continuations",
+      "pending-transitions",
       "event-actors",
       "event-camera",
       "event-variables",
       "semantic-story-flags",
       "checkpoint-world",
       "settings"
-    ]
+    ],
+    "boundary_matrix": {
+      "game_modes": [
+        "world",
+        "encounter",
+        "dialogue",
+        "shop",
+        "equipment-menu",
+        "cinematic",
+        "chronicle",
+        "formation-menu",
+        "authored-event",
+        "event-choice",
+        "protected-ledger"
+      ],
+      "action_phases": [
+        "selected",
+        "preparing",
+        "executing",
+        "resolving",
+        "recovering",
+        "complete",
+        "cancelled"
+      ],
+      "event_resume_modes": [
+        "dialogue",
+        "wait",
+        "choice",
+        "formation-service",
+        "encounter",
+        "cinematic"
+      ],
+      "round_trip": "encode-decode-reencode-byte-identical",
+      "continuation": "source-and-restored-lockstep",
+      "required_domains": 25,
+      "case_count": 18
+    }
   }
 }

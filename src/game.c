@@ -16877,6 +16877,1057 @@ bool game_cadence_selftest(
     return true;
 }
 
+enum {
+    TEST_SAVE_BOUNDARY_COUNT = 11,
+    TEST_SAVE_ACTION_PHASE_COUNT = 7,
+    TEST_SAVE_EVENT_RESUME_COUNT = 6,
+    TEST_SAVE_DOMAIN_COUNT = 25,
+    TEST_SAVE_ROUND_TRIP_COUNT = 18
+};
+
+typedef enum test_save_domain {
+    TEST_SAVE_DOMAIN_ROSTER_STATE = 0,
+    TEST_SAVE_DOMAIN_PARTY_FORMATIONS = 1,
+    TEST_SAVE_DOMAIN_MULTI_PARTY = 2,
+    TEST_SAVE_DOMAIN_COMMAND_KITS = 3,
+    TEST_SAVE_DOMAIN_ALTERNATE_FORMS = 4,
+    TEST_SAVE_DOMAIN_INVENTORY_CURRENCY = 5,
+    TEST_SAVE_DOMAIN_EQUIPMENT = 6,
+    TEST_SAVE_DOMAIN_RNG = 7,
+    TEST_SAVE_DOMAIN_ATB_GAUGES = 8,
+    TEST_SAVE_DOMAIN_ACTION_QUEUE = 9,
+    TEST_SAVE_DOMAIN_BATTLE_SCRIPT = 10,
+    TEST_SAVE_DOMAIN_MAGIC_LEARNING = 11,
+    TEST_SAVE_DOMAIN_SUMMON_STATE = 12,
+    TEST_SAVE_DOMAIN_WORLD_VARIANTS = 13,
+    TEST_SAVE_DOMAIN_VEHICLES = 14,
+    TEST_SAVE_DOMAIN_PARTY_LOCATIONS = 15,
+    TEST_SAVE_DOMAIN_ENCOUNTER_CADENCE = 16,
+    TEST_SAVE_DOMAIN_EVENT_CONTINUATIONS = 17,
+    TEST_SAVE_DOMAIN_PENDING_TRANSITIONS = 18,
+    TEST_SAVE_DOMAIN_EVENT_ACTORS = 19,
+    TEST_SAVE_DOMAIN_EVENT_CAMERA = 20,
+    TEST_SAVE_DOMAIN_EVENT_VARIABLES = 21,
+    TEST_SAVE_DOMAIN_STORY_FLAGS = 22,
+    TEST_SAVE_DOMAIN_CHECKPOINT_WORLD = 23,
+    TEST_SAVE_DOMAIN_SETTINGS = 24
+} test_save_domain;
+
+typedef enum test_save_event_resume {
+    TEST_SAVE_EVENT_DIALOGUE = 0,
+    TEST_SAVE_EVENT_WAIT = 1,
+    TEST_SAVE_EVENT_CHOICE = 2,
+    TEST_SAVE_EVENT_FORMATION = 3,
+    TEST_SAVE_EVENT_ENCOUNTER = 4,
+    TEST_SAVE_EVENT_CINEMATIC = 5
+} test_save_event_resume;
+
+static uint32_t test_save_bit(unsigned int index)
+{
+    return UINT32_C(1) << index;
+}
+
+static void test_save_mix(uint32_t *digest, uint32_t value)
+{
+    if (!digest) return;
+    *digest = (*digest ^ value) * UINT32_C(16777619);
+}
+
+static bool test_save_drive_once(game_state *game)
+{
+    game_event result = GAME_EVENT_NONE;
+    bool needs_result = true;
+    if (!game) return false;
+    switch (game->mode) {
+    case GAME_MODE_WORLD:
+        game_update(game);
+        needs_result = false;
+        break;
+    case GAME_MODE_ENCOUNTER:
+        if (game->event_script >= 0) {
+            if (!test_finish_encounter_immediately(game, 128))
+                return false;
+            needs_result = false;
+        } else {
+            game_update(game);
+            needs_result = false;
+        }
+        break;
+    case GAME_MODE_DIALOGUE:
+        result = game_action(game);
+        break;
+    case GAME_MODE_SHOP:
+        result = game_shop_move(game, 1);
+        break;
+    case GAME_MODE_MENU:
+        result = game_menu_move_slot(game, 1);
+        break;
+    case GAME_MODE_CINEMATIC:
+        result = game_action(game);
+        break;
+    case GAME_MODE_CHRONICLE:
+        result = game_action(game);
+        break;
+    case GAME_MODE_FORMATION:
+        result = game->event_script >= 0 ?
+            game_back(game) : game_formation_select_slot(game, 1);
+        break;
+    case GAME_MODE_EVENT:
+        if (game->event_wait > 0) {
+            game_update(game);
+            needs_result = false;
+        } else {
+            result = game_action(game);
+        }
+        break;
+    case GAME_MODE_CHOICE:
+        result = game_move(game, 1, 0);
+        break;
+    case GAME_MODE_PROTECTED_LEDGER:
+        result = game_action(game);
+        break;
+    default:
+        return false;
+    }
+    if (needs_result &&
+        (result == GAME_EVENT_NONE || result == GAME_EVENT_ERROR))
+        return false;
+    return game_validate(game, NULL, 0u);
+}
+
+static bool test_save_round_trip_boundary(
+    const game_state *source, game_mode expected_mode,
+    uint32_t *boundary_mask, uint32_t *payload_digest,
+    uint32_t *continuation_digest, uint32_t *case_count,
+    game_state *restored_result)
+{
+    game_state advanced;
+    game_state restored;
+    uint8_t source_payload[GAME_SAVE_BYTES];
+    uint8_t restored_payload[GAME_SAVE_BYTES];
+    uint8_t advanced_payload[GAME_SAVE_BYTES];
+    uint8_t continued_payload[GAME_SAVE_BYTES];
+    if (!source || source->mode != expected_mode ||
+        !game_validate(source, NULL, 0u) ||
+        game_save_encode(source, source_payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &restored, source_payload, sizeof source_payload) ||
+        restored.mode != expected_mode ||
+        game_save_encode(
+            &restored, restored_payload) != GAME_SAVE_BYTES ||
+        memcmp(
+            source_payload, restored_payload,
+            GAME_SAVE_BYTES) != 0)
+        return false;
+    if (restored_result) *restored_result = restored;
+    if (boundary_mask)
+        *boundary_mask |= test_save_bit(
+            (unsigned int)expected_mode);
+    test_save_mix(payload_digest, (uint32_t)expected_mode);
+    test_save_mix(
+        payload_digest,
+        kilixstate_crc32(source_payload, sizeof source_payload));
+
+    advanced = *source;
+    if (!test_save_drive_once(&advanced) ||
+        !test_save_drive_once(&restored) ||
+        game_save_encode(
+            &advanced, advanced_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(
+            &restored, continued_payload) != GAME_SAVE_BYTES ||
+        memcmp(
+            advanced_payload, continued_payload,
+            GAME_SAVE_BYTES) != 0)
+        return false;
+    test_save_mix(
+        continuation_digest,
+        kilixstate_crc32(continued_payload, sizeof continued_payload));
+    if (case_count) (*case_count)++;
+    return true;
+}
+
+static bool test_prepare_save_world(
+    game_state *game, int *failed_stage)
+{
+    fantasy_party_member *nyra;
+    int lesson;
+    int roster;
+    int slot;
+    if (failed_stage) *failed_stage = 0;
+    if (!game) return false;
+    game_init(game);
+    test_unlock_all_gear(game);
+    if (failed_stage) *failed_stage = 1;
+    for (roster = FANTASY_ROSTER_NYRA;
+         roster <= FANTASY_ROSTER_EDDA; ++roster)
+        if (!game_roster_set_condition(
+                game, roster, FANTASY_ROSTER_READY))
+            return false;
+    if (failed_stage) *failed_stage = 2;
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        if (!game_party_assign_owner(
+                game, FANTASY_ROSTER_NYRA + slot, 1, slot) ||
+            !game_party_assign_owner(
+                game, FANTASY_ROSTER_KIVA + slot, 2, slot))
+            return false;
+    }
+    if (failed_stage) *failed_stage = 3;
+    game->party_required[1] =
+        test_save_bit((unsigned int)FANTASY_ROSTER_NYRA);
+    game->party_required[2] =
+        test_save_bit((unsigned int)FANTASY_ROSTER_KIVA);
+    if (!game_apply_form(game, FANTASY_ROSTER_MIRA, 0) ||
+        !story_flag_assign(
+            game, game_story_flag_find("principle.witness"), true) ||
+        !game_set_world_state(
+            game, FANTASY_WORLD_OVERPRINT, 0, 2, 2) ||
+        !game_switch_party_group(game, 1) ||
+        !game_set_world_state(
+            game, FANTASY_WORLD_OVERPRINT, 1, 5, 4) ||
+        !game_switch_party_group(game, 2) ||
+        !game_set_world_state(
+            game, FANTASY_WORLD_OVERPRINT, 2, 3, 9) ||
+        !game_switch_party_group(game, 1) ||
+        !game_optimize_gear(game, FANTASY_ROSTER_NYRA))
+        return false;
+    if (failed_stage) *failed_stage = 4;
+    nyra = game_roster_member_mut(game, FANTASY_ROSTER_NYRA);
+    if (!nyra || nyra->equipped_summon < 0 ||
+        nyra->equipped_summon >= FANTASY_SUMMON_COUNT)
+        return false;
+    lesson =
+        FANTASY_SUMMONS[nyra->equipped_summon].spells[0];
+    if (lesson < 0 || lesson >= FANTASY_SPELL_COUNT)
+        return false;
+    if (failed_stage) *failed_stage = 5;
+    nyra->spell_progress[lesson] = UINT8_C(37);
+    nyra->learned_actions = UINT32_C(5);
+    game->gil = 777;
+    game->inventory[FANTASY_ITEM_POTION] = 17;
+    game->inventory[FANTASY_ITEM_ETHER] = 9;
+    game->quest_stage = 19;
+    game->steps = UINT32_C(321);
+    game->tick = UINT32_C(1234);
+    game->rng = UINT32_C(0x6d2b79f5);
+    game->world_flags |= GAME_WORLD_FLAG_FORMATION;
+    game->event_flags |= GAME_WORLD_FLAG_FORMATION;
+    game->vehicle_unlocked =
+        (UINT32_C(1) << FANTASY_VEHICLE_COUNT) - UINT32_C(1);
+    game->vehicle_zone[0] = 0;
+    game->vehicle_x[0] = 4;
+    game->vehicle_y[0] = 6;
+    game->checkpoint_world = FANTASY_WORLD_OVERPRINT;
+    game->checkpoint_zone = 1;
+    game->checkpoint_x = 5;
+    game->checkpoint_y = 4;
+    if (game->encounter_region >= 0)
+        game->encounter_meter =
+            (uint16_t)(game->encounter_target / UINT16_C(2));
+    game->atb_mode = FANTASY_ATB_ACTIVE;
+    game->battle_speed = FANTASY_BATTLE_SPEED_COUNT - 1;
+    game->message_speed = 4;
+    game->accessibility_mode = 2;
+    if (failed_stage) *failed_stage = 6;
+    if (!game_validate(game, NULL, 0u))
+        return false;
+    if (failed_stage) *failed_stage = 0;
+    return true;
+}
+
+static bool test_save_world_domains_equal(
+    const game_state *source, const game_state *restored,
+    uint32_t *domain_mask)
+{
+    const fantasy_party_member *source_nyra;
+    const fantasy_party_member *restored_nyra;
+    const fantasy_party_member *source_mira;
+    const fantasy_party_member *restored_mira;
+    int index;
+    if (!source || !restored || !domain_mask)
+        return false;
+    source_nyra =
+        game_roster_member(source, FANTASY_ROSTER_NYRA);
+    restored_nyra =
+        game_roster_member(restored, FANTASY_ROSTER_NYRA);
+    source_mira =
+        game_roster_member(source, FANTASY_ROSTER_MIRA);
+    restored_mira =
+        game_roster_member(restored, FANTASY_ROSTER_MIRA);
+    if (!source_nyra || !restored_nyra ||
+        !source_mira || !restored_mira)
+        return false;
+
+    if (source_nyra->condition != restored_nyra->condition ||
+        source_nyra->party_owner != restored_nyra->party_owner ||
+        source_nyra->party_slot != restored_nyra->party_slot)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_ROSTER_STATE);
+
+    if (memcmp(
+            source->party_required, restored->party_required,
+            sizeof source->party_required) != 0 ||
+        memcmp(
+            source->party_minimum, restored->party_minimum,
+            sizeof source->party_minimum) != 0)
+        return false;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (source->party[index].roster_id !=
+                restored->party[index].roster_id ||
+            source->party[index].row !=
+                restored->party[index].row)
+            return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_PARTY_FORMATIONS);
+
+    if (source->active_party_group != 1 ||
+        source->active_party_group != restored->active_party_group)
+        return false;
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index)
+        if (source->party[index].party_owner !=
+                restored->party[index].party_owner ||
+            source->party[index].party_slot !=
+                restored->party[index].party_slot ||
+            source->party[index].condition !=
+                restored->party[index].condition)
+            return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_MULTI_PARTY);
+
+    if (source_nyra->learned_actions != UINT32_C(5) ||
+        source_nyra->learned_actions !=
+            restored_nyra->learned_actions)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_COMMAND_KITS);
+
+    if (source_mira->form != 0 ||
+        source_mira->form != restored_mira->form ||
+        source_mira->form_ticks != restored_mira->form_ticks)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_ALTERNATE_FORMS);
+
+    if (source->gil != 777 || source->gil != restored->gil ||
+        memcmp(
+            source->inventory, restored->inventory,
+            sizeof source->inventory) != 0)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_INVENTORY_CURRENCY);
+
+    if (source->gear_owned != restored->gear_owned ||
+        memcmp(
+            source->gear_inventory, restored->gear_inventory,
+            sizeof source->gear_inventory) != 0)
+        return false;
+    for (index = 0;
+         index < FANTASY_LOADOUT_SLOT_COUNT; ++index)
+        if (member_gear_index(source_nyra, index) !=
+            member_gear_index(restored_nyra, index))
+            return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_EQUIPMENT);
+
+    if (source->rng != UINT32_C(0x6d2b79f5) ||
+        source->rng != restored->rng)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_RNG);
+
+    if (source_nyra->learned_spells !=
+            restored_nyra->learned_spells ||
+        source_nyra->summon_learned_spells !=
+            restored_nyra->summon_learned_spells ||
+        memcmp(
+            source_nyra->spell_progress,
+            restored_nyra->spell_progress,
+            sizeof source_nyra->spell_progress) != 0)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_MAGIC_LEARNING);
+
+    if (source_nyra->equipped_summon !=
+            restored_nyra->equipped_summon ||
+        source_nyra->bonus_hp != restored_nyra->bonus_hp ||
+        source_nyra->bonus_mp != restored_nyra->bonus_mp ||
+        source_nyra->bonus_attack !=
+            restored_nyra->bonus_attack ||
+        source_nyra->bonus_magic !=
+            restored_nyra->bonus_magic ||
+        source_nyra->bonus_speed !=
+            restored_nyra->bonus_speed)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_SUMMON_STATE);
+
+    if (source->world_state != FANTASY_WORLD_OVERPRINT ||
+        source->world_state != restored->world_state)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_WORLD_VARIANTS);
+
+    if (source->vehicle_unlocked != restored->vehicle_unlocked ||
+        memcmp(
+            source->vehicle_zone, restored->vehicle_zone,
+            sizeof source->vehicle_zone) != 0 ||
+        memcmp(
+            source->vehicle_x, restored->vehicle_x,
+            sizeof source->vehicle_x) != 0 ||
+        memcmp(
+            source->vehicle_y, restored->vehicle_y,
+            sizeof source->vehicle_y) != 0)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_VEHICLES);
+
+    if (source->party_position_mask !=
+            restored->party_position_mask ||
+        memcmp(
+            source->party_zone, restored->party_zone,
+            sizeof source->party_zone) != 0 ||
+        memcmp(
+            source->party_x, restored->party_x,
+            sizeof source->party_x) != 0 ||
+        memcmp(
+            source->party_y, restored->party_y,
+            sizeof source->party_y) != 0 ||
+        memcmp(
+            source->party_vehicle, restored->party_vehicle,
+            sizeof source->party_vehicle) != 0)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_PARTY_LOCATIONS);
+
+    if (source->encounter_region != restored->encounter_region ||
+        source->encounter_meter != restored->encounter_meter ||
+        source->encounter_target != restored->encounter_target)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_ENCOUNTER_CADENCE);
+
+    if (source->world_flags != restored->world_flags ||
+        source->event_flags != restored->event_flags ||
+        memcmp(
+            source->extended_flags, restored->extended_flags,
+            sizeof source->extended_flags) != 0 ||
+        !game_story_flag(source, "principle.witness"))
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_STORY_FLAGS);
+
+    if (source->checkpoint_world != restored->checkpoint_world ||
+        source->checkpoint_zone != restored->checkpoint_zone ||
+        source->checkpoint_x != restored->checkpoint_x ||
+        source->checkpoint_y != restored->checkpoint_y)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_CHECKPOINT_WORLD);
+
+    if (source->atb_mode != restored->atb_mode ||
+        source->battle_speed != restored->battle_speed ||
+        source->message_speed != restored->message_speed ||
+        source->accessibility_mode != restored->accessibility_mode)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_SETTINGS);
+    return true;
+}
+
+static bool test_save_action_equal(
+    const fantasy_battle_action *source,
+    const fantasy_battle_action *restored)
+{
+    return source && restored &&
+           source->active == restored->active &&
+           source->side == restored->side &&
+           source->actor == restored->actor &&
+           source->command == restored->command &&
+           source->target_enemy == restored->target_enemy &&
+           source->target_party == restored->target_party &&
+           source->target_enemy_id ==
+               restored->target_enemy_id &&
+           source->target_party_id ==
+               restored->target_party_id &&
+           source->spell == restored->spell &&
+           source->summon == restored->summon &&
+           source->unique_command ==
+               restored->unique_command &&
+           source->command_input == restored->command_input &&
+           source->phase == restored->phase &&
+           source->phase_ticks == restored->phase_ticks;
+}
+
+static bool test_save_battle_domains_equal(
+    const game_state *source, const game_state *restored,
+    uint32_t *domain_mask)
+{
+    int index;
+    if (!source || !restored || !domain_mask ||
+        source->mode != GAME_MODE_ENCOUNTER ||
+        restored->mode != GAME_MODE_ENCOUNTER)
+        return false;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        if (source->party_atb[index].gauge !=
+                restored->party_atb[index].gauge ||
+            source->party_atb[index].phase !=
+                restored->party_atb[index].phase ||
+            source->party_atb[index].phase_ticks !=
+                restored->party_atb[index].phase_ticks ||
+            source->ready_queue[index] !=
+                restored->ready_queue[index])
+            return false;
+    }
+    for (index = 0; index < FANTASY_ENEMY_COUNT; ++index)
+        if (source->enemy_atb[index].gauge !=
+                restored->enemy_atb[index].gauge ||
+            source->enemy_atb[index].phase !=
+                restored->enemy_atb[index].phase ||
+            source->enemy_atb[index].phase_ticks !=
+                restored->enemy_atb[index].phase_ticks)
+            return false;
+    if (source->ready_count != restored->ready_count ||
+        source->atb_tick != restored->atb_tick ||
+        source->atb_context != restored->atb_context)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_ATB_GAUGES);
+
+    if (!source->battle_action.active ||
+        !test_save_action_equal(
+            &source->battle_action, &restored->battle_action))
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_ACTION_QUEUE);
+
+    if (source->encounter_id != restored->encounter_id ||
+        source->enemy_count != restored->enemy_count ||
+        source->boss_phase != restored->boss_phase ||
+        source->formation != restored->formation ||
+        source->objective != restored->objective ||
+        source->objective_value != restored->objective_value ||
+        source->objective_target != restored->objective_target ||
+        source->objective_progress !=
+            restored->objective_progress ||
+        source->escape_allowed != restored->escape_allowed ||
+        source->battle_flags != restored->battle_flags ||
+        source->battle_terrain != restored->battle_terrain)
+        return false;
+    for (index = 0; index < source->enemy_count; ++index)
+        if (source->enemies[index].actor_id !=
+                restored->enemies[index].actor_id ||
+            source->enemies[index].kind !=
+                restored->enemies[index].kind ||
+            source->enemies[index].phase !=
+                restored->enemies[index].phase ||
+            source->enemies[index].hp !=
+                restored->enemies[index].hp)
+            return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_BATTLE_SCRIPT);
+    return true;
+}
+
+static bool test_save_event_domains_equal(
+    const game_state *event_source,
+    const game_state *event_restored,
+    const game_state *cinematic_source,
+    const game_state *cinematic_restored,
+    const game_state *encounter_source,
+    const game_state *encounter_restored,
+    uint32_t *domain_mask)
+{
+    int index;
+    if (!event_source || !event_restored ||
+        !cinematic_source || !cinematic_restored ||
+        !encounter_source || !encounter_restored ||
+        !domain_mask)
+        return false;
+    if (event_source->event_script < 0 ||
+        event_source->event_script !=
+            event_restored->event_script ||
+        event_source->event_pc != event_restored->event_pc ||
+        event_source->event_wait != event_restored->event_wait ||
+        event_source->event_choice !=
+            event_restored->event_choice ||
+        event_source->event_audio_cue !=
+            event_restored->event_audio_cue ||
+        event_source->event_applied_mask !=
+            event_restored->event_applied_mask)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_EVENT_CONTINUATIONS);
+
+    if (cinematic_source->mode != GAME_MODE_CINEMATIC ||
+        cinematic_source->cinematic_return_mode !=
+            GAME_MODE_EVENT ||
+        cinematic_source->event_script < 0 ||
+        cinematic_source->event_script !=
+            cinematic_restored->event_script ||
+        cinematic_source->event_pc !=
+            cinematic_restored->event_pc ||
+        cinematic_source->cinematic_id !=
+            cinematic_restored->cinematic_id ||
+        encounter_source->mode != GAME_MODE_ENCOUNTER ||
+        encounter_source->event_script < 0 ||
+        encounter_source->event_script !=
+            encounter_restored->event_script ||
+        encounter_source->event_pc !=
+            encounter_restored->event_pc)
+        return false;
+    *domain_mask |=
+        test_save_bit(TEST_SAVE_DOMAIN_PENDING_TRANSITIONS);
+
+    for (index = 0;
+         index < FANTASY_EVENT_ACTOR_COUNT; ++index)
+        if (event_source->event_actors[index].x !=
+                event_restored->event_actors[index].x ||
+            event_source->event_actors[index].y !=
+                event_restored->event_actors[index].y ||
+            event_source->event_actors[index].pose !=
+                event_restored->event_actors[index].pose ||
+            event_source->event_actors[index].visible !=
+                event_restored->event_actors[index].visible)
+            return false;
+    if (event_source->event_actors[0].visible == 0)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_EVENT_ACTORS);
+
+    if (event_source->event_camera_x == 0 ||
+        event_source->event_camera_x !=
+            event_restored->event_camera_x ||
+        event_source->event_camera_y !=
+            event_restored->event_camera_y)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_EVENT_CAMERA);
+
+    if (event_source->event_variables[3] != 1234 ||
+        memcmp(
+            event_source->event_variables,
+            event_restored->event_variables,
+            sizeof event_source->event_variables) != 0)
+        return false;
+    *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_EVENT_VARIABLES);
+    return true;
+}
+
+static bool test_prepare_save_event(
+    game_state *game, const char *event_id)
+{
+    int event_index = test_event_index_by_id(event_id);
+    const fantasy_event_data *event;
+    int world;
+    if (!game || event_index < 0) return false;
+    event = &FANTASY_EVENTS[event_index];
+    game_init(game);
+    if (strcmp(event_id, "event.relay-conclave") == 0) {
+        game->world_flags |= GAME_WORLD_FLAG_FORMATION;
+        game->event_flags |= GAME_WORLD_FLAG_FORMATION;
+    }
+    for (world = FANTASY_WORLD_CROWNED;
+         world < FANTASY_WORLD_STATE_COUNT; ++world)
+        if ((event->world_mask &
+             test_save_bit((unsigned int)world)) != 0u)
+            break;
+    if (world >= FANTASY_WORLD_STATE_COUNT ||
+        !game_set_world_state(
+            game, (fantasy_world_state)world,
+            event->zone, event->x, event->y))
+        return false;
+    return start_event_script(game, event_index) !=
+               GAME_EVENT_ERROR &&
+           game->event_script == event_index &&
+           game_validate(game, NULL, 0u);
+}
+
+bool game_save_boundary_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state world;
+    game_state world_restored;
+    game_state battle;
+    game_state battle_restored;
+    game_state phase;
+    game_state cancelled;
+    game_state dialogue;
+    game_state dialogue_restored;
+    game_state choice;
+    game_state shop;
+    game_state menu;
+    game_state cinematic;
+    game_state cinematic_restored;
+    game_state chronicle;
+    game_state formation;
+    game_state event;
+    game_state event_restored;
+    game_state event_encounter;
+    game_state event_encounter_restored;
+    game_state ledger;
+    uint8_t world_payload[GAME_SAVE_BYTES];
+    uint8_t battle_payload[GAME_SAVE_BYTES];
+    uint8_t event_payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t boundary_mask = 0u;
+    uint32_t phase_mask = 0u;
+    uint32_t domain_mask = 0u;
+    uint32_t event_resume_mask = 0u;
+    uint32_t payload_digest = UINT32_C(2166136261);
+    uint32_t continuation_digest = UINT32_C(2166136261);
+    uint32_t case_count = 0u;
+    int enemy;
+    int fixture_stage = 0;
+    int guard;
+
+    if (!test_prepare_save_world(&world, &fixture_stage)) {
+        if (error && error_size > 0u)
+            (void)snprintf(
+                error, error_size,
+                "world save fixture failed at stage %d",
+                fixture_stage);
+        return false;
+    }
+    if (!test_save_round_trip_boundary(
+            &world, GAME_MODE_WORLD, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, &world_restored))
+        return fail_test(
+            error, error_size,
+            "world save round trip diverged");
+    if (!test_save_world_domains_equal(
+            &world, &world_restored, &domain_mask))
+        return fail_test(
+            error, error_size,
+            "world save domains diverged");
+    if (game_save_encode(
+            &world, world_payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "world save payload did not encode");
+
+    battle = world;
+    if (game_begin_encounter_id(
+            &battle, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "encounter save boundary could not start");
+    for (enemy = 0; enemy < battle.enemy_count; ++enemy)
+        set_status(
+            &battle.enemies[enemy].statuses,
+            battle.enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    if (!test_ready_party_actor(&battle, 0) ||
+        !test_ready_party_actor(&battle, 1) ||
+        battle.ready_count != 2 ||
+        game_battle_command(
+            &battle, FANTASY_COMMAND_DEFEND) !=
+            GAME_EVENT_DEFEND ||
+        battle.battle_action.phase != FANTASY_ACTION_SELECTED ||
+        !test_save_round_trip_boundary(
+            &battle, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, &battle_restored) ||
+        !test_save_battle_domains_equal(
+            &battle, &battle_restored, &domain_mask) ||
+        game_save_encode(
+            &battle, battle_payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size, "encounter save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_SELECTED);
+
+    phase = battle;
+    game_update(&phase);
+    if (phase.battle_action.phase != FANTASY_ACTION_PREPARING ||
+        !test_save_round_trip_boundary(
+            &phase, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "preparing action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_PREPARING);
+    while (phase.battle_action.phase ==
+           FANTASY_ACTION_PREPARING)
+        game_update(&phase);
+    if (phase.battle_action.phase != FANTASY_ACTION_EXECUTING ||
+        !test_save_round_trip_boundary(
+            &phase, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "executing action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_EXECUTING);
+    while (phase.battle_action.phase ==
+           FANTASY_ACTION_EXECUTING)
+        game_update(&phase);
+    if (phase.battle_action.phase != FANTASY_ACTION_RESOLVING ||
+        !test_save_round_trip_boundary(
+            &phase, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "resolving action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_RESOLVING);
+    game_update(&phase);
+    if (phase.battle_action.phase != FANTASY_ACTION_RECOVERING ||
+        !test_save_round_trip_boundary(
+            &phase, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "recovering action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_RECOVERING);
+    while (phase.battle_action.active)
+        game_update(&phase);
+    if (phase.battle_action.phase != FANTASY_ACTION_COMPLETE ||
+        !test_save_round_trip_boundary(
+            &phase, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "complete action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_COMPLETE);
+
+    cancelled = world;
+    if (game_begin_encounter_id(
+            &cancelled, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "cancelled action save boundary could not start");
+    for (enemy = 0; enemy < cancelled.enemy_count; ++enemy)
+        set_status(
+            &cancelled.enemies[enemy].statuses,
+            cancelled.enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    if (!test_ready_party_actor(&cancelled, 0) ||
+        game_battle_command(
+            &cancelled, FANTASY_COMMAND_DEFEND) !=
+            GAME_EVENT_DEFEND)
+        return fail_test(
+            error, error_size,
+            "cancelled action save boundary did not queue");
+    game_update(&cancelled);
+    apply_hp_change(
+        &cancelled, test_party_actor(&cancelled, 0),
+        -cancelled.party[0].hp);
+    game_update(&cancelled);
+    if (cancelled.battle_action.phase !=
+            FANTASY_ACTION_CANCELLED ||
+        !test_save_round_trip_boundary(
+            &cancelled, GAME_MODE_ENCOUNTER, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "cancelled action save boundary diverged");
+    phase_mask |= test_save_bit(FANTASY_ACTION_CANCELLED);
+
+    if (!test_prepare_save_event(
+            &dialogue, "event.blank-ink-disclosure") ||
+        dialogue.mode != GAME_MODE_DIALOGUE ||
+        !test_save_round_trip_boundary(
+            &dialogue, GAME_MODE_DIALOGUE, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, &dialogue_restored))
+        return fail_test(
+            error, error_size,
+            "event dialogue save boundary diverged");
+    event_resume_mask |= test_save_bit(TEST_SAVE_EVENT_DIALOGUE);
+
+    choice = dialogue;
+    if (game_action(&choice) == GAME_EVENT_ERROR ||
+        choice.mode != GAME_MODE_CHOICE ||
+        !test_save_round_trip_boundary(
+            &choice, GAME_MODE_CHOICE, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "event choice save boundary diverged");
+    event_resume_mask |= test_save_bit(TEST_SAVE_EVENT_CHOICE);
+
+    game_init(&shop);
+    if (use_service(&shop, 0) != GAME_EVENT_CONFIRM ||
+        shop.mode != GAME_MODE_SHOP ||
+        !test_save_round_trip_boundary(
+            &shop, GAME_MODE_SHOP, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size, "shop save boundary diverged");
+
+    game_init(&menu);
+    if (game_menu_action(&menu, 0) != GAME_EVENT_MENU ||
+        !test_save_round_trip_boundary(
+            &menu, GAME_MODE_MENU, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "equipment menu save boundary diverged");
+
+    if (!test_prepare_save_event(
+            &event, "event.overprint-awakening") ||
+        event.mode != GAME_MODE_EVENT ||
+        event.event_wait != 16)
+        return fail_test(
+            error, error_size,
+            "authored event save boundary could not start");
+    event.event_variables[3] = 1234;
+    if (!test_save_round_trip_boundary(
+            &event, GAME_MODE_EVENT, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, &event_restored) ||
+        game_save_encode(
+            &event, event_payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "authored event save boundary diverged");
+    event_resume_mask |= test_save_bit(TEST_SAVE_EVENT_WAIT);
+
+    cinematic = event;
+    for (guard = 0;
+         cinematic.mode != GAME_MODE_CINEMATIC &&
+         guard < 64; ++guard) {
+        if (cinematic.mode == GAME_MODE_EVENT &&
+            cinematic.event_wait > 0)
+            game_update(&cinematic);
+        else if (cinematic.mode == GAME_MODE_EVENT ||
+                 cinematic.mode == GAME_MODE_DIALOGUE)
+            (void)game_action(&cinematic);
+        else
+            break;
+    }
+    if (cinematic.mode != GAME_MODE_CINEMATIC ||
+        cinematic.cinematic_return_mode != GAME_MODE_EVENT ||
+        !test_save_round_trip_boundary(
+            &cinematic, GAME_MODE_CINEMATIC, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, &cinematic_restored))
+        return fail_test(
+            error, error_size,
+            "event cinematic save boundary diverged");
+    event_resume_mask |=
+        test_save_bit(TEST_SAVE_EVENT_CINEMATIC);
+
+    game_init(&chronicle);
+    chronicle.world_flags |= UINT32_C(4096);
+    if (game_begin_cinematic_id(
+            &chronicle, "cin.crown-unbound") !=
+            GAME_EVENT_CINEMATIC_START ||
+        game_back(&chronicle) !=
+            GAME_EVENT_CINEMATIC_COMPLETE ||
+        game_open_chronicle(&chronicle) != GAME_EVENT_MENU ||
+        !test_save_round_trip_boundary(
+            &chronicle, GAME_MODE_CHRONICLE, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "Chronicle save boundary diverged");
+
+    if (!test_prepare_save_event(
+            &formation, "event.relay-conclave") ||
+        formation.mode != GAME_MODE_FORMATION)
+        return fail_test(
+            error, error_size,
+            "event formation save boundary could not start");
+    if (!test_save_round_trip_boundary(
+            &formation, GAME_MODE_FORMATION, &boundary_mask,
+            &payload_digest, &continuation_digest,
+            &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "event formation save boundary diverged");
+    event_resume_mask |=
+        test_save_bit(TEST_SAVE_EVENT_FORMATION);
+
+    if (!test_prepare_save_event(
+            &event_encounter, "event.crowned-wyrm") ||
+        event_encounter.mode != GAME_MODE_DIALOGUE ||
+        game_action(&event_encounter) != GAME_EVENT_ENCOUNTER ||
+        event_encounter.mode != GAME_MODE_ENCOUNTER ||
+        !test_save_round_trip_boundary(
+            &event_encounter, GAME_MODE_ENCOUNTER,
+            &boundary_mask, &payload_digest,
+            &continuation_digest, &case_count,
+            &event_encounter_restored))
+        return fail_test(
+            error, error_size,
+            "event encounter save boundary diverged");
+    event_resume_mask |=
+        test_save_bit(TEST_SAVE_EVENT_ENCOUNTER);
+
+    game_init(&ledger);
+    if (!game_protected_record_grant(
+            &ledger, FANTASY_PROTECTED_KEY_GOOD, 0) ||
+        game_open_protected_ledger(&ledger) != GAME_EVENT_MENU ||
+        !test_save_round_trip_boundary(
+            &ledger, GAME_MODE_PROTECTED_LEDGER,
+            &boundary_mask, &payload_digest,
+            &continuation_digest, &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "protected ledger save boundary diverged");
+
+    if (!test_save_event_domains_equal(
+            &event, &event_restored,
+            &cinematic, &cinematic_restored,
+            &event_encounter, &event_encounter_restored,
+            &domain_mask))
+        return fail_test(
+            error, error_size,
+            "event continuation save domains diverged");
+
+    if (boundary_mask !=
+            (test_save_bit(TEST_SAVE_BOUNDARY_COUNT) -
+             UINT32_C(1)) ||
+        phase_mask !=
+            (test_save_bit(TEST_SAVE_ACTION_PHASE_COUNT) -
+             UINT32_C(1)) ||
+        domain_mask !=
+            (test_save_bit(TEST_SAVE_DOMAIN_COUNT) -
+             UINT32_C(1)) ||
+        event_resume_mask !=
+            (test_save_bit(TEST_SAVE_EVENT_RESUME_COUNT) -
+             UINT32_C(1)) ||
+        case_count != TEST_SAVE_ROUND_TRIP_COUNT)
+        return fail_test(
+            error, error_size,
+            "save boundary coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x53415645));
+    test_special_report_field(report, &report_offset, boundary_mask);
+    test_special_report_field(report, &report_offset, phase_mask);
+    test_special_report_field(report, &report_offset, domain_mask);
+    test_special_report_field(
+        report, &report_offset, event_resume_mask);
+    test_special_report_field(
+        report, &report_offset, TEST_SAVE_BOUNDARY_COUNT);
+    test_special_report_field(
+        report, &report_offset, TEST_SAVE_ACTION_PHASE_COUNT);
+    test_special_report_field(
+        report, &report_offset, TEST_SAVE_DOMAIN_COUNT);
+    test_special_report_field(report, &report_offset, case_count);
+    test_special_report_field(
+        report, &report_offset, payload_digest);
+    test_special_report_field(
+        report, &report_offset, continuation_digest);
+    test_special_report_field(
+        report, &report_offset,
+        kilixstate_crc32(world_payload, sizeof world_payload));
+    test_special_report_field(
+        report, &report_offset,
+        kilixstate_crc32(battle_payload, sizeof battle_payload));
+    test_special_report_field(
+        report, &report_offset,
+        kilixstate_crc32(event_payload, sizeof event_payload));
+    test_special_report_field(
+        report, &report_offset, GAME_SAVE_VERSION);
+    test_special_report_field(
+        report, &report_offset, GAME_V11_FIELDS_BYTES);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "save boundary report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static bool telemetry_test_command(
     game_state *game, int actor, fantasy_command command)
 {

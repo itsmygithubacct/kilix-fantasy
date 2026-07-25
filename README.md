@@ -164,6 +164,11 @@ traversable postgame. Broader content-scale production remains in progress.
   semantic story flags and zeroed, validated expansion space. The bounded
   dispatcher explicitly migrates version 10 and every retained version 1–9
   format.
+  `--save-boundary-test` freezes all eleven runtime modes, all seven committed
+  action phases, six nested authored-event resumptions, and twenty-five
+  required state domains at CRC `d6dc00c5`. Every case must
+  encode/decode/re-encode byte-identically and then remain identical while the
+  source and restored states advance through the next runtime transition.
   Golden fixtures exercise the two smallest shipped payloads, while the
   in-process suite verifies every migration path through version 10.
 - Optional session telemetry is written only when the player launches with
@@ -239,7 +244,7 @@ save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
-two-device action walks, remap
+atomic save-boundary vectors, two-device action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

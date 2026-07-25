@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (48, 35, 0),
+            (49, 34, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -108,6 +108,26 @@ class ProfileContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "hard-pause freeze set"
+        ):
+            self.validate(rules=rules)
+
+    def test_save_boundary_matrix_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["save"]["stable_boundaries"].remove("protected-ledger")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "stable save boundaries"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["save"]["reserved_domains"].remove("rng")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "reserved save domains"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["save"]["boundary_matrix"]["case_count"] = 17
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "save boundary case count"
         ):
             self.validate(rules=rules)
 

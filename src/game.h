@@ -84,6 +84,7 @@
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xd6dc00c5)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1549,6 +1550,8 @@ bool game_action_lifecycle_selftest(
 bool game_enemy_ai_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_cadence_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_save_boundary_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,
