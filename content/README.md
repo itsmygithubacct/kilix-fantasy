@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-8 schema requires:
+The version-9 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -26,6 +26,9 @@ The version-8 schema requires:
 - dungeon templates that bind exactly one interaction of every role to an
   encounter region, scripted boss, checkpoint service, boss completion flag,
   and reusable recovery shortcut;
+- stable air destinations that bind a vehicle, world variant, marked approach,
+  adjacent safe landing, story availability, localized route text, and an
+  optional authored event where applicable;
 - bounded event dialogue, explicit requirement/reward flags, and valid
   transition destinations or boss references, with the matching map symbol at
   each event anchor or an adjacent tile;
@@ -49,9 +52,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 28 authored record families, 54
-cross-record relations, and all 16 spell fields. Its 98 exact messages produce
-corpus CRC `4302cc90`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 29 authored record families, 60
+cross-record relations, and all 16 spell fields. Its 105 exact messages produce
+corpus CRC `a2832acc`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
@@ -68,11 +71,11 @@ special-sequence families, battle reward eligibility and defeat recovery,
 the nine-category battle forecast/log/result explanation contract and its
 version-11-compatible encoding, effect and target vocabulary, bounded
 target/effect record schemas, the spell rendering, cue, field-use, timing, and
-automatic-selection contract, all eight event condition families, six state
-inspection kinds, 30 operations, stable content IDs, legacy index bindings,
-and the versioned save envelope before the larger runtime systems consume
-them. Run `make test-profiles` after changing either contract, campaign index
-order, or save constants.
+automatic-selection contract, authored air-route availability and safe landing,
+all eight event condition families, six state inspection kinds, 30 operations,
+stable content IDs, legacy index bindings, and the versioned save envelope
+before the larger runtime systems consume them. Run `make test-profiles` after
+changing either contract, campaign index order, or save constants.
 
 The schema intentionally stays game-local. The pinned `kilix-content` project
 validates installation metadata only and is not modified by campaign work.

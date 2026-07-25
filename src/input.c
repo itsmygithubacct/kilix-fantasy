@@ -759,6 +759,25 @@ static game_input_outcome apply_battle_settings_menu(
     return outcome;
 }
 
+static game_input_outcome apply_air_destination_menu(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+    if (action >= GAME_INPUT_UP && action <= GAME_INPUT_RIGHT) {
+        outcome.event = game_move_air_destination(
+            game, action == GAME_INPUT_UP ||
+                  action == GAME_INPUT_LEFT ? -1 : 1);
+    } else if (action == GAME_INPUT_CONFIRM) {
+        outcome.event = game_confirm_air_destination(game);
+    } else if (action == GAME_INPUT_CANCEL ||
+               action == GAME_INPUT_VEHICLE) {
+        outcome.event = game_close_air_destinations(game);
+    }
+    return outcome;
+}
+
 game_input_outcome game_input_apply(game_state *game,
                                     const kittyin_action_event *event)
 {
@@ -784,6 +803,9 @@ game_input_outcome game_input_apply(game_state *game,
     if (game->input_system_open ==
         GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         return apply_battle_settings_menu(game, action);
+    if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
+        return apply_air_destination_menu(game, action);
 
     if (action >= GAME_INPUT_UP && action <= GAME_INPUT_RIGHT) {
         outcome.event = apply_direction(game, event, action);
@@ -906,6 +928,81 @@ static kittyin_action_event test_action(game_input_action action,
         (uint16_t)action, KITTYIN_ACTION_PRESS, device,
         device == KITTYIN_DEVICE_GAMEPAD ? 0u : KITTYIN_GAMEPAD_ANY
     };
+}
+
+static bool input_air_destination_walk(char *error, size_t error_size)
+{
+    game_state game;
+    kittyin_action_event action;
+    game_input_outcome outcome;
+
+    game_init(&game);
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_MANYROAD, 3, 14, 8))
+        return fail_input_test(
+            error, error_size, "air-route input setup failed");
+    game.vehicle_unlocked |= UINT32_C(1) << 3;
+
+    action = test_action(
+        GAME_INPUT_VEHICLE, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_QUEST ||
+        game.vehicle_mode != 4)
+        return fail_input_test(
+            error, error_size, "controller could not board air vehicle");
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS ||
+        game.input_system_cursor != 0)
+        return fail_input_test(
+            error, error_size,
+            "controller could not open air-route overlay");
+
+    action = test_action(GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_CONFIRM ||
+        game.input_system_cursor != 1)
+        return fail_input_test(
+            error, error_size,
+            "controller could not navigate air-route overlay");
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_ERROR ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS ||
+        game.input_system_cursor != 1)
+        return fail_input_test(
+            error, error_size,
+            "locked air route did not retain controller focus");
+
+    action = test_action(
+        GAME_INPUT_VEHICLE, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game.vehicle_mode != 4)
+        return fail_input_test(
+            error, error_size,
+            "vehicle button did not resume free flight");
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
+        return fail_input_test(
+            error, error_size,
+            "air-route overlay did not reopen after free flight");
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game.vehicle_mode != 4)
+        return fail_input_test(
+            error, error_size,
+            "cancel did not resume free flight");
+    return game_validate(&game, error, error_size);
 }
 
 static bool input_action_walk(kittyin_device_kind device,
@@ -1294,6 +1391,8 @@ bool game_input_selftest(uint32_t *hash, char *error, size_t error_size)
         return fail_input_test(
             error, error_size, "replacement keyboard binding was inactive");
     if (!input_context_walk(&input, events, error, error_size))
+        return false;
+    if (!input_air_destination_walk(error, error_size))
         return false;
     if (!input_action_walk(
             KITTYIN_DEVICE_KEYBOARD, keyboard_walk,

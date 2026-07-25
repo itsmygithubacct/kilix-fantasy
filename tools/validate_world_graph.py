@@ -500,6 +500,97 @@ def validate_vehicle_roles(
     return exercised
 
 
+def validate_air_destinations(
+    data: dict[str, Any],
+    reached: set[tuple[str, int, int]],
+    reached_events: set[int],
+    flags: set[str],
+    unlocked: int,
+    cell_component: dict[tuple[str, int, int, int], int],
+) -> tuple[int, int]:
+    destinations = data.get("air_destinations")
+    if not isinstance(destinations, list) or not destinations:
+        fail("air destination catalog is absent")
+    vehicle_indexes = {
+        vehicle["id"]: index
+        for index, vehicle in enumerate(data["vehicles"])
+    }
+    event_indexes = {
+        event["id"]: index
+        for index, event in enumerate(data["events"])
+    }
+    optional_events: set[int] = set()
+    exercised = 0
+    for destination in destinations:
+        identifier = destination.get("id", "air destination")
+        vehicle_index = vehicle_indexes.get(destination.get("vehicle"))
+        if vehicle_index is None:
+            fail(f"{identifier} references an unknown vehicle")
+        vehicle = data["vehicles"][vehicle_index]
+        world = destination.get("world")
+        zone_id = destination.get("zone")
+        zone_indexes = {
+            zone["id"]: index
+            for index, zone in enumerate(data["zones"])
+        }
+        zone = zone_indexes.get(zone_id)
+        if (
+            (unlocked & (1 << vehicle_index)) == 0
+            or world not in vehicle["worlds"]
+            or zone is None
+            or not set(destination.get("requires", [])).issubset(flags)
+            or set(destination.get("forbids", [])) & flags
+        ):
+            fail(f"{identifier} is unavailable on the completed world graph")
+        try:
+            approach_x = destination["approach_x"]
+            approach_y = destination["approach_y"]
+            landing_x = destination["landing_x"]
+            landing_y = destination["landing_y"]
+            rows = variant_for(data, world, zone)["rows"]
+            approach_tile = rows[approach_y][approach_x]
+            landing_tile = rows[landing_y][landing_x]
+        except (KeyError, IndexError, TypeError):
+            fail(f"{identifier} has an invalid landing route")
+        if approach_tile != "A":
+            fail(f"{identifier} approach is not an authored landing marker")
+        if tile_terrain(approach_tile) not in vehicle["movement"]:
+            fail(f"{identifier} approach is outside vehicle traversal")
+        if tile_terrain(landing_tile) not in vehicle["landing"]:
+            fail(f"{identifier} landing is unsafe")
+        if abs(approach_x - landing_x) + abs(approach_y - landing_y) != 1:
+            fail(f"{identifier} craft and party landing cells are not adjacent")
+        component = cell_component.get(
+            (world, zone, landing_x, landing_y)
+        )
+        landing_component = (
+            world,
+            zone,
+            component if component is not None else -1,
+        )
+        if component is None or landing_component not in reached:
+            fail(f"{identifier} landing reaches no traversable component")
+        event_id = destination.get("event")
+        if event_id is not None:
+            event_index = event_indexes.get(event_id)
+            if (
+                event_index is None
+                or event_index not in reached_events
+                or event_index in optional_events
+                or landing_component not in interaction_components(
+                    data, event_index, world, cell_component
+                )
+            ):
+                fail(
+                    f"{identifier} does not reach its optional authored event"
+                )
+            optional_events.add(event_index)
+        exercised += 1
+    if not optional_events:
+        fail("air destinations do not expose optional authored content")
+    return exercised, len(optional_events)
+
+
 def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     world_ids = [entry["id"] for entry in data["world_states"]]
     if len(world_ids) < 2 or len(world_ids) != len(set(world_ids)):
@@ -511,6 +602,11 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         for interaction in data.get("map_interactions", [])
     ):
         fail("world graph proof requires monotonic interaction availability")
+    if any(
+        destination["forbids"]
+        for destination in data.get("air_destinations", [])
+    ):
+        fail("world graph proof requires monotonic air-route availability")
     for script in data["scripts"]:
         for instruction in script["skip"]:
             if instruction["op"] == "flag" and instruction["args"][0] != 0:
@@ -804,6 +900,14 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
     exercised_vehicles = validate_vehicle_roles(
         data, reached, unlocked, cell_component
     )
+    air_destinations, air_optional = validate_air_destinations(
+        data,
+        reached,
+        reached_events,
+        flags,
+        unlocked,
+        cell_component,
+    )
 
     route_trial_index = next(
         (
@@ -961,6 +1065,8 @@ def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
         "events": len(reached_events),
         "interactions": len(reached_interactions),
         "vehicles": len(exercised_vehicles),
+        "air_destinations": air_destinations,
+        "air_optional": air_optional,
         "party_groups": len(party_groups),
         "services": len(services_seen),
         "encounter_regions": len(reached_regions),

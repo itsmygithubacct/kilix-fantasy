@@ -4,6 +4,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
@@ -142,6 +143,12 @@ static game_event run_event_script(game_state *game);
 static game_event skip_event_script(game_state *game);
 static void clear_event_runtime(game_state *game);
 static int member_gear_index(const fantasy_party_member *member, int slot);
+static bool story_mask_satisfied(
+    const game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT]);
+static bool story_mask_overlaps(
+    const game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT]);
 
 static void telemetry_increment(uint32_t *value)
 {
@@ -1593,42 +1600,276 @@ bool game_set_world_state(game_state *game, fantasy_world_state state,
     return true;
 }
 
+static int active_vehicle_index(const game_state *game)
+{
+    int vehicle = game ? game->vehicle_mode - 1 : -1;
+    return vehicle >= 0 && vehicle < FANTASY_VEHICLE_COUNT ?
+           vehicle : -1;
+}
+
+static bool vehicle_can_land_adjacent(const game_state *game)
+{
+    static const int offsets[4][2] = {
+        {0, 1}, {-1, 0}, {1, 0}, {0, -1}
+    };
+    int vehicle = active_vehicle_index(game);
+    int index;
+    if (vehicle < 0) return false;
+    for (index = 0; index < 4; ++index) {
+        int x = game->player_x + offsets[index][0];
+        int y = game->player_y + offsets[index][1];
+        uint32_t terrain = tile_terrain(game_zone_tile(game, x, y));
+        if ((FANTASY_VEHICLES[vehicle].landing_mask & terrain) != 0u)
+            return true;
+    }
+    return false;
+}
+
+static game_event land_active_vehicle_adjacent(game_state *game)
+{
+    static const int offsets[4][2] = {
+        {0, 1}, {-1, 0}, {1, 0}, {0, -1}
+    };
+    int vehicle = active_vehicle_index(game);
+    const fantasy_vehicle_data *data;
+    int index;
+    if (vehicle < 0) return GAME_EVENT_NONE;
+    data = &FANTASY_VEHICLES[vehicle];
+    for (index = 0; index < 4; ++index) {
+        int x = game->player_x + offsets[index][0];
+        int y = game->player_y + offsets[index][1];
+        uint32_t terrain = tile_terrain(game_zone_tile(game, x, y));
+        if ((data->landing_mask & terrain) == 0u) continue;
+        game->vehicle_zone[vehicle] = game->zone;
+        game->vehicle_x[vehicle] = game->player_x;
+        game->vehicle_y[vehicle] = game->player_y;
+        game->player_x = x;
+        game->player_y = y;
+        game->vehicle_mode = 0;
+        game->party_vehicle[game->active_party_group] = 0;
+        game->party_zone[game->active_party_group] = game->zone;
+        game->party_x[game->active_party_group] = x;
+        game->party_y[game->active_party_group] = y;
+        game->party_position_mask |=
+            UINT32_C(1) << (unsigned int)game->active_party_group;
+        game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+        game->input_system_cursor = 0;
+        reset_encounter_cadence(game);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s lands safely; the craft remains at the adjacent route.",
+            data->name);
+        return GAME_EVENT_QUEST;
+    }
+    set_message(
+        game, "No adjacent tile satisfies this vehicle's landing rule.");
+    return GAME_EVENT_ERROR;
+}
+
+int game_air_destination_menu_count(const game_state *game)
+{
+    int vehicle = active_vehicle_index(game);
+    if (
+        vehicle < 0 ||
+        FANTASY_AIR_DESTINATION_COUNT <= 0 ||
+        vehicle != FANTASY_AIR_DESTINATIONS[0].vehicle
+    )
+        return 0;
+    return FANTASY_AIR_DESTINATION_COUNT + 1;
+}
+
+const char *game_air_destination_name(int menu_index)
+{
+    if (menu_index == 0) return "LAND HERE";
+    return menu_index > 0 &&
+           menu_index <= FANTASY_AIR_DESTINATION_COUNT ?
+           FANTASY_AIR_DESTINATIONS[menu_index - 1].name :
+           "AIR ROUTE";
+}
+
+bool game_air_destination_available(
+    const game_state *game, int menu_index)
+{
+    const fantasy_air_destination_data *destination;
+    int vehicle = active_vehicle_index(game);
+    if (
+        !game ||
+        menu_index < 0 ||
+        menu_index >= game_air_destination_menu_count(game)
+    )
+        return false;
+    if (menu_index == 0) return vehicle_can_land_adjacent(game);
+    destination = &FANTASY_AIR_DESTINATIONS[menu_index - 1];
+    return vehicle == destination->vehicle &&
+           story_mask_satisfied(game, destination->requires) &&
+           !story_mask_overlaps(game, destination->forbids);
+}
+
+const char *game_air_destination_text(
+    const game_state *game, int menu_index)
+{
+    const fantasy_air_destination_data *destination;
+    if (menu_index == 0)
+        return game_air_destination_available(game, menu_index) ?
+               "Land on an adjacent safe tile." :
+               "No adjacent tile satisfies the landing rule.";
+    if (menu_index < 1 || menu_index > FANTASY_AIR_DESTINATION_COUNT)
+        return "No authored air route is selected.";
+    destination = &FANTASY_AIR_DESTINATIONS[menu_index - 1];
+    return game_air_destination_available(game, menu_index) ?
+           destination->text : destination->locked_text;
+}
+
+game_event game_open_air_destinations(game_state *game)
+{
+    if (
+        !game ||
+        game->mode != GAME_MODE_WORLD ||
+        game->input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game_air_destination_menu_count(game) <= 1
+    )
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_AIR_DESTINATIONS;
+    game->input_system_cursor = 0;
+    set_message(
+        game,
+        "Starling Kite routes opened; choose a marked destination or land here.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_air_destinations(game_state *game)
+{
+    if (
+        !game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_AIR_DESTINATIONS
+    )
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+    game->input_system_cursor = 0;
+    set_message(game, "Air routes closed; free flight resumed.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_air_destination(game_state *game, int direction)
+{
+    int count;
+    if (
+        !game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_AIR_DESTINATIONS ||
+        direction == 0
+    )
+        return GAME_EVENT_NONE;
+    count = game_air_destination_menu_count(game);
+    if (count <= 1) return GAME_EVENT_ERROR;
+    game->input_system_cursor += direction < 0 ? -1 : 1;
+    if (game->input_system_cursor < 0)
+        game->input_system_cursor = count - 1;
+    game->input_system_cursor %= count;
+    (void)snprintf(
+        game->message, sizeof game->message, "Air route: %s // %s.",
+        game_air_destination_name(game->input_system_cursor),
+        game_air_destination_available(
+            game, game->input_system_cursor) ? "READY" : "LOCKED");
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_confirm_air_destination(game_state *game)
+{
+    const fantasy_air_destination_data *destination;
+    const fantasy_vehicle_data *vehicle;
+    const char *const *rows;
+    fantasy_world_state old_world;
+    uint32_t approach_terrain;
+    uint32_t landing_terrain;
+    int selected;
+    if (
+        !game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_AIR_DESTINATIONS
+    )
+        return GAME_EVENT_NONE;
+    selected = game->input_system_cursor;
+    if (selected == 0) return land_active_vehicle_adjacent(game);
+    if (
+        selected < 1 ||
+        selected > FANTASY_AIR_DESTINATION_COUNT
+    )
+        return GAME_EVENT_ERROR;
+    destination = &FANTASY_AIR_DESTINATIONS[selected - 1];
+    if (!game_air_destination_available(game, selected)) {
+        set_message(game, destination->locked_text);
+        return GAME_EVENT_ERROR;
+    }
+    vehicle = &FANTASY_VEHICLES[destination->vehicle];
+    if (
+        destination->world < FANTASY_WORLD_CROWNED ||
+        destination->world > FANTASY_WORLD_MANYROAD ||
+        destination->zone < 0 ||
+        destination->zone >= FANTASY_ZONE_COUNT ||
+        destination->approach_x < 0 ||
+        destination->approach_x >= GAME_WORLD_COLUMNS ||
+        destination->approach_y < 0 ||
+        destination->approach_y >= GAME_WORLD_ROWS ||
+        destination->landing_x < 0 ||
+        destination->landing_x >= GAME_WORLD_COLUMNS ||
+        destination->landing_y < 0 ||
+        destination->landing_y >= GAME_WORLD_ROWS ||
+        abs(destination->approach_x - destination->landing_x) +
+            abs(destination->approach_y - destination->landing_y) != 1
+    ) {
+        set_message(game, "The selected air route has invalid coordinates.");
+        return GAME_EVENT_ERROR;
+    }
+    rows = FANTASY_ZONES[destination->zone]
+               .variants[destination->world].rows;
+    approach_terrain = tile_terrain(
+        rows[destination->approach_y][destination->approach_x]);
+    landing_terrain = tile_terrain(
+        rows[destination->landing_y][destination->landing_x]);
+    if (
+        rows[destination->approach_y][destination->approach_x] != 'A' ||
+        (vehicle->movement_mask & approach_terrain) == 0u ||
+        (vehicle->landing_mask & landing_terrain) == 0u
+    ) {
+        set_message(game, "The selected air route has no safe landing.");
+        return GAME_EVENT_ERROR;
+    }
+    old_world = game->world_state;
+    game->world_state = destination->world;
+    game->zone = destination->zone;
+    game->vehicle_zone[destination->vehicle] = destination->zone;
+    game->vehicle_x[destination->vehicle] = destination->approach_x;
+    game->vehicle_y[destination->vehicle] = destination->approach_y;
+    game->player_x = destination->landing_x;
+    game->player_y = destination->landing_y;
+    game->vehicle_mode = 0;
+    game->party_zone[game->active_party_group] = destination->zone;
+    game->party_x[game->active_party_group] = destination->landing_x;
+    game->party_y[game->active_party_group] = destination->landing_y;
+    game->party_vehicle[game->active_party_group] = 0;
+    game->party_position_mask |=
+        UINT32_C(1) << (unsigned int)game->active_party_group;
+    game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+    game->input_system_cursor = 0;
+    reset_encounter_cadence(game);
+    if (game->world_state != old_world)
+        telemetry_increment(&game->telemetry.world_changes);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s lands at %s; the craft is parked on the marked route.",
+        vehicle->name, destination->name);
+    return GAME_EVENT_QUEST;
+}
+
 game_event game_vehicle_action(game_state *game)
 {
     int vehicle;
     if (!game || game->mode != GAME_MODE_WORLD)
         return GAME_EVENT_NONE;
-    vehicle = game->vehicle_mode - 1;
-    if (vehicle >= 0 && vehicle < FANTASY_VEHICLE_COUNT) {
-        const fantasy_vehicle_data *data = &FANTASY_VEHICLES[vehicle];
-        static const int offsets[4][2] = {
-            {0, 1}, {-1, 0}, {1, 0}, {0, -1}
-        };
-        int index;
-        for (index = 0; index < 4; ++index) {
-            int x = game->player_x + offsets[index][0];
-            int y = game->player_y + offsets[index][1];
-            uint32_t terrain =
-                tile_terrain(game_zone_tile(game, x, y));
-            if ((data->landing_mask & terrain) == 0u) continue;
-            game->vehicle_zone[vehicle] = game->zone;
-            game->vehicle_x[vehicle] = game->player_x;
-            game->vehicle_y[vehicle] = game->player_y;
-            game->player_x = x;
-            game->player_y = y;
-            game->vehicle_mode = 0;
-            game->party_vehicle[game->active_party_group] = 0;
-            game->party_x[game->active_party_group] = x;
-            game->party_y[game->active_party_group] = y;
-            reset_encounter_cadence(game);
-            (void)snprintf(
-                game->message, sizeof game->message,
-                "%s lands safely; the craft remains at the adjacent route.",
-                data->name);
-            return GAME_EVENT_QUEST;
-        }
-        set_message(game, "No adjacent tile satisfies this vehicle's landing rule.");
-        return GAME_EVENT_ERROR;
+    vehicle = active_vehicle_index(game);
+    if (vehicle >= 0) {
+        if (game_air_destination_menu_count(game) > 1)
+            return game_open_air_destinations(game);
+        return land_active_vehicle_adjacent(game);
     }
     for (vehicle = 0; vehicle < FANTASY_VEHICLE_COUNT; ++vehicle) {
         const fantasy_vehicle_data *data = &FANTASY_VEHICLES[vehicle];
@@ -10264,6 +10505,9 @@ static int required_escape_attempts(const game_state *game)
 game_event game_back(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
+    if (game->input_system_open ==
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
+        return game_close_air_destinations(game);
     if (game->mode == GAME_MODE_CINEMATIC) {
         const fantasy_cinematic_data *cinematic =
             game_cinematic_at(game->cinematic_id);
@@ -10700,7 +10944,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
          game->input_system_open < GAME_INPUT_OVERLAY_NONE ||
          game->input_system_open >
-             GAME_INPUT_OVERLAY_BATTLE_SETTINGS ||
+             GAME_INPUT_OVERLAY_AIR_DESTINATIONS ||
          game->input_system_cursor < 0 ||
          game->input_system_cursor >= GAME_SYSTEM_MENU_COUNT ||
          game->input_settings_context <
@@ -10721,6 +10965,12 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            (game->mode == GAME_MODE_WORLD &&
             game->input_settings_context !=
                 FANTASY_ATB_CONTEXT_NONE))) ||
+         (game->input_system_open ==
+              GAME_INPUT_OVERLAY_AIR_DESTINATIONS &&
+          (game->mode != GAME_MODE_WORLD ||
+           game_air_destination_menu_count(game) <= 1 ||
+           game->input_system_cursor >=
+               game_air_destination_menu_count(game))) ||
          (game->input_system_open !=
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
           game->input_settings_context !=
@@ -23339,7 +23589,9 @@ static bool test_phase5_world_events(char *error, size_t error_size)
         advanced.vehicle_mode != 4 ||
         game_move(&advanced, 1, 0) != GAME_EVENT_CONFIRM ||
         advanced.player_x != 18 ||
-        game_vehicle_action(&advanced) != GAME_EVENT_QUEST ||
+        game_vehicle_action(&advanced) != GAME_EVENT_MENU ||
+        game_confirm_air_destination(&advanced) != GAME_EVENT_QUEST ||
+        advanced.vehicle_mode != 0 ||
         (advanced.world_flags & UINT32_C(2097152)) == 0u)
         return fail_test(
             error, error_size,
@@ -25857,6 +26109,258 @@ bool game_dungeon_kit_selftest(
             error, error_size,
             "dungeon deterministic replays diverged"
         );
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void test_air_travel_report_field(
+    uint8_t report[64], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 64u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_air_travel_fixture(
+    uint8_t report[64], char *error, size_t error_size)
+{
+    game_state game;
+    game_state malformed;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t roundtrip[GAME_SAVE_BYTES];
+    uint32_t payload_crc;
+    uint32_t starling_bit =
+        UINT32_C(1) << (unsigned int)FANTASY_AIR_DESTINATIONS[0].vehicle;
+    int stable_flag = game_story_flag_find("world.manyroad-stable");
+    int optional_flag =
+        game_story_flag_find("story.pale-orchard-reunion");
+    int optional_count = 0;
+    int menu_count;
+    int index;
+    int locked_rejections = 0;
+    int unsafe_rejections = 0;
+    int completed_trips = 0;
+    int cancelled_routes = 0;
+    size_t offset = 0u;
+
+    if (
+        FANTASY_AIR_DESTINATION_COUNT != 4 ||
+        FANTASY_AIR_DESTINATIONS[3].event < 0 ||
+        stable_flag < 0 ||
+        optional_flag < 0
+    )
+        return fail_test(
+            error, error_size, "air destination catalog drifted");
+    for (index = 0; index < FANTASY_AIR_DESTINATION_COUNT; ++index)
+        if (FANTASY_AIR_DESTINATIONS[index].event >= 0)
+            optional_count++;
+    if (optional_count != 1)
+        return fail_test(
+            error, error_size,
+            "air destination optional-content binding drifted");
+
+    game_init(&game);
+    if (
+        !story_flag_assign(&game, stable_flag, true) ||
+        !game_set_world_state(
+            &game, FANTASY_WORLD_MANYROAD, 3, 14, 8)
+    )
+        return fail_test(
+            error, error_size, "air travel fixture could not reach the dock");
+    game.vehicle_unlocked |= starling_bit;
+    if (
+        game_vehicle_action(&game) != GAME_EVENT_QUEST ||
+        game.vehicle_mode != FANTASY_AIR_DESTINATIONS[0].vehicle + 1 ||
+        game_vehicle_action(&game) != GAME_EVENT_MENU ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS
+    )
+        return fail_test(
+            error, error_size,
+            "Starling Kite destination selection did not open");
+    menu_count = game_air_destination_menu_count(&game);
+    if (
+        menu_count != FANTASY_AIR_DESTINATION_COUNT + 1 ||
+        game_save_encode(&game, payload) != 0u
+    )
+        return fail_test(
+            error, error_size,
+            "air route overlay violated its transient save boundary");
+    malformed = game;
+    malformed.input_system_cursor = menu_count;
+    if (game_validate(&malformed, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "invalid air route cursor passed runtime validation");
+    for (index = 0; index < FANTASY_AIR_DESTINATION_COUNT; ++index)
+        if (game_move_air_destination(&game, 1) != GAME_EVENT_CONFIRM)
+            return fail_test(
+                error, error_size,
+                "air route cursor could not reach every destination");
+    if (
+        game.input_system_cursor != FANTASY_AIR_DESTINATION_COUNT ||
+        game_air_destination_available(
+            &game, game.input_system_cursor) ||
+        game_confirm_air_destination(&game) != GAME_EVENT_ERROR ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_AIR_DESTINATIONS
+    )
+        return fail_test(
+            error, error_size,
+            "locked optional air route did not reject travel");
+    locked_rejections++;
+    if (
+        !story_flag_assign(&game, optional_flag, true) ||
+        !game_air_destination_available(
+            &game, game.input_system_cursor) ||
+        game_confirm_air_destination(&game) != GAME_EVENT_QUEST
+    )
+        return fail_test(
+            error, error_size,
+            "optional air route did not unlock deterministically");
+    completed_trips++;
+    if (
+        game.world_state != FANTASY_WORLD_MANYROAD ||
+        game.zone != 12 ||
+        game.player_x != 7 ||
+        game.player_y != 9 ||
+        game.vehicle_mode != 0 ||
+        game.vehicle_zone[3] != 12 ||
+        game.vehicle_x[3] != 6 ||
+        game.vehicle_y[3] != 9 ||
+        game.party_zone[game.active_party_group] != 12 ||
+        game.party_x[game.active_party_group] != 7 ||
+        game.party_y[game.active_party_group] != 9 ||
+        game.party_vehicle[game.active_party_group] != 0 ||
+        !game_validate(&game, NULL, 0u)
+    )
+        return fail_test(
+            error, error_size,
+            "authored air landing did not settle world and party state");
+    if (
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        game_save_encode(&restored, roundtrip) != GAME_SAVE_BYTES ||
+        memcmp(payload, roundtrip, sizeof payload) != 0 ||
+        restored.zone != game.zone ||
+        restored.player_x != game.player_x ||
+        restored.player_y != game.player_y ||
+        restored.vehicle_zone[3] != game.vehicle_zone[3] ||
+        restored.vehicle_x[3] != game.vehicle_x[3] ||
+        restored.vehicle_y[3] != game.vehicle_y[3]
+    )
+        return fail_test(
+            error, error_size,
+            "settled air travel did not persist through save v11");
+    payload_crc = kilixstate_crc32(payload, sizeof payload);
+
+    if (
+        game_vehicle_action(&restored) != GAME_EVENT_QUEST ||
+        restored.vehicle_mode != 4
+    )
+        return fail_test(
+            error, error_size,
+            "restored parked Starling Kite could not be boarded");
+    restored.zone = 0;
+    restored.player_x = 6;
+    restored.player_y = 1;
+    restored.party_zone[restored.active_party_group] = 0;
+    restored.party_x[restored.active_party_group] = 6;
+    restored.party_y[restored.active_party_group] = 1;
+    restored.party_vehicle[restored.active_party_group] = 4;
+    reset_encounter_cadence(&restored);
+    if (
+        !game_validate(&restored, NULL, 0u) ||
+        game_open_air_destinations(&restored) != GAME_EVENT_MENU ||
+        game_confirm_air_destination(&restored) != GAME_EVENT_ERROR ||
+        restored.vehicle_mode != 4 ||
+        restored.player_x != 6 ||
+        restored.player_y != 1
+    )
+        return fail_test(
+            error, error_size,
+            "unsafe local air landing was not rejected");
+    unsafe_rejections++;
+    if (
+        game_move_air_destination(&restored, 1) !=
+            GAME_EVENT_CONFIRM ||
+        game_confirm_air_destination(&restored) != GAME_EVENT_QUEST ||
+        restored.zone != 0 ||
+        restored.player_x != 14 ||
+        restored.player_y != 8 ||
+        restored.vehicle_zone[3] != 0 ||
+        restored.vehicle_x[3] != 15 ||
+        restored.vehicle_y[3] != 8
+    )
+        return fail_test(
+            error, error_size,
+            "marked landing did not recover from unsafe free flight");
+    completed_trips++;
+    if (
+        game_vehicle_action(&restored) != GAME_EVENT_QUEST ||
+        game_open_air_destinations(&restored) != GAME_EVENT_MENU ||
+        game_close_air_destinations(&restored) != GAME_EVENT_MENU ||
+        restored.vehicle_mode != 4 ||
+        restored.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        !game_validate(&restored, NULL, 0u)
+    )
+        return fail_test(
+            error, error_size,
+            "air route cancellation did not resume free flight");
+    cancelled_routes++;
+
+    test_air_travel_report_field(
+        report, &offset, FANTASY_AIR_DESTINATION_COUNT);
+    test_air_travel_report_field(report, &offset, (uint32_t)menu_count);
+    test_air_travel_report_field(report, &offset, (uint32_t)optional_count);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)locked_rejections);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)unsafe_rejections);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)completed_trips);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)cancelled_routes);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)restored.world_state);
+    test_air_travel_report_field(report, &offset, (uint32_t)restored.zone);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)restored.player_x);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)restored.player_y);
+    test_air_travel_report_field(
+        report, &offset, (uint32_t)restored.vehicle_zone[3]);
+    test_air_travel_report_field(
+        report, &offset,
+        (uint32_t)restored.party_vehicle[restored.active_party_group]);
+    test_air_travel_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_AIR_DESTINATIONS[3].event);
+    test_air_travel_report_field(report, &offset, payload_crc);
+    test_air_travel_report_field(
+        report, &offset, restored.world_flags ^ restored.extended_flags[0] ^
+                         restored.extended_flags[1]);
+    if (offset != 64u)
+        return fail_test(
+            error, error_size, "air travel report length drifted");
+    return true;
+}
+
+bool game_air_travel_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[64] = {0};
+    uint8_t second[64] = {0};
+    if (
+        !test_air_travel_fixture(first, error, error_size) ||
+        !test_air_travel_fixture(second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size, "air travel deterministic replays diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

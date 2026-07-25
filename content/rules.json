@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 13,
+  "contract_version": 14,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -601,6 +601,30 @@
       "interaction_count": 8
     }
   },
+  "air_travel": {
+    "vehicle": "vehicle.starling-kite",
+    "selection_modes": [
+      "free-traversal",
+      "authored-destination",
+      "local-safe-landing"
+    ],
+    "destination_count": 4,
+    "optional_event_count": 1,
+    "approach_marker": "A",
+    "landing_terrains": ["land"],
+    "transient_overlay": "not-serialized",
+    "settled_state_domains": [
+      "world-variant",
+      "party-location",
+      "parked-vehicle"
+    ],
+    "persistence": "save-v11-settled-state",
+    "audit": {
+      "runtime_mode": "air-travel-test",
+      "report_bytes": 64,
+      "world_graph_required": true
+    }
+  },
   "world_transformation": {
     "states": [
       "world.crowned",
@@ -876,6 +900,12 @@
         "vehicle.lantern-barge",
         "vehicle.rootstrider",
         "vehicle.starling-kite"
+      ],
+      "destination": [
+        "destination.manyroad-march",
+        "destination.lumen-crossroads",
+        "destination.crown-crater",
+        "destination.gale-vigil"
       ],
       "world": [
         "world.crowned",
@@ -1248,7 +1278,8 @@
       "event-variables",
       "semantic-story-flags",
       "checkpoint-world",
-      "settings"
+      "settings",
+      "air-travel-settled-state"
     ],
     "boundary_matrix": {
       "game_modes": [
@@ -1284,7 +1315,7 @@
       ],
       "round_trip": "encode-decode-reencode-byte-identical",
       "continuation": "source-and-restored-lockstep",
-      "required_domains": 25,
+      "required_domains": 26,
       "case_count": 19
     }
   }

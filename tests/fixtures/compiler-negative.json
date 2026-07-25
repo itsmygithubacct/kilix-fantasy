@@ -13,6 +13,7 @@
     "forms",
     "world-states",
     "vehicles",
+    "air-destinations",
     "zones",
     "maps",
     "enemies",
@@ -42,6 +43,12 @@
     "form-command",
     "vehicle-world",
     "vehicle-map",
+    "destination-vehicle",
+    "destination-world",
+    "destination-map",
+    "destination-story-flag",
+    "destination-event",
+    "destination-route",
     "start-world",
     "start-map",
     "zone-world",
@@ -200,6 +207,14 @@
       "path": ["vehicles", 0, "name"],
       "value": "",
       "error": "vehicle 0 values are invalid"
+    },
+    {
+      "id": "negative.record.air-destinations",
+      "document": "campaign",
+      "coverage": "record:air-destinations",
+      "path": ["air_destinations", 0, "name"],
+      "value": "",
+      "error": "air destination 0 values are invalid"
     },
     {
       "id": "negative.record.zones",
@@ -416,6 +431,54 @@
       "path": ["vehicles", 0, "start", "zone"],
       "value": 99,
       "error": "vehicle 0 start position is invalid"
+    },
+    {
+      "id": "negative.relation.destination-vehicle",
+      "document": "campaign",
+      "coverage": "relation:destination-vehicle",
+      "path": ["air_destinations", 0, "vehicle"],
+      "value": "vehicle.unknown",
+      "error": "air destination 0 vehicle binding is invalid"
+    },
+    {
+      "id": "negative.relation.destination-world",
+      "document": "campaign",
+      "coverage": "relation:destination-world",
+      "path": ["air_destinations", 0, "world"],
+      "value": "world.crowned",
+      "error": "air destination 0 world binding is invalid"
+    },
+    {
+      "id": "negative.relation.destination-map",
+      "document": "campaign",
+      "coverage": "relation:destination-map",
+      "path": ["air_destinations", 0, "approach_x"],
+      "value": 14,
+      "error": "air destination 0 approach lacks its landing marker"
+    },
+    {
+      "id": "negative.relation.destination-story-flag",
+      "document": "campaign",
+      "coverage": "relation:destination-story-flag",
+      "path": ["air_destinations", 0, "requires"],
+      "value": ["story.unknown"],
+      "error": "air destination 0 flag contract is invalid"
+    },
+    {
+      "id": "negative.relation.destination-event",
+      "document": "campaign",
+      "coverage": "relation:destination-event",
+      "path": ["air_destinations", 3, "event"],
+      "value": "event.phase-five-finale",
+      "error": "air destination 3 event binding is invalid"
+    },
+    {
+      "id": "negative.relation.destination-route",
+      "document": "campaign",
+      "coverage": "relation:destination-route",
+      "path": ["zones", 0, "variants", 2, "rows", 8],
+      "value": "#..>.....P....~A...#",
+      "error": "air destination 0 landing is unsafe"
     },
     {
       "id": "negative.relation.start-world",

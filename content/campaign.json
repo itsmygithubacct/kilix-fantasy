@@ -1,5 +1,5 @@
 {
-  "schema_version": 8,
+  "schema_version": 9,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -137,6 +137,67 @@
       "worlds": ["world.manyroad"],
       "start": {"world": "world.manyroad", "zone": 3, "x": 15, "y": 8},
       "visual": 3, "audio": 7
+    }
+  ],
+  "air_destinations": [
+    {
+      "id": "destination.manyroad-march",
+      "name": "Manyroad March",
+      "vehicle": "vehicle.starling-kite",
+      "world": "world.manyroad",
+      "zone": "verdant-march",
+      "approach_x": 15, "approach_y": 8,
+      "landing_x": 14, "landing_y": 8,
+      "requires": ["world.manyroad-stable"],
+      "forbids": [],
+      "event": null,
+      "text": "Land beside the eastern March route.",
+      "locked_text": "The Manyroad has not stabilized this route."
+    },
+    {
+      "id": "destination.lumen-crossroads",
+      "name": "Lumen Crossroads",
+      "vehicle": "vehicle.starling-kite",
+      "world": "world.manyroad",
+      "zone": "lumen-village",
+      "approach_x": 15, "approach_y": 1,
+      "landing_x": 14, "landing_y": 1,
+      "requires": ["world.manyroad-stable"],
+      "forbids": [],
+      "event": null,
+      "text": "Land on the rejoined road east of Lumen.",
+      "locked_text": "The Manyroad has not stabilized this route."
+    },
+    {
+      "id": "destination.crown-crater",
+      "name": "Crown Crater",
+      "vehicle": "vehicle.starling-kite",
+      "world": "world.manyroad",
+      "zone": "crown-crater",
+      "approach_x": 15, "approach_y": 8,
+      "landing_x": 14, "landing_y": 8,
+      "requires": ["world.manyroad-stable"],
+      "forbids": [],
+      "event": null,
+      "text": "Land beside the open route through the crater.",
+      "locked_text": "The Manyroad has not stabilized this route."
+    },
+    {
+      "id": "destination.gale-vigil",
+      "name": "Gale Vigil",
+      "vehicle": "vehicle.starling-kite",
+      "world": "world.manyroad",
+      "zone": "orrery-reach",
+      "approach_x": 6, "approach_y": 9,
+      "landing_x": 7, "landing_y": 9,
+      "requires": [
+        "world.manyroad-stable",
+        "story.pale-orchard-reunion"
+      ],
+      "forbids": [],
+      "event": "event.gale-vigil",
+      "text": "Land at the Revised Orrery for the optional vigil.",
+      "locked_text": "The Pale Orchard reunion has not opened this route."
     }
   ],
   "spells": [

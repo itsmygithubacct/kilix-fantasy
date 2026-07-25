@@ -29,11 +29,11 @@ violation to remain release-blocking.
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
 `84c75006`. It covers all eleven runtime modes, all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
-Twenty-five required domains must
+Twenty-six required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
 equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
-VM, story, checkpoint, and settings markers; source and restored states then
-advance through the next transition in lockstep.
+VM, story, checkpoint, settings, and settled air-travel markers; source and
+restored states then advance through the next transition in lockstep.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
 against CRC `518a9198`. It freezes authored party-switch and map-transition
@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 98-case malformed-content corpus at
-CRC `4302cc90`. Every one of 28 campaign/cinematic record families, 54
+`test_compiler_negative.py` freezes the 105-case malformed-content corpus at
+CRC `a2832acc`. Every one of 29 campaign/cinematic record families, 60
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -165,6 +165,14 @@ shortcut, and version-11 persistence. The compiler and world-graph suites
 separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
+`test_air_travel.py` runs the Starling Kite audit twice against CRC
+`72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
+optional-route rejection, safe marked arrivals, unsafe local-landing
+rejection, free-flight cancellation, parked-craft and active-party settlement,
+and byte-identical version-11 persistence. The campaign compiler and
+world-graph suites separately prove marker, terrain, adjacency, prerequisite,
+and optional-event reachability contracts.
+
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
 against CRC `c109320d`. It covers member and slot masks, a locked alternate
 form, one-hand, two-hand/offhand clearing, dual-wield activation, ranged and
@@ -189,11 +197,13 @@ camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 131 events, eight map interactions, 32 encounter regions,
-every recovery route, all three ending eligibility paths, and postgame
-reachability from authored data; its negative cases reject a stranded
-traversal role, missing finale, unsafe transformation checkpoint, unreachable
-one-way destination, or divergent ending postcondition.
+world/zone variants, 131 events, eight map interactions, four authored air
+destinations, one air-accessible optional event, 32 encounter regions, every
+recovery route, all three ending eligibility paths, and postgame reachability
+from authored data; its negative cases reject a stranded traversal role,
+missing finale, unsafe transformation checkpoint, unreachable one-way
+destination, missing air marker, unsafe air landing, disconnected optional
+air event, or divergent ending postcondition.
 
 `test_telemetry.py` runs the fixed-seed local-session fixture twice and
 requires byte-identical canonical JSON. It checks catalog array dimensions,
@@ -213,12 +223,12 @@ repeat prizes, exercises protected-target failure, and completes endurance on
 exactly its sixth pulse.
 
 `test_input.py` runs the semantic device matrix and the same field, system,
-loadout, formation, shop, and ATB action walk on keyboard and controller. It
-enforces deterministic repeat, disconnect release, runtime remapping,
-last-device prompt switching, and seven paired prompt-render goldens,
-including the battle-settings panel. It also validates the packaged controls
-file and rejects malformed mappings or mappings that remove essential
-navigation.
+loadout, formation, shop, air-route, and ATB action walk on keyboard and
+controller. It enforces deterministic repeat, disconnect release, runtime
+remapping, locked-route focus retention, free-flight cancellation, last-device
+prompt switching, and seven paired prompt-render goldens, including the
+battle-settings panel. It also validates the packaged controls file and rejects
+malformed mappings or mappings that remove essential navigation.
 
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
@@ -235,9 +245,10 @@ equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one seventeen-scene aggregate CRC, including active Fire and Blizzard
-animations. Standalone render goldens cover the high-contrast multipart boss,
-the Phase 4 loadout compatibility preview, and the Crown Unbound presentation.
+enforces one eighteen-scene aggregate CRC, including active Fire and Blizzard
+animations plus the Starling Kite route panel. Standalone render goldens cover
+the high-contrast multipart boss, the Phase 4 loadout compatibility preview,
+and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,

@@ -26,7 +26,13 @@ traversable postgame. Broader content-scale production remains in progress.
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
-  world availability, boarding, parking, and landing behavior.
+  world availability, boarding, parking, and landing behavior. While aboard
+  the Starling Kite, the air-route panel offers local landing plus four
+  authored destinations; story prerequisites keep routes visibly locked, each
+  arrival separates a safe party tile from the marked craft approach, and Gale
+  Vigil provides an optional-content landing. `--air-travel-test` freezes
+  route rejection, free flight, safe landing, cancellation, and settled
+  version-11 persistence in a deterministic 64-byte replay at CRC `72d7dfaa`.
 - Every world/zone variant selects its authored topology, settlement name,
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
@@ -231,7 +237,7 @@ traversable postgame. Broader content-scale production remains in progress.
   dispatcher explicitly migrates version 10 and every retained version 1–9
   format.
   `--save-boundary-test` freezes all eleven runtime modes, all seven committed
-  action phases, seven nested authored-event resumptions, and twenty-five
+  action phases, seven nested authored-event resumptions, and twenty-six
   required state domains at CRC `84c75006`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
@@ -252,14 +258,14 @@ traversable postgame. Broader content-scale production remains in progress.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
   release gate at CRC `866f8e7d`.
 - Semantic controls provide the same field, shop, formation, loadout,
-  cinematic, Chronicle, system-menu, and ATB paths to keyboards and common
-  controllers. Controller discovery is hot-pluggable, held directions use
-  deterministic repeat and a configurable analog dead zone, and all prompts
-  switch to the last active device. The packaged `controls.cfg` remaps every
-  keyboard key, controller button, and axis direction without recompiling.
-  The battle-settings panel is reachable and adjustable with either device,
-  hard-pauses combat while open, and restores the prior command context when
-  closed.
+  cinematic, Chronicle, system-menu, air-route, and ATB paths to keyboards and
+  common controllers. Controller discovery is hot-pluggable, held directions
+  use deterministic repeat and a configurable analog dead zone, and all
+  prompts switch to the last active device. The packaged `controls.cfg` remaps
+  every keyboard key, controller button, and axis direction without
+  recompiling. The battle-settings panel is reachable and adjustable with
+  either device, hard-pauses combat while open, and restores the prior command
+  context when closed.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -271,9 +277,9 @@ defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 507 stable IDs, including
-semantic story flags, worlds, vehicles, encounter regions, services, scripts,
-authored events, and map interactions.
+portable packages. The rules manifest freezes 511 stable IDs, including
+semantic story flags, worlds, vehicles, air destinations, encounter regions,
+services, scripts, authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
 `make test-scale` reports current progress without treating incomplete scale as
@@ -282,7 +288,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 219
+must account for every media hash. `make test-release-clean` scans all 220
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -336,8 +342,8 @@ battle reward/eligibility/defeat coverage, protected-goods lifecycle checks,
 row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
-the 98-case compiler rejection corpus covering
-all 28 authored record families, 54 cross-record relations, and 16 spell
+the 105-case compiler rejection corpus covering
+all 29 authored record families, 60 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
@@ -355,9 +361,9 @@ The graphics source inventory separately records all nine retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders seventeen screen states including formation, cinematic,
-Chronicle, Protected Ledger, authored event, scripted cinematic, transformed
-world, two authored spell animations, high-contrast, and two
+resources, renders eighteen screen states including formation, cinematic,
+Chronicle, Protected Ledger, air routes, authored event, scripted cinematic,
+transformed world, two authored spell animations, high-contrast, and two
 missing-asset fallbacks, and enforces aggregate and standalone cinematic
 goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
 and the validated scale dashboard while omitting the larger source masters.
@@ -370,7 +376,8 @@ View/Menu/Home, L3/R3 arrangement:
 - Field: left stick or D-pad moves, A interacts, X starts a local encounter,
   Y opens formation, B opens the system menu, Menu opens loadout, View opens
   the Chronicle, Home changes accessibility presentation, L3 changes the
-  active party, and R3 boards or lands a vehicle. LB/RB changes battle speed.
+  active party, and R3 boards a vehicle or opens the Starling Kite route panel
+  while flying. LB/RB changes battle speed.
 - Battle: LB/RB chooses one of eight commands and A executes it. X changes
   the selected command's detail, Y changes target, View toggles Active/Wait,
   and Menu opens battle settings. L3/R3 changes message speed, and repeated B
@@ -384,13 +391,16 @@ View/Menu/Home, L3/R3 arrangement:
   keyboard. It also opens the persistent battle-settings panel. In either
   settings route, up/down selects an entry, left/right or A adjusts it, and B
   closes it. In the Protected Ledger, left/right changes between key goods
-  and covenant leaves while up/down selects a record.
+  and covenant leaves while up/down selects a record. In the Starling Kite
+  route panel, any direction selects a landing, A confirms, and B or R3
+  resumes free flight.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby
-  vehicle, `G` cycles among complete scenario parties, `F` opens the formation
-  ledger once unlocked, `I` opens party equipment, `C` opens recorded
-  illustrated scenes, `H` cycles
+  vehicle, or opens the Starling Kite route panel while flying; `G` cycles
+  among complete scenario parties, `F` opens the formation ledger once
+  unlocked, `I` opens party equipment, `C` opens recorded illustrated scenes,
+  `H` cycles
   standard/high-contrast/reduced-motion presentation, `B` starts a local
   encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,

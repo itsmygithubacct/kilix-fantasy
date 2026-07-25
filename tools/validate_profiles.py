@@ -58,6 +58,7 @@ COLLECTION_COUNTS = {
     "enemy": 31,
     "formation": 44,
     "vehicle": 4,
+    "destination": 4,
     "world": 3,
     "region": 32,
     "service": 16,
@@ -254,7 +255,7 @@ SAVE_DOMAINS = [
     "world-variants", "vehicles", "party-locations", "encounter-cadence",
     "event-continuations", "pending-transitions", "event-actors",
     "event-camera", "event-variables", "semantic-story-flags",
-    "checkpoint-world", "settings",
+    "checkpoint-world", "settings", "air-travel-settled-state",
 ]
 SAVE_GAME_MODES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
@@ -304,6 +305,12 @@ DUNGEON_PERSISTENT_KINDS = [
 DUNGEON_REQUIRED_BINDINGS = [
     "encounter-region", "scripted-boss", "checkpoint",
     "shortcut-recovery",
+]
+AIR_TRAVEL_SELECTION_MODES = [
+    "free-traversal", "authored-destination", "local-safe-landing",
+]
+AIR_TRAVEL_SETTLED_DOMAINS = [
+    "world-variant", "party-location", "parked-vehicle",
 ]
 
 
@@ -468,8 +475,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 8,
-            "campaign schema version must be 8")
+    require(campaign.get("schema_version") == 9,
+            "campaign schema version must be 9")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -484,6 +491,7 @@ def validate_campaign_bindings(campaign: Any,
     gear = campaign.get("gear")
     worlds = campaign.get("world_states")
     vehicles = campaign.get("vehicles")
+    destinations = campaign.get("air_destinations")
     regions = campaign.get("encounter_regions")
     services = campaign.get("services")
     scripts = campaign.get("scripts")
@@ -502,6 +510,8 @@ def validate_campaign_bindings(campaign: Any,
     require(isinstance(gear, list), "campaign gear must be an array")
     require(isinstance(worlds, list), "campaign worlds must be an array")
     require(isinstance(vehicles, list), "campaign vehicles must be an array")
+    require(isinstance(destinations, list),
+            "campaign air destinations must be an array")
     require(isinstance(regions, list),
             "campaign encounter regions must be an array")
     require(isinstance(services, list), "campaign services must be an array")
@@ -571,6 +581,11 @@ def validate_campaign_bindings(campaign: Any,
         "stable vehicle IDs differ from campaign index order",
     )
     require(
+        [entry.get("id") for entry in destinations] ==
+        collections["destination"],
+        "stable destination IDs differ from campaign index order",
+    )
+    require(
         [entry.get("id") for entry in regions] == collections["region"],
         "stable encounter-region IDs differ from campaign index order",
     )
@@ -622,15 +637,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
-            "dungeon_interactions", "world_transformation",
+            "dungeon_interactions", "air_travel", "world_transformation",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 13,
-            "rules contract version must be 13")
+    require(document["contract_version"] == 14,
+            "rules contract version must be 14")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1398,6 +1413,157 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "FANTASY_MAP_INTERACTION_KIND_COUNT",
             ) == len(DUNGEON_INTERACTION_KINDS),
             "dungeon interaction runtime kind count differs",
+        )
+
+    air_travel = require_keys(
+        document["air_travel"],
+        {
+            "vehicle", "selection_modes", "destination_count",
+            "optional_event_count", "approach_marker", "landing_terrains",
+            "transient_overlay", "settled_state_domains", "persistence",
+            "audit",
+        },
+        "air travel contract",
+    )
+    require(
+        air_travel["vehicle"] == "vehicle.starling-kite",
+        "air travel vehicle differs",
+    )
+    require_exact_list(
+        air_travel["selection_modes"],
+        AIR_TRAVEL_SELECTION_MODES,
+        "air travel selection modes",
+    )
+    require(
+        air_travel["destination_count"] == 4,
+        "air travel destination count differs",
+    )
+    require(
+        air_travel["optional_event_count"] == 1,
+        "air travel optional event count differs",
+    )
+    require(
+        air_travel["approach_marker"] == "A" and
+        air_travel["landing_terrains"] == ["land"],
+        "air travel landing contract differs",
+    )
+    require(
+        air_travel["transient_overlay"] == "not-serialized",
+        "air travel overlay boundary differs",
+    )
+    require_exact_list(
+        air_travel["settled_state_domains"],
+        AIR_TRAVEL_SETTLED_DOMAINS,
+        "air travel settled state domains",
+    )
+    require(
+        air_travel["persistence"] == "save-v11-settled-state",
+        "air travel persistence differs",
+    )
+    air_audit = require_keys(
+        air_travel["audit"],
+        {"runtime_mode", "report_bytes", "world_graph_required"},
+        "air travel audit",
+    )
+    require(
+        air_audit == {
+            "runtime_mode": "air-travel-test",
+            "report_bytes": 64,
+            "world_graph_required": True,
+        },
+        "air travel audit differs",
+    )
+    if campaign is not None:
+        destinations = campaign.get("air_destinations")
+        zones = campaign.get("zones")
+        require(
+            isinstance(destinations, list) and
+            len(destinations) == air_travel["destination_count"] and
+            isinstance(zones, list),
+            "campaign air destination count differs",
+        )
+        air_vehicles = {
+            vehicle.get("id"): vehicle
+            for vehicle in campaign.get("vehicles", [])
+            if isinstance(vehicle, dict)
+        }
+        air_events = {
+            event.get("id"): event
+            for event in campaign.get("events", [])
+            if isinstance(event, dict)
+        }
+        zone_indexes = {
+            zone.get("id"): index
+            for index, zone in enumerate(zones)
+            if isinstance(zone, dict)
+        }
+        optional_events: set[str] = set()
+        for destination in destinations:
+            require(
+                isinstance(destination, dict) and
+                destination.get("vehicle") == air_travel["vehicle"] and
+                destination.get("vehicle") in air_vehicles and
+                destination.get("zone") in zone_indexes and
+                destination.get("world") in WORLD_TRANSFORM_STATES and
+                destination.get("world") in
+                    air_vehicles[destination["vehicle"]].get("worlds", []),
+                "campaign air destination binding differs",
+            )
+            zone_index = zone_indexes[destination["zone"]]
+            world = destination["world"]
+            world_index = WORLD_TRANSFORM_STATES.index(world)
+            variants = zones[zone_index].get("variants")
+            require(
+                isinstance(variants, list) and
+                len(variants) == len(WORLD_TRANSFORM_STATES) and
+                isinstance(variants[world_index], dict) and
+                isinstance(variants[world_index].get("rows"), list),
+                "campaign air destination map differs",
+            )
+            rows = variants[world_index]["rows"]
+            approach_x = destination.get("approach_x")
+            approach_y = destination.get("approach_y")
+            landing_x = destination.get("landing_x")
+            landing_y = destination.get("landing_y")
+            require(
+                all(
+                    isinstance(value, int) and not isinstance(value, bool)
+                    for value in (
+                        approach_x, approach_y, landing_x, landing_y,
+                    )
+                ) and
+                0 <= approach_x < 20 and 0 <= landing_x < 20 and
+                0 <= approach_y < 12 and 0 <= landing_y < 12 and
+                len(rows) == 12 and
+                rows[approach_y][approach_x] ==
+                    air_travel["approach_marker"] and
+                rows[landing_y][landing_x] not in "#~=^" and
+                abs(approach_x - landing_x) +
+                    abs(approach_y - landing_y) == 1,
+                "campaign air landing binding differs",
+            )
+            event_id = destination.get("event")
+            if event_id is not None:
+                event = air_events.get(event_id)
+                require(
+                    event is not None and
+                    event_id not in optional_events and
+                    event.get("zone") == zone_index and
+                    world in event.get("worlds", []),
+                    "campaign optional air event binding differs",
+                )
+                optional_events.add(event_id)
+        require(
+            len(optional_events) == air_travel["optional_event_count"],
+            "campaign optional air event count differs",
+        )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text,
+                "GAME_INPUT_OVERLAY_AIR_DESTINATIONS",
+            ) == 3,
+            "air destination runtime overlay differs",
         )
 
     transformation = require_keys(

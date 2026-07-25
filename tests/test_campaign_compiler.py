@@ -50,8 +50,8 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 7
-        self.rejected(campaign, "schema_version must be 8")
+        campaign["schema_version"] = 8
+        self.rejected(campaign, "schema_version must be 9")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -101,6 +101,43 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("#define FANTASY_DUNGEON_TEMPLATE_COUNT 1", header)
         self.assertIn("FANTASY_MAP_INTERACTIONS", header)
         self.assertIn("FANTASY_DUNGEON_TEMPLATES", header)
+
+    def test_air_destinations_and_safe_landing_bindings_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["name"] = ""
+        self.rejected(campaign, "air destination 0 values are invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["vehicle"] = "vehicle.unknown"
+        self.rejected(campaign, "air destination 0 vehicle binding is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["world"] = "world.crowned"
+        self.rejected(campaign, "air destination 0 world binding is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["approach_x"] = 14
+        self.rejected(campaign, "approach lacks its landing marker")
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["requires"] = ["story.unknown"]
+        self.rejected(campaign, "air destination 0 flag contract is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][3]["event"] = "event.phase-five-finale"
+        self.rejected(campaign, "air destination 3 event binding is invalid")
+        campaign = deepcopy(self.campaign)
+        destination = campaign["air_destinations"][0]
+        rows = campaign["zones"][0]["variants"][2]["rows"]
+        row = list(rows[destination["landing_y"]])
+        row[destination["landing_x"]] = "~"
+        rows[destination["landing_y"]] = "".join(row)
+        self.rejected(campaign, "air destination 0 landing is unsafe")
+
+    def test_generated_header_contains_air_destination_catalog(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_AIR_DESTINATION_COUNT 4", header)
+        self.assertIn("FANTASY_AIR_DESTINATIONS", header)
+        self.assertIn("destination.gale-vigil", header)
 
     def test_generated_header_is_replaced_atomically(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

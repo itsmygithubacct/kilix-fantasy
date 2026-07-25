@@ -1249,6 +1249,51 @@ static void draw_battle_settings(
         GAME_PROFILE.wall, 1);
 }
 
+static void draw_air_destinations(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    sr_canvas *canvas, const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char line[48];
+    int count = game_air_destination_menu_count(game);
+    int index;
+
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){36, 22, 248, 176},
+        &style, NULL);
+    text_at(
+        canvas, view, 47.0f, 30.0f,
+        "STARLING KITE // AIR ROUTES",
+        GAME_PROFILE.accent, 1);
+    for (index = 0; index < count; ++index) {
+        bool available = game_air_destination_available(game, index);
+        (void)snprintf(
+            line, sizeof line, "%c %-19.19s %s",
+            index == game->input_system_cursor ? '>' : ' ',
+            game_air_destination_name(index),
+            available ? "READY" : "LOCKED");
+        text_at(
+            canvas, view, 49.0f, 49.0f + (float)index * 18.0f,
+            line, index == game->input_system_cursor ?
+            GAME_PROFILE.accent :
+            (available ? GAME_PROFILE.text : GAME_PROFILE.wall), 1);
+    }
+    (void)snprintf(
+        line, sizeof line, "%.42s",
+        game_air_destination_text(game, game->input_system_cursor));
+    text_at(
+        canvas, view, 47.0f, 145.0f,
+        line, GAME_PROFILE.text, 1);
+    text_at(
+        canvas, view, 47.0f, 178.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD CHOOSE  A LAND  B/R3 CLOSE" :
+        "ARROWS CHOOSE  ENTER LAND  ESC/V CLOSE",
+        GAME_PROFILE.wall, 1);
+}
+
 static void split_dialogue(const char *message, char first[32], char second[32])
 {
     size_t length = strlen(message);
@@ -1750,7 +1795,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     if (game->prompt_device == GAME_PROMPT_CONTROLLER) {
         if (game->mode == GAME_MODE_WORLD)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
-                    "STICK/DPAD MOVE A ACT X BATTLE Y FORM B SYSTEM MENU GEAR VIEW LOG",
+                    "DPAD MOVE A ACT X BATTLE Y FORM R3 RIDE/AIR B SYSTEM VIEW LOG",
                     GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_ENCOUNTER)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1786,7 +1831,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                     GAME_PROFILE.text, 1);
     } else if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "WASD MOVE ENTER ACT V RIDE G PARTY F FORM I GEAR C LOG H F5/F9 Q",
+                "WASD MOVE ENTER ACT V RIDE/AIR G PARTY F FORM I GEAR C LOG H F5/F9 Q",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1813,5 +1858,8 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         draw_battle_settings(renderer, &ui_view, canvas, game);
+    else if (game->input_system_open ==
+             GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
+        draw_air_destinations(renderer, &ui_view, canvas, game);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

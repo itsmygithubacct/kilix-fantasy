@@ -134,6 +134,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --event-state-test
 	./$(BIN) --world-transform-test
 	./$(BIN) --dungeon-kit-test
+	./$(BIN) --air-travel-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

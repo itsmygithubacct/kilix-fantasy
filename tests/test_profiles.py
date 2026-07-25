@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (65, 18, 0),
+            (66, 17, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 507)
+        self.assertEqual(report["stable_ids"], 511)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 13)
+        self.assertEqual(report["contract_version"], 14)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -255,6 +255,26 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "template roles"
         ):
             self.validate(rules=rules)
+
+    def test_air_travel_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["air_travel"]["selection_modes"].remove("free-traversal")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "air travel selection modes"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["air_travel"]["landing_terrains"] = ["deep"]
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "air travel landing contract"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["air_destinations"][0]["landing_x"] = 15
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "campaign air landing binding"
+        ):
+            self.validate(campaign=campaign)
 
     def test_event_state_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

@@ -36,6 +36,7 @@ MAX_COMMAND_KIT = 3
 MAX_COMMAND_SEQUENCE = 4
 MAX_MAP_INTERACTIONS = 64
 MAX_DUNGEON_TEMPLATES = 16
+MAX_AIR_DESTINATIONS = 16
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
     "dialogue": "FANTASY_EVENT_DIALOGUE",
@@ -348,6 +349,12 @@ EXPECTED_VEHICLE_IDS = [
     "vehicle.reed-skiff", "vehicle.lantern-barge",
     "vehicle.rootstrider", "vehicle.starling-kite",
 ]
+EXPECTED_AIR_DESTINATION_IDS = [
+    "destination.manyroad-march",
+    "destination.lumen-crossroads",
+    "destination.crown-crater",
+    "destination.gale-vigil",
+]
 EXPECTED_LEGACY_EVENT_IDS = [
     "event.ione-call", "event.enter-lumen", "event.enter-rootglass",
     "event.reed-skiff-loan", "event.sen-ice-lesson",
@@ -469,8 +476,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 8:
-        fail("schema_version must be 8")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 9:
+        fail("schema_version must be 9")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -2314,6 +2321,131 @@ def load_campaign(
                 "an unattainable campaign path"
             )
 
+    event_by_id = {event["id"]: event for event in events}
+    vehicle_by_id = {vehicle["id"]: vehicle for vehicle in vehicles}
+    air_destinations = data.get("air_destinations")
+    if (
+        not isinstance(air_destinations, list)
+        or not 1 <= len(air_destinations) <= MAX_AIR_DESTINATIONS
+        or [
+            entry.get("id") if isinstance(entry, dict) else None
+            for entry in air_destinations
+        ] != EXPECTED_AIR_DESTINATION_IDS
+    ):
+        fail("air destinations must preserve the stable destination order")
+    optional_air_events: set[str] = set()
+    for index, destination in enumerate(air_destinations):
+        if not isinstance(destination, dict) or set(destination) != {
+            "id", "name", "vehicle", "world", "zone",
+            "approach_x", "approach_y", "landing_x", "landing_y",
+            "requires", "forbids", "event", "text", "locked_text",
+        }:
+            fail(f"air destination {index} fields are invalid")
+        if (
+            not valid_text(destination.get("name"), 32)
+            or not valid_text(destination.get("text"), 72)
+            or not valid_text(destination.get("locked_text"), 72)
+        ):
+            fail(f"air destination {index} values are invalid")
+        vehicle = vehicle_by_id.get(destination.get("vehicle"))
+        if vehicle is None:
+            fail(f"air destination {index} vehicle binding is invalid")
+        world = destination.get("world")
+        if world not in WORLD_STATES or world not in vehicle["worlds"]:
+            fail(f"air destination {index} world binding is invalid")
+        zone_id = destination.get("zone")
+        coordinates = (
+            destination.get("approach_x"),
+            destination.get("approach_y"),
+            destination.get("landing_x"),
+            destination.get("landing_y"),
+        )
+        if (
+            zone_id not in zone_indexes
+            or not all(is_integer(value) for value in coordinates)
+            or not all(
+                0 <= value < (WIDTH if position % 2 == 0 else HEIGHT)
+                for position, value in enumerate(coordinates)
+            )
+        ):
+            fail(f"air destination {index} map binding is invalid")
+        requires = destination.get("requires")
+        forbids = destination.get("forbids")
+        if (
+            not isinstance(requires, list)
+            or not isinstance(forbids, list)
+            or any(flag not in story_flag_indexes for flag in requires)
+            or any(flag not in story_flag_indexes for flag in forbids)
+            or len(requires) != len(set(requires))
+            or len(forbids) != len(set(forbids))
+            or set(requires) & set(forbids)
+            or (set(requires) | set(forbids)) -
+                produced_flags - externally_produced_flags
+            or set(requires) - attainable_flags
+        ):
+            fail(f"air destination {index} flag contract is invalid")
+        zone = zone_indexes[zone_id]
+        world_index = EXPECTED_WORLD_IDS.index(world)
+        rows = zones[zone]["variants"][world_index]["rows"]
+        approach_x, approach_y, landing_x, landing_y = coordinates
+        if rows[approach_y][approach_x] != "A":
+            fail(f"air destination {index} approach lacks its landing marker")
+        if tile_terrain := TILE_TERRAINS.get(rows[landing_y][landing_x]):
+            if tile_terrain not in vehicle["landing"]:
+                fail(f"air destination {index} landing is unsafe")
+        else:
+            fail(f"air destination {index} landing is unsafe")
+        if (
+            TILE_TERRAINS.get(rows[approach_y][approach_x])
+            not in vehicle["movement"]
+            or abs(approach_x - landing_x) +
+                abs(approach_y - landing_y) != 1
+        ):
+            fail(f"air destination {index} route is invalid")
+        event_id = destination.get("event")
+        if event_id is not None:
+            event = event_by_id.get(event_id)
+            if (
+                event is None
+                or event_id in optional_air_events
+                or event["zone"] != zone
+                or world not in event["worlds"]
+                or not set(event["requires"]).issubset(requires)
+            ):
+                fail(f"air destination {index} event binding is invalid")
+            frontier = [(landing_x, landing_y)]
+            reachable = {(landing_x, landing_y)}
+            while frontier:
+                current_x, current_y = frontier.pop()
+                for next_x, next_y in (
+                    (current_x - 1, current_y),
+                    (current_x + 1, current_y),
+                    (current_x, current_y - 1),
+                    (current_x, current_y + 1),
+                ):
+                    position = (next_x, next_y)
+                    if (
+                        position in reachable
+                        or not 0 <= next_x < WIDTH
+                        or not 0 <= next_y < HEIGHT
+                        or TILE_TERRAINS.get(rows[next_y][next_x]) != "land"
+                    ):
+                        continue
+                    reachable.add(position)
+                    frontier.append(position)
+            event_access = {
+                (event["x"], event["y"]),
+                (event["x"] - 1, event["y"]),
+                (event["x"] + 1, event["y"]),
+                (event["x"], event["y"] - 1),
+                (event["x"], event["y"] + 1),
+            }
+            if not reachable & event_access:
+                fail(f"air destination {index} optional event route is invalid")
+            optional_air_events.add(event_id)
+    if not optional_air_events:
+        fail("air destinations must expose optional authored content")
+
     dungeon_templates = data.get("dungeon_templates")
     if (
         not isinstance(dungeon_templates, list)
@@ -2323,7 +2455,6 @@ def load_campaign(
             "dungeon_templates must contain "
             f"1..{MAX_DUNGEON_TEMPLATES} records"
         )
-    event_by_id = {event["id"]: event for event in events}
     region_by_id = {
         region["id"]: region for region in encounter_regions
     }
@@ -2499,6 +2630,8 @@ def render_header(data: dict, source: Path) -> str:
         f"{len(data['map_interactions'])}",
         f"#define FANTASY_DUNGEON_TEMPLATE_COUNT "
         f"{len(data['dungeon_templates'])}",
+        f"#define FANTASY_AIR_DESTINATION_COUNT "
+        f"{len(data['air_destinations'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
         f"{len(flattened_instructions)}",
         f"#define FANTASY_STORY_FLAG_COUNT {len(data['story_flags'])}",
@@ -2865,6 +2998,37 @@ def render_header(data: dict, source: Path) -> str:
                 str(start_position["zone"]), str(start_position["x"]),
                 str(start_position["y"]), str(vehicle["visual"]),
                 str(vehicle["audio"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_air_destination_data "
+        "FANTASY_AIR_DESTINATIONS[FANTASY_AIR_DESTINATION_COUNT] = {",
+    ))
+    for destination in data["air_destinations"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(destination["id"]),
+                c_string(destination["name"]),
+                str(EXPECTED_VEHICLE_IDS.index(destination["vehicle"])),
+                str(EXPECTED_WORLD_IDS.index(destination["world"])),
+                str(zone_indexes[destination["zone"]]),
+                str(destination["approach_x"]),
+                str(destination["approach_y"]),
+                str(destination["landing_x"]),
+                str(destination["landing_y"]),
+                story_mask_initializer(
+                    destination["requires"], story_flag_indexes
+                ),
+                story_mask_initializer(
+                    destination["forbids"], story_flag_indexes
+                ),
+                (
+                    "-1" if destination["event"] is None
+                    else str(event_indexes[destination["event"]])
+                ),
+                c_string(destination["text"]),
+                c_string(destination["locked_text"]),
             )) + "},"
         )
     lines.extend((

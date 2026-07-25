@@ -35,6 +35,8 @@ class WorldGraphTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("finale=reachable", result.stdout)
         self.assertIn("vehicles=4", result.stdout)
+        self.assertIn("air-destinations=4", result.stdout)
+        self.assertIn("air-optional=1", result.stdout)
 
     def test_missing_finale_fails(self):
         data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
@@ -106,6 +108,31 @@ class WorldGraphTests(unittest.TestCase):
             or "unreachable authored events" in result.stderr,
             result.stderr,
         )
+
+    def test_air_approach_requires_an_authored_marker(self):
+        data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        data["air_destinations"][0]["approach_x"] = 14
+        result = self.run_validator(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("authored landing marker", result.stderr)
+
+    def test_air_landing_must_use_safe_vehicle_terrain(self):
+        data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        destination = data["air_destinations"][0]
+        rows = data["zones"][0]["variants"][2]["rows"]
+        row = list(rows[destination["landing_y"]])
+        row[destination["landing_x"]] = "~"
+        rows[destination["landing_y"]] = "".join(row)
+        result = self.run_validator(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("landing is unsafe", result.stderr)
+
+    def test_air_optional_event_must_share_the_landing_component(self):
+        data = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+        data["air_destinations"][3]["event"] = "event.phase-five-finale"
+        result = self.run_validator(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("optional authored event", result.stderr)
 
 
 if __name__ == "__main__":

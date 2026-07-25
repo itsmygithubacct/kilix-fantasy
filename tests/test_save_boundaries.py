@@ -30,7 +30,7 @@ class SaveBoundaryTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS save-boundary game=kilix-fantasy boundaries=11 "
-            "phases=7 domains=25 event-resume=7 "
+            "phases=7 domains=26 event-resume=7 "
             f"hash={EXPECTED_CRC}\n",
         )
 

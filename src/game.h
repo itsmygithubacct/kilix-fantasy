@@ -82,13 +82,13 @@
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xd6146292)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xbcdc94a0)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xc5227a55)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x8fae11b3)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x7b49f239)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xa6b9cd8e)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -104,6 +104,7 @@
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xad7c5261)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xbf2a700f)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
+#define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -127,7 +128,8 @@ typedef enum game_prompt_device {
 typedef enum game_input_overlay {
     GAME_INPUT_OVERLAY_NONE = 0,
     GAME_INPUT_OVERLAY_SYSTEM = 1,
-    GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2
+    GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2,
+    GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3
 } game_input_overlay;
 
 typedef enum fantasy_battle_setting {
@@ -960,6 +962,23 @@ typedef struct fantasy_vehicle_data {
     int audio;
 } fantasy_vehicle_data;
 
+typedef struct fantasy_air_destination_data {
+    const char *id;
+    const char *name;
+    int vehicle;
+    fantasy_world_state world;
+    int zone;
+    int approach_x;
+    int approach_y;
+    int landing_x;
+    int landing_y;
+    uint32_t requires[FANTASY_STORY_FLAG_WORD_COUNT];
+    uint32_t forbids[FANTASY_STORY_FLAG_WORD_COUNT];
+    int event;
+    const char *text;
+    const char *locked_text;
+} fantasy_air_destination_data;
+
 typedef struct fantasy_service_data {
     const char *id;
     const char *name;
@@ -1697,6 +1716,16 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
 bool game_switch_party_group(game_state *game, int party_group);
 game_event game_cycle_party_group(game_state *game, int direction);
 game_event game_vehicle_action(game_state *game);
+int game_air_destination_menu_count(const game_state *game);
+const char *game_air_destination_name(int menu_index);
+const char *game_air_destination_text(
+    const game_state *game, int menu_index);
+bool game_air_destination_available(
+    const game_state *game, int menu_index);
+game_event game_open_air_destinations(game_state *game);
+game_event game_close_air_destinations(game_state *game);
+game_event game_move_air_destination(game_state *game, int direction);
+game_event game_confirm_air_destination(game_state *game);
 bool game_set_world_state(game_state *game, fantasy_world_state state,
                           int zone, int x, int y);
 bool game_apply_form(game_state *game, int roster_id, int form_id);
@@ -1742,6 +1771,8 @@ bool game_event_state_contract_selftest(
 bool game_world_transform_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_dungeon_kit_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);
 
 size_t game_save_encode(const game_state *game,
