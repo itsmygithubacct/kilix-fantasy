@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (58, 25, 0),
+            (59, 24, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 496)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 9)
+        self.assertEqual(report["contract_version"], 10)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -108,6 +108,20 @@ class ProfileContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "hard-pause freeze set"
+        ):
+            self.validate(rules=rules)
+
+    def test_battle_settings_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["clock"]["battle_settings"]["menu_order"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "battle settings menu order"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["clock"]["battle_settings"]["auto_battle"] = "automatic"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "auto-battle policy"
         ):
             self.validate(rules=rules)
 

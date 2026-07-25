@@ -27,7 +27,7 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`e23c10ef`. It covers all eleven runtime modes, all seven action phases, and
+`760d6f0e`. It covers all eleven runtime modes, all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-five required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
@@ -36,7 +36,7 @@ VM, story, checkpoint, and settings markers; source and restored states then
 advance through the next transition in lockstep.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `dfe09edf`. It freezes authored party-switch and map-transition
+against CRC `f6a52910`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -95,6 +95,14 @@ pressure must increase strictly, Relaxed/manual/Wait controls must slow or stop
 it, and identical legal attacks plus XP, gil, item, active, reserve, and
 spell-learning rewards must survive every profile unchanged.
 
+`test_battle_settings.py` runs the five-entry settings matrix twice against
+CRC `3587fb1b`. Controller input opens, navigates, adjusts, and closes the
+panel in the field and during battle; combat remains hard-paused while the
+panel is open. The matrix freezes Wait/Active mode, pause-on-ready,
+per-roster command memory, target/ability/signature-input cursor memory,
+optional double-confirm commitment, version-11 persistence, and the explicit
+policy that auto battle is not offered.
+
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
 ordinary, invalid-candidate, row, and three-party formation controllers;
@@ -125,7 +133,7 @@ variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `d8c33e54`. It visits and walks all 51 world/zone variants, freezes
+CRC `5eccea1d`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -178,9 +186,10 @@ target failure, and completes endurance on exactly its sixth pulse.
 `test_input.py` runs the semantic device matrix and the same field, system,
 loadout, formation, shop, and ATB action walk on keyboard and controller. It
 enforces deterministic repeat, disconnect release, runtime remapping,
-last-device prompt switching, and six paired prompt-render goldens. It also
-validates the packaged controls file and rejects malformed mappings or
-mappings that remove essential navigation.
+last-device prompt switching, and seven paired prompt-render goldens,
+including the battle-settings panel. It also validates the packaged controls
+file and rejects malformed mappings or mappings that remove essential
+navigation.
 
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
@@ -202,8 +211,9 @@ animations. Standalone render goldens cover the high-contrast multipart boss,
 the Phase 4 loadout compatibility preview, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
-completion claims, safe evidence, Active/Wait semantics, stable namespaces,
-campaign index bindings, and save/runtime constant agreement.
+completion claims, safe evidence, Active/Wait and battle-settings semantics,
+stable namespaces, campaign index bindings, and save/runtime constant
+agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative

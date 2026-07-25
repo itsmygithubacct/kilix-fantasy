@@ -30,7 +30,9 @@
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
 #define GAME_TELEMETRY_REPORT_CAPACITY 8192u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
-#define GAME_SYSTEM_MENU_COUNT 6
+#define GAME_SYSTEM_MENU_COUNT 7
+#define GAME_BATTLE_SETTING_COUNT 5
+#define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
 #define FANTASY_PERMANENT_ROSTER_COUNT 12
@@ -69,6 +71,10 @@
 #define FANTASY_EFFECT_BUDGET 64
 #define FANTASY_BATTLE_LOG_CAPACITY 16
 #define FANTASY_BESTIARY_WORDS 4
+#define FANTASY_COMMAND_MEMORY_SHIFT 29u
+#define FANTASY_COMMAND_MEMORY_MASK \
+    (UINT32_C(7) << FANTASY_COMMAND_MEMORY_SHIFT)
+#define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x6c4f0698)
@@ -80,7 +86,7 @@
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xb8f608d8)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x052d69b7)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xdd22f363)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
@@ -89,11 +95,12 @@
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xe23c10ef)
-#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0xdfe09edf)
+#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x3587fb1b)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x760d6f0e)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0xf6a52910)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x0db093f3)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xd8c33e54)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x5eccea1d)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -113,6 +120,26 @@ typedef enum game_prompt_device {
     GAME_PROMPT_KEYBOARD = 0,
     GAME_PROMPT_CONTROLLER = 1
 } game_prompt_device;
+
+typedef enum game_input_overlay {
+    GAME_INPUT_OVERLAY_NONE = 0,
+    GAME_INPUT_OVERLAY_SYSTEM = 1,
+    GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2
+} game_input_overlay;
+
+typedef enum fantasy_battle_setting {
+    FANTASY_BATTLE_SETTING_TIME_MODE = 0,
+    FANTASY_BATTLE_SETTING_PAUSE_ON_READY = 1,
+    FANTASY_BATTLE_SETTING_COMMAND_MEMORY = 2,
+    FANTASY_BATTLE_SETTING_CURSOR_MEMORY = 3,
+    FANTASY_BATTLE_SETTING_TURN_CONFIRMATION = 4
+} fantasy_battle_setting;
+
+#define FANTASY_BATTLE_SETTING_PAUSE_ON_READY_BIT UINT32_C(1)
+#define FANTASY_BATTLE_SETTING_COMMAND_MEMORY_BIT UINT32_C(2)
+#define FANTASY_BATTLE_SETTING_CURSOR_MEMORY_BIT UINT32_C(4)
+#define FANTASY_BATTLE_SETTING_TURN_CONFIRMATION_BIT UINT32_C(8)
+#define FANTASY_BATTLE_SETTING_MASK_ALL UINT32_C(15)
 
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
@@ -1300,6 +1327,8 @@ typedef struct game_state {
     int input_command_cursor;
     int input_system_open;
     int input_system_cursor;
+    int input_settings_context;
+    int input_turn_armed;
     int formation_cursor;
     int formation_slot;
     int active_party_group;
@@ -1330,6 +1359,7 @@ typedef struct game_state {
     int event_camera_y;
     int event_variables[FANTASY_EVENT_VARIABLE_COUNT];
     int accessibility_mode;
+    uint32_t battle_settings;
     int flash_ticks;
     uint32_t cinematic_seen;
     int cinematic_id;
@@ -1519,6 +1549,12 @@ const char *game_system_menu_name(int index);
 game_event game_open_system_menu(game_state *game);
 game_event game_close_system_menu(game_state *game);
 game_event game_move_system_menu(game_state *game, int direction);
+void game_battle_setting_label(
+    const game_state *game, int index, char *text, size_t text_size);
+game_event game_open_battle_settings(game_state *game);
+game_event game_close_battle_settings(game_state *game);
+game_event game_move_battle_settings(game_state *game, int direction);
+game_event game_adjust_battle_setting(game_state *game, int direction);
 game_event game_open_protected_ledger(game_state *game);
 game_event game_move_protected_ledger(game_state *game, int dx, int dy);
 game_event game_cycle_ready_actor(game_state *game, int direction);
@@ -1526,6 +1562,7 @@ game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);
 game_event game_adjust_message_speed(game_state *game, int direction);
 game_event game_toggle_battle_pause(game_state *game);
+game_event game_confirm_battle_command(game_state *game);
 game_event game_scan_target(game_state *game);
 int game_take_event_audio_cue(game_state *game);
 bool game_resolve_targets(game_state *game, fantasy_actor_ref source,

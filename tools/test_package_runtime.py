@@ -31,8 +31,11 @@ def main() -> int:
             ("--row-rules-test",),
             ("--equipment-eligibility-test",),
             ("--action-lifecycle-test",),
+            ("--resolution-priority-test",),
             ("--enemy-ai-test",),
             ("--cadence-test",),
+            ("--battle-speed-test",),
+            ("--battle-settings-test",),
             ("--save-boundary-test",),
             (
                 "--event-boundary-test",
@@ -59,7 +62,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=15 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=18 controls=1 telemetry=1 "
         "audio=1 graphics=1 render=2"
     )
     return 0

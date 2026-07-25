@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 9,
+  "contract_version": 10,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -89,6 +89,32 @@
         "telemetry"
       ],
       "comparison": "recorded-inputs-plus-canonical-save"
+    },
+    "battle_settings": {
+      "menu_order": [
+        "time-mode",
+        "pause-on-ready",
+        "command-memory",
+        "cursor-memory",
+        "turn-confirmation"
+      ],
+      "time_mode": ["wait", "active"],
+      "pause_on_ready": "freeze-uncommitted-gauges",
+      "command_memory": "per-roster",
+      "cursor_memory": [
+        "target",
+        "ability",
+        "signature-input"
+      ],
+      "turn_confirmation": "optional-double-confirm",
+      "auto_battle": "not-offered",
+      "controller_navigation": [
+        "open",
+        "move",
+        "adjust",
+        "close"
+      ],
+      "persistence": "save-v11"
     }
   },
   "actions": {

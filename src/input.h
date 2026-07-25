@@ -89,5 +89,7 @@ const char *game_input_action_name(game_input_action action);
 game_input_outcome game_input_apply(game_state *game,
                                     const kittyin_action_event *event);
 bool game_input_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_battle_settings_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 
 #endif

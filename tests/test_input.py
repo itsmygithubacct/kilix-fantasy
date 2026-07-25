@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 CONTROLS = ROOT / "controls.cfg"
 EXPECTED_ACTION_CRC = "9ba1f859"
-EXPECTED_PROMPT_CRC = "052d69b7"
+EXPECTED_PROMPT_CRC = "dd22f363"
 
 
 class InputTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class InputTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS input game=kilix-fantasy actions=40 devices=2 "
-            "walks=2 prompts=6 hotplug=1 "
+            "walks=2 prompts=7 hotplug=1 "
             f"hash={EXPECTED_ACTION_CRC} prompt={EXPECTED_PROMPT_CRC}\n",
         )
 

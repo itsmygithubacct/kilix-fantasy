@@ -53,13 +53,14 @@ replaced only after validation and durable flushes succeed.
 `profiles.json` is the canonical, machine-readable implementation inventory:
 all 95 requirement IDs have a profile, priority, status, implementation phase,
 verification suite, and evidence list. `rules.json` freezes the deterministic
-clock and pause policy, action resolution order, effect and target vocabulary,
-bounded target/effect record schemas, the spell rendering, cue, field-use,
-timing, and automatic-selection contract, all eight event condition families,
-six state inspection kinds, 30 operations, stable content IDs, legacy index
-bindings, and the versioned save envelope before the larger runtime systems
-consume them. Run `make test-profiles` after changing either contract,
-campaign index order, or save constants.
+clock and pause policy, the persistent five-entry battle-settings contract,
+action resolution order, effect and target vocabulary, bounded target/effect
+record schemas, the spell rendering, cue, field-use, timing, and
+automatic-selection contract, all eight event condition families, six state
+inspection kinds, 30 operations, stable content IDs, legacy index bindings,
+and the versioned save envelope before the larger runtime systems consume
+them. Run `make test-profiles` after changing either contract, campaign index
+order, or save constants.
 
 The schema intentionally stays game-local. The pinned `kilix-content` project
 validates installation metadata only and is not modified by campaign work.

@@ -103,6 +103,16 @@ CADENCE_PRESENTATION_MODES = [
 CADENCE_HARD_PAUSE_FREEZES = [
     "global-tick", "atb-tick", "form-timers", "visual-timers", "telemetry",
 ]
+BATTLE_SETTING_MENU_ORDER = [
+    "time-mode", "pause-on-ready", "command-memory", "cursor-memory",
+    "turn-confirmation",
+]
+BATTLE_SETTING_CURSOR_MEMORY = [
+    "target", "ability", "signature-input",
+]
+BATTLE_SETTING_CONTROLLER_NAVIGATION = [
+    "open", "move", "adjust", "close",
+]
 ACTION_PHASES = [
     "selected", "preparing", "executing", "resolving", "recovering",
     "complete", "cancelled",
@@ -562,8 +572,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 9,
-            "rules contract version must be 9")
+    require(document["contract_version"] == 10,
+            "rules contract version must be 10")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -576,7 +586,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "battle_speed_rates", "actor_phases", "pause_contexts",
             "active_mode_pauses", "wait_mode_pauses",
             "render_rate_independent", "reduced_motion_changes_simulation",
-            "cadence_matrix",
+            "cadence_matrix", "battle_settings",
         },
         "clock contract",
     )
@@ -675,6 +685,57 @@ def validate_rules(data: Any, campaign: Any | None = None,
         cadence["comparison"] ==
         "recorded-inputs-plus-canonical-save",
         "cadence comparison policy differs",
+    )
+    battle_settings = require_keys(
+        clock["battle_settings"],
+        {
+            "menu_order", "time_mode", "pause_on_ready",
+            "command_memory", "cursor_memory", "turn_confirmation",
+            "auto_battle", "controller_navigation", "persistence",
+        },
+        "battle settings contract",
+    )
+    require_exact_list(
+        battle_settings["menu_order"],
+        BATTLE_SETTING_MENU_ORDER,
+        "battle settings menu order",
+    )
+    require_exact_list(
+        battle_settings["time_mode"],
+        ["wait", "active"],
+        "battle settings time modes",
+    )
+    require(
+        battle_settings["pause_on_ready"] ==
+        "freeze-uncommitted-gauges",
+        "battle settings pause-on-ready policy differs",
+    )
+    require(
+        battle_settings["command_memory"] == "per-roster",
+        "battle settings command-memory policy differs",
+    )
+    require_exact_list(
+        battle_settings["cursor_memory"],
+        BATTLE_SETTING_CURSOR_MEMORY,
+        "battle settings cursor-memory policy",
+    )
+    require(
+        battle_settings["turn_confirmation"] ==
+        "optional-double-confirm",
+        "battle settings turn-confirmation policy differs",
+    )
+    require(
+        battle_settings["auto_battle"] == "not-offered",
+        "battle settings auto-battle policy differs",
+    )
+    require_exact_list(
+        battle_settings["controller_navigation"],
+        BATTLE_SETTING_CONTROLLER_NAVIGATION,
+        "battle settings controller navigation",
+    )
+    require(
+        battle_settings["persistence"] == "save-v11",
+        "battle settings persistence policy differs",
     )
 
     actions = require_keys(

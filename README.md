@@ -24,7 +24,7 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `d8c33e54`; current and version-10 saves retain the transformed world,
+  at CRC `5eccea1d`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -153,7 +153,12 @@ traversable postgame. Broader content-scale production remains in progress.
   all five profiles strictly order readiness pressure while leaving identical
   legal attacks, XP, gil, item, and active/reserve learning results at CRC
   `a6c67a69`; the Relaxed setting, manual pause, and Wait mode expose
-  slow-or-stop pressure controls without altering formulas. Enemy turns
+  slow-or-stop pressure controls without altering formulas.
+  `--battle-settings-test` freezes the five-entry controller-navigable
+  settings panel at CRC `3587fb1b`: Wait/Active time mode, pause when an ally
+  becomes ready, per-roster command memory, target/ability/input cursor
+  memory, and optional double-confirm turn commitment all persist in
+  version-11 saves. Auto battle is intentionally not offered. Enemy turns
   visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
@@ -194,13 +199,13 @@ traversable postgame. Broader content-scale production remains in progress.
   format.
   `--save-boundary-test` freezes all eleven runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-five
-  required state domains at CRC `e23c10ef`. Every case must
+  required state domains at CRC `760d6f0e`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `dfe09edf`. The Census of Rain now hands its
+  last-committed recovery at CRC `f6a52910`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
@@ -219,12 +224,15 @@ traversable postgame. Broader content-scale production remains in progress.
   deterministic repeat and a configurable analog dead zone, and all prompts
   switch to the last active device. The packaged `controls.cfg` remaps every
   keyboard key, controller button, and axis direction without recompiling.
+  The battle-settings panel is reachable and adjustable with either device,
+  hard-pauses combat while open, and restores the prior command context when
+  closed.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
 [content/profiles.json](content/profiles.json), and the frozen clocks, action
-order, bounded target/effect records, event-state vocabulary, stable IDs, and
-save policy are defined by
+order, battle-settings policy, bounded target/effect records, event-state
+vocabulary, stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
@@ -239,7 +247,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 214
+must account for every media hash. `make test-release-clean` scans all 216
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -329,15 +337,18 @@ View/Menu/Home, L3/R3 arrangement:
   active party, and R3 boards or lands a vehicle. LB/RB changes battle speed.
 - Battle: LB/RB chooses one of eight commands and A executes it. X changes
   the selected command's detail, Y changes target, View toggles Active/Wait,
-  Menu pauses, L3/R3 changes message speed, and repeated B attempts escape.
+  and Menu opens battle settings. L3/R3 changes message speed, and repeated B
+  attempts escape.
   D-pad directions choose ready allies and targets; with a signature kit
   selected they instead arm its four authored inputs.
 - Menus and story: D-pad navigation, A confirm/equip/buy/advance, X
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
   applies the canonical scene skip. The field system menu exposes the
   Protected Ledger, save, load, accessibility, and quit without requiring a
-  keyboard. In the Protected Ledger, left/right changes between key goods and
-  covenant leaves while up/down selects a record.
+  keyboard. It also opens the persistent battle-settings panel. In either
+  settings route, up/down selects an entry, left/right or A adjusts it, and B
+  closes it. In the Protected Ledger, left/right changes between key goods
+  and covenant leaves while up/down selects a record.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby
@@ -355,8 +366,9 @@ View/Menu/Home, L3/R3 arrangement:
   `Z`/`X`/`C`/`V` select authored sequence inputs 0–3. Scan element codes are
   `F` fire, `I` ice, `L` lightning, `W` water,
   `E` earth, `N` wind, `H` holy, and `S` shadow. `M` toggles Active/Wait, `P`
-  pauses, `[`/`]` changes battle speed, `,`/`.` changes message speed, and
-  repeated Escape attempts commit ready allies to withdrawing.
+  pauses, `I` opens battle settings, `[`/`]` changes battle speed, `,`/`.`
+  changes message speed, and repeated Escape attempts commit ready allies to
+  withdrawing.
 - Shop/menu: number keys purchase listed stock. In the loadout panel,
   left/right selects an ally, up/down selects one of six gear slots or the
   summon slot, Enter applies the displayed next compatible owned choice

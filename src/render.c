@@ -1252,9 +1252,9 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
 
     style.panel_alpha = 0.995f;
     kilix_ui_draw_panel(
-        renderer, view, (ki_td_rect){58, 30, 204, 140},
+        renderer, view, (ki_td_rect){58, 22, 204, 166},
         &style, NULL);
-    text_at(canvas, view, 69.0f, 38.0f, "SYSTEM",
+    text_at(canvas, view, 69.0f, 30.0f, "SYSTEM",
             GAME_PROFILE.accent, 1);
     for (index = 0; index < GAME_SYSTEM_MENU_COUNT; ++index) {
         (void)snprintf(
@@ -1262,15 +1262,54 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
             index == game->input_system_cursor ? '>' : ' ',
             game_system_menu_name(index));
         text_at(
-            canvas, view, 73.0f, 55.0f + (float)index * 15.0f,
+            canvas, view, 73.0f, 47.0f + (float)index * 15.0f,
             line, index == game->input_system_cursor ?
             GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     text_at(
-        canvas, view, 69.0f, 151.0f,
+        canvas, view, 69.0f, 169.0f,
         game->prompt_device == GAME_PROMPT_CONTROLLER ?
         "DPAD CHOOSE  A SELECT  B CLOSE" :
         "ARROWS CHOOSE  ENTER SELECT  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
+}
+
+static void draw_battle_settings(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    sr_canvas *canvas, const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char label[48];
+    char line[52];
+    int index;
+
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){48, 25, 224, 170},
+        &style, NULL);
+    text_at(canvas, view, 59.0f, 34.0f, "BATTLE SETTINGS",
+            GAME_PROFILE.accent, 1);
+    for (index = 0; index < GAME_BATTLE_SETTING_COUNT; ++index) {
+        game_battle_setting_label(
+            game, index, label, sizeof label);
+        (void)snprintf(
+            line, sizeof line, "%c %s",
+            index == game->input_system_cursor ? '>' : ' ', label);
+        text_at(
+            canvas, view, 63.0f, 53.0f + (float)index * 17.0f,
+            line, index == game->input_system_cursor ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    text_at(
+        canvas, view, 59.0f, 143.0f,
+        "AUTO BATTLE: NOT OFFERED",
+        GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 59.0f, 177.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD CHOOSE/CHANGE  A TOGGLE  B CLOSE" :
+        "ARROWS CHOOSE/CHANGE  ENTER TOGGLE  ESC CLOSE",
         GAME_PROFILE.wall, 1);
 }
 
@@ -1820,7 +1859,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "ENTER SELECT  ARROWS CHOOSE  ESC CLOSE  F5 SAVE",
                 GAME_PROFILE.text, 1);
-    if (game->input_system_open != 0)
+    if (game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM)
         draw_system_menu(renderer, &ui_view, canvas, game);
+    else if (game->input_system_open ==
+             GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
+        draw_battle_settings(renderer, &ui_view, canvas, game);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

@@ -679,12 +679,11 @@ static game_event apply_context(game_state *game)
 static game_event apply_confirm(game_state *game,
                                 const kittyin_action_event *event)
 {
+    (void)event;
     if (game->mode == GAME_MODE_SHOP)
         return game_shop_buy(game, game->menu_index);
-    if (game->mode == GAME_MODE_ENCOUNTER &&
-        event->device == KITTYIN_DEVICE_GAMEPAD)
-        return game_battle_command(
-            game, (fantasy_command)game->input_command_cursor);
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        return game_confirm_battle_command(game);
     return game_action(game);
 }
 
@@ -719,6 +718,9 @@ static game_input_outcome apply_system_menu(
             outcome.event = game_toggle_accessibility(game);
         } else if (selected == 5) {
             (void)game_close_system_menu(game);
+            outcome.event = game_open_battle_settings(game);
+        } else if (selected == 6) {
+            (void)game_close_system_menu(game);
             outcome.request = GAME_INPUT_REQUEST_QUIT;
         }
     } else if (action == GAME_INPUT_ACCESSIBILITY) {
@@ -731,6 +733,28 @@ static game_input_outcome apply_system_menu(
             action == GAME_INPUT_SAVE ? GAME_INPUT_REQUEST_SAVE :
             (action == GAME_INPUT_LOAD ? GAME_INPUT_REQUEST_LOAD :
              GAME_INPUT_REQUEST_QUIT);
+    }
+    return outcome;
+}
+
+static game_input_outcome apply_battle_settings_menu(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+    if (action == GAME_INPUT_UP || action == GAME_INPUT_DOWN) {
+        outcome.event = game_move_battle_settings(
+            game, action == GAME_INPUT_UP ? -1 : 1);
+    } else if (action == GAME_INPUT_LEFT ||
+               action == GAME_INPUT_RIGHT) {
+        outcome.event = game_adjust_battle_setting(
+            game, action == GAME_INPUT_LEFT ? -1 : 1);
+    } else if (action == GAME_INPUT_CONFIRM) {
+        outcome.event = game_adjust_battle_setting(game, 1);
+    } else if (action == GAME_INPUT_CANCEL ||
+               action == GAME_INPUT_MENU) {
+        outcome.event = game_close_battle_settings(game);
     }
     return outcome;
 }
@@ -754,8 +778,12 @@ game_input_outcome game_input_apply(game_state *game,
     game_set_prompt_device(
         game, event->device == KITTYIN_DEVICE_GAMEPAD ?
         GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
-    if (game->input_system_open != 0)
+    if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_SYSTEM)
         return apply_system_menu(game, action);
+    if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
+        return apply_battle_settings_menu(game, action);
 
     if (action >= GAME_INPUT_UP && action <= GAME_INPUT_RIGHT) {
         outcome.event = apply_direction(game, event, action);
@@ -778,7 +806,8 @@ game_input_outcome game_input_apply(game_state *game,
                 game, action == GAME_INPUT_COMMAND_PREVIOUS ? -1 : 1);
     } else if (action == GAME_INPUT_MENU) {
         outcome.event = game->mode == GAME_MODE_ENCOUNTER ?
-            game_toggle_battle_pause(game) : game_menu_action(game, 0);
+            game_open_battle_settings(game) :
+            game_menu_action(game, 0);
     } else if (action == GAME_INPUT_FORMATION) {
         outcome.event = game_open_formation(game);
     } else if (action == GAME_INPUT_CHRONICLE) {
@@ -836,9 +865,10 @@ game_input_outcome game_input_apply(game_state *game,
                  game->mode != GAME_MODE_ENCOUNTER)
             outcome.event = game_standard_attack(game);
         else if (game->mode == GAME_MODE_ENCOUNTER) {
+            if (game->input_command_cursor != command)
+                game->input_turn_armed = 0;
             game->input_command_cursor = command;
-            outcome.event = game_battle_command(
-                game, (fantasy_command)command);
+            outcome.event = game_confirm_battle_command(game);
         }
     } else if (action >= GAME_INPUT_SIGNATURE_1 &&
                action <= GAME_INPUT_SIGNATURE_4) {
@@ -1306,5 +1336,319 @@ bool game_input_selftest(uint32_t *hash, char *error, size_t error_size)
         *hash = kilixstate_crc32(report, sizeof report);
     if (error != NULL && error_size > 0u) error[0] = '\0';
     game_input_shutdown(&input);
+    return true;
+}
+
+bool game_battle_settings_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    kittyin_action_event action;
+    game_input_outcome outcome;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t offset = 0u;
+    uint32_t party_gauge;
+    uint32_t enemy_gauge;
+    uint32_t settings_tick;
+    uint32_t payload_crc;
+    uint32_t memory_payload_crc;
+    uint32_t memory_word;
+    size_t encoded_size;
+    int navigation_steps = 0;
+    int confirmation_steps = 0;
+    int guard;
+    int index;
+
+    game_init(&game);
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return fail_input_test(
+            error, error_size,
+            "controller could not open the system settings route");
+    action = test_action(
+        GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+    for (index = 0; index < 5; ++index) {
+        (void)game_input_apply(&game, &action);
+        navigation_steps++;
+    }
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_BATTLE_SETTINGS ||
+        game.input_system_cursor != 0)
+        return fail_input_test(
+            error, error_size,
+            "controller could not enter battle settings");
+
+    for (index = 0; index < GAME_BATTLE_SETTING_COUNT; ++index) {
+        action = test_action(
+            GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM)
+            return fail_input_test(
+                error, error_size,
+                "controller could not adjust a battle setting");
+        navigation_steps++;
+        if (index + 1 < GAME_BATTLE_SETTING_COUNT) {
+            action = test_action(
+                GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+            if (game_input_apply(&game, &action).event !=
+                    GAME_EVENT_CONFIRM)
+                return fail_input_test(
+                    error, error_size,
+                    "controller could not move through battle settings");
+            navigation_steps++;
+        }
+    }
+    if (game.atb_mode != FANTASY_ATB_ACTIVE ||
+        game.battle_settings != FANTASY_BATTLE_SETTING_MASK_ALL ||
+        game.prompt_device != GAME_PROMPT_CONTROLLER ||
+        GAME_AUTO_BATTLE_OFFERED != 0)
+        return fail_input_test(
+            error, error_size,
+            "battle settings did not apply the declared policy");
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.atb_mode != FANTASY_ATB_ACTIVE ||
+        restored.battle_settings !=
+            FANTASY_BATTLE_SETTING_MASK_ALL)
+        return fail_input_test(
+            error, error_size,
+            "battle setting persistence diverged");
+
+    game = restored;
+    game.party[0].learned_spells |= UINT32_C(1) << 13u;
+    game.selected_party = 2;
+    game.selected_spell = 13;
+    game.selected_unique = 0;
+    game.command_input = 3;
+    if (game_begin_encounter_id(&game, 0) !=
+            GAME_EVENT_ENCOUNTER ||
+        game.selected_party != 2 ||
+        game.selected_spell != 13 ||
+        game.selected_unique != 0 ||
+        game.command_input != 3)
+        return fail_input_test(
+            error, error_size,
+            "cursor memory did not enter the encounter");
+    game.party_atb[0].gauge = FANTASY_ATB_GAUGE_MAX - UINT32_C(1);
+    game_update(&game);
+    if (game.ready_count < 1 ||
+        game.active_member != 0 ||
+        game.party_atb[0].phase != FANTASY_ATB_SELECTING)
+        return fail_input_test(
+            error, error_size,
+            "pause-on-ready fixture did not become ready");
+    party_gauge = game.party_atb[1].gauge;
+    enemy_gauge = game.enemy_atb[0].gauge;
+    game_update(&game);
+    if (game.party_atb[1].gauge != party_gauge ||
+        game.enemy_atb[0].gauge != enemy_gauge)
+        return fail_input_test(
+            error, error_size,
+            "pause-on-ready advanced an uncommitted gauge");
+
+    if (game_cycle_spell(&game, 1) != GAME_EVENT_CONFIRM ||
+        game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST)
+        return fail_input_test(
+            error, error_size,
+            "nested ability context was not reachable");
+    action = test_action(
+        GAME_INPUT_MENU, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open !=
+            GAME_INPUT_OVERLAY_BATTLE_SETTINGS ||
+        game.atb_context != FANTASY_ATB_CONTEXT_SETTINGS ||
+        game.input_settings_context !=
+            FANTASY_ATB_CONTEXT_ABILITY_LIST)
+        return fail_input_test(
+            error, error_size,
+            "battle settings were not reachable during combat");
+    settings_tick = game.atb_tick;
+    game_update(&game);
+    if (game.atb_tick != settings_tick)
+        return fail_input_test(
+            error, error_size,
+            "open battle settings did not hard-pause simulation");
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST ||
+        game.input_settings_context != FANTASY_ATB_CONTEXT_NONE)
+        return fail_input_test(
+            error, error_size,
+            "battle settings did not restore command context");
+    if (game_cycle_spell(&game, -1) != GAME_EVENT_CONFIRM ||
+        game.selected_spell != 13)
+        return fail_input_test(
+            error, error_size,
+            "ability cursor did not survive settings context");
+
+    action = test_action(
+        GAME_INPUT_COMMAND_NEXT, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_CONFIRM ||
+        game.input_command_cursor != FANTASY_COMMAND_MAGIC)
+        return fail_input_test(
+            error, error_size,
+            "command-memory selection was unreachable");
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    confirmation_steps++;
+    if (outcome.event != GAME_EVENT_CONFIRM ||
+        game.input_turn_armed != 1 ||
+        game.battle_action.active)
+        return fail_input_test(
+            error, error_size,
+            "turn confirmation did not arm before commitment");
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.input_turn_armed != 1 ||
+        restored.input_command_cursor != FANTASY_COMMAND_MAGIC)
+        return fail_input_test(
+            error, error_size,
+            "armed turn confirmation did not round-trip");
+    game = restored;
+    outcome = game_input_apply(&game, &action);
+    confirmation_steps++;
+    if (outcome.event != GAME_EVENT_MAGIC ||
+        game.input_turn_armed != 0 ||
+        !game.battle_action.active ||
+        game.battle_action.command != FANTASY_COMMAND_MAGIC ||
+        ((game.party[0].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT) !=
+            (uint32_t)FANTASY_COMMAND_MAGIC)
+        return fail_input_test(
+            error, error_size,
+            "confirmed command did not enter per-roster memory");
+
+    if (!game_validate(&game, error, error_size))
+        return false;
+    encoded_size = game_save_encode(&game, payload);
+    if (encoded_size != GAME_SAVE_BYTES)
+        return fail_input_test(
+            error, error_size,
+            "remembered combat state could not be encoded");
+    if (!game_save_decode(&restored, payload, sizeof payload))
+        return fail_input_test(
+            error, error_size,
+            "remembered combat state could not be decoded");
+    if (restored.battle_settings !=
+            FANTASY_BATTLE_SETTING_MASK_ALL ||
+        restored.input_command_cursor != FANTASY_COMMAND_MAGIC ||
+        restored.selected_party != 2 ||
+        restored.selected_spell != 13 ||
+        restored.selected_unique != 0 ||
+        restored.command_input != 3 ||
+        ((restored.party[0].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT) !=
+            (uint32_t)FANTASY_COMMAND_MAGIC)
+        return fail_input_test(
+            error, error_size,
+            "command and cursor memory did not round-trip");
+    if (!game_validate(&restored, error, error_size))
+        return false;
+    payload_crc = kilixstate_crc32(payload, sizeof payload);
+
+    game = restored;
+    for (guard = 0; game.battle_action.active && guard < 64; ++guard)
+        game_update(&game);
+    if (game.battle_action.active)
+        return fail_input_test(
+            error, error_size,
+            "first remembered command did not complete");
+    game.party_atb[1].gauge =
+        FANTASY_ATB_GAUGE_MAX - UINT32_C(1);
+    game_update(&game);
+    if (game.active_member != 1 ||
+        game.party_atb[1].phase != FANTASY_ATB_SELECTING ||
+        game.input_command_cursor != FANTASY_COMMAND_ATTACK)
+        return fail_input_test(
+            error, error_size,
+            "second roster memory fixture did not become ready");
+    action = test_action(
+        GAME_INPUT_COMMAND_4, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    confirmation_steps++;
+    if (outcome.event != GAME_EVENT_CONFIRM ||
+        game.input_turn_armed != 1)
+        return fail_input_test(
+            error, error_size,
+            "second roster confirmation did not arm");
+    outcome = game_input_apply(&game, &action);
+    confirmation_steps++;
+    if (outcome.event != GAME_EVENT_DEFEND ||
+        game.input_turn_armed != 0 ||
+        !game.battle_action.active)
+        return fail_input_test(
+            error, error_size,
+            "second roster command did not commit");
+    memory_word =
+        ((game.party[0].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT) << 8u |
+        ((game.party[1].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT);
+    if (memory_word !=
+        ((uint32_t)FANTASY_COMMAND_MAGIC << 8u |
+         (uint32_t)FANTASY_COMMAND_DEFEND) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.input_command_cursor != FANTASY_COMMAND_DEFEND ||
+        ((restored.party[0].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT) !=
+            (uint32_t)FANTASY_COMMAND_MAGIC ||
+        ((restored.party[1].command_state &
+          FANTASY_COMMAND_MEMORY_MASK) >>
+         FANTASY_COMMAND_MEMORY_SHIFT) !=
+            (uint32_t)FANTASY_COMMAND_DEFEND)
+        return fail_input_test(
+            error, error_size,
+            "per-roster command memory diverged");
+    memory_payload_crc =
+        kilixstate_crc32(payload, sizeof payload);
+
+    report_u32(report, &offset, UINT32_C(0x42535431));
+    report_u32(
+        report, &offset, (uint32_t)GAME_BATTLE_SETTING_COUNT);
+    report_u32(report, &offset, game.battle_settings);
+    report_u32(report, &offset, (uint32_t)game.atb_mode);
+    report_u32(report, &offset, (uint32_t)navigation_steps);
+    report_u32(report, &offset, (uint32_t)GAME_AUTO_BATTLE_OFFERED);
+    report_u32(report, &offset, memory_word);
+    report_u32(report, &offset, (uint32_t)game.selected_party);
+    report_u32(report, &offset, (uint32_t)game.selected_spell);
+    report_u32(report, &offset, (uint32_t)game.command_input);
+    report_u32(report, &offset, party_gauge);
+    report_u32(report, &offset, enemy_gauge);
+    report_u32(report, &offset, memory_payload_crc);
+    report_u32(report, &offset, (uint32_t)confirmation_steps);
+    report_u32(
+        report, &offset,
+        (uint32_t)restored.input_command_cursor);
+    report_u32(report, &offset, payload_crc);
+    if (offset != sizeof report)
+        return fail_input_test(
+            error, error_size,
+            "battle settings report length drifted");
+    if (hash != NULL)
+        *hash = kilixstate_crc32(report, sizeof report);
+    if (error != NULL && error_size > 0u) error[0] = '\0';
     return true;
 }
