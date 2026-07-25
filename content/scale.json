@@ -109,7 +109,10 @@
       {"id": "optional.orchard-covenant", "event": "event.covenant-orchard"},
       {"id": "optional.meridian-covenant", "event": "event.covenant-meridian"},
       {"id": "optional.open-margin-trial", "event": "event.phase-five-finale"},
-      {"id": "optional.ten-covenant-federation", "event": "event.ten-covenant-federation"}
+      {"id": "optional.ten-covenant-federation", "event": "event.ten-covenant-federation"},
+      {"id": "optional.open-ledger-wager", "event": "event.open-ledger-wager"},
+      {"id": "optional.seedvault-guard", "event": "event.seedvault-guard"},
+      {"id": "optional.gale-vigil", "event": "event.gale-vigil"}
     ]
   }
 }

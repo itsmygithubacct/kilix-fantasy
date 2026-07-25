@@ -56,14 +56,14 @@ COLLECTION_COUNTS = {
     "item": 4,
     "zone": 17,
     "enemy": 31,
-    "formation": 40,
+    "formation": 43,
     "vehicle": 4,
     "world": 3,
     "region": 32,
     "service": 16,
-    "script": 26,
-    "event": 126,
-    "story_flag": 66,
+    "script": 29,
+    "event": 129,
+    "story_flag": 69,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -482,8 +482,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 6,
-            "rules contract version must be 6")
+    require(document["contract_version"] == 7,
+            "rules contract version must be 7")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")

@@ -20,9 +20,9 @@ traversable postgame. Broader content-scale production remains in progress.
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
   Starling Kite have data-defined terrain masks, speed, encounter policy,
   world availability, boarding, parking, and landing behavior.
-- A resumable event VM executes 28 bounded operations for dialogue, choices,
+- A resumable event VM executes 29 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
-  variables, goods, money, battles, transitions, vehicles, services, world
+  variables, goods, money, atomic wagers, battles, transitions, vehicles, services, world
   changes, party control, checkpoints, objectives, cinematics, temporary
   forms, and semantic eligibility branches. Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
@@ -33,6 +33,15 @@ traversable postgame. Broader content-scale production remains in progress.
   Atlas and all ten enable Quoin's surrender. The Common Road, Open Margin,
   and Living Atlas endings are selected from durable route history, and each
   returns the full roster to an explorable Manyroad.
+- Three optional Manyroad rule sequences compose the event and objective
+  systems without special-case combat: the Open Ledger atomically stakes a
+  witnessed purse before a rewardless duel, Seedvault Guard requires threats
+  to be removed without striking its protected Constellation Loom, and Gale
+  Vigil ends on exactly the sixth resolved pulse. All three are repeatable;
+  only the first wager pays a prize, while later exhibitions and the other
+  challenges suppress ordinary battle rewards. The deterministic
+  `--special-sequence-test` covers replay, refusal, insufficient funds,
+  skip, failure, and save/resume boundaries.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
   guest, unavailable, separated, injured, and departed states preserve each
@@ -141,7 +150,7 @@ order, bounded target/effect records, stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 484 stable IDs, including
+portable packages. The rules manifest freezes 496 stable IDs, including
 semantic story flags, worlds, vehicles, encounter regions, services, scripts,
 and authored events.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
@@ -189,7 +198,7 @@ make package
 the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
-schema-negative tests, deterministic telemetry privacy checks,
+schema-negative tests, deterministic special-sequence replay and telemetry privacy checks,
 checksum/traversal rejection, byte-reproducible packaging, and
 extracted-package smoke tests.
 `make authoring-gate` additionally audits the external sound provider when its

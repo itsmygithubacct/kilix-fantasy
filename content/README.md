@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-4 schema requires:
+The version-7 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -23,8 +23,11 @@ The version-4 schema requires:
   affinities, condition immunities, reaction traits, AI patterns, and rewards;
 - one-to-three-enemy encounters with explicit normal, preemptive, back,
   pincer, or side formation, defeat-all, survival, protected-target, or
-  scripted objective, and escape policy; and
-- one-to-four shop entries granting exactly one in-range item stack or gear
+  scripted objective, escape policy, and optional reward suppression for
+  reusable challenges;
+- finite event programs with atomic, balance-checked wager operations and
+  skip-safe durable postconditions; and
+- one-to-twenty-four shop entries granting exactly one in-range item stack or gear
   unlock.
 
 Run `make test-content` after editing. The compiler rejects unknown tiles,

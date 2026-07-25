@@ -260,6 +260,9 @@ def execute_script(
             collection[b] = collection.get(b, 0) + c
         elif op == "money":
             state["money"] += a
+        elif op == "wager":
+            variables[a] = 1
+            state["money"] -= b
         elif op == "roster":
             state["roster"][a] = b
         elif op == "party":

@@ -103,6 +103,7 @@ EVENT_OPCODES = {
     "cinematic": "FANTASY_EVENT_OP_CINEMATIC",
     "form": "FANTASY_EVENT_OP_FORM",
     "branch-flag": "FANTASY_EVENT_OP_BRANCH_FLAG",
+    "wager": "FANTASY_EVENT_OP_WAGER",
     "end": "FANTASY_EVENT_OP_END",
 }
 ELEMENTS = {
@@ -1279,6 +1280,8 @@ def load_campaign(path: Path) -> dict:
             fail(f"encounter {index} defeat-all objective value must be zero")
         if encounter.get("escape") not in ("normal", "locked"):
             fail(f"encounter {index} escape policy is invalid")
+        if encounter.get("rewards", "normal") not in ("normal", "none"):
+            fail(f"encounter {index} reward policy is invalid")
         if encounter["boss"] == 1 and encounter["escape"] != "locked":
             fail(f"encounter {index} boss escape policy must be locked")
         cinematic = encounter.get("on_complete_cinematic")
@@ -1585,6 +1588,10 @@ def load_campaign(path: Path) -> dict:
                     or (op == "money" and (
                         not -100000 <= a <= 100000
                         or b != 0 or c != 0 or text
+                    ))
+                    or (op == "wager" and (
+                        not 0 <= a < 4 or not 1 <= b <= 100000
+                        or c != 0 or text
                     ))
                     or (op == "battle" and (
                         not 0 <= a < len(encounters)
@@ -2431,6 +2438,7 @@ def render_header(data: dict, source: Path) -> str:
             f"{1 if encounter['escape'] == 'normal' else 0}, "
             f"{len(encounter['enemies'])}, "
             + "{" + ", ".join(map(str, formation)) + "}, "
+            + f"{1 if encounter.get('rewards', 'normal') == 'normal' else 0}, "
             + cinematic_value + "},"
         )
     lines.append("};")

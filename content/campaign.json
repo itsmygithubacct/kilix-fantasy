@@ -67,7 +67,10 @@
     "ending.common-road",
     "ending.open-margin",
     "ending.living-atlas",
-    "story.manyroad-briefing"
+    "story.manyroad-briefing",
+    "challenge.open-ledger-wager",
+    "challenge.seedvault-guard",
+    "challenge.gale-vigil"
   ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -1829,7 +1832,7 @@
         {
           "world": "world.manyroad", "name": "Mosswake Shared Burrows",
           "encounter_region": "region.mosswake-routes", "music": 7, "backdrop": 3,
-          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.N....#", "#..~~==.....==~~...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....V....!.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.N....#", "#..~~==.....==~~...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....V....P.......#", "#.................>#", "####################"]
         }
       ]
     },
@@ -1871,7 +1874,7 @@
         {
           "world": "world.manyroad", "name": "Revised Orrery",
           "encounter_region": "region.orrery-reach", "music": 7, "backdrop": 3,
-          "rows": ["####################", "#>.................#", "#..^^^^.....~~==...#", "#..^..^.....~..=...#", "#..^..^.P...~..N...#", "#..^^^^.....~~==...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....A....!.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..^^^^.....~~==...#", "#..^..^.....~..=...#", "#..^..^.P...~..N...#", "#..^^^^.....~~==...#", "#........+.........#", "#...S.........C....#", "#..................#", "#.....A....P.......#", "#.................>#", "####################"]
         }
       ]
     },
@@ -1892,7 +1895,7 @@
         {
           "world": "world.manyroad", "name": "Pale Orchard Assembly",
           "encounter_region": "region.pale-orchard", "music": 7, "backdrop": 3,
-          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.P....#", "#..~~==.....==~~...#", "#........+.........#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.P....#", "#..~~==.....==~~...#", "#........+.........#", "#...N.........C....#", "#.......N..........#", "#.....V....P.......#", "#.................>#", "####################"]
         }
       ]
     },
@@ -2586,6 +2589,64 @@
         {"op": "objective", "args": [99, 0, 0], "text": "The road remains open. Explore the Manyroad and review the Chronicle."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.open-ledger-wager",
+      "program": [
+        {"op": "branch-flag", "args": [1, "challenge.open-ledger-wager", 15], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The Open Ledger posts one prize, one stake, and every witness."},
+        {"op": "choice", "args": [0, 1, 0], "text": "Stake 80 gil|Leave the slate"},
+        {"op": "branch", "args": [0, 0, 13], "text": ""},
+        {"op": "wager", "args": [1, 80, 0], "text": ""},
+        {"op": "branch", "args": [1, 0, 11], "text": ""},
+        {"op": "battle", "args": [40, 0, 0], "text": ""},
+        {"op": "money", "args": [240, 0, 0], "text": ""},
+        {"op": "flag", "args": [0, "challenge.open-ledger-wager", 0], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The ledger returns the stake and pays the witnessed prize."},
+        {"op": "branch", "args": [1, 1, 22], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The ledger will not open a duel on borrowed coin."},
+        {"op": "branch", "args": [1, 0, 22], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: No debt, no shame. The slate stays open."},
+        {"op": "branch", "args": [0, 0, 22], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The prize is settled. Exhibition terms carry no stake."},
+        {"op": "choice", "args": [0, 1, 0], "text": "Enter exhibition|Leave the slate"},
+        {"op": "branch", "args": [0, 0, 21], "text": ""},
+        {"op": "battle", "args": [40, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Clean measure. The witnesses keep the result, not your coin."},
+        {"op": "branch", "args": [0, 1, 22], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The exhibition waits for another road."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "wager", "args": [1, 80, 0], "text": ""},
+        {"op": "money", "args": [240, 0, 0], "text": ""},
+        {"op": "flag", "args": [0, "challenge.open-ledger-wager", 0], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.seedvault-guard",
+      "program": [
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: Cut the burrowers away. The bright seedvault must remain standing."},
+        {"op": "battle", "args": [41, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The seed names reached both shores without becoming a weapon."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.gale-vigil",
+      "program": [
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Six forecast pulses. Hold the ring; the storm need not be conquered."},
+        {"op": "battle", "args": [42, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: The sixth pulse passed. Survival revised the forecast."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
@@ -2732,7 +2793,10 @@
     {"id": "event.atlas-measure", "zone": 14, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.atlas-measure", "requires": ["story.last-atlas-open"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.atlas-measure", "lines": ["The Measure mechanism rejects every unrecorded life.", "", ""]},
     {"id": "event.atlas-seal", "zone": 14, "x": 14, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.atlas-seal", "requires": ["story.last-atlas-open"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.atlas-seal", "lines": ["The Seal mechanism closes every published revision.", "", ""]},
     {"id": "event.cairn-refusal", "zone": 14, "x": 9, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "character.cairn-crown-refused", "requires": ["boss.atlas-needle", "boss.atlas-measure", "boss.atlas-seal"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.cairn-refusal", "lines": ["The empty Crown waits for Cairn to inherit it.", "", ""]},
-    {"id": "event.last-atlas-confrontation", "zone": 14, "x": 14, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.last-atlas-complete", "requires": ["character.cairn-crown-refused"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.last-atlas-confrontation", "lines": ["Neral Quoin waits at the Authority Leaf.", "", ""]}
+    {"id": "event.last-atlas-confrontation", "zone": 14, "x": 14, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.last-atlas-complete", "requires": ["character.cairn-crown-refused"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.last-atlas-confrontation", "lines": ["Neral Quoin waits at the Authority Leaf.", "", ""]},
+    {"id": "event.open-ledger-wager", "zone": 13, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.open-ledger-wager", "lines": ["The Open Ledger posts a witnessed duel and an exact purse.", "", ""]},
+    {"id": "event.seedvault-guard", "zone": 10, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.seedvault-guard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.seedvault-guard", "lines": ["Mosswake asks the party to separate attackers from a living seedvault.", "", ""]},
+    {"id": "event.gale-vigil", "zone": 12, "x": 11, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "challenge.gale-vigil", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.gale-vigil", "lines": ["The Revised Orrery opens a six-pulse storm vigil.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -2807,7 +2871,10 @@
     {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29]},
     {"zone": 14, "boss": 1, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29, 29]},
     {"zone": 14, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [29, 26]},
-    {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [30]}
+    {"zone": 14, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [30]},
+    {"zone": 13, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [28]},
+    {"zone": 10, "boss": 0, "formation": "side", "objective": {"kind": "protect", "value": 0, "target": 1}, "escape": "locked", "rewards": "none", "enemies": [20, 27, 21]},
+    {"zone": 12, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 6, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [25, 26]}
   ],
   "encounter_regions": [
     {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 6,
+  "contract_version": 7,
   "updated_at": "2026-07-24",
   "clock": {
     "fixed_step_hz": 60,
@@ -485,7 +485,10 @@
         "formation.atlas-needle",
         "formation.atlas-measure",
         "formation.atlas-seal",
-        "formation.neral-quoin"
+        "formation.neral-quoin",
+        "formation.open-ledger-wager",
+        "formation.seedvault-guard",
+        "formation.gale-vigil"
       ],
       "vehicle": [
         "vehicle.reed-skiff",
@@ -576,7 +579,10 @@
         "script.atlas-measure",
         "script.atlas-seal",
         "script.cairn-refusal",
-        "script.last-atlas-confrontation"
+        "script.last-atlas-confrontation",
+        "script.open-ledger-wager",
+        "script.seedvault-guard",
+        "script.gale-vigil"
       ],
       "event": [
         "event.ione-call",
@@ -704,7 +710,10 @@
         "event.atlas-measure",
         "event.atlas-seal",
         "event.cairn-refusal",
-        "event.last-atlas-confrontation"
+        "event.last-atlas-confrontation",
+        "event.open-ledger-wager",
+        "event.seedvault-guard",
+        "event.gale-vigil"
       ],
       "story_flag": [
         "story.ione-call",
@@ -772,7 +781,10 @@
         "ending.common-road",
         "ending.open-margin",
         "ending.living-atlas",
-        "story.manyroad-briefing"
+        "story.manyroad-briefing",
+        "challenge.open-ledger-wager",
+        "challenge.seedvault-guard",
+        "challenge.gale-vigil"
       ]
     },
     "legacy_index_bindings": {

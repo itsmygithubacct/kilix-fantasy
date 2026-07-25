@@ -51,7 +51,7 @@ class ContentScaleTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["major_sites"], 24)
         self.assertEqual(report["metrics"]["minor_interiors"], 0)
         self.assertEqual(report["metrics"]["enemy_records"], 31)
-        self.assertEqual(report["metrics"]["encounter_formations"], 40)
+        self.assertEqual(report["metrics"]["encounter_formations"], 43)
         self.assertEqual(report["submetrics"]["boss_setpieces"], 15)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:

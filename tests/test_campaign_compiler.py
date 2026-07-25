@@ -173,6 +173,15 @@ class CampaignCompilerTests(unittest.TestCase):
         )
         instruction["text"] = "../cinematic"
         self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        instruction = next(
+            entry
+            for script in campaign["scripts"]
+            for entry in script["program"]
+            if entry["op"] == "wager"
+        )
+        instruction["args"][1] = 0
+        self.rejected(campaign, "instruction .* contract")
 
     def test_runtime_domains_are_enforced(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -201,6 +210,9 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["encounters"][5]["escape"] = "normal"
         self.rejected(campaign, "boss escape")
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][-3]["rewards"] = "unbounded"
+        self.rejected(campaign, "reward policy")
 
     def test_affinities_and_traits_are_unambiguous(self) -> None:
         campaign = deepcopy(self.campaign)

@@ -71,6 +71,7 @@
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe7c0cbfe)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x3dacc2a5)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xaa43a736)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -649,7 +650,8 @@ typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_CINEMATIC = 25,
     FANTASY_EVENT_OP_FORM = 26,
     FANTASY_EVENT_OP_BRANCH_FLAG = 27,
-    FANTASY_EVENT_OP_COUNT = 28
+    FANTASY_EVENT_OP_WAGER = 28,
+    FANTASY_EVENT_OP_COUNT = 29
 } fantasy_event_opcode;
 
 typedef enum fantasy_event_kind {
@@ -804,6 +806,7 @@ typedef struct fantasy_encounter_data {
     int escape_allowed;
     int enemy_count;
     int enemies[FANTASY_ENEMY_COUNT];
+    int rewards_allowed;
     const char *on_complete_cinematic;
 } fantasy_encounter_data;
 
@@ -1443,6 +1446,8 @@ void game_autopilot(game_state *game);
 bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_special_sequence_selftest(uint32_t *hash, char *error,
+                                    size_t error_size);
 
 size_t game_save_encode(const game_state *game,
                         uint8_t payload[GAME_SAVE_BYTES]);

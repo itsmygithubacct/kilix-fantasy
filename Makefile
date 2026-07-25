@@ -106,6 +106,7 @@ test: $(BIN) test-headless test-content test-audio test-graphics test-link
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
+	./$(BIN) --special-sequence-test
 	./$(BIN) --telemetry-test build/telemetry.json
 	./$(BIN) --render-test build/skeleton.ppm
 	./$(BIN) --cinematic-render-test build/cinematic.ppm

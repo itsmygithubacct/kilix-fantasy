@@ -45,12 +45,12 @@ version-11 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
-The Phase 5 fixture executes all 28 event operations, saves during a timed
+The Phase 5 fixture executes all 29 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 126 events, 32 encounter regions, every recovery route,
+world/zone variants, 129 events, 32 encounter regions, every recovery route,
 all three ending eligibility paths, and postgame reachability from authored
 data; its negative cases reject a stranded traversal role, missing finale,
 unsafe transformation checkpoint, or divergent ending postcondition.
@@ -62,6 +62,12 @@ outcome counters, the enforced CRC, the explicit opt-in scope, and the absence
 of network, wall-clock timestamps, free-text, path, and identity data. The
 in-process fixture also proves that telemetry resets across a save/load
 session boundary.
+
+`test_special_sequences.py` replays the Open Ledger wager, Seedvault Guard,
+and Gale Vigil twice against a fixed CRC. The in-process fixture rejects an
+underfunded stake, proves skip settles the exact net prize once, resumes the
+duel and both objective types through saves, prevents repeat prizes, exercises protected
+target failure, and completes endurance on exactly its sixth pulse.
 
 Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three

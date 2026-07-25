@@ -130,6 +130,28 @@ static int campaign_test(void)
     return EXIT_SUCCESS;
 }
 
+static int special_sequence_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_special_sequence_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL special-sequence: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_SPECIAL_SEQUENCE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL special-sequence hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_SPECIAL_SEQUENCE_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS special-sequence game=%s sequences=3 replay=deterministic "
+        "hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static bool write_bytes(const char *path, const char *bytes, size_t size)
 {
     FILE *stream;
@@ -953,7 +975,8 @@ static int run_interactive(const char *telemetry_path)
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
-        "usage: %s [--selftest | --campaign-test | --render-test FILE | "
+        "usage: %s [--selftest | --campaign-test | "
+        "--special-sequence-test | --render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
@@ -967,6 +990,8 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
+    if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
+        return special_sequence_test();
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-render-test") == 0)

@@ -2635,13 +2635,17 @@ static void complete_battle(game_state *game)
         FANTASY_ENCOUNTERS[game->encounter_id].on_complete_cinematic : NULL;
     gil_before = game->gil;
     telemetry_capture_knockouts(game);
-    for (index = 0; index < game->enemy_count; ++index) {
-        int kind = game->enemies[index].kind;
-        if (kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
-            xp += FANTASY_ENEMY_CATALOG[kind].xp;
-            reward += FANTASY_ENEMY_CATALOG[kind].gil;
-            magic_points +=
-                FANTASY_ENEMY_CATALOG[kind].magic_points;
+    if (game->encounter_id < 0 ||
+        game->encounter_id >= FANTASY_ENCOUNTER_COUNT ||
+        FANTASY_ENCOUNTERS[game->encounter_id].rewards_allowed != 0) {
+        for (index = 0; index < game->enemy_count; ++index) {
+            int kind = game->enemies[index].kind;
+            if (kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
+                xp += FANTASY_ENEMY_CATALOG[kind].xp;
+                reward += FANTASY_ENEMY_CATALOG[kind].gil;
+                magic_points +=
+                    FANTASY_ENEMY_CATALOG[kind].magic_points;
+            }
         }
     }
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
@@ -6499,6 +6503,7 @@ static bool skip_mutation_was_applied(
         return false;
     if (instruction->op != FANTASY_EVENT_OP_GOODS &&
         instruction->op != FANTASY_EVENT_OP_MONEY &&
+        instruction->op != FANTASY_EVENT_OP_WAGER &&
         !(instruction->op == FANTASY_EVENT_OP_VARIABLE &&
           instruction->a == 1) &&
         !(instruction->op == FANTASY_EVENT_OP_FLAG &&
@@ -6641,6 +6646,18 @@ static bool apply_event_operation(
         game->gil = saturating_add_int(game->gil, instruction->a);
         if (game->gil < 0) game->gil = 0;
         telemetry_record_gil_change(game, index);
+        return true;
+    case FANTASY_EVENT_OP_WAGER:
+        if (game->gil < instruction->b) {
+            game->event_variables[instruction->a] = 0;
+            set_message(game, "The party cannot cover the posted stake.");
+            return true;
+        }
+        index = game->gil;
+        game->gil -= instruction->b;
+        game->event_variables[instruction->a] = 1;
+        telemetry_record_gil_change(game, index);
+        set_message(game, "The witness ledger holds the posted stake.");
         return true;
     case FANTASY_EVENT_OP_TRANSITION:
         game->zone = instruction->a;
@@ -13833,6 +13850,281 @@ static bool test_run_script_event_id(
     return game->event_script < 0 &&
            game->mode == GAME_MODE_WORLD &&
            game_validate(game, NULL, 0u);
+}
+
+static bool test_prepare_special_sequence(game_state *game, int gil)
+{
+    int prerequisite;
+    if (!game) return false;
+    game_init(game);
+    prerequisite = game_story_flag_find("story.pale-orchard-reunion");
+    return prerequisite >= 0 &&
+           story_flag_assign(game, prerequisite, true) &&
+           game_set_world_state(
+               game, FANTASY_WORLD_MANYROAD, 13, 11, 9) &&
+           (game->gil = gil) == gil &&
+           game_validate(game, NULL, 0u);
+}
+
+static bool test_start_special_battle(
+    game_state *game, const char *event_id, int expected_encounter)
+{
+    const fantasy_event_data *event;
+    int event_index = test_event_index_by_id(event_id);
+    int guard = 0;
+    game_event result;
+    if (!game || event_index < 0) return false;
+    event = &FANTASY_EVENTS[event_index];
+    if (!game_set_world_state(
+            game, FANTASY_WORLD_MANYROAD,
+            event->zone, event->x, event->y))
+        return false;
+    result = game_action(game);
+    if (result == GAME_EVENT_NONE || result == GAME_EVENT_ERROR ||
+        game->event_script != event_index)
+        return false;
+    while (game->event_script >= 0 &&
+           game->mode != GAME_MODE_ENCOUNTER &&
+           guard++ < 32) {
+        if (game->mode == GAME_MODE_EVENT ||
+            game->mode == GAME_MODE_DIALOGUE ||
+            game->mode == GAME_MODE_CHOICE ||
+            game->mode == GAME_MODE_CINEMATIC)
+            result = game_action(game);
+        else
+            return false;
+        if (result == GAME_EVENT_ERROR) return false;
+    }
+    return guard <= 32 &&
+           game->mode == GAME_MODE_ENCOUNTER &&
+           game->encounter_id == expected_encounter &&
+           game->event_script == event_index &&
+           game_validate(game, NULL, 0u);
+}
+
+static bool test_finish_special_script(game_state *game)
+{
+    return game && game->event_script >= 0 &&
+           game->mode != GAME_MODE_ENCOUNTER &&
+           drive_authored_event(game, 64);
+}
+
+static void test_special_report_field(
+    uint8_t report[64], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 64u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_special_sequence_fixture(
+    uint8_t report[64], char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    fantasy_resolution resolution = {0};
+    uint8_t payload[GAME_SAVE_BYTES];
+    size_t report_offset = 0u;
+    int wager_after_stake;
+    int wager_after_prize;
+    int wager_after_repeat;
+    int protected_hp;
+    int step;
+
+    if (!report) return fail_test(
+        error, error_size, "special sequence report buffer is missing");
+    (void)memset(report, 0, 64u);
+
+    if (!test_prepare_special_sequence(&game, 79) ||
+        !test_run_script_event_id(
+            &game, "event.open-ledger-wager", false, false) ||
+        game.gil != 79 ||
+        game_story_flag(&game, "challenge.open-ledger-wager"))
+        return fail_test(
+            error, error_size,
+            "underfunded Open Ledger wager changed money or completion");
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_run_script_event_id(
+            &game, "event.open-ledger-wager", true, false) ||
+        game.gil != 1160 ||
+        !game_story_flag(&game, "challenge.open-ledger-wager"))
+        return fail_test(
+            error, error_size,
+            "Open Ledger accessibility skip did not settle the net prize");
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_start_special_battle(
+            &game, "event.open-ledger-wager", 40) ||
+        game.gil != 920 ||
+        game.escape_allowed != 0 ||
+        FANTASY_ENCOUNTERS[40].rewards_allowed != 0)
+        return fail_test(
+            error, error_size,
+            "Open Ledger did not apply its atomic stake contract");
+    wager_after_stake = game.gil;
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_ENCOUNTER ||
+        restored.encounter_id != 40 ||
+        restored.event_script != game.event_script ||
+        restored.gil != wager_after_stake ||
+        !test_finish_encounter_immediately(&restored, 128) ||
+        restored.gil != 1160 ||
+        !test_finish_special_script(&restored) ||
+        !game_story_flag(
+            &restored, "challenge.open-ledger-wager"))
+        return fail_test(
+            error, error_size,
+            "Open Ledger victory did not resume and settle exactly once");
+    wager_after_prize = restored.gil;
+    game = restored;
+    {
+        int xp_before = game.party[0].xp;
+        if (!test_start_special_battle(
+                &game, "event.open-ledger-wager", 40) ||
+            game.gil != wager_after_prize ||
+            !test_finish_encounter_immediately(&game, 128) ||
+            !test_finish_special_script(&game) ||
+            game.gil != wager_after_prize ||
+            game.party[0].xp != xp_before)
+            return fail_test(
+                error, error_size,
+                "Open Ledger exhibition granted a repeatable prize");
+    }
+    wager_after_repeat = game.gil;
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_start_special_battle(
+            &game, "event.seedvault-guard", 41) ||
+        game.objective != FANTASY_OBJECTIVE_PROTECT ||
+        game.objective_target != 1 ||
+        game.enemies[1].kind != 27 ||
+        game.escape_allowed != 0 ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload))
+        return fail_test(
+            error, error_size,
+            "Seedvault Guard did not enter a resumable protect objective");
+    protected_hp = restored.enemies[1].hp;
+    if (damage_enemy(
+            &restored, 0, restored.enemies[0].max_hp * 4,
+            FANTASY_ELEMENT_NONE) ||
+        restored.mode != GAME_MODE_ENCOUNTER ||
+        restored.enemies[1].hp != protected_hp ||
+        !damage_enemy(
+            &restored, 2, restored.enemies[2].max_hp * 4,
+            FANTASY_ELEMENT_NONE) ||
+        restored.enemies[1].hp != protected_hp ||
+        !test_finish_special_script(&restored) ||
+        !game_story_flag(
+            &restored, "challenge.seedvault-guard"))
+        return fail_test(
+            error, error_size,
+            "Seedvault Guard success did not preserve its protected target");
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_start_special_battle(
+            &game, "event.seedvault-guard", 41) ||
+        !damage_enemy(
+            &game, 1, game.enemies[1].max_hp * 4,
+            FANTASY_ELEMENT_NONE) ||
+        game.mode != GAME_MODE_WORLD ||
+        game.pending_event != GAME_EVENT_DEFEAT ||
+        game.event_script >= 0 ||
+        game_story_flag(&game, "challenge.seedvault-guard"))
+        return fail_test(
+            error, error_size,
+            "Seedvault Guard failure did not recall without completion");
+
+    if (!test_prepare_special_sequence(&game, 1000) ||
+        !test_start_special_battle(
+            &game, "event.gale-vigil", 42) ||
+        game.objective != FANTASY_OBJECTIVE_SURVIVE ||
+        game.objective_value != 6 ||
+        game.objective_progress != 0 ||
+        game.escape_allowed != 0)
+        return fail_test(
+            error, error_size,
+            "Gale Vigil did not enter its six-pulse endurance rule");
+    for (step = 0; step < 3; ++step) {
+        finish_resolution(&game, &resolution);
+        if (game.mode != GAME_MODE_ENCOUNTER ||
+            game.objective_progress != step + 1)
+            return fail_test(
+                error, error_size,
+                "Gale Vigil completed before the sixth pulse");
+    }
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.objective_progress != 3)
+        return fail_test(
+            error, error_size,
+            "Gale Vigil midpoint did not survive save and load");
+    for (step = 3; step < 6; ++step) {
+        fantasy_resolution pulse = {0};
+        finish_resolution(&restored, &pulse);
+        if (step < 5 &&
+            (restored.mode != GAME_MODE_ENCOUNTER ||
+             restored.objective_progress != step + 1))
+            return fail_test(
+                error, error_size,
+                "Gale Vigil pulse boundary was not exact");
+    }
+    if (restored.mode == GAME_MODE_ENCOUNTER ||
+        !test_finish_special_script(&restored) ||
+        !game_story_flag(&restored, "challenge.gale-vigil"))
+        return fail_test(
+            error, error_size,
+            "Gale Vigil did not complete on its sixth pulse");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x53505131));
+    test_special_report_field(report, &report_offset, 79u);
+    test_special_report_field(report, &report_offset, 1000u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)wager_after_stake);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)wager_after_prize);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)wager_after_repeat);
+    test_special_report_field(report, &report_offset, 40u);
+    test_special_report_field(report, &report_offset, 41u);
+    test_special_report_field(report, &report_offset, 42u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)protected_hp);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)GAME_EVENT_DEFEAT);
+    test_special_report_field(report, &report_offset, 6u);
+    test_special_report_field(report, &report_offset, 3u);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_EVENT_COUNT);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_ENCOUNTER_COUNT);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_EVENT_OP_COUNT);
+    if (report_offset != 64u)
+        return fail_test(
+            error, error_size, "special sequence report length drifted");
+    return true;
+}
+
+bool game_special_sequence_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[64];
+    uint8_t second[64];
+    if (!test_special_sequence_fixture(first, error, error_size) ||
+        !test_special_sequence_fixture(second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "special sequence deterministic replays diverged");
+    if (hash)
+        *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
 }
 
 static bool telemetry_test_command(

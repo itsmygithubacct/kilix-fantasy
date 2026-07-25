@@ -25,6 +25,7 @@ def main() -> int:
             ("--version",),
             ("--selftest",),
             ("--campaign-test",),
+            ("--special-sequence-test",),
             ("--telemetry-test", str(root / "runtime-telemetry.json")),
             ("--audio-test",),
             ("--graphics-test",),
@@ -41,7 +42,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=2 telemetry=1 "
+        "PASS package runtime version=1 simulation=3 telemetry=1 "
         "audio=1 graphics=1 render=2"
     )
     return 0
