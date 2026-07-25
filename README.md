@@ -1,17 +1,30 @@
 # Kilix Fantasy
 
 Kilix Fantasy is an original, data-driven party RPG campaign foundation built
-on the Kilix shared terminal-game stack. Version 0.7.0 contains a coherent
+on the Kilix shared terminal-game stack. Version 0.8.0 contains a coherent
 Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
-Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
+Hollow, the Sky Archive, and the multipart Crowned Wyrm finale, followed by a
+system-complete transformed-world fixture for the next campaign-production
+stage.
 
 ## Implemented campaign and RPG systems
 
-- Five authored overworld, town, dungeon, and interior zones with collision,
-  gated transitions, encounter regions, a shallow-water skiff, event triggers,
-  shops, treasure, save points, checkpoints, dialogue, and cutscenes.
-- Persistent quests and world flags that unlock routes, spells, equipment,
-  formation commands, boss encounters, and changed event presentation.
+- Five authored overworld, town, dungeon, and interior zones each have
+  Crowned, Overprint, and Manyroad variants. Collision, gated exits, ten
+  encounter regions, treasures, hazards, doors, shortcuts, landing markers,
+  puzzles, shops, inns, information, formation services, waystones, dialogue,
+  and scripted battles all come from campaign data.
+- Persistent quests and world flags unlock routes, spells, equipment,
+  formation commands, boss encounters, four common vehicles, and two major
+  world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
+  Starling Kite have data-defined terrain masks, speed, encounter policy,
+  world availability, boarding, parking, and landing behavior.
+- A resumable event VM executes 24 bounded operations for dialogue, choices,
+  map actors, party/roster changes, camera, waits, audio/effects, flags,
+  variables, goods, money, battles, transitions, vehicles, services, world
+  changes, party control, and checkpoints. Programs are limited to 32 steps
+  with forward-only branches; atomic skip programs converge on the same
+  durable postcondition without applying rewards twice.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
   guest, unavailable, separated, injured, and departed states preserve each
@@ -88,17 +101,19 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   The current Crystal Road chapter triggers and records `cin.crown-unbound`;
   the other ten approved scenes are packaged for their authored later-campaign
   hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 4 KiB version-9 saves preserve the complete campaign, cinematic,
+- Crash-safe 4 KiB version-10 saves preserve the complete campaign, cinematic,
   fifteen-member roster, active and separated party ownership, alternate
   forms, observed arts, command continuation, ATB gauges/ready order,
   in-flight action, and timing settings together with formation, objective,
   stable enemy identity, conditions, bestiary discovery, and battle-log
   continuation, six-slot equipment quantities, spell-source learning,
-  equipped summons, summon-use state, and permanent growth while retaining
+  equipped summons, summon-use state, permanent growth, world variants,
+  parked vehicles, independent party locations, encounter cadence, and exact
+  authored-event actors/camera/choice/battle continuation while retaining
   zeroed, validated expansion space. The bounded dispatcher explicitly
-  migrates version 8 and every retained version 1–7 format.
+  migrates version 9 and every retained version 1–8 format.
   Golden fixtures exercise the two smallest shipped payloads, while the
-  in-process suite verifies every migration path through version 8.
+  in-process suite verifies every migration path through version 9.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -107,7 +122,8 @@ order, bounded target/effect records, stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. Both contracts are included in
-portable packages.
+portable packages. The rules manifest freezes 221 stable IDs, including
+worlds, vehicles, encounter regions, services, scripts, and all 47 events.
 The game-local campaign and cinematic compilers validate their schemas,
 cross-references, localized copy, derivative checksums, and trigger links,
 then emit deterministic headers under `build/`; generated output is never
@@ -146,7 +162,8 @@ make package
 ```
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
-the 95-requirement profile report, the 24,000-tick deterministic campaign,
+the 95-requirement profile report, the data-derived pre/post world solver,
+the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, checksum/traversal rejection, byte-reproducible
 packaging, and extracted-package smoke tests.
@@ -155,15 +172,17 @@ pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders eleven screen states including formation, cinematic, Chronicle,
-high-contrast, and two missing-asset fallbacks, and enforces aggregate and
-standalone cinematic goldens. Packages include approved 640x360 and 320x180
-cinematic derivatives while omitting the larger source masters.
+resources, renders fourteen screen states including formation, cinematic,
+Chronicle, authored event, choice, transformed world, high-contrast, and two
+missing-asset fallbacks, and enforces aggregate and standalone cinematic
+goldens. Packages include approved 640x360 and 320x180 cinematic derivatives
+while omitting the larger source masters.
 
 ## Controls
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
-  visible Bronze Blade practice swing anywhere, `F` opens the formation
+  visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby
+  vehicle, `G` cycles among complete scenario parties, `F` opens the formation
   ledger once unlocked, `I` opens party equipment, `C` opens recorded
   illustrated scenes, `H` cycles
   standard/high-contrast/reduced-motion presentation, `B` starts a local
@@ -189,6 +208,9 @@ cinematic derivatives while omitting the larger source masters.
   postcondition while skipping, and F5/F9 save or resume the stable text node.
   In the Chronicle, left/right chooses a recorded scene, up/down reads its
   transcript, and Enter replays it without changing story state.
+- Authored events: arrows choose between presented branches, Enter/Space
+  confirms dialogue or choices, and Escape atomically applies the canonical
+  skip postcondition. F5/F9 can save and resume any stable event boundary.
 
 The terminal must support Kitty graphics for interactive play. Every automated
 test is headless.

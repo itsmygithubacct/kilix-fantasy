@@ -23,6 +23,12 @@ static uint32_t tile_color(const game_state *game, char tile)
     switch (tile) {
     case '#': return present_color(game, GAME_PROFILE.wall, UINT32_C(0xd8b76a));
     case '~': return present_color(game, GAME_PROFILE.hazard, UINT32_C(0x258cff));
+    case '=': return present_color(game, UINT32_C(0x155493), UINT32_C(0x38a8ff));
+    case '^': return present_color(game, UINT32_C(0x7d6b75), UINT32_C(0xe0c39a));
+    case '%': return present_color(game, UINT32_C(0x8f3058), UINT32_C(0xff4f8b));
+    case '+': return present_color(game, UINT32_C(0xa87532), UINT32_C(0xffd166));
+    case 'A': return present_color(game, UINT32_C(0x3b99a5), UINT32_C(0x00ffff));
+    case 'P': return present_color(game, UINT32_C(0x7752a5), UINT32_C(0xc49bff));
     case 'N':
     case 'C': return present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
     case 'S': return UINT32_C(0xe0a044);
@@ -30,8 +36,25 @@ static uint32_t tile_color(const game_state *game, char tile)
     case '!': return UINT32_C(0xe8d157);
     case 'B': return present_color(game, GAME_PROFILE.enemy, UINT32_C(0xff4f8b));
     case '>': return UINT32_C(0xb7a2ff);
-    default: return present_color(game, GAME_PROFILE.ground, UINT32_C(0x238c48));
+    default:
+        if (game->world_state == FANTASY_WORLD_OVERPRINT)
+            return present_color(
+                game, UINT32_C(0x315c62), UINT32_C(0x2aa7a0));
+        if (game->world_state == FANTASY_WORLD_MANYROAD)
+            return present_color(
+                game, UINT32_C(0x587744), UINT32_C(0x86c85b));
+        return present_color(game, GAME_PROFILE.ground, UINT32_C(0x238c48));
     }
+}
+
+static uint32_t vehicle_color(int vehicle)
+{
+    static const uint32_t colors[FANTASY_VEHICLE_COUNT] = {
+        UINT32_C(0x79c7a5), UINT32_C(0xe9a85a),
+        UINT32_C(0xb28a5b), UINT32_C(0x9fc8ff)
+    };
+    return vehicle >= 0 && vehicle < FANTASY_VEHICLE_COUNT ?
+           colors[vehicle] : UINT32_C(0x79c7a5);
 }
 
 static int title_scale(const ki_td_view *view)
@@ -276,11 +299,41 @@ static void draw_tile_detail(ki_td_soft_renderer *renderer,
                              char tile, float px, float py)
 {
     uint32_t ink = present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
-    if (tile == '~') {
+    if (tile == '~' || tile == '=') {
         ki_td_soft_line(renderer, view, px + 2.0f, py + 3.0f,
                         px + 11.0f, py + 3.0f, 1.0f, ink, 0.65f);
         ki_td_soft_line(renderer, view, px + 4.0f, py + 7.0f,
                         px + 12.0f, py + 7.0f, 1.0f, ink, 0.45f);
+        if (tile == '=')
+            ki_td_soft_line(renderer, view, px + 1.0f, py + 5.0f,
+                            px + 9.0f, py + 5.0f, 1.0f, ink, 0.8f);
+    } else if (tile == '^') {
+        ki_td_soft_line(renderer, view, px + 2.0f, py + 8.0f,
+                        px + 7.0f, py + 1.0f, 1.5f, ink, 0.9f);
+        ki_td_soft_line(renderer, view, px + 7.0f, py + 1.0f,
+                        px + 12.0f, py + 8.0f, 1.5f, ink, 0.9f);
+    } else if (tile == '%') {
+        ki_td_soft_line(renderer, view, px + 2.0f, py + 2.0f,
+                        px + 12.0f, py + 8.0f, 1.0f, ink, 0.9f);
+        ki_td_soft_line(renderer, view, px + 12.0f, py + 2.0f,
+                        px + 2.0f, py + 8.0f, 1.0f, ink, 0.9f);
+    } else if (tile == '+') {
+        ki_td_soft_fill_rect(renderer, view, px + 4.0f, py + 1.0f,
+                             6.0f, 8.0f, GAME_PROFILE.background, 0.8f);
+        ki_td_soft_fill_circle(renderer, view, px + 8.0f, py + 5.0f,
+                               1.0f, ink, 1.0f);
+    } else if (tile == 'A') {
+        ki_td_soft_line(renderer, view, px + 2.0f, py + 8.0f,
+                        px + 7.0f, py + 1.0f, 1.0f, ink, 1.0f);
+        ki_td_soft_line(renderer, view, px + 7.0f, py + 1.0f,
+                        px + 12.0f, py + 8.0f, 1.0f, ink, 1.0f);
+        ki_td_soft_line(renderer, view, px + 4.0f, py + 6.0f,
+                        px + 10.0f, py + 6.0f, 1.0f, ink, 1.0f);
+    } else if (tile == 'P') {
+        ki_td_soft_fill_circle(renderer, view, px + 7.0f, py + 5.0f,
+                               3.0f, GAME_PROFILE.background, 0.8f);
+        ki_td_soft_fill_circle(renderer, view, px + 7.0f, py + 5.0f,
+                               1.0f, ink, 1.0f);
     } else if (tile == 'N' || tile == 'C') {
         ki_td_soft_fill_rect(renderer, view, px + 5.0f, py + 2.0f,
                              4.0f, 6.0f, GAME_PROFILE.background, 1.0f);
@@ -316,7 +369,8 @@ static int environment_column(const game_state *game, char tile, int x, int y)
 {
     if (game->zone == 0) {
         if (tile == '#') return 7;
-        if (tile == '~') return 3;
+        if (tile == '~' || tile == '=') return 3;
+        if (tile == '^') return 7;
         if (tile == '>') return 2;
         if (tile == 'V') return 4;
         return (x + y) & 1;
@@ -330,7 +384,7 @@ static int environment_column(const game_state *game, char tile, int x, int y)
     }
     if (game->zone == 2) {
         if (tile == '#') return 3;
-        if (tile == '~') return 6;
+        if (tile == '~' || tile == '=') return 6;
         if (tile == '!' || tile == 'B' || tile == 'C') return 4;
         if (tile == '>') return 7;
         return (x + y) % 3;
@@ -342,7 +396,8 @@ static int environment_column(const game_state *game, char tile, int x, int y)
         if (tile == '>') return 0;
         return 1;
     }
-    if (tile == '~') return 6;
+    if (tile == '~' || tile == '=') return 6;
+    if (tile == '^') return 2;
     if (tile == 'C' || tile == 'B' || tile == '!') return 7;
     if (tile == '>') return 0;
     return 5;
@@ -409,6 +464,42 @@ static void draw_world(ki_td_soft_renderer *renderer,
                                       px + 2.0f, py + 1.0f, 10, 8, 1.0f);
         }
     }
+    for (x = 0; x < FANTASY_VEHICLE_COUNT; ++x) {
+        uint32_t bit = UINT32_C(1) << (unsigned int)x;
+        float px;
+        float py;
+        if ((game->vehicle_unlocked & bit) == 0u ||
+            game->vehicle_zone[x] != game->zone ||
+            game->vehicle_mode == x + 1)
+            continue;
+        px = MAP_X + (float)game->vehicle_x[x] * TILE_W + TILE_W * 0.5f;
+        py = MAP_Y + (float)game->vehicle_y[x] * TILE_H + TILE_H * 0.5f;
+        ki_td_soft_fill_ellipse(
+            renderer, view, px, py + 2.0f,
+            x == 3 ? 7.0f : 5.0f, x == 2 ? 4.0f : 2.5f,
+            vehicle_color(x), 0.95f);
+        if (x == 3)
+            ki_td_soft_line(renderer, view, px, py - 5.0f,
+                            px, py + 3.0f, 1.0f,
+                            GAME_PROFILE.text, 0.9f);
+    }
+    for (x = 0; x < FANTASY_EVENT_ACTOR_COUNT; ++x) {
+        const fantasy_event_actor *actor = &game->event_actors[x];
+        float px;
+        float py;
+        if (actor->visible == 0) continue;
+        px = MAP_X + (float)actor->x * TILE_W + TILE_W * 0.5f;
+        py = MAP_Y + (float)actor->y * TILE_H + TILE_H * 0.5f;
+        ki_td_soft_fill_circle(
+            renderer, view, px, py,
+            3.0f + (float)(actor->pose & 1),
+            present_color(
+                game, UINT32_C(0xd8b76a), UINT32_C(0xffffff)),
+            1.0f);
+        ki_td_soft_line(renderer, view, px - 4.0f, py + 4.0f,
+                        px + 4.0f, py + 4.0f, 1.0f,
+                        GAME_PROFILE.background, 1.0f);
+    }
     {
         float px = have_player_rect ?
             player_rect.x + player_rect.width * 0.5f :
@@ -438,10 +529,17 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 FANTASY_ROSTER_ARDEN)
             draw_arden_extension_foot_anchored(
                 renderer, view, graphics, px, py + 5.0f, 22, 22);
-        if (game->vehicle_mode != 0)
+        if (game->vehicle_mode != 0) {
+            int vehicle = game->vehicle_mode - 1;
             ki_td_soft_line(renderer, view, px - 7.0f, py + 6.0f,
-                            px + 7.0f, py + 6.0f, 2.0f,
-                            UINT32_C(0x79c7a5), 1.0f);
+                            px + 7.0f, py + 6.0f,
+                            vehicle == 2 ? 3.0f : 2.0f,
+                            vehicle_color(vehicle), 1.0f);
+            if (vehicle == 3)
+                ki_td_soft_line(renderer, view, px, py - 8.0f,
+                                px, py + 6.0f, 1.0f,
+                                vehicle_color(vehicle), 1.0f);
+        }
     }
 }
 
@@ -824,7 +922,8 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
 {
     kilix_ui_focus focus;
     kilix_ui_shop_item items[8];
-    int count = game_shop_count() < 8 ? game_shop_count() : 8;
+    int service_count = game_service_shop_count(game);
+    int count = service_count < 8 ? service_count : 8;
     int index;
     kilix_ui_style style =
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
@@ -832,8 +931,9 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
     (void)graphics;
     for (index = 0; index < count; ++index) {
         items[index] = (kilix_ui_shop_item){
-            game_shop_name(index), game_shop_price(index), 0,
-            game->gil >= game_shop_price(index)
+            game_service_shop_name(game, index),
+            game_service_shop_price(game, index), 0,
+            game->gil >= game_service_shop_price(game, index)
         };
     }
     style.row_height = 18;
@@ -1030,8 +1130,12 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                    party_portraits[(game->dialogue_event > 0 ?
                                     game->dialogue_event - 1 : 0) %
                                    FANTASY_PARTY_COUNT];
-    (void)snprintf(header, sizeof header, "CHRONICLE %d/3",
-                   game->dialogue_line + 1);
+    if (game->event_script >= 0)
+        (void)snprintf(header, sizeof header,
+                       "AUTHORED SCENE // STEP %d", game->event_pc);
+    else
+        (void)snprintf(header, sizeof header, "CHRONICLE %d/3",
+                       game->dialogue_line + 1);
     split_dialogue(game->message, first, second);
     lines[0] = first;
     lines[1] = second;
@@ -1047,6 +1151,65 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         ki_td_rgba8_is_valid(&portrait_image) ? &portrait_image : NULL,
         header, lines, second[0] != '\0' ? 2u : 1u,
         "ENTER CONTINUE  ESC SKIP");
+}
+
+static void draw_event_choice(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view,
+                              const game_state *game)
+{
+    const char *separator = strchr(game->message, '|');
+    char first[48];
+    char second[48];
+    char line[56];
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    size_t first_length =
+        separator ? (size_t)(separator - game->message) :
+        strlen(game->message);
+    if (first_length >= sizeof first) first_length = sizeof first - 1u;
+    (void)snprintf(first, sizeof first, "%.*s",
+                   (int)first_length, game->message);
+    (void)snprintf(second, sizeof second, "%.45s",
+                   separator ? separator + 1 : "Continue");
+    style.panel_color = present_color(
+        game, GAME_PROFILE.panel, UINT32_C(0x142d4f));
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){42, 86, 236, 78},
+                        &style, NULL);
+    text_at(canvas, view, 51.0f, 93.0f,
+            "WORLD CHOICE // ARROWS SELECT", GAME_PROFILE.accent, 1);
+    (void)snprintf(line, sizeof line, "%c %.43s",
+                   game->event_choice == 0 ? '>' : ' ', first);
+    text_at(canvas, view, 55.0f, 112.0f, line,
+            game->event_choice == 0 ?
+            GAME_PROFILE.text : GAME_PROFILE.wall, 1);
+    (void)snprintf(line, sizeof line, "%c %.43s",
+                   game->event_choice == 1 ? '>' : ' ', second);
+    text_at(canvas, view, 55.0f, 130.0f, line,
+            game->event_choice == 1 ?
+            GAME_PROFILE.text : GAME_PROFILE.wall, 1);
+    text_at(canvas, view, 55.0f, 149.0f,
+            "ENTER CONFIRM  ESC APPLY DEFAULT SKIP",
+            GAME_PROFILE.wall, 1);
+}
+
+static void draw_event_wait(ki_td_soft_renderer *renderer,
+                            const ki_td_view *view,
+                            const game_state *game)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char label[64];
+    style.panel_alpha = 0.92f;
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){71, 111, 178, 36},
+                        &style, NULL);
+    (void)snprintf(label, sizeof label,
+                   "SCENE CONTINUATION // %d", game->event_wait);
+    text_at(canvas, view, 80.0f, 118.0f, label,
+            GAME_PROFILE.accent, 1);
+    text_at(canvas, view, 80.0f, 133.0f,
+            "ESC SKIP TO POSTCONDITION", GAME_PROFILE.wall, 1);
 }
 
 static size_t wrap_text(const char *text, char lines[][40],
@@ -1247,9 +1410,13 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     world_view = ui_view;
-    if (game->flash_ticks > 0 && game->accessibility_mode != 2) {
-        int x = ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0x51));
-        int y = ki_td_shake_axis(game->tick, 3.0f, UINT32_C(0xb9));
+    {
+        int x = -game->event_camera_x * (int)TILE_W;
+        int y = -game->event_camera_y * (int)TILE_H;
+        if (game->flash_ticks > 0 && game->accessibility_mode != 2) {
+            x += ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0x51));
+            y += ki_td_shake_axis(game->tick, 3.0f, UINT32_C(0xb9));
+        }
         ki_td_view_set_offset(&world_view, x, y);
     }
     accent = present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
@@ -1274,6 +1441,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         draw_formation(renderer, &ui_view, canvas, game);
     else if (game->mode == GAME_MODE_DIALOGUE)
         draw_dialogue(renderer, &ui_view, game, graphics);
+    else if (game->mode == GAME_MODE_CHOICE)
+        draw_event_choice(renderer, &ui_view, game);
+    else if (game->mode == GAME_MODE_EVENT)
+        draw_event_wait(renderer, &ui_view, game);
 
     kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){16, 166, 288, 60},
                         &status_style, NULL);
@@ -1292,21 +1463,27 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             game->resolution_capped != 0 ? " CAPPED" : "");
     } else {
         (void)snprintf(status, sizeof status,
-                       "%s [%s]  GIL %d  QUEST %d  FLAGS %04X  %s",
-                       game_zone_name(game), game_zone_kind(game), game->gil,
-                       game->quest_stage,
-                       (unsigned int)(game->world_flags & 0xffffu),
-                       game->vehicle_mode != 0 ? "SKIFF" : "FOOT");
+                       "%.20s [%.10s] // %.16s",
+                       game_zone_name(game), game_zone_kind(game),
+                       game_world_state_name(game));
     }
     text_at(canvas, &ui_view, 22.0f, 185.0f, status, accent, 1);
     if (game->mode == GAME_MODE_ENCOUNTER) {
         format_battle_log(game, status, sizeof status);
         text_at(canvas, &ui_view, 22.0f, 197.0f, status,
                 GAME_PROFILE.text, 1);
+    } else {
+        (void)snprintf(status, sizeof status,
+                       "PARTY %d // %.16s // GIL %d // QUEST %d",
+                       game->active_party_group + 1,
+                       game_vehicle_name(game), game->gil,
+                       game->quest_stage);
+        text_at(canvas, &ui_view, 22.0f, 197.0f, status,
+                GAME_PROFILE.text, 1);
     }
     if (game->mode == GAME_MODE_WORLD)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "WASD MOVE ENTER ACT F FORM I GEAR C SCENES H ACCESS F5/F9 Q",
+                "WASD MOVE ENTER ACT V RIDE G PARTY F FORM I GEAR C LOG H F5/F9 Q",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
@@ -1315,6 +1492,14 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->mode == GAME_MODE_MENU)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "LEFT/RIGHT ALLY  UP/DOWN SLOT  ENTER EQUIP  R SPELL",
+                GAME_PROFILE.text, 1);
+    else if (game->mode == GAME_MODE_CHOICE)
+        text_at(canvas, &ui_view, 22.0f, 211.0f,
+                "ARROWS CHOOSE  ENTER CONFIRM  ESC APPLY SKIP POSTCONDITION",
+                GAME_PROFILE.text, 1);
+    else if (game->mode == GAME_MODE_EVENT)
+        text_at(canvas, &ui_view, 22.0f, 211.0f,
+                "SCENE RUNNING  ESC SKIP TO AUTHORED POSTCONDITION  F5 SAVE",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 211.0f,

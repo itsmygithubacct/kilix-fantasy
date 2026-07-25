@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 4,
+  "contract_version": 5,
   "updated_at": "2026-07-24",
   "clock": {
     "fixed_step_hz": 60,
@@ -419,7 +419,8 @@
         "formation.archive-wisps",
         "formation.rootglass-sentinel",
         "formation.crater-eye-wisp",
-        "formation.crowned-wyrm"
+        "formation.crowned-wyrm",
+        "formation.manyroad-sentinel"
       ],
       "vehicle": [
         "vehicle.reed-skiff",
@@ -431,6 +432,33 @@
         "world.crowned",
         "world.overprint",
         "world.manyroad"
+      ],
+      "region": [
+        "region.verdant-crowned",
+        "region.verdant-overprint",
+        "region.verdant-manyroad",
+        "region.rootglass-crowned",
+        "region.rootglass-overprint",
+        "region.rootglass-manyroad",
+        "region.archive-overprint",
+        "region.crater-crowned",
+        "region.crater-overprint",
+        "region.crater-manyroad"
+      ],
+      "service": [
+        "service.lumen-travel-shop",
+        "service.lumen-inn",
+        "service.route-exchange",
+        "service.archive-information",
+        "service.relay-formation",
+        "service.waystone"
+      ],
+      "script": [
+        "script.overprint-awakening",
+        "script.three-party-relay",
+        "script.relay-second-party",
+        "script.manyroad-crossing",
+        "script.phase-five-finale"
       ],
       "event": [
         "event.ione-call",
@@ -460,7 +488,26 @@
         "event.crater-phoenix-cache",
         "event.crater-save",
         "event.verse-resonance",
-        "event.crowned-wyrm"
+        "event.crowned-wyrm",
+        "event.overprint-awakening",
+        "event.relay-conclave",
+        "event.overprint-travel-shop",
+        "event.overprint-inn",
+        "event.lantern-barge-mooring",
+        "event.rootstrider-grove",
+        "event.relay-second-party",
+        "event.manyroad-crossing",
+        "event.starling-kite-dock",
+        "event.phase-five-finale",
+        "event.overprint-enter-lumen",
+        "event.overprint-enter-rootglass",
+        "event.overprint-leave-rootglass",
+        "event.overprint-leave-lumen",
+        "event.overprint-enter-archive",
+        "event.overprint-leave-archive",
+        "event.overprint-enter-crater",
+        "event.overprint-leave-crater",
+        "event.archive-information"
       ]
     },
     "legacy_index_bindings": {
@@ -476,9 +523,9 @@
     }
   },
   "save": {
-    "version": 9,
+    "version": 10,
     "payload_bytes": 4096,
-    "serialized_fields_bytes": 4014,
+    "serialized_fields_bytes": 4083,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
@@ -490,7 +537,8 @@
       "5": 4096,
       "6": 4096,
       "7": 4096,
-      "8": 4096
+      "8": 4096,
+      "9": 4096
     },
     "stable_boundaries": [
       "world",
@@ -500,7 +548,9 @@
       "equipment-menu",
       "formation-menu",
       "cinematic",
-      "chronicle"
+      "chronicle",
+      "authored-event",
+      "event-choice"
     ],
     "reserved_domains": [
       "roster-state",
@@ -515,7 +565,13 @@
       "summon-state",
       "world-variants",
       "vehicles",
+      "party-locations",
+      "encounter-cadence",
       "event-continuations",
+      "event-actors",
+      "event-camera",
+      "event-variables",
+      "checkpoint-world",
       "settings"
     ]
   }

@@ -30,6 +30,10 @@
 #define FANTASY_PERMANENT_ROSTER_COUNT 12
 #define FANTASY_ROSTER_COUNT 15
 #define FANTASY_PARTY_GROUP_COUNT 3
+#define FANTASY_WORLD_STATE_COUNT 3
+#define FANTASY_VEHICLE_COUNT 4
+#define FANTASY_EVENT_ACTOR_COUNT 4
+#define FANTASY_EVENT_VARIABLE_COUNT 4
 #define FANTASY_COMMAND_KIT_CAPACITY 3
 #define FANTASY_RUNTIME_COMMAND_CAPACITY 5
 #define FANTASY_COMMAND_SEQUENCE_CAPACITY 4
@@ -55,12 +59,12 @@
 #define FANTASY_BESTIARY_WORDS 4
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x48774d3b)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xd0536134)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0xacbff965)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d57ad90)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x260481be)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x3a01db26)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x3d9aec02)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x2a2be969)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x67ac831d)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -70,7 +74,9 @@ typedef enum game_mode {
     GAME_MODE_MENU = 4,
     GAME_MODE_CINEMATIC = 5,
     GAME_MODE_CHRONICLE = 6,
-    GAME_MODE_FORMATION = 7
+    GAME_MODE_FORMATION = 7,
+    GAME_MODE_EVENT = 8,
+    GAME_MODE_CHOICE = 9
 } game_mode;
 
 typedef enum game_player_facing {
@@ -577,6 +583,65 @@ typedef enum fantasy_inventory_item {
     FANTASY_ITEM_PHOENIX = 3
 } fantasy_inventory_item;
 
+typedef enum fantasy_world_state {
+    FANTASY_WORLD_CROWNED = 0,
+    FANTASY_WORLD_OVERPRINT = 1,
+    FANTASY_WORLD_MANYROAD = 2
+} fantasy_world_state;
+
+enum {
+    FANTASY_TERRAIN_LAND = UINT32_C(1) << 0,
+    FANTASY_TERRAIN_SHALLOW = UINT32_C(1) << 1,
+    FANTASY_TERRAIN_DEEP = UINT32_C(1) << 2,
+    FANTASY_TERRAIN_MOUNTAIN = UINT32_C(1) << 3
+};
+#define FANTASY_TERRAIN_MASK_ALL \
+    ((uint32_t)(FANTASY_TERRAIN_LAND | FANTASY_TERRAIN_SHALLOW | \
+                FANTASY_TERRAIN_DEEP | FANTASY_TERRAIN_MOUNTAIN))
+
+typedef enum fantasy_encounter_policy {
+    FANTASY_ENCOUNTERS_NORMAL = 0,
+    FANTASY_ENCOUNTERS_HALF = 1,
+    FANTASY_ENCOUNTERS_NONE = 2
+} fantasy_encounter_policy;
+
+typedef enum fantasy_service_kind {
+    FANTASY_SERVICE_INN = 0,
+    FANTASY_SERVICE_SHOP = 1,
+    FANTASY_SERVICE_INFORMATION = 2,
+    FANTASY_SERVICE_FORMATION = 3,
+    FANTASY_SERVICE_CHECKPOINT = 4,
+    FANTASY_SERVICE_KIND_COUNT = 5
+} fantasy_service_kind;
+
+typedef enum fantasy_event_opcode {
+    FANTASY_EVENT_OP_DIALOGUE = 0,
+    FANTASY_EVENT_OP_CHOICE = 1,
+    FANTASY_EVENT_OP_ACTOR_SPAWN = 2,
+    FANTASY_EVENT_OP_ACTOR_MOVE = 3,
+    FANTASY_EVENT_OP_ACTOR_POSE = 4,
+    FANTASY_EVENT_OP_PARTY = 5,
+    FANTASY_EVENT_OP_ROSTER = 6,
+    FANTASY_EVENT_OP_CAMERA = 7,
+    FANTASY_EVENT_OP_WAIT = 8,
+    FANTASY_EVENT_OP_AUDIO = 9,
+    FANTASY_EVENT_OP_EFFECT = 10,
+    FANTASY_EVENT_OP_FLAG = 11,
+    FANTASY_EVENT_OP_VARIABLE = 12,
+    FANTASY_EVENT_OP_GOODS = 13,
+    FANTASY_EVENT_OP_MONEY = 14,
+    FANTASY_EVENT_OP_BATTLE = 15,
+    FANTASY_EVENT_OP_TRANSITION = 16,
+    FANTASY_EVENT_OP_VEHICLE = 17,
+    FANTASY_EVENT_OP_BRANCH = 18,
+    FANTASY_EVENT_OP_SERVICE = 19,
+    FANTASY_EVENT_OP_WORLD = 20,
+    FANTASY_EVENT_OP_PARTY_SWITCH = 21,
+    FANTASY_EVENT_OP_CHECKPOINT = 22,
+    FANTASY_EVENT_OP_END = 23,
+    FANTASY_EVENT_OP_COUNT = 24
+} fantasy_event_opcode;
+
 typedef enum fantasy_event_kind {
     FANTASY_EVENT_DIALOGUE = 0,
     FANTASY_EVENT_TRANSITION = 1,
@@ -585,7 +650,9 @@ typedef enum fantasy_event_kind {
     FANTASY_EVENT_BOSS = 4,
     FANTASY_EVENT_VEHICLE = 5,
     FANTASY_EVENT_CHEST = 6,
-    FANTASY_EVENT_CUTSCENE = 7
+    FANTASY_EVENT_CUTSCENE = 7,
+    FANTASY_EVENT_SCRIPT = 8,
+    FANTASY_EVENT_SERVICE = 9
 } fantasy_event_kind;
 
 typedef struct game_profile {
@@ -605,27 +672,97 @@ typedef struct game_profile {
     uint32_t text;
 } game_profile;
 
-typedef struct fantasy_zone_data {
+typedef struct fantasy_world_data {
     const char *id;
     const char *name;
-    const char *kind;
-    int encounter_stride;
+    const char *description;
+    int music;
+    int backdrop;
+} fantasy_world_data;
+
+typedef struct fantasy_zone_variant_data {
+    const char *name;
+    int encounter_region;
+    int music;
+    int backdrop;
     const char *rows[GAME_WORLD_ROWS];
+} fantasy_zone_variant_data;
+
+typedef struct fantasy_zone_data {
+    const char *id;
+    const char *kind;
+    fantasy_zone_variant_data variants[FANTASY_WORLD_STATE_COUNT];
 } fantasy_zone_data;
 
 typedef struct fantasy_event_data {
+    const char *id;
     int zone;
     int x;
     int y;
     fantasy_event_kind kind;
+    uint32_t world_mask;
     int arg;
     uint32_t flag;
     uint32_t requires;
+    uint32_t forbids;
     int next_zone;
     int next_x;
     int next_y;
+    int script_start;
+    int script_count;
+    int skip_start;
+    int skip_count;
     const char *lines[3];
 } fantasy_event_data;
+
+typedef struct fantasy_event_instruction {
+    fantasy_event_opcode op;
+    int a;
+    int b;
+    int c;
+    const char *text;
+} fantasy_event_instruction;
+
+typedef struct fantasy_encounter_region_data {
+    const char *id;
+    int zone;
+    uint32_t world_mask;
+    uint32_t terrain_mask;
+    int step_min;
+    int step_max;
+    fantasy_element terrain;
+    int backdrop;
+    int encounter_count;
+    int encounters[4];
+} fantasy_encounter_region_data;
+
+typedef struct fantasy_vehicle_data {
+    const char *id;
+    const char *name;
+    const char *role;
+    uint32_t movement_mask;
+    uint32_t landing_mask;
+    int speed;
+    fantasy_encounter_policy encounters;
+    uint32_t world_mask;
+    int start_world;
+    int start_zone;
+    int start_x;
+    int start_y;
+    int visual;
+    int audio;
+} fantasy_vehicle_data;
+
+typedef struct fantasy_service_data {
+    const char *id;
+    const char *name;
+    fantasy_service_kind kind;
+    int cost;
+    int shop_start;
+    int shop_count;
+    uint32_t world_mask;
+    const char *message;
+} fantasy_service_data;
 
 typedef struct fantasy_enemy_data {
     const char *name;
@@ -972,6 +1109,13 @@ typedef struct fantasy_cinematic_data {
     fantasy_cinematic_page pages[GAME_CINEMATIC_PAGE_CAPACITY];
 } fantasy_cinematic_data;
 
+typedef struct fantasy_event_actor {
+    int x;
+    int y;
+    int pose;
+    int visible;
+} fantasy_event_actor;
+
 typedef struct game_state {
     int player_x;
     int player_y;
@@ -979,6 +1123,7 @@ typedef struct game_state {
     int checkpoint_x;
     int checkpoint_y;
     int checkpoint_zone;
+    fantasy_world_state checkpoint_world;
     int gil;
     int quest_stage;
     uint32_t world_flags;
@@ -1018,7 +1163,30 @@ typedef struct game_state {
     int active_party_group;
     uint32_t party_required[FANTASY_PARTY_GROUP_COUNT];
     int party_minimum[FANTASY_PARTY_GROUP_COUNT];
+    fantasy_world_state world_state;
+    uint32_t vehicle_unlocked;
     int vehicle_mode;
+    int vehicle_zone[FANTASY_VEHICLE_COUNT];
+    int vehicle_x[FANTASY_VEHICLE_COUNT];
+    int vehicle_y[FANTASY_VEHICLE_COUNT];
+    int party_zone[FANTASY_PARTY_GROUP_COUNT];
+    int party_x[FANTASY_PARTY_GROUP_COUNT];
+    int party_y[FANTASY_PARTY_GROUP_COUNT];
+    int party_vehicle[FANTASY_PARTY_GROUP_COUNT];
+    uint32_t party_position_mask;
+    int encounter_region;
+    uint16_t encounter_meter;
+    uint16_t encounter_target;
+    int event_script;
+    int event_pc;
+    int event_wait;
+    int event_choice;
+    int event_audio_cue;
+    uint32_t event_applied_mask;
+    fantasy_event_actor event_actors[FANTASY_EVENT_ACTOR_COUNT];
+    int event_camera_x;
+    int event_camera_y;
+    int event_variables[FANTASY_EVENT_VARIABLE_COUNT];
     int accessibility_mode;
     int flash_ticks;
     uint32_t cinematic_seen;
@@ -1141,6 +1309,8 @@ const fantasy_battle_log_entry *game_battle_log_recent(
     const game_state *game, int offset);
 const char *game_item_name(int index);
 const char *game_gear_name(int index);
+const char *game_world_state_name(const game_state *game);
+const char *game_vehicle_name(const game_state *game);
 const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
@@ -1148,6 +1318,9 @@ bool game_world_event_completed(const game_state *game, int x, int y);
 int game_shop_count(void);
 const char *game_shop_name(int slot);
 int game_shop_price(int slot);
+int game_service_shop_count(const game_state *game);
+const char *game_service_shop_name(const game_state *game, int slot);
+int game_service_shop_price(const game_state *game, int slot);
 int game_cinematic_count(void);
 const fantasy_cinematic_data *game_cinematic_at(int index);
 int game_cinematic_find(const char *id);
@@ -1179,6 +1352,7 @@ game_event game_adjust_battle_speed(game_state *game, int direction);
 game_event game_adjust_message_speed(game_state *game, int direction);
 game_event game_toggle_battle_pause(game_state *game);
 game_event game_scan_target(game_state *game);
+int game_take_event_audio_cue(game_state *game);
 bool game_resolve_targets(game_state *game, fantasy_actor_ref source,
                           const fantasy_target_request *request,
                           fantasy_target_set *targets);
@@ -1203,6 +1377,10 @@ bool game_roster_set_condition(game_state *game, int roster_id,
 bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
                              int party_slot);
 bool game_switch_party_group(game_state *game, int party_group);
+game_event game_cycle_party_group(game_state *game, int direction);
+game_event game_vehicle_action(game_state *game);
+bool game_set_world_state(game_state *game, fantasy_world_state state,
+                          int zone, int x, int y);
 bool game_apply_form(game_state *game, int roster_id, int form_id);
 bool game_clear_form(game_state *game, int roster_id);
 game_event game_begin_cinematic_id(game_state *game, const char *id);

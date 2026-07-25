@@ -20,7 +20,12 @@ MAX_GEAR = 24
 MAX_SPELLS = 24
 MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
-MAX_SHOP_SLOTS = 4
+MAX_SHOP_SLOTS = 24
+MAX_REGION_ENCOUNTERS = 4
+MAX_EVENT_INSTRUCTIONS = 256
+WORLD_STATE_COUNT = 3
+VEHICLE_COUNT = 4
+SERVICE_COUNT_LIMIT = 16
 MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
 MAX_COMMAND_KIT = 3
@@ -35,6 +40,63 @@ EVENT_KINDS = {
     "vehicle": "FANTASY_EVENT_VEHICLE",
     "chest": "FANTASY_EVENT_CHEST",
     "cutscene": "FANTASY_EVENT_CUTSCENE",
+    "script": "FANTASY_EVENT_SCRIPT",
+    "service": "FANTASY_EVENT_SERVICE",
+}
+WORLD_STATES = {
+    "world.crowned": "FANTASY_WORLD_CROWNED",
+    "world.overprint": "FANTASY_WORLD_OVERPRINT",
+    "world.manyroad": "FANTASY_WORLD_MANYROAD",
+}
+TERRAINS = {
+    "land": "FANTASY_TERRAIN_LAND",
+    "shallow": "FANTASY_TERRAIN_SHALLOW",
+    "deep": "FANTASY_TERRAIN_DEEP",
+    "mountain": "FANTASY_TERRAIN_MOUNTAIN",
+}
+TILE_TERRAINS = {
+    ".": "land", "N": "land", "S": "land", "C": "land",
+    "V": "land", "!": "land", "B": "land", ">": "land",
+    "P": "land", "+": "land", "%": "land", "A": "land",
+    "~": "shallow", "=": "deep", "^": "mountain",
+}
+ENCOUNTER_POLICIES = {
+    "normal": "FANTASY_ENCOUNTERS_NORMAL",
+    "half": "FANTASY_ENCOUNTERS_HALF",
+    "none": "FANTASY_ENCOUNTERS_NONE",
+}
+SERVICE_KINDS = {
+    "inn": "FANTASY_SERVICE_INN",
+    "shop": "FANTASY_SERVICE_SHOP",
+    "information": "FANTASY_SERVICE_INFORMATION",
+    "formation": "FANTASY_SERVICE_FORMATION",
+    "checkpoint": "FANTASY_SERVICE_CHECKPOINT",
+}
+EVENT_OPCODES = {
+    "dialogue": "FANTASY_EVENT_OP_DIALOGUE",
+    "choice": "FANTASY_EVENT_OP_CHOICE",
+    "actor-spawn": "FANTASY_EVENT_OP_ACTOR_SPAWN",
+    "actor-move": "FANTASY_EVENT_OP_ACTOR_MOVE",
+    "actor-pose": "FANTASY_EVENT_OP_ACTOR_POSE",
+    "party": "FANTASY_EVENT_OP_PARTY",
+    "roster": "FANTASY_EVENT_OP_ROSTER",
+    "camera": "FANTASY_EVENT_OP_CAMERA",
+    "wait": "FANTASY_EVENT_OP_WAIT",
+    "audio": "FANTASY_EVENT_OP_AUDIO",
+    "effect": "FANTASY_EVENT_OP_EFFECT",
+    "flag": "FANTASY_EVENT_OP_FLAG",
+    "variable": "FANTASY_EVENT_OP_VARIABLE",
+    "goods": "FANTASY_EVENT_OP_GOODS",
+    "money": "FANTASY_EVENT_OP_MONEY",
+    "battle": "FANTASY_EVENT_OP_BATTLE",
+    "transition": "FANTASY_EVENT_OP_TRANSITION",
+    "vehicle": "FANTASY_EVENT_OP_VEHICLE",
+    "branch": "FANTASY_EVENT_OP_BRANCH",
+    "service": "FANTASY_EVENT_OP_SERVICE",
+    "world": "FANTASY_EVENT_OP_WORLD",
+    "party-switch": "FANTASY_EVENT_OP_PARTY_SWITCH",
+    "checkpoint": "FANTASY_EVENT_OP_CHECKPOINT",
+    "end": "FANTASY_EVENT_OP_END",
 }
 ELEMENTS = {
     "none": "FANTASY_ELEMENT_NONE",
@@ -244,6 +306,29 @@ EXPECTED_SUMMON_IDS = [
     "summon.wolf-who-waited", "summon.open-hand-of-noon",
     "summon.wyrm-uncrowned", "summon.manyroad-chorus",
 ]
+EXPECTED_WORLD_IDS = [
+    "world.crowned", "world.overprint", "world.manyroad",
+]
+EXPECTED_VEHICLE_IDS = [
+    "vehicle.reed-skiff", "vehicle.lantern-barge",
+    "vehicle.rootstrider", "vehicle.starling-kite",
+]
+EXPECTED_LEGACY_EVENT_IDS = [
+    "event.ione-call", "event.enter-lumen", "event.enter-rootglass",
+    "event.reed-skiff-loan", "event.sen-ice-lesson",
+    "event.enter-archive", "event.leave-lumen",
+    "event.lumen-travel-shop", "event.lumen-inn",
+    "event.pell-rootglass-warning", "event.rue-storm-notation",
+    "event.open-crater-road", "event.leave-rootglass",
+    "event.rootglass-ether-coffer", "event.rootglass-save",
+    "event.glass-mural", "event.rootglass-sentinel",
+    "event.leave-archive", "event.archive-antidote-seal",
+    "event.oru-wyrm-sigils", "event.archive-save",
+    "event.archive-relic-shop", "event.crater-lift",
+    "event.leave-crater", "event.crater-phoenix-cache",
+    "event.crater-save", "event.verse-resonance",
+    "event.crowned-wyrm",
+]
 
 
 def fail(message: str) -> "NoReturn":
@@ -252,6 +337,18 @@ def fail(message: str) -> "NoReturn":
 
 def c_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=True)
+
+
+def bitmask_expression(values: list[str], vocabulary: dict[str, str]) -> str:
+    expression = " | ".join(vocabulary[value] for value in values)
+    return expression or "UINT32_C(0)"
+
+
+def world_mask_expression(values: list[str]) -> str:
+    return " | ".join(
+        f"(UINT32_C(1) << {EXPECTED_WORLD_IDS.index(value)})"
+        for value in values
+    ) or "UINT32_C(0)"
 
 
 def is_integer(value: object) -> bool:
@@ -274,8 +371,8 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 5:
-        fail("schema_version must be 5")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 6:
+        fail("schema_version must be 6")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -805,38 +902,181 @@ def load_campaign(path: Path) -> dict:
         ):
             fail(f"form {index} traits or command kit is invalid")
 
+    world_states = data.get("world_states")
+    if (
+        not isinstance(world_states, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in world_states] != EXPECTED_WORLD_IDS
+    ):
+        fail("world states must preserve the stable world order")
+    for index, world in enumerate(world_states):
+        if set(world) != {
+            "id", "name", "description", "music", "backdrop"
+        }:
+            fail(f"world state {index} fields are invalid")
+        if (
+            not valid_text(world.get("name"), 32)
+            or not valid_text(world.get("description"), 120)
+            or not is_integer(world.get("music"))
+            or not 0 <= world["music"] <= 255
+            or not is_integer(world.get("backdrop"))
+            or not 0 <= world["backdrop"] <= 255
+        ):
+            fail(f"world state {index} values are invalid")
+
+    vehicles = data.get("vehicles")
+    if (
+        not isinstance(vehicles, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in vehicles] != EXPECTED_VEHICLE_IDS
+    ):
+        fail("vehicles must preserve the stable vehicle order")
+    represented_terrain: set[str] = set()
+    for index, vehicle in enumerate(vehicles):
+        if set(vehicle) != {
+            "id", "name", "role", "movement", "landing", "speed",
+            "encounters", "worlds", "start", "visual", "audio"
+        }:
+            fail(f"vehicle {index} fields are invalid")
+        movement = vehicle.get("movement")
+        landing = vehicle.get("landing")
+        worlds = vehicle.get("worlds")
+        start_position = vehicle.get("start")
+        if (
+            not valid_text(vehicle.get("name"), 32)
+            or not valid_text(vehicle.get("role"), 32)
+            or not isinstance(movement, list)
+            or not movement
+            or any(value not in TERRAINS for value in movement)
+            or len(movement) != len(set(movement))
+            or not isinstance(landing, list)
+            or not landing
+            or any(value not in TERRAINS for value in landing)
+            or len(landing) != len(set(landing))
+            or not is_integer(vehicle.get("speed"))
+            or not 1 <= vehicle["speed"] <= 3
+            or vehicle.get("encounters") not in ENCOUNTER_POLICIES
+            or not isinstance(worlds, list)
+            or not worlds
+            or any(value not in WORLD_STATES for value in worlds)
+            or len(worlds) != len(set(worlds))
+            or not isinstance(start_position, dict)
+            or set(start_position) != {"world", "zone", "x", "y"}
+            or start_position.get("world") not in worlds
+            or not all(
+                is_integer(start_position.get(field))
+                for field in ("zone", "x", "y")
+            )
+            or not is_integer(vehicle.get("visual"))
+            or not 0 <= vehicle["visual"] <= 255
+            or not is_integer(vehicle.get("audio"))
+            or not 0 <= vehicle["audio"] <= 255
+        ):
+            fail(f"vehicle {index} values are invalid")
+        represented_terrain.update(movement)
+    if represented_terrain != set(TERRAINS):
+        fail("vehicle movement roles must cover every terrain family")
+    if {vehicle["encounters"] for vehicle in vehicles} != \
+            set(ENCOUNTER_POLICIES):
+        fail("vehicles must exercise every encounter policy")
+
     zones = data.get("zones")
     if not isinstance(zones, list) or not 2 <= len(zones) <= 16:
         fail("zones must contain 2..16 entries")
     zone_ids: set[str] = set()
     for index, zone in enumerate(zones):
-        if not isinstance(zone, dict):
-            fail(f"zone {index} must be an object")
+        if not isinstance(zone, dict) or set(zone) != {
+            "id", "kind", "variants"
+        }:
+            fail(f"zone {index} fields are invalid")
         zone_id = zone.get("id", "")
         if (not isinstance(zone_id, str) or
                 not re.fullmatch(r"[a-z0-9-]+", zone_id) or zone_id in zone_ids):
             fail(f"zone {index} has an invalid or duplicate id")
         zone_ids.add(zone_id)
-        if not valid_text(zone.get("name"), 48) or not valid_text(zone.get("kind"), 24):
-            fail(f"zone {zone_id} needs a bounded printable name and kind")
-        rows = zone.get("rows")
-        if not isinstance(rows, list) or len(rows) != HEIGHT:
-            fail(f"zone {zone_id} must have {HEIGHT} rows")
-        for row in rows:
-            if not isinstance(row, str) or len(row) != WIDTH:
-                fail(f"zone {zone_id} rows must be {WIDTH} characters")
-            if any(tile not in "#.~NSCV!B>" for tile in row):
-                fail(f"zone {zone_id} contains an unknown tile")
-        if not is_integer(zone.get("encounter_stride")) or not 0 <= zone["encounter_stride"] <= 10000:
-            fail(f"zone {zone_id} encounter_stride is invalid")
+        if not valid_text(zone.get("kind"), 24):
+            fail(f"zone {zone_id} needs a bounded printable kind")
+        variants = zone.get("variants")
+        if (
+            not isinstance(variants, list)
+            or len(variants) != WORLD_STATE_COUNT
+            or [variant.get("world") if isinstance(variant, dict) else None
+                for variant in variants] != EXPECTED_WORLD_IDS
+        ):
+            fail(f"zone {zone_id} must define every world variant in order")
+        for world_index, variant in enumerate(variants):
+            if set(variant) != {
+                "world", "name", "encounter_region", "music",
+                "backdrop", "rows"
+            }:
+                fail(
+                    f"zone {zone_id} world variant {world_index} "
+                    "fields are invalid"
+                )
+            if (
+                not valid_text(variant.get("name"), 48)
+                or (
+                    variant.get("encounter_region") is not None
+                    and STABLE_ID.fullmatch(
+                        variant.get("encounter_region", "")) is None
+                )
+                or not is_integer(variant.get("music"))
+                or not 0 <= variant["music"] <= 255
+                or not is_integer(variant.get("backdrop"))
+                or not 0 <= variant["backdrop"] <= 255
+            ):
+                fail(
+                    f"zone {zone_id} world variant {world_index} "
+                    "values are invalid"
+                )
+            rows = variant.get("rows")
+            if not isinstance(rows, list) or len(rows) != HEIGHT:
+                fail(
+                    f"zone {zone_id} world variant {world_index} "
+                    f"must have {HEIGHT} rows"
+                )
+            for row in rows:
+                if not isinstance(row, str) or len(row) != WIDTH:
+                    fail(
+                        f"zone {zone_id} world variant {world_index} "
+                        f"rows must be {WIDTH} characters"
+                    )
+                if any(tile != "#" and tile not in TILE_TERRAINS
+                       for tile in row):
+                    fail(
+                        f"zone {zone_id} world variant {world_index} "
+                        "contains an unknown tile"
+                    )
+
+    for index, vehicle in enumerate(vehicles):
+        start_position = vehicle["start"]
+        zone = start_position["zone"]
+        x = start_position["x"]
+        y = start_position["y"]
+        world_index = EXPECTED_WORLD_IDS.index(start_position["world"])
+        if (
+            not 0 <= zone < len(zones)
+            or not 0 <= x < WIDTH
+            or not 0 <= y < HEIGHT
+            or zones[zone]["variants"][world_index]["rows"][y][x] == "#"
+        ):
+            fail(f"vehicle {index} start position is invalid")
+
     start = data.get("start", {})
-    if not isinstance(start, dict) or not all(is_integer(start.get(key)) for key in ("zone", "x", "y")):
+    if (
+        not isinstance(start, dict)
+        or set(start) != {"world", "zone", "x", "y"}
+        or start.get("world") not in WORLD_STATES
+        or not all(is_integer(start.get(key)) for key in ("zone", "x", "y"))
+    ):
         fail("start is invalid")
     if not 0 <= start["zone"] < len(zones):
         fail("start zone is invalid")
     if not 0 <= start["x"] < WIDTH or not 0 <= start["y"] < HEIGHT:
         fail("start position is outside its zone")
-    if zones[start["zone"]]["rows"][start["y"]][start["x"]] in "#~":
+    start_world = EXPECTED_WORLD_IDS.index(start["world"])
+    if zones[start["zone"]]["variants"][start_world]["rows"][
+            start["y"]][start["x"]] in "#~=":
         fail("start tile is blocked")
 
     enemies = data.get("enemies")
@@ -1002,134 +1242,85 @@ def load_campaign(path: Path) -> dict:
     if affinity_outcomes != {"resists", "immune", "absorbs"}:
         fail("campaign must exercise resist, immune, and absorb affinities")
 
-    events = data.get("events")
-    if not isinstance(events, list) or not events:
-        fail("at least one event is required")
-    positions: set[tuple[int, int, int]] = set()
-    event_flags: set[int] = set()
-    produced_flags = 0
-    required_tiles = {
-        "dialogue": "N",
-        "transition": ">",
-        "shop": "S",
-        "save_point": "C",
-        "boss": "B",
-        "vehicle": "V",
-        "chest": "!",
-        "cutscene": "N",
-    }
-    for index, event in enumerate(events):
-        if not isinstance(event, dict):
-            fail(f"event {index} must be an object")
-        zone = event.get("zone")
-        x = event.get("x")
-        y = event.get("y")
-        if not all(is_integer(value) for value in (zone, x, y)):
-            fail(f"event {index} position is invalid")
-        if not 0 <= zone < len(zones) or not 0 <= x < WIDTH or not 0 <= y < HEIGHT:
-            fail(f"event {index} is outside its zone")
-        position = (zone, x, y)
-        if position in positions:
-            fail(f"duplicate event position {position}")
-        positions.add(position)
-        if not isinstance(event.get("kind"), str) or event["kind"] not in EVENT_KINDS:
-            fail(f"event {index} kind is invalid")
-        lines = event.get("lines")
-        if (not isinstance(lines, list) or len(lines) != 3 or
-                any(not isinstance(line, str) or len(line) > 94 or
-                    any(ord(character) < 32 or ord(character) == 127 for character in line)
-                    for line in lines)):
-            fail(f"event {index} must contain three <=94 character lines")
-        for field in ("arg", "flag", "requires", "next_zone", "next_x", "next_y"):
-            if not is_integer(event.get(field)):
-                fail(f"event {index} field {field} is invalid")
-        if not 0 <= event["flag"] <= MAX_U32 or not 0 <= event["requires"] <= MAX_U32:
-            fail(f"event {index} flag mask is invalid")
-        if event["flag"] != 0:
-            if event["flag"] & (event["flag"] - 1) or event["flag"] in event_flags:
-                fail(f"event {index} completion flag must be a unique single bit")
-            event_flags.add(event["flag"])
-            produced_flags |= event["flag"]
-        kind = event["kind"]
-        if kind == "boss":
-            if not 0 <= event["arg"] < len(encounters) or encounters[event["arg"]]["boss"] != 1:
-                fail(f"event {index} boss encounter is invalid")
-        elif kind == "shop" and event["arg"] != 0:
-            fail(f"event {index} shop id is invalid")
-        elif kind == "chest" and not 0 <= event["arg"] < MAX_INVENTORY_ITEMS:
-            fail(f"event {index} chest item is invalid")
-        if kind == "transition":
-            next_zone = event["next_zone"]
-            next_x = event["next_x"]
-            next_y = event["next_y"]
-            if not 0 <= next_zone < len(zones):
-                fail(f"event {index} transition zone is invalid")
-            if not 0 <= next_x < WIDTH or not 0 <= next_y < HEIGHT:
-                fail(f"event {index} transition destination is outside its zone")
-            if zones[next_zone]["rows"][next_y][next_x] in "#~":
-                fail(f"event {index} transition destination is blocked")
-        if zones[zone]["rows"][y][x] in "#~":
-            fail(f"event {index} anchor is blocked")
-        symbol = required_tiles[kind]
-        symbol_nearby = any(
-            0 <= x + dx < WIDTH
-            and 0 <= y + dy < HEIGHT
-            and zones[zone]["rows"][y + dy][x + dx] == symbol
-            for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))
-        )
-        if not symbol_nearby:
-            fail(f"event {index} has no nearby {kind} map symbol")
-
-    for index, event in enumerate(events):
-        if event["requires"] & ~produced_flags:
-            fail(f"event {index} requires a flag no event produces")
-
-    zone_entries: dict[int, set[tuple[int, int]]] = {
-        start["zone"]: {(start["x"], start["y"])}
-    }
-    for event in events:
-        if event["kind"] == "transition":
-            zone_entries.setdefault(event["next_zone"], set()).add(
-                (event["next_x"], event["next_y"])
+    encounter_regions = data.get("encounter_regions")
+    if (
+        not isinstance(encounter_regions, list)
+        or not encounter_regions
+        or len(encounter_regions) > 32
+    ):
+        fail("encounter regions must contain 1..32 entries")
+    encounter_region_ids: set[str] = set()
+    for index, region in enumerate(encounter_regions):
+        if not isinstance(region, dict) or set(region) != {
+            "id", "zone", "worlds", "terrains", "step_min",
+            "step_max", "terrain", "backdrop", "encounters"
+        }:
+            fail(f"encounter region {index} fields are invalid")
+        region_id = region.get("id")
+        worlds = region.get("worlds")
+        terrains = region.get("terrains")
+        region_encounters = region.get("encounters")
+        if (
+            not isinstance(region_id, str)
+            or STABLE_ID.fullmatch(region_id) is None
+            or not region_id.startswith("region.")
+            or region_id in encounter_region_ids
+            or not is_integer(region.get("zone"))
+            or not 0 <= region["zone"] < len(zones)
+            or not isinstance(worlds, list)
+            or not worlds
+            or any(world not in WORLD_STATES for world in worlds)
+            or len(worlds) != len(set(worlds))
+            or not isinstance(terrains, list)
+            or not terrains
+            or any(terrain not in TERRAINS for terrain in terrains)
+            or len(terrains) != len(set(terrains))
+            or not is_integer(region.get("step_min"))
+            or not is_integer(region.get("step_max"))
+            or not 1 <= region["step_min"] <= region["step_max"] <= 10000
+            or region.get("terrain") not in ELEMENTS
+            or not is_integer(region.get("backdrop"))
+            or not 0 <= region["backdrop"] <= 255
+            or not isinstance(region_encounters, list)
+            or not 1 <= len(region_encounters) <= MAX_REGION_ENCOUNTERS
+            or any(
+                not is_integer(encounter)
+                or not 0 <= encounter < len(encounters)
+                or encounters[encounter]["boss"] != 0
+                for encounter in region_encounters
             )
+            or len(region_encounters) != len(set(region_encounters))
+        ):
+            fail(f"encounter region {index} values are invalid")
+        if any(
+            encounters[encounter]["zone"] != region["zone"]
+            for encounter in region_encounters
+        ):
+            fail(f"encounter region {index} formation zone is invalid")
+        encounter_region_ids.add(region_id)
     for zone_index, zone in enumerate(zones):
-        frontier = list(zone_entries.get(zone_index, set()))
-        reachable = set(frontier)
-        while frontier:
-            current_x, current_y = frontier.pop()
-            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                position = (current_x + dx, current_y + dy)
-                next_x, next_y = position
-                if (position in reachable or not 0 <= next_x < WIDTH or not 0 <= next_y < HEIGHT):
-                    continue
-                if zone["rows"][next_y][next_x] == "#":
-                    continue
-                reachable.add(position)
-                frontier.append(position)
-        for event_index, event in enumerate(events):
-            if (event["zone"] == zone_index and (event["x"], event["y"]) not in reachable):
-                fail(f"event {event_index} is unreachable from every zone entry")
-
-    accessible_zones = {start["zone"]}
-    attainable_flags = 0
-    changed = True
-    while changed:
-        changed = False
-        for event in events:
-            if (event["zone"] not in accessible_zones or
-                    event["requires"] & ~attainable_flags):
+        for world_index, variant in enumerate(zone["variants"]):
+            region_id = variant["encounter_region"]
+            if region_id is None:
                 continue
-            if event["kind"] == "transition" and event["next_zone"] not in accessible_zones:
-                accessible_zones.add(event["next_zone"])
-                changed = True
-            new_flags = attainable_flags | event["flag"]
-            if new_flags != attainable_flags:
-                attainable_flags = new_flags
-                changed = True
-    for event_index, event in enumerate(events):
-        if (event["zone"] not in accessible_zones or
-                event["requires"] & ~attainable_flags):
-            fail(f"event {event_index} is gated behind an unattainable campaign path")
+            matches = [
+                region for region in encounter_regions
+                if region["id"] == region_id
+            ]
+            if (
+                len(matches) != 1
+                or matches[0]["zone"] != zone_index
+                or EXPECTED_WORLD_IDS[world_index] not in matches[0]["worlds"]
+            ):
+                fail(
+                    f"zone {zone_index} world variant {world_index} "
+                    "encounter region binding is invalid"
+                )
+    if not any(
+        region["step_min"] < region["step_max"]
+        for region in encounter_regions
+    ):
+        fail("an encounter region must exercise a ranged cadence")
 
     shop = data.get("shop")
     if not isinstance(shop, list) or not 1 <= len(shop) <= MAX_SHOP_SLOTS:
@@ -1149,6 +1340,457 @@ def load_campaign(path: Path) -> dict:
             fail(f"shop slot {index} reward is out of range")
         if (entry["item"] != -1) == (entry["gear"] != -1):
             fail(f"shop slot {index} must grant exactly one reward")
+
+    services = data.get("services")
+    if (
+        not isinstance(services, list)
+        or not 1 <= len(services) <= SERVICE_COUNT_LIMIT
+    ):
+        fail(f"services must contain 1..{SERVICE_COUNT_LIMIT} entries")
+    service_ids: set[str] = set()
+    for index, service in enumerate(services):
+        if not isinstance(service, dict) or set(service) != {
+            "id", "name", "kind", "cost", "shop_start",
+            "shop_count", "worlds", "message"
+        }:
+            fail(f"service {index} fields are invalid")
+        service_id = service.get("id")
+        worlds = service.get("worlds")
+        if (
+            not isinstance(service_id, str)
+            or STABLE_ID.fullmatch(service_id) is None
+            or not service_id.startswith("service.")
+            or service_id in service_ids
+            or not valid_text(service.get("name"), 32)
+            or service.get("kind") not in SERVICE_KINDS
+            or not is_integer(service.get("cost"))
+            or not 0 <= service["cost"] <= 100000
+            or not is_integer(service.get("shop_start"))
+            or not is_integer(service.get("shop_count"))
+            or not isinstance(worlds, list)
+            or not worlds
+            or any(world not in WORLD_STATES for world in worlds)
+            or len(worlds) != len(set(worlds))
+            or not valid_text(service.get("message"), 94)
+        ):
+            fail(f"service {index} values are invalid")
+        if service["kind"] == "shop":
+            if (
+                service["cost"] != 0
+                or service["shop_start"] < 0
+                or service["shop_count"] < 1
+                or service["shop_start"] + service["shop_count"] > len(shop)
+            ):
+                fail(f"service {index} shop range is invalid")
+        elif service["shop_start"] != -1 or service["shop_count"] != 0:
+            fail(f"service {index} non-shop range is invalid")
+        service_ids.add(service_id)
+    if set(service["kind"] for service in services) != set(SERVICE_KINDS):
+        fail("services must exercise every retained service kind")
+
+    scripts = data.get("scripts")
+    if not isinstance(scripts, list) or not scripts:
+        fail("at least one event script is required")
+    script_ids: set[str] = set()
+    represented_opcodes: set[str] = set()
+    instruction_total = 0
+    for script_index, script in enumerate(scripts):
+        if not isinstance(script, dict) or set(script) != {
+            "id", "program", "skip"
+        }:
+            fail(f"script {script_index} fields are invalid")
+        script_id = script.get("id")
+        if (
+            not isinstance(script_id, str)
+            or STABLE_ID.fullmatch(script_id) is None
+            or not script_id.startswith("script.")
+            or script_id in script_ids
+        ):
+            fail(f"script {script_index} identity is invalid")
+        script_ids.add(script_id)
+        for part_name in ("program", "skip"):
+            instructions = script.get(part_name)
+            if not isinstance(instructions, list) or not instructions:
+                fail(f"script {script_index} {part_name} is empty")
+            if part_name == "program" and len(instructions) > 32:
+                fail(
+                    f"script {script_index} program exceeds the "
+                    "32-step resumable-event limit"
+                )
+            if instructions[-1].get("op") != "end":
+                fail(f"script {script_index} {part_name} must end explicitly")
+            for instruction_index, instruction in enumerate(instructions):
+                if (
+                    not isinstance(instruction, dict)
+                    or set(instruction) != {"op", "args", "text"}
+                    or instruction.get("op") not in EVENT_OPCODES
+                    or not isinstance(instruction.get("args"), list)
+                    or len(instruction["args"]) != 3
+                    or any(not is_integer(value)
+                           for value in instruction["args"])
+                    or not isinstance(instruction.get("text"), str)
+                    or len(instruction["text"]) > 94
+                    or any(
+                        ord(character) < 32 or ord(character) == 127
+                        for character in instruction["text"]
+                    )
+                ):
+                    fail(
+                        f"script {script_index} {part_name} instruction "
+                        f"{instruction_index} is invalid"
+                    )
+                op = instruction["op"]
+                a, b, c = instruction["args"]
+                text = instruction["text"]
+                represented_opcodes.add(op)
+                if (
+                    (op == "dialogue" and (
+                        not -1 <= a < len(roster)
+                        or not 0 <= b <= 3 or c != 0 or not text
+                    ))
+                    or (op == "choice" and (
+                        not 0 <= a < 4 or "|" not in text
+                        or not -32768 <= b <= 32767
+                        or not -32768 <= c <= 32767
+                    ))
+                    or (op in {"actor-spawn", "actor-move"} and (
+                        not 0 <= a < 4 or not 0 <= b < WIDTH
+                        or not 0 <= c < HEIGHT or text
+                    ))
+                    or (op == "actor-pose" and (
+                        not 0 <= a < 4 or not 0 <= b <= 15
+                        or c not in (0, 1) or text
+                    ))
+                    or (op == "party" and (
+                        not 0 <= a < len(roster)
+                        or not 0 <= b < MAX_PARTY_GROUPS
+                        or not 0 <= c < 4 or text
+                    ))
+                    or (op == "roster" and (
+                        not 0 <= a < len(roster)
+                        or not 0 <= b < len(ROSTER_CONDITIONS)
+                        or c != 0 or text
+                    ))
+                    or (op == "camera" and (
+                        not -WIDTH <= a <= WIDTH
+                        or not -HEIGHT <= b <= HEIGHT
+                        or not 0 <= c <= 65535 or text
+                    ))
+                    or (op == "wait" and (
+                        not 1 <= a <= 65535 or b != 0 or c != 0 or text
+                    ))
+                    or (op == "audio" and (
+                        not 0 <= a < 16 or b != 0 or c != 0 or text
+                    ))
+                    or (op == "effect" and (
+                        not 1 <= a <= 60 or b != 0 or c != 0 or text
+                    ))
+                    or (op == "flag" and (
+                        a not in (0, 1, 2) or not 0 <= b < 32
+                        or c != 0 or text
+                    ))
+                    or (op == "variable" and (
+                        a not in (0, 1) or not 0 <= b < 4
+                        or not -32768 <= c <= 32767 or text
+                    ))
+                    or (op == "goods" and (
+                        a not in (0, 1) or c < 1 or c > 99
+                        or (a == 0 and not 0 <= b < MAX_INVENTORY_ITEMS)
+                        or (a == 1 and not 0 <= b < MAX_GEAR)
+                        or text
+                    ))
+                    or (op == "money" and (
+                        not -100000 <= a <= 100000
+                        or b != 0 or c != 0 or text
+                    ))
+                    or (op == "battle" and (
+                        not 0 <= a < len(encounters)
+                        or b != 0 or c != 0 or text
+                    ))
+                    or (op == "transition" and (
+                        not 0 <= a < len(zones) or not 0 <= b < WIDTH
+                        or not 0 <= c < HEIGHT or text
+                    ))
+                    or (op == "vehicle" and (
+                        a not in (0, 1, 2)
+                        or not 0 <= b < len(vehicles) or c != 0 or text
+                    ))
+                    or (op == "branch" and (
+                        not 0 <= a < 4 or not -32768 <= b <= 32767
+                        or not instruction_index < c < len(instructions)
+                        or text
+                    ))
+                    or (op == "service" and (
+                        not 0 <= a < len(services)
+                        or b != 0 or c != 0 or text
+                    ))
+                    or (op == "world" and (
+                        not 0 <= a < WORLD_STATE_COUNT
+                        or not 0 <= b < len(zones)
+                        or not 0 <= c < WIDTH * 256 + HEIGHT
+                        or c // 256 >= WIDTH or c % 256 >= HEIGHT or text
+                    ))
+                    or (op == "party-switch" and (
+                        not 0 <= a < MAX_PARTY_GROUPS
+                        or b != 0 or c != 0 or text
+                    ))
+                    or (op == "checkpoint" and (
+                        a not in (0, 1) or b != 0 or c != 0 or text
+                    ))
+                    or (op == "end" and (
+                        a != 0 or b != 0 or c != 0 or text
+                    ))
+                ):
+                    fail(
+                        f"script {script_index} {part_name} instruction "
+                        f"{instruction_index} contract is invalid"
+                    )
+                if part_name == "skip" and op in {
+                    "dialogue", "choice", "actor-spawn", "actor-move",
+                    "actor-pose", "camera", "wait", "audio", "effect",
+                    "battle", "branch", "service",
+                }:
+                    fail(
+                        f"script {script_index} skip instruction "
+                        f"{instruction_index} can suspend"
+                    )
+            instruction_total += len(instructions)
+    if instruction_total > MAX_EVENT_INSTRUCTIONS:
+        fail("event scripts exceed the instruction capacity")
+    if represented_opcodes != set(EVENT_OPCODES):
+        fail("event scripts must exercise every retained opcode")
+
+    events = data.get("events")
+    if (
+        not isinstance(events, list)
+        or len(events) < len(EXPECTED_LEGACY_EVENT_IDS)
+        or [
+            event.get("id") if isinstance(event, dict) else None
+            for event in events[:len(EXPECTED_LEGACY_EVENT_IDS)]
+        ] != EXPECTED_LEGACY_EVENT_IDS
+    ):
+        fail("events must preserve the stable legacy event order")
+    event_ids: set[str] = set()
+    position_worlds: dict[tuple[int, int, int], set[str]] = {}
+    event_flags: set[int] = set()
+    produced_flags = 0
+    required_tiles = {
+        "dialogue": "N",
+        "transition": ">",
+        "shop": "S",
+        "save_point": "C",
+        "boss": "B",
+        "vehicle": "V",
+        "chest": "!",
+        "cutscene": "N",
+        "script": "P",
+        "service": "N",
+    }
+    for index, event in enumerate(events):
+        if not isinstance(event, dict) or set(event) != {
+            "id", "zone", "x", "y", "kind", "worlds", "arg",
+            "flag", "requires", "forbids", "next_zone", "next_x",
+            "next_y", "script", "lines"
+        }:
+            fail(f"event {index} fields are invalid")
+        event_id = event.get("id")
+        zone = event.get("zone")
+        x = event.get("x")
+        y = event.get("y")
+        worlds = event.get("worlds")
+        if (
+            not isinstance(event_id, str)
+            or STABLE_ID.fullmatch(event_id) is None
+            or not event_id.startswith("event.")
+            or event_id in event_ids
+        ):
+            fail(f"event {index} identity is invalid")
+        event_ids.add(event_id)
+        if not all(is_integer(value) for value in (zone, x, y)):
+            fail(f"event {index} position is invalid")
+        if not 0 <= zone < len(zones) or not 0 <= x < WIDTH or not 0 <= y < HEIGHT:
+            fail(f"event {index} is outside its zone")
+        if (
+            not isinstance(worlds, list)
+            or not worlds
+            or any(world not in WORLD_STATES for world in worlds)
+            or len(worlds) != len(set(worlds))
+        ):
+            fail(f"event {index} world availability is invalid")
+        position = (zone, x, y)
+        occupied_worlds = position_worlds.setdefault(position, set())
+        if occupied_worlds & set(worlds):
+            fail(f"duplicate event position {position} in one world state")
+        occupied_worlds.update(worlds)
+        if not isinstance(event.get("kind"), str) or event["kind"] not in EVENT_KINDS:
+            fail(f"event {index} kind is invalid")
+        lines = event.get("lines")
+        if (not isinstance(lines, list) or len(lines) != 3 or
+                any(not isinstance(line, str) or len(line) > 94 or
+                    any(ord(character) < 32 or ord(character) == 127 for character in line)
+                    for line in lines)):
+            fail(f"event {index} must contain three <=94 character lines")
+        for field in (
+            "arg", "flag", "requires", "forbids",
+            "next_zone", "next_x", "next_y"
+        ):
+            if not is_integer(event.get(field)):
+                fail(f"event {index} field {field} is invalid")
+        if (
+            not 0 <= event["flag"] <= MAX_U32
+            or not 0 <= event["requires"] <= MAX_U32
+            or not 0 <= event["forbids"] <= MAX_U32
+            or event["requires"] & event["forbids"]
+        ):
+            fail(f"event {index} flag contract is invalid")
+        if event["flag"] != 0:
+            if event["flag"] & (event["flag"] - 1) or event["flag"] in event_flags:
+                fail(f"event {index} completion flag must be a unique single bit")
+            event_flags.add(event["flag"])
+            produced_flags |= event["flag"]
+        kind = event["kind"]
+        script_id = event.get("script")
+        if kind == "script":
+            if script_id not in script_ids or event["arg"] != 0:
+                fail(f"event {index} script binding is invalid")
+        elif script_id is not None:
+            fail(f"event {index} non-script binding is invalid")
+        if kind == "boss":
+            if not 0 <= event["arg"] < len(encounters) or encounters[event["arg"]]["boss"] != 1:
+                fail(f"event {index} boss encounter is invalid")
+        elif kind == "shop" and not 0 <= event["arg"] < len(services):
+            fail(f"event {index} shop service is invalid")
+        elif kind == "shop" and services[event["arg"]]["kind"] != "shop":
+            fail(f"event {index} does not reference a shop service")
+        elif kind == "save_point" and not 0 <= event["arg"] < len(services):
+            fail(f"event {index} checkpoint service is invalid")
+        elif kind == "save_point" and services[event["arg"]]["kind"] not in {
+            "inn", "checkpoint"
+        }:
+            fail(f"event {index} does not reference a recovery service")
+        elif kind == "service" and not 0 <= event["arg"] < len(services):
+            fail(f"event {index} service is invalid")
+        elif kind == "vehicle" and not 0 <= event["arg"] < len(vehicles):
+            fail(f"event {index} vehicle id is invalid")
+        elif kind == "chest" and not 0 <= event["arg"] < MAX_INVENTORY_ITEMS:
+            fail(f"event {index} chest item is invalid")
+        if kind in {"shop", "save_point", "service"} and (
+            any(world not in services[event["arg"]]["worlds"]
+                for world in worlds)
+        ):
+            fail(f"event {index} service is unavailable in one event world")
+        if kind == "transition":
+            next_zone = event["next_zone"]
+            next_x = event["next_x"]
+            next_y = event["next_y"]
+            if not 0 <= next_zone < len(zones):
+                fail(f"event {index} transition zone is invalid")
+            if not 0 <= next_x < WIDTH or not 0 <= next_y < HEIGHT:
+                fail(f"event {index} transition destination is outside its zone")
+            for world in worlds:
+                world_index = EXPECTED_WORLD_IDS.index(world)
+                destination = zones[next_zone]["variants"][world_index][
+                    "rows"][next_y][next_x]
+                if destination in "#~=":
+                    fail(f"event {index} transition destination is blocked")
+        for world in worlds:
+            world_index = EXPECTED_WORLD_IDS.index(world)
+            rows = zones[zone]["variants"][world_index]["rows"]
+            if rows[y][x] == "#":
+                fail(f"event {index} anchor is blocked")
+            symbol = required_tiles[kind]
+            symbol_nearby = any(
+                0 <= x + dx < WIDTH
+                and 0 <= y + dy < HEIGHT
+                and rows[y + dy][x + dx] == symbol
+                for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))
+            )
+            if not symbol_nearby:
+                fail(
+                    f"event {index} has no nearby {kind} map symbol "
+                    f"in {world}"
+                )
+
+    for index, event in enumerate(events):
+        if (event["requires"] | event["forbids"]) & ~produced_flags:
+            fail(f"event {index} references a flag no event produces")
+
+    for world_index, world in enumerate(EXPECTED_WORLD_IDS):
+        zone_entries: dict[int, set[tuple[int, int]]] = {}
+        if start["world"] == world:
+            zone_entries[start["zone"]] = {(start["x"], start["y"])}
+        for event in events:
+            if world not in event["worlds"]:
+                continue
+            if event["kind"] == "transition":
+                zone_entries.setdefault(event["next_zone"], set()).add(
+                    (event["next_x"], event["next_y"])
+                )
+        for script in scripts:
+            for instruction in script["program"] + script["skip"]:
+                if instruction["op"] == "transition":
+                    zone_entries.setdefault(
+                        instruction["args"][0], set()
+                    ).add((
+                        instruction["args"][1],
+                        instruction["args"][2],
+                    ))
+                elif instruction["op"] == "world" and \
+                        instruction["args"][0] == world_index:
+                    packed = instruction["args"][2]
+                    zone_entries.setdefault(
+                        instruction["args"][1], set()
+                    ).add((packed // 256, packed % 256))
+        for zone_index, zone in enumerate(zones):
+            rows = zone["variants"][world_index]["rows"]
+            frontier = list(zone_entries.get(zone_index, set()))
+            reachable = set(frontier)
+            while frontier:
+                current_x, current_y = frontier.pop()
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    position = (current_x + dx, current_y + dy)
+                    next_x, next_y = position
+                    if (
+                        position in reachable
+                        or not 0 <= next_x < WIDTH
+                        or not 0 <= next_y < HEIGHT
+                    ):
+                        continue
+                    if rows[next_y][next_x] == "#":
+                        continue
+                    reachable.add(position)
+                    frontier.append(position)
+            for event_index, event in enumerate(events):
+                if (
+                    world in event["worlds"]
+                    and event["zone"] == zone_index
+                    and (event["x"], event["y"]) not in reachable
+                ):
+                    fail(
+                        f"event {event_index} is unreachable from every "
+                        f"{world} zone entry"
+                    )
+
+    accessible_zones = {start["zone"]}
+    attainable_flags = 0
+    changed = True
+    while changed:
+        changed = False
+        for event in events:
+            if (event["zone"] not in accessible_zones or
+                    event["requires"] & ~attainable_flags):
+                continue
+            if event["kind"] == "transition" and event["next_zone"] not in accessible_zones:
+                accessible_zones.add(event["next_zone"])
+                changed = True
+            new_flags = attainable_flags | event["flag"]
+            if new_flags != attainable_flags:
+                attainable_flags = new_flags
+                changed = True
+    for event_index, event in enumerate(events):
+        if event["requires"] & ~attainable_flags:
+            fail(f"event {event_index} is gated behind an unattainable campaign path")
+
     return data
 
 
@@ -1166,6 +1808,21 @@ def render_header(data: dict, source: Path) -> str:
     roster_indexes = {
         member["id"]: index for index, member in enumerate(data["roster"])
     }
+    region_indexes = {
+        region["id"]: index
+        for index, region in enumerate(data["encounter_regions"])
+    }
+    flattened_instructions: list[dict] = []
+    script_ranges: dict[str, tuple[int, int, int, int]] = {}
+    for script in data["scripts"]:
+        program_start = len(flattened_instructions)
+        flattened_instructions.extend(script["program"])
+        skip_start = len(flattened_instructions)
+        flattened_instructions.extend(script["skip"])
+        script_ranges[script["id"]] = (
+            program_start, len(script["program"]),
+            skip_start, len(script["skip"]),
+        )
     progression = data["progression"]
     lines = [
         "/* Generated by tools/compile_campaign.py; do not edit. */",
@@ -1176,9 +1833,16 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_FORM_COUNT {len(data['forms'])}",
         f"#define FANTASY_ZONE_COUNT {len(data['zones'])}",
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
+        f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
+        f"{len(flattened_instructions)}",
+        f"#define FANTASY_ENCOUNTER_REGION_COUNT "
+        f"{len(data['encounter_regions'])}",
+        f"#define FANTASY_SERVICE_COUNT {len(data['services'])}",
         f"#define FANTASY_ENEMY_CATALOG_COUNT {len(data['enemies'])}",
         f"#define FANTASY_ENCOUNTER_COUNT {len(data['encounters'])}",
         f"#define FANTASY_SHOP_COUNT {len(data['shop'])}",
+        f"#define FANTASY_START_WORLD "
+        f"{WORLD_STATES[data['start']['world']]}",
         f"#define FANTASY_START_ZONE {data['start']['zone']}",
         f"#define FANTASY_START_X {data['start']['x']}",
         f"#define FANTASY_START_Y {data['start']['y']}",
@@ -1195,6 +1859,11 @@ def render_header(data: dict, source: Path) -> str:
         "\"compiled gear count mismatch\");",
         f"_Static_assert(FANTASY_SUMMON_COUNT == {len(data['summons'])}, "
         "\"compiled summon count mismatch\");",
+        f"_Static_assert(FANTASY_WORLD_STATE_COUNT == "
+        f"{len(data['world_states'])}, "
+        "\"compiled world-state count mismatch\");",
+        f"_Static_assert(FANTASY_VEHICLE_COUNT == {len(data['vehicles'])}, "
+        "\"compiled vehicle count mismatch\");",
         "static const fantasy_signature_command_data "
         "FANTASY_SIGNATURE_COMMANDS[FANTASY_SIGNATURE_COMMAND_COUNT] = {",
     ]
@@ -1411,21 +2080,132 @@ def render_header(data: dict, source: Path) -> str:
         lines.append("    {" + ", ".join(values) + "},")
     lines.extend((
         "};",
+        "static const fantasy_world_data "
+        "FANTASY_WORLDS[FANTASY_WORLD_STATE_COUNT] = {",
+    ))
+    for world in data["world_states"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(world["id"]), c_string(world["name"]),
+                c_string(world["description"]), str(world["music"]),
+                str(world["backdrop"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
         "static const fantasy_zone_data FANTASY_ZONES[FANTASY_ZONE_COUNT] = {",
     ))
     for zone in data["zones"]:
-        rows = ", ".join(c_string(row) for row in zone["rows"])
+        variants = []
+        for variant in zone["variants"]:
+            rows = ", ".join(c_string(row) for row in variant["rows"])
+            region = variant["encounter_region"]
+            variants.append(
+                "{" + ", ".join((
+                    c_string(variant["name"]),
+                    "-1" if region is None else str(region_indexes[region]),
+                    str(variant["music"]), str(variant["backdrop"]),
+                    "{" + rows + "}",
+                )) + "}"
+            )
         lines.append(
-            "    {" + ", ".join((c_string(zone["id"]), c_string(zone["name"]),
-                                 c_string(zone["kind"]), str(zone["encounter_stride"]),
-                                 "{" + rows + "}")) + "},"
+            "    {" + ", ".join((
+                c_string(zone["id"]), c_string(zone["kind"]),
+                "{" + ", ".join(variants) + "}",
+            )) + "},"
         )
-    lines.append("};")
-    lines.append("static const fantasy_event_data FANTASY_EVENTS[FANTASY_EVENT_COUNT] = {")
+    lines.extend((
+        "};",
+        "static const fantasy_encounter_region_data "
+        "FANTASY_ENCOUNTER_REGIONS[FANTASY_ENCOUNTER_REGION_COUNT] = {",
+    ))
+    for region in data["encounter_regions"]:
+        region_encounters = region["encounters"] + [0] * (
+            MAX_REGION_ENCOUNTERS - len(region["encounters"])
+        )
+        lines.append(
+            "    {" + ", ".join((
+                c_string(region["id"]), str(region["zone"]),
+                world_mask_expression(region["worlds"]),
+                bitmask_expression(region["terrains"], TERRAINS),
+                str(region["step_min"]), str(region["step_max"]),
+                ELEMENTS[region["terrain"]], str(region["backdrop"]),
+                str(len(region["encounters"])),
+                "{" + ", ".join(map(str, region_encounters)) + "}",
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_vehicle_data "
+        "FANTASY_VEHICLES[FANTASY_VEHICLE_COUNT] = {",
+    ))
+    for vehicle in data["vehicles"]:
+        start_position = vehicle["start"]
+        lines.append(
+            "    {" + ", ".join((
+                c_string(vehicle["id"]), c_string(vehicle["name"]),
+                c_string(vehicle["role"]),
+                bitmask_expression(vehicle["movement"], TERRAINS),
+                bitmask_expression(vehicle["landing"], TERRAINS),
+                str(vehicle["speed"]),
+                ENCOUNTER_POLICIES[vehicle["encounters"]],
+                world_mask_expression(vehicle["worlds"]),
+                str(EXPECTED_WORLD_IDS.index(start_position["world"])),
+                str(start_position["zone"]), str(start_position["x"]),
+                str(start_position["y"]), str(vehicle["visual"]),
+                str(vehicle["audio"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_service_data "
+        "FANTASY_SERVICES[FANTASY_SERVICE_COUNT] = {",
+    ))
+    for service in data["services"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(service["id"]), c_string(service["name"]),
+                SERVICE_KINDS[service["kind"]], str(service["cost"]),
+                str(service["shop_start"]), str(service["shop_count"]),
+                world_mask_expression(service["worlds"]),
+                c_string(service["message"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_event_instruction "
+        "FANTASY_EVENT_INSTRUCTIONS[FANTASY_EVENT_INSTRUCTION_COUNT] = {",
+    ))
+    for instruction in flattened_instructions:
+        a, b, c = instruction["args"]
+        lines.append(
+            "    {" + ", ".join((
+                EVENT_OPCODES[instruction["op"]], str(a), str(b), str(c),
+                c_string(instruction["text"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_event_data "
+        "FANTASY_EVENTS[FANTASY_EVENT_COUNT] = {",
+    ))
     for event in data["events"]:
-        values = [str(event[field]) for field in ("zone", "x", "y")]
-        values.append(EVENT_KINDS[event["kind"]])
-        values.extend(str(event[field]) for field in ("arg", "flag", "requires", "next_zone", "next_x", "next_y"))
+        script_range = script_ranges.get(
+            event["script"], (-1, 0, -1, 0)
+        )
+        values = [
+            c_string(event["id"]),
+            *(str(event[field]) for field in ("zone", "x", "y")),
+            EVENT_KINDS[event["kind"]],
+            world_mask_expression(event["worlds"]),
+            str(event["arg"]),
+            f"UINT32_C({event['flag']})",
+            f"UINT32_C({event['requires']})",
+            f"UINT32_C({event['forbids']})",
+            *(str(event[field])
+              for field in ("next_zone", "next_x", "next_y")),
+            *(str(value) for value in script_range),
+        ]
         values.append("{" + ", ".join(c_string(line) for line in event["lines"]) + "}")
         lines.append("    {" + ", ".join(values) + "},")
     lines.append("};")

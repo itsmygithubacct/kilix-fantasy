@@ -43,10 +43,10 @@ class CampaignCompilerTests(unittest.TestCase):
         second = COMPILER.render_header(loaded, self.source)
         self.assertEqual(first, second)
 
-    def test_phase_four_schema_and_catalog_order_are_frozen(self) -> None:
+    def test_phase_five_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 4
-        self.rejected(campaign, "schema_version must be 5")
+        campaign["schema_version"] = 5
+        self.rejected(campaign, "schema_version must be 6")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -89,9 +89,34 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_authored_events_must_be_reachable(self) -> None:
         campaign = deepcopy(self.campaign)
-        rows = campaign["zones"][3]["rows"]
-        rows[2] = "#..####....####....#"
-        self.rejected(campaign, "unreachable from every zone entry")
+        rows = campaign["zones"][3]["variants"][0]["rows"]
+        for x, y in ((5, 3), (4, 4), (5, 5)):
+            row = list(rows[y])
+            row[x] = "#"
+            rows[y] = "".join(row)
+        self.rejected(campaign, "unreachable from every .* zone entry")
+
+    def test_event_programs_are_finite_and_forward_only(self) -> None:
+        campaign = deepcopy(self.campaign)
+        branch = next(
+            instruction
+            for instruction in campaign["scripts"][0]["program"]
+            if instruction["op"] == "branch"
+        )
+        branch["args"][2] = 0
+        self.rejected(campaign, "instruction 9 contract")
+        campaign = deepcopy(self.campaign)
+        program = campaign["scripts"][0]["program"]
+        program[-1:-1] = [
+            {"op": "wait", "args": [1, 0, 0], "text": ""}
+            for _ in range(12)
+        ]
+        self.rejected(campaign, "32-step resumable-event limit")
+
+    def test_service_world_bindings_are_enforced(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["services"][3]["worlds"] = ["world.manyroad"]
+        self.rejected(campaign, "unavailable in one event world")
 
     def test_campaign_flag_cycles_are_rejected(self) -> None:
         campaign = deepcopy(self.campaign)

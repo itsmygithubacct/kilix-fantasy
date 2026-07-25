@@ -75,7 +75,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail("package manifest schema mismatch")
         if (
             manifest.get("game") != "kilix-fantasy"
-            or manifest.get("version") != "0.7.0"
+            or manifest.get("version") != "0.8.0"
         ):
             fail("package manifest identity mismatch")
         manifest_files = manifest.get("files")
@@ -123,8 +123,8 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail(f"invalid packaged profile contract: {exc}")
         if (
             profile_report["requirements"] != 95
-            or profile_report["stable_ids"] != 180
-            or profile_report["save_version"] != 9
+            or profile_report["stable_ids"] != 221
+            or profile_report["save_version"] != 10
             or profile_report["save_bytes"] != 4096
         ):
             fail("packaged profile report mismatch")

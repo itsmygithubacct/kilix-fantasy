@@ -1,0 +1,738 @@
+#!/usr/bin/env python3
+"""Validate the authored Phase 5 world graph and its recovery boundaries."""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+BLOCKED_ON_FOOT = frozenset("#~=^")
+TERRAIN_BY_TILE = {
+    "#": "blocked",
+    "~": "shallow",
+    "=": "deep",
+    "^": "mountain",
+}
+REQUIRED_FEATURES = {
+    "%": "hazard",
+    "+": "shortcut",
+    "!": "treasure",
+    "A": "landing marker",
+    "P": "scripted puzzle",
+}
+VEHICLE_ROLE_TERRAIN = {
+    "vehicle.reed-skiff": "shallow",
+    "vehicle.lantern-barge": "deep",
+    "vehicle.rootstrider": "mountain",
+    "vehicle.starling-kite": "mountain",
+}
+SUSPENDING_EVENT_OPS = frozenset(
+    {"dialogue", "choice", "wait", "battle", "service"}
+)
+
+
+class WorldGraphError(ValueError):
+    """An authored world cannot satisfy the Phase 5 traversal contract."""
+
+
+def fail(message: str) -> None:
+    raise WorldGraphError(message)
+
+
+def tile_terrain(tile: str) -> str:
+    return TERRAIN_BY_TILE.get(tile, "land")
+
+
+def load_campaign(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"cannot read campaign: {exc}")
+    if not isinstance(data, dict):
+        fail("campaign root must be an object")
+    return data
+
+
+def variant_for(
+    data: dict[str, Any], world_id: str, zone_index: int
+) -> dict[str, Any]:
+    try:
+        variants = data["zones"][zone_index]["variants"]
+    except (KeyError, IndexError, TypeError):
+        fail(f"zone {zone_index} has no variants")
+    for variant in variants:
+        if variant.get("world") == world_id:
+            return variant
+    fail(f"zone {zone_index} has no {world_id} variant")
+    raise AssertionError("unreachable")
+
+
+def build_foot_components(
+    data: dict[str, Any], world_ids: list[str]
+) -> tuple[
+    dict[tuple[str, int], list[set[tuple[int, int]]]],
+    dict[tuple[str, int, int, int], int],
+]:
+    components: dict[
+        tuple[str, int], list[set[tuple[int, int]]]
+    ] = {}
+    cell_component: dict[tuple[str, int, int, int], int] = {}
+    for world_id in world_ids:
+        for zone_index in range(len(data["zones"])):
+            rows = variant_for(data, world_id, zone_index)["rows"]
+            seen: set[tuple[int, int]] = set()
+            zone_components: list[set[tuple[int, int]]] = []
+            for y, row in enumerate(rows):
+                for x, tile in enumerate(row):
+                    if tile in BLOCKED_ON_FOOT or (x, y) in seen:
+                        continue
+                    frontier = [(x, y)]
+                    seen.add((x, y))
+                    component: set[tuple[int, int]] = set()
+                    while frontier:
+                        current_x, current_y = frontier.pop()
+                        component.add((current_x, current_y))
+                        for next_x, next_y in (
+                            (current_x - 1, current_y),
+                            (current_x + 1, current_y),
+                            (current_x, current_y - 1),
+                            (current_x, current_y + 1),
+                        ):
+                            position = (next_x, next_y)
+                            if (
+                                position in seen
+                                or next_y < 0
+                                or next_y >= len(rows)
+                                or next_x < 0
+                                or next_x >= len(rows[next_y])
+                                or rows[next_y][next_x]
+                                in BLOCKED_ON_FOOT
+                            ):
+                                continue
+                            seen.add(position)
+                            frontier.append(position)
+                    component_index = len(zone_components)
+                    zone_components.append(component)
+                    for cell_x, cell_y in component:
+                        cell_component[
+                            (world_id, zone_index, cell_x, cell_y)
+                        ] = component_index
+            components[(world_id, zone_index)] = zone_components
+    return components, cell_component
+
+
+def interaction_components(
+    data: dict[str, Any],
+    event_index: int,
+    world_id: str,
+    cell_component: dict[tuple[str, int, int, int], int],
+) -> set[tuple[str, int, int]]:
+    event = data["events"][event_index]
+    candidates = (
+        (event["x"], event["y"]),
+        (event["x"] - 1, event["y"]),
+        (event["x"] + 1, event["y"]),
+        (event["x"], event["y"] - 1),
+        (event["x"], event["y"] + 1),
+    )
+    result: set[tuple[str, int, int]] = set()
+    for x, y in candidates:
+        key = (world_id, event["zone"], x, y)
+        if key not in cell_component:
+            continue
+        shadowed = False
+        for earlier in data["events"][:event_index]:
+            if (
+                world_id in earlier["worlds"]
+                and earlier["zone"] == event["zone"]
+                and abs(earlier["x"] - x) + abs(earlier["y"] - y) <= 1
+            ):
+                shadowed = True
+                break
+        if not shadowed:
+            result.add(
+                (world_id, event["zone"], cell_component[key])
+            )
+    return result
+
+
+def new_script_state(
+    world: str,
+    zone: int,
+    x: int,
+    y: int,
+    flags: int,
+    unlocked: int,
+    party_group: int,
+    checkpoint: tuple[str, int, int, int],
+) -> dict[str, Any]:
+    return {
+        "world": world,
+        "zone": zone,
+        "x": x,
+        "y": y,
+        "flags": flags,
+        "unlocked": unlocked,
+        "party_group": party_group,
+        "checkpoint": checkpoint,
+        "vehicle_mode": 0,
+        "money": 0,
+        "items": {},
+        "gear": {},
+        "roster": {},
+        "parties": {},
+    }
+
+
+def durable_script_signature(state: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        state["world"],
+        state["zone"],
+        state["x"],
+        state["y"],
+        state["flags"],
+        state["unlocked"],
+        state["party_group"],
+        state["checkpoint"],
+        state["vehicle_mode"],
+        state["money"],
+        tuple(sorted(state["items"].items())),
+        tuple(sorted(state["gear"].items())),
+        tuple(sorted(state["roster"].items())),
+        tuple(sorted(state["parties"].items())),
+    )
+
+
+def execute_script(
+    data: dict[str, Any],
+    script_id: str,
+    part: str,
+    initial: dict[str, Any],
+) -> tuple[dict[str, Any], set[int], set[int], bool]:
+    script = next(
+        (entry for entry in data["scripts"] if entry["id"] == script_id),
+        None,
+    )
+    if script is None:
+        fail(f"missing script {script_id}")
+    instructions = script[part]
+    state = copy.deepcopy(initial)
+    variables = [0, 0, 0, 0]
+    services: set[int] = set()
+    party_groups = {state["party_group"]}
+    checkpoint_needed = False
+    pc = 0
+    budget = len(instructions) + 1
+    while budget > 0:
+        budget -= 1
+        if pc < 0 or pc >= len(instructions):
+            fail(f"{script_id} {part} leaves its instruction range")
+        instruction = instructions[pc]
+        op = instruction["op"]
+        a, b, c = instruction["args"]
+        if op == "choice":
+            variables[a] = b
+        elif op == "variable":
+            variables[b] = c if a == 0 else variables[b] + c
+        elif op == "flag":
+            bit = 1 << b
+            if a == 0:
+                state["flags"] |= bit
+            elif a == 1:
+                state["flags"] &= ~bit
+            else:
+                state["flags"] ^= bit
+        elif op == "goods":
+            collection = state["items"] if a == 0 else state["gear"]
+            collection[b] = collection.get(b, 0) + c
+        elif op == "money":
+            state["money"] += a
+        elif op == "roster":
+            state["roster"][a] = b
+        elif op == "party":
+            state["parties"][a] = (b, c)
+        elif op == "transition":
+            state["zone"], state["x"], state["y"] = a, b, c
+            state["vehicle_mode"] = 0
+        elif op == "vehicle":
+            if a == 0:
+                state["unlocked"] |= 1 << b
+            elif a == 1:
+                state["vehicle_mode"] = b + 1
+            else:
+                state["vehicle_mode"] = 0
+        elif op == "service":
+            if a < 0 or a >= len(data["services"]):
+                fail(f"{script_id} references invalid service {a}")
+            if state["world"] not in data["services"][a]["worlds"]:
+                fail(
+                    f"{script_id} opens service {a} outside its world"
+                )
+            services.add(a)
+        elif op == "world":
+            next_world = data["world_states"][a]["id"]
+            if next_world != state["world"]:
+                checkpoint_needed = True
+            state["world"] = next_world
+            state["zone"] = b
+            state["x"], state["y"] = c // 256, c % 256
+            state["vehicle_mode"] = 0
+        elif op == "party-switch":
+            state["party_group"] = a
+            party_groups.add(a)
+        elif op == "checkpoint":
+            if a == 0:
+                (
+                    state["world"],
+                    state["zone"],
+                    state["x"],
+                    state["y"],
+                ) = state["checkpoint"]
+                state["vehicle_mode"] = 0
+            else:
+                state["checkpoint"] = (
+                    state["world"],
+                    state["zone"],
+                    state["x"],
+                    state["y"],
+                )
+                checkpoint_needed = False
+        elif op == "branch":
+            pc = c if variables[a] == b else pc + 1
+            continue
+        elif op == "end":
+            return state, services, party_groups, checkpoint_needed
+        pc += 1
+    fail(f"{script_id} {part} exceeded its finite execution budget")
+    raise AssertionError("unreachable")
+
+
+def require_land(
+    data: dict[str, Any],
+    world: str,
+    zone: int,
+    x: int,
+    y: int,
+    label: str,
+) -> None:
+    rows = variant_for(data, world, zone)["rows"]
+    if (
+        y < 0
+        or y >= len(rows)
+        or x < 0
+        or x >= len(rows[y])
+        or tile_terrain(rows[y][x]) != "land"
+    ):
+        fail(f"{label} is not a land recovery position")
+
+
+def validate_vehicle_roles(
+    data: dict[str, Any],
+    reached: set[tuple[str, int, int]],
+    unlocked: int,
+    cell_component: dict[tuple[str, int, int, int], int],
+) -> set[int]:
+    exercised: set[int] = set()
+    for vehicle_index, vehicle in enumerate(data["vehicles"]):
+        if (unlocked & (1 << vehicle_index)) == 0:
+            fail(f"{vehicle['id']} is never unlocked")
+        required_terrain = VEHICLE_ROLE_TERRAIN.get(vehicle["id"])
+        if required_terrain is None:
+            fail(f"{vehicle['id']} has no traversal-role assertion")
+        if required_terrain not in vehicle["movement"]:
+            fail(
+                f"{vehicle['id']} cannot traverse its role terrain "
+                f"{required_terrain}"
+            )
+        origin = vehicle["start"]
+        for world in vehicle["worlds"]:
+            rows = variant_for(data, world, origin["zone"])["rows"]
+            origin_position = (origin["x"], origin["y"])
+            boardable = False
+            for x, y in (
+                origin_position,
+                (origin["x"] - 1, origin["y"]),
+                (origin["x"] + 1, origin["y"]),
+                (origin["x"], origin["y"] - 1),
+                (origin["x"], origin["y"] + 1),
+            ):
+                component = cell_component.get(
+                    (world, origin["zone"], x, y)
+                )
+                if (
+                    component is not None
+                    and (world, origin["zone"], component) in reached
+                ):
+                    boardable = True
+                    break
+            if not boardable:
+                continue
+            frontier = [origin_position]
+            visited = {origin_position}
+            while frontier:
+                current_x, current_y = frontier.pop()
+                for next_x, next_y in (
+                    (current_x - 1, current_y),
+                    (current_x + 1, current_y),
+                    (current_x, current_y - 1),
+                    (current_x, current_y + 1),
+                ):
+                    if (
+                        (next_x, next_y) in visited
+                        or next_y < 0
+                        or next_y >= len(rows)
+                        or next_x < 0
+                        or next_x >= len(rows[next_y])
+                        or tile_terrain(rows[next_y][next_x])
+                        not in vehicle["movement"]
+                    ):
+                        continue
+                    visited.add((next_x, next_y))
+                    frontier.append((next_x, next_y))
+            crosses_role = any(
+                tile_terrain(rows[y][x]) == required_terrain
+                for x, y in visited
+            )
+            can_land = any(
+                0 <= next_y < len(rows)
+                and 0 <= next_x < len(rows[next_y])
+                and tile_terrain(rows[next_y][next_x])
+                in vehicle["landing"]
+                for x, y in visited
+                for next_x, next_y in (
+                    (x - 1, y),
+                    (x + 1, y),
+                    (x, y - 1),
+                    (x, y + 1),
+                )
+            )
+            if crosses_role and can_land:
+                exercised.add(vehicle_index)
+                break
+        if vehicle_index not in exercised:
+            fail(
+                f"{vehicle['id']} has no reachable "
+                f"{required_terrain}-traversal and landing route"
+            )
+    return exercised
+
+
+def validate_world_graph(data: dict[str, Any]) -> dict[str, int]:
+    world_ids = [entry["id"] for entry in data["world_states"]]
+    if len(world_ids) < 2 or len(world_ids) != len(set(world_ids)):
+        fail("world graph requires distinct pre/post world states")
+    if any(event["forbids"] != 0 for event in data["events"]):
+        fail("world graph proof requires monotonic event availability")
+    for script in data["scripts"]:
+        for instruction in script["skip"]:
+            if instruction["op"] == "flag" and instruction["args"][0] != 0:
+                fail("world graph proof requires monotonic skip flags")
+
+    _, cell_component = build_foot_components(data, world_ids)
+    start = data["start"]
+    require_land(
+        data,
+        start["world"],
+        start["zone"],
+        start["x"],
+        start["y"],
+        "campaign start",
+    )
+    start_component = cell_component.get(
+        (start["world"], start["zone"], start["x"], start["y"])
+    )
+    if start_component is None:
+        fail("campaign start has no foot component")
+
+    reached = {(start["world"], start["zone"], start_component)}
+    reached_events: set[int] = set()
+    processed: set[tuple[int, tuple[str, int, int]]] = set()
+    flags = 0
+    unlocked = 0
+    party_group = 0
+    party_groups = {0}
+    checkpoint = (
+        start["world"],
+        start["zone"],
+        start["x"],
+        start["y"],
+    )
+    services_seen: set[int] = set()
+
+    changed = True
+    while changed:
+        changed = False
+        for event_index, event in enumerate(data["events"]):
+            if event["flag"] != 0 and event_index in reached_events:
+                continue
+            for world in event["worlds"]:
+                components = interaction_components(
+                    data, event_index, world, cell_component
+                )
+                for component in sorted(components & reached):
+                    process_key = (event_index, component)
+                    if event["flag"] == 0 and process_key in processed:
+                        continue
+                    if (
+                        flags & event["requires"] != event["requires"]
+                        or flags & event["forbids"]
+                    ):
+                        continue
+                    processed.add(process_key)
+                    reached_events.add(event_index)
+                    changed = True
+                    destination_world = world
+                    destination_zone = event["zone"]
+                    destination_x = event["x"]
+                    destination_y = event["y"]
+                    kind = event["kind"]
+                    if kind == "transition":
+                        destination_zone = event["next_zone"]
+                        destination_x = event["next_x"]
+                        destination_y = event["next_y"]
+                    elif kind == "vehicle":
+                        unlocked |= 1 << event["arg"]
+                    elif kind in {"shop", "save_point", "service"}:
+                        services_seen.add(event["arg"])
+                        service = data["services"][event["arg"]]
+                        if world not in service["worlds"]:
+                            fail(
+                                f"{event['id']} opens an unavailable service"
+                            )
+                        if service["kind"] in {"inn", "checkpoint"}:
+                            checkpoint = (
+                                world,
+                                event["zone"],
+                                event["x"],
+                                event["y"],
+                            )
+                    elif kind == "script":
+                        initial = new_script_state(
+                            world,
+                            event["zone"],
+                            event["x"],
+                            event["y"],
+                            flags,
+                            unlocked,
+                            party_group,
+                            checkpoint,
+                        )
+                        full, full_services, full_groups, full_needs_save = (
+                            execute_script(
+                                data, event["script"], "program", initial
+                            )
+                        )
+                        skipped, _, skip_groups, skip_needs_save = (
+                            execute_script(
+                                data, event["script"], "skip", initial
+                            )
+                        )
+                        if durable_script_signature(full) != (
+                            durable_script_signature(skipped)
+                        ):
+                            fail(
+                                f"{event['id']} full and skip "
+                                "postconditions diverge"
+                            )
+                        if full_needs_save or skip_needs_save:
+                            fail(
+                                f"{event['id']} transforms the world "
+                                "without recording a checkpoint"
+                            )
+                        services_seen.update(full_services)
+                        party_groups.update(full_groups)
+                        party_groups.update(skip_groups)
+                        flags = skipped["flags"]
+                        unlocked = skipped["unlocked"]
+                        party_group = skipped["party_group"]
+                        checkpoint = skipped["checkpoint"]
+                        destination_world = skipped["world"]
+                        destination_zone = skipped["zone"]
+                        destination_x = skipped["x"]
+                        destination_y = skipped["y"]
+                    flags |= event["flag"]
+                    if kind in {"transition", "script"}:
+                        require_land(
+                            data,
+                            destination_world,
+                            destination_zone,
+                            destination_x,
+                            destination_y,
+                            event["id"],
+                        )
+                        destination_component = cell_component.get(
+                            (
+                                destination_world,
+                                destination_zone,
+                                destination_x,
+                                destination_y,
+                            )
+                        )
+                        if destination_component is None:
+                            fail(
+                                f"{event['id']} reaches no foot component"
+                            )
+                        reached.add(
+                            (
+                                destination_world,
+                                destination_zone,
+                                destination_component,
+                            )
+                        )
+                    break
+                if event["flag"] != 0 and event_index in reached_events:
+                    break
+
+    if len(reached_events) != len(data["events"]):
+        missing = [
+            event["id"]
+            for index, event in enumerate(data["events"])
+            if index not in reached_events
+        ]
+        fail("unreachable authored events: " + ", ".join(missing))
+    reached_worlds = {world for world, _, _ in reached}
+    if reached_worlds != set(world_ids):
+        fail("not every world state is reachable")
+    reached_world_zones = {(world, zone) for world, zone, _ in reached}
+    expected_world_zones = {
+        (world, zone)
+        for world in world_ids
+        for zone in range(len(data["zones"]))
+    }
+    if reached_world_zones != expected_world_zones:
+        fail("not every pre/post world zone is reachable")
+
+    service_kinds = {
+        data["services"][index]["kind"] for index in services_seen
+    }
+    expected_service_kinds = {
+        service["kind"] for service in data["services"]
+    }
+    if services_seen != set(range(len(data["services"]))):
+        fail("not every authored service has a reachable runtime entry")
+    if service_kinds != expected_service_kinds:
+        fail("not every service role is reachable")
+
+    for world in world_ids:
+        recovery = False
+        for event_index in reached_events:
+            event = data["events"][event_index]
+            if (
+                world in event["worlds"]
+                and event["kind"] in {"save_point", "service"}
+                and data["services"][event["arg"]]["kind"]
+                in {"inn", "checkpoint"}
+            ):
+                recovery = True
+                break
+        if not recovery:
+            fail(f"{world} has no reachable defeat-recovery service")
+    require_land(data, *checkpoint, "final checkpoint")
+
+    if party_groups != set(range(3)):
+        fail("the campaign does not transfer control across all parties")
+    exercised_vehicles = validate_vehicle_roles(
+        data, reached, unlocked, cell_component
+    )
+
+    finale_index = next(
+        (
+            index
+            for index, event in enumerate(data["events"])
+            if event["id"] == "event.phase-five-finale"
+        ),
+        -1,
+    )
+    if finale_index < 0 or finale_index not in reached_events:
+        fail("the Phase 5 final encounter is unreachable")
+    finale = data["events"][finale_index]
+    finale_script = next(
+        script
+        for script in data["scripts"]
+        if script["id"] == finale["script"]
+    )
+    if not any(
+        instruction["op"] == "battle"
+        for instruction in finale_script["program"]
+    ):
+        fail("the Phase 5 finale does not enter an encounter")
+    if flags & finale["flag"] != finale["flag"]:
+        fail("the Phase 5 finale completion flag is unattainable")
+
+    symbols = {
+        tile
+        for world in world_ids
+        for zone in range(len(data["zones"]))
+        for row in variant_for(data, world, zone)["rows"]
+        for tile in row
+    }
+    missing_features = [
+        label
+        for symbol, label in REQUIRED_FEATURES.items()
+        if symbol not in symbols
+    ]
+    if missing_features:
+        fail("missing world features: " + ", ".join(missing_features))
+
+    reached_regions = {
+        variant_for(data, world, zone)["encounter_region"]
+        for world, zone in reached_world_zones
+        if variant_for(data, world, zone)["encounter_region"] is not None
+    }
+    expected_regions = {
+        region["id"] for region in data["encounter_regions"]
+    }
+    if reached_regions != expected_regions:
+        fail("not every encounter region is on the reachable world graph")
+
+    suspending_ops = {
+        instruction["op"]
+        for script in data["scripts"]
+        for instruction in script["program"]
+        if instruction["op"] in SUSPENDING_EVENT_OPS
+    }
+    if suspending_ops != SUSPENDING_EVENT_OPS:
+        fail("event programs do not cover every resumable boundary")
+
+    return {
+        "worlds": len(reached_worlds),
+        "world_zones": len(reached_world_zones),
+        "events": len(reached_events),
+        "vehicles": len(exercised_vehicles),
+        "party_groups": len(party_groups),
+        "services": len(services_seen),
+        "encounter_regions": len(reached_regions),
+        "features": len(REQUIRED_FEATURES),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="validate the authored pre/post world reachability graph"
+    )
+    parser.add_argument("campaign", type=Path)
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    arguments = parser.parse_args(argv)
+    try:
+        report = validate_world_graph(load_campaign(arguments.campaign))
+    except WorldGraphError as exc:
+        print(f"FAIL world-graph: {exc}", file=sys.stderr)
+        return 1
+    if arguments.as_json:
+        print(json.dumps(report, sort_keys=True))
+    else:
+        print(
+            "PASS world-graph "
+            + " ".join(f"{key.replace('_', '-')}={value}" for key, value in report.items())
+            + " finale=reachable recovery=all-worlds"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

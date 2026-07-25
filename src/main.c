@@ -56,6 +56,13 @@ static void play_event(game_audio *audio, game_event event)
         game_audio_play(audio, GAME_AUDIO_QUEST);
 }
 
+static void play_authored_audio(game_audio *audio, game_state *game)
+{
+    int cue = game_take_event_audio_cue(game);
+    if (cue >= 0 && cue < (int)GAME_AUDIO_CUE_COUNT)
+        game_audio_play(audio, (game_audio_cue)cue);
+}
+
 static bool init_state_store(kilixstate_store *store, const char *base)
 {
     kilixstate_options options;
@@ -442,11 +449,14 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[44];
+    uint8_t scene_hashes[56];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
+    uint32_t event_hash;
+    uint32_t choice_hash;
     size_t loaded_resources = 0u;
+    int tick;
     if (!game_graphics_selftest(&loaded_resources)) {
         (void)fprintf(stderr,
                       "FAIL: manifest-driven PNG graphics integration assets=%zu\n",
@@ -541,6 +551,45 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 40u, hash);
 
+    game_init(&game);
+    game.world_flags |= UINT32_C(4096) |
+                        GAME_WORLD_FLAG_FORMATION;
+    game.event_flags |= UINT32_C(4096) |
+                        GAME_WORLD_FLAG_FORMATION;
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 4, 13, 8) ||
+        game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_EVENT ||
+        game.event_wait != 12 ||
+        game.event_actors[0].visible == 0 ||
+        !render_scene_hash(&renderer, &game, &graphics, &event_hash))
+        goto failed;
+    store_hash(scene_hashes + 44u, event_hash);
+
+    for (tick = 0; tick < 12; ++tick) game_update(&game);
+    if (game.mode != GAME_MODE_DIALOGUE ||
+        game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_EVENT ||
+        game.event_wait != 2)
+        goto failed;
+    game_update(&game);
+    game_update(&game);
+    if (game.mode != GAME_MODE_CHOICE ||
+        !render_scene_hash(&renderer, &game, &graphics, &choice_hash) ||
+        choice_hash == event_hash)
+        goto failed;
+    store_hash(scene_hashes + 48u, choice_hash);
+
+    if (game_back(&game) != GAME_EVENT_QUEST ||
+        game.mode != GAME_MODE_WORLD ||
+        game.world_state != FANTASY_WORLD_OVERPRINT ||
+        (game.vehicle_unlocked & UINT32_C(1)) == 0u ||
+        !render_scene_hash(&renderer, &game, &graphics, &hash) ||
+        hash == asset_world_hash ||
+        hash == choice_hash)
+        goto failed;
+    store_hash(scene_hashes + 52u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -551,7 +600,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=11 fallback=2 crc=%08x\n",
+                 "cinematics=%d scenes=14 fallback=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(), hash);
@@ -633,6 +682,12 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (!repeat && game->mode == GAME_MODE_ENCOUNTER &&
              event_letter(event, 'p'))
         result = game_toggle_battle_pause(game);
+    else if (!repeat && game->mode == GAME_MODE_WORLD &&
+             event_letter(event, 'v'))
+        result = game_vehicle_action(game);
+    else if (!repeat && game->mode == GAME_MODE_WORLD &&
+             event_letter(event, 'g'))
+        result = game_cycle_party_group(game, 1);
     else if (!repeat && event->key == (uint32_t)'[')
         result = game_adjust_battle_speed(game, -1);
     else if (!repeat && event->key == (uint32_t)']')
@@ -696,6 +751,7 @@ static void handle_key(const kittykb_event *event, game_state *game,
         }
     }
     play_event(audio, result);
+    play_authored_audio(audio, game);
 }
 
 static int run_interactive(void)
@@ -793,6 +849,7 @@ static int run_interactive(void)
             game_update(&game);
             pending = game_take_pending_event(&game);
             if (pending != GAME_EVENT_NONE) play_event(&audio, pending);
+            play_authored_audio(&audio, &game);
             game_audio_update(
                 &audio, (float)kilix_game_clock_step_seconds(&clock));
         }
@@ -851,7 +908,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.7.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.8.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

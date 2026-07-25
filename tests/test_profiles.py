@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (29, 43, 11),
+            (39, 38, 6),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 180)
+        self.assertEqual(report["stable_ids"], 221)
         self.assertEqual(report["save_bytes"], 4096)
-        self.assertEqual(report["save_version"], 9)
-        self.assertEqual(report["contract_version"], 4)
+        self.assertEqual(report["save_version"], 10)
+        self.assertEqual(report["contract_version"], 5)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)

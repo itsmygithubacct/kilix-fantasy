@@ -41,7 +41,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
-RELEASE_VERSION := 0.7.0
+RELEASE_VERSION := 0.8.0
 SRC := src/main.c src/game.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
@@ -51,6 +51,7 @@ CAMPAIGN_HEADER := build/generated_campaign.h
 PROFILE_MANIFEST := content/profiles.json
 RULES_MANIFEST := content/rules.json
 PROFILE_VALIDATOR := tools/validate_profiles.py
+WORLD_GRAPH_VALIDATOR := tools/validate_world_graph.py
 CINEMATIC_INDEX := assets/graphics/cinematics/index.json
 CINEMATIC_LOCALE := content/locales/en-US/cinematics.json
 CINEMATIC_DERIVATIVES := assets/graphics/cinematics/derivatives.json
@@ -111,7 +112,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --audio-test
 	./$(BIN) --graphics-test
 
-test-content: test-profiles
+test-content: test-profiles test-world-graph
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
@@ -123,6 +124,9 @@ test-profiles:
 	$(PYTHON) $(PROFILE_VALIDATOR) $(PROFILE_MANIFEST) $(RULES_MANIFEST) \
 		--campaign $(CAMPAIGN_SOURCE) --game-header src/game.h \
 		--game-source src/game.c
+
+test-world-graph:
+	$(PYTHON) $(WORLD_GRAPH_VALIDATOR) $(CAMPAIGN_SOURCE)
 
 test-audio:
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
@@ -215,7 +219,7 @@ test-package: package
 clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
-.PHONY: all test test-headless test-content test-profiles test-audio \
+.PHONY: all test test-headless test-content test-profiles test-world-graph test-audio \
 	test-graphics test-link audio audio-check test-shared test-clang sanitize \
 	release-gate package clean
 

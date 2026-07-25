@@ -5,13 +5,22 @@ explicit little-endian sequence of fixed-width fields followed by zeroed
 reserve space. The machine-readable policy, stable boundaries, and reserved
 domains are defined in `content/rules.json`.
 
-- Version 9 (`KFTN`, 4096 bytes) stores the current 4014-byte field sequence
+- Version 10 (`KFTN`, 4096 bytes) stores the current 4083-byte field sequence
+  and requires the remaining 13 bytes to be zero. In addition to every
+  version-9 field, it records the checkpoint and current world variants,
+  unlocked and parked vehicles, three independent party locations and travel
+  modes, encounter-region cadence, and the exact authored-event continuation:
+  program counter, wait/choice/audio state, applied-step mask, map actors,
+  camera offset, and variables. Saves resume safely during event dialogue,
+  choices, timed camera moves, services, party selection, and scripted
+  battles.
+- Version 9 (`KFTN`, 4096 bytes) stores its original 4014-byte field sequence
   and requires every remaining byte to be zero. It preserves all fifteen
   stable roster identities, lifecycle and scenario-party ownership, active
   slots and rows, alternate forms, progression, equipment and magic,
   observed actions, charge/sequence/delay/control state, selected signature,
   terrain and repeat memory, plus the complete campaign, ATB, objective,
-  bestiary, and circular battle-log state. The version-9 extension records
+  bestiary, and circular battle-log state. Its extension records
   quantities for all 24 gear identities; off-hand, head, and both relic slots;
   an equipped summon; permanent and in-progress spell learning; summon growth
   bonuses; the summon/loadout cursors; and exact mid-invocation battle state.
@@ -53,6 +62,6 @@ objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
 or battle-log state, blocked positions, inconsistent boss phases, impossible
 loadouts, and nonzero reserved bytes before replacing live state. The
 validation bound for enemy arrays is established before any formation
-iteration. New fields must consume reserved version-9 space or introduce a new
+iteration. New fields must consume reserved version-10 space or introduce a new
 payload version with direct tests for every retained migration path. The
-runtime currently accepts versions 1–9 and writes only version 9.
+runtime currently accepts versions 1–10 and writes only version 10.
