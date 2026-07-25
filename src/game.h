@@ -84,9 +84,9 @@
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x633c6c7f)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x6a61acb8)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4bac4024)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x8710de93)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x170d66a3)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x70b3b25e)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
@@ -96,17 +96,18 @@
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
-#define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xff5f03f4)
+#define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xd5e515ab)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x697eefa5)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0xbb699fed)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x088af748)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x64ea9b2e)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x9aa2a253)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x6a4b606f)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xc0a9edcc)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x4d95628c)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
-#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xc888761f)
+#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0x8639061d)
+#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0xe297de62)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x70c1a69b)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
@@ -811,6 +812,19 @@ typedef enum fantasy_town_service_role {
     FANTASY_TOWN_SERVICE_ROLE_COUNT = 5
 } fantasy_town_service_role;
 
+typedef enum fantasy_encounter_template_role {
+    FANTASY_ENCOUNTER_ROLE_PATROL = 0,
+    FANTASY_ENCOUNTER_ROLE_ADVANTAGE = 1,
+    FANTASY_ENCOUNTER_ROLE_HAZARD = 2,
+    FANTASY_ENCOUNTER_ROLE_CROSSFIRE = 3,
+    FANTASY_ENCOUNTER_ROLE_BOSS = 4,
+    FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT = 5
+} fantasy_encounter_template_role;
+
+enum {
+    FANTASY_ENEMY_SPRITE_ROW_COUNT = 9
+};
+
 typedef enum fantasy_event_opcode {
     FANTASY_EVENT_OP_DIALOGUE = 0,
     FANTASY_EVENT_OP_CHOICE = 1,
@@ -980,6 +994,19 @@ typedef struct fantasy_town_template_data {
     int services[FANTASY_TOWN_SERVICE_ROLE_COUNT];
 } fantasy_town_template_data;
 
+typedef struct fantasy_encounter_template_data {
+    const char *id;
+    int zone;
+    fantasy_world_state world;
+    int encounter_region;
+    int encounters[FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT];
+    int clue_event;
+    int scripted_battle_event;
+    int checkpoint_event;
+    int clue_flag;
+    int boss_flag;
+} fantasy_encounter_template_data;
+
 typedef struct fantasy_event_instruction {
     fantasy_event_opcode op;
     int a;
@@ -1052,6 +1079,7 @@ typedef struct fantasy_service_data {
 
 typedef struct fantasy_enemy_data {
     const char *name;
+    int sprite;
     int level;
     int hp;
     int attack;
@@ -1637,6 +1665,8 @@ uint32_t game_member_status_immunities(
     const fantasy_party_member *member);
 uint32_t game_member_gear_hooks(const fantasy_party_member *member);
 const char *game_enemy_name(int kind);
+int game_enemy_catalog_count(void);
+int game_enemy_sprite(int kind);
 const char *game_status_name(fantasy_status status);
 const char *game_status_mask_name(uint32_t statuses);
 const char *game_formation_name(fantasy_formation formation);
@@ -1870,6 +1900,8 @@ bool game_world_transform_selftest(
 bool game_dungeon_kit_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_town_service_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_encounter_kit_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);

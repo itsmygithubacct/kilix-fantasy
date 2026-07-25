@@ -37,7 +37,9 @@ MAX_COMMAND_SEQUENCE = 4
 MAX_MAP_INTERACTIONS = 64
 MAX_DUNGEON_TEMPLATES = 16
 MAX_TOWN_TEMPLATES = 16
+MAX_ENCOUNTER_TEMPLATES = 16
 MAX_AIR_DESTINATIONS = 16
+ENEMY_SPRITE_ROWS = 9
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
     "dialogue": "FANTASY_EVENT_DIALOGUE",
@@ -73,6 +75,20 @@ TOWN_SERVICE_ROLES = (
     "formation",
     "checkpoint",
 )
+ENCOUNTER_TEMPLATE_ROLES = (
+    "patrol",
+    "advantage",
+    "hazard",
+    "crossfire",
+    "boss",
+)
+ENCOUNTER_TEMPLATE_FORMATIONS = {
+    "patrol": "normal",
+    "advantage": "preemptive",
+    "hazard": "pincer",
+    "crossfire": "side",
+    "boss": "back",
+}
 WORLD_STATES = {
     "world.crowned": "FANTASY_WORLD_CROWNED",
     "world.overprint": "FANTASY_WORLD_OVERPRINT",
@@ -484,8 +500,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 10:
-        fail("schema_version must be 10")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 11:
+        fail("schema_version must be 11")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -1388,6 +1404,11 @@ def load_campaign(
             fail(f"enemy {index} must be an object")
         if not valid_text(enemy.get("name"), 48):
             fail(f"enemy {index} needs a name")
+        if (
+            not is_integer(enemy.get("sprite"))
+            or not 0 <= enemy["sprite"] < ENEMY_SPRITE_ROWS
+        ):
+            fail(f"enemy {index} sprite is invalid")
         if not is_integer(enemy.get("hp")) or not 1 <= enemy["hp"] <= 100000:
             fail(f"enemy {index} field hp is invalid")
         if not is_integer(enemy.get("level")) or not 1 <= enemy["level"] <= 99:
@@ -2651,6 +2672,147 @@ def load_campaign(
             assigned_town_events.add(event_id)
         town_template_ids.add(template_id)
 
+    encounter_templates = data.get("encounter_templates")
+    if (
+        not isinstance(encounter_templates, list)
+        or not 1 <= len(encounter_templates) <= MAX_ENCOUNTER_TEMPLATES
+    ):
+        fail(
+            "encounter_templates must contain "
+            f"1..{MAX_ENCOUNTER_TEMPLATES} records"
+        )
+    encounter_template_ids: set[str] = set()
+    assigned_template_encounters: set[int] = set()
+    assigned_template_events: set[str] = set()
+    for index, template in enumerate(encounter_templates):
+        if not isinstance(template, dict) or set(template) != {
+            "id", "zone", "world", "encounter_region", "roles",
+            "clue", "scripted_battle", "checkpoint", "clue_flag",
+            "boss_flag",
+        }:
+            fail(f"encounter template {index} fields are invalid")
+        template_id = template.get("id")
+        zone_id = template.get("zone")
+        world = template.get("world")
+        roles = template.get("roles")
+        clue_id = template.get("clue")
+        scripted_battle_id = template.get("scripted_battle")
+        checkpoint_id = template.get("checkpoint")
+        clue_flag = template.get("clue_flag")
+        boss_flag = template.get("boss_flag")
+        if (
+            not isinstance(template_id, str)
+            or STABLE_ID.fullmatch(template_id) is None
+            or not template_id.startswith("encounter.")
+            or template_id in encounter_template_ids
+            or zone_id not in zone_indexes
+            or world not in WORLD_STATES
+            or not isinstance(roles, dict)
+            or set(roles) != set(ENCOUNTER_TEMPLATE_ROLES)
+            or any(
+                not is_integer(encounter)
+                or not 0 <= encounter < len(encounters)
+                for encounter in roles.values()
+            )
+            or len(set(roles.values())) != len(roles)
+            or clue_flag not in story_flag_indexes
+            or boss_flag not in story_flag_indexes
+            or clue_flag == boss_flag
+        ):
+            fail(
+                f"encounter template {index} identity or roles are invalid"
+            )
+        zone = zone_indexes[zone_id]
+        for role in ENCOUNTER_TEMPLATE_ROLES:
+            encounter_index = roles[role]
+            encounter = encounters[encounter_index]
+            if (
+                encounter["zone"] != zone
+                or encounter["formation"] !=
+                    ENCOUNTER_TEMPLATE_FORMATIONS[role]
+                or encounter["boss"] !=
+                    (1 if role == "boss" else 0)
+                or (
+                    role == "boss"
+                    and encounter["escape"] != "locked"
+                )
+                or (
+                    role == "hazard"
+                    and encounter["objective"]["kind"] != "survive"
+                )
+            ):
+                fail(
+                    f"encounter template {index} role binding is invalid"
+                )
+            if encounter_index in assigned_template_encounters:
+                fail(
+                    "encounters may belong to only one encounter template"
+                )
+            assigned_template_encounters.add(encounter_index)
+        region = region_by_id.get(template.get("encounter_region"))
+        if (
+            region is None
+            or region["zone"] != zone
+            or world not in region["worlds"]
+            or region["encounters"] != [
+                roles[role]
+                for role in ENCOUNTER_TEMPLATE_ROLES[:-1]
+            ]
+        ):
+            fail(f"encounter template {index} encounter set is invalid")
+        clue = event_by_id.get(clue_id)
+        if (
+            clue is None
+            or clue["zone"] != zone
+            or world not in clue["worlds"]
+            or clue["kind"] != "dialogue"
+            or clue["flag"] != clue_flag
+        ):
+            fail(f"encounter template {index} clue binding is invalid")
+        scripted_battle = event_by_id.get(scripted_battle_id)
+        if (
+            scripted_battle is None
+            or scripted_battle["zone"] != zone
+            or world not in scripted_battle["worlds"]
+            or scripted_battle["kind"] != "script"
+            or scripted_battle["flag"] != boss_flag
+            or clue_flag not in scripted_battle["requires"]
+            or boss_flag not in
+                script_produced_flags[scripted_battle["script"]]
+            or script_battles[scripted_battle["script"]] != {
+                roles["boss"]
+            }
+        ):
+            fail(
+                f"encounter template {index} scripted battle is invalid"
+            )
+        checkpoint = event_by_id.get(checkpoint_id)
+        if (
+            checkpoint is None
+            or checkpoint["zone"] != zone
+            or world not in checkpoint["worlds"]
+            or checkpoint["kind"] != "save_point"
+        ):
+            fail(f"encounter template {index} checkpoint is invalid")
+        role_events = {clue_id, scripted_battle_id, checkpoint_id}
+        if (
+            any(event_id in assigned_template_events
+                for event_id in role_events)
+        ):
+            fail(
+                "events may belong to only one encounter template"
+            )
+        if any(
+            boss_flag in event["requires"]
+            for event in events
+            if event["id"] not in role_events
+        ):
+            fail(
+                f"encounter template {index} optional path is invalid"
+            )
+        assigned_template_events.update(role_events)
+        encounter_template_ids.add(template_id)
+
     return data
 
 
@@ -2735,6 +2897,8 @@ def render_header(data: dict, source: Path) -> str:
         f"{len(data['dungeon_templates'])}",
         f"#define FANTASY_TOWN_TEMPLATE_COUNT "
         f"{len(data['town_templates'])}",
+        f"#define FANTASY_ENCOUNTER_TEMPLATE_COUNT "
+        f"{len(data['encounter_templates'])}",
         f"#define FANTASY_AIR_DESTINATION_COUNT "
         f"{len(data['air_destinations'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
@@ -3250,6 +3414,31 @@ def render_header(data: dict, source: Path) -> str:
                 "{" + ", ".join(map(str, role_services)) + "}",
             )) + "},"
         )
+    lines.extend((
+        "};",
+        "static const fantasy_encounter_template_data "
+        "FANTASY_ENCOUNTER_TEMPLATES"
+        "[FANTASY_ENCOUNTER_TEMPLATE_COUNT] = {",
+    ))
+    for template in data["encounter_templates"]:
+        role_encounters = [
+            template["roles"][role]
+            for role in ENCOUNTER_TEMPLATE_ROLES
+        ]
+        lines.append(
+            "    {" + ", ".join((
+                c_string(template["id"]),
+                str(zone_indexes[template["zone"]]),
+                WORLD_STATES[template["world"]],
+                str(region_indexes[template["encounter_region"]]),
+                "{" + ", ".join(map(str, role_encounters)) + "}",
+                str(event_indexes[template["clue"]]),
+                str(event_indexes[template["scripted_battle"]]),
+                str(event_indexes[template["checkpoint"]]),
+                str(story_flag_indexes[template["clue_flag"]]),
+                str(story_flag_indexes[template["boss_flag"]]),
+            )) + "},"
+        )
     lines.append("};")
     lines.append("static const fantasy_enemy_data FANTASY_ENEMY_CATALOG[FANTASY_ENEMY_CATALOG_COUNT] = {")
     for enemy in data["enemies"]:
@@ -3269,6 +3458,7 @@ def render_header(data: dict, source: Path) -> str:
         ) or "UINT32_C(0)"
         values = [
             c_string(enemy["name"]),
+            str(enemy["sprite"]),
             str(enemy["level"]),
             str(enemy["hp"]),
             str(enemy["attack"]),

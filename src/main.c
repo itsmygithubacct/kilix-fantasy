@@ -298,7 +298,7 @@ static int enemy_ai_test(void)
     }
     (void)printf(
         "PASS enemy-ai game=%s patterns=5 weighted=3 features=9 "
-        "catalog=31 soak=stable hash=%08x\n",
+        "catalog=34 soak=stable hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -866,7 +866,7 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[92];
+    uint8_t scene_hashes[96];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -1096,6 +1096,17 @@ static int graphics_test(void)
             hash);
     }
 
+    game_init(&game);
+    if (
+        !game_set_world_state(
+            &game, FANTASY_WORLD_MANYROAD, 8, 8, 7) ||
+        game_begin_encounter_id(&game, 46) !=
+            GAME_EVENT_ENCOUNTER ||
+        !render_scene_hash(&renderer, &game, &graphics, &hash)
+    )
+        goto failed;
+    store_hash(scene_hashes + 92u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -1106,10 +1117,12 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=23 fallback=2 crc=%08x\n",
+                 "cinematics=%d scenes=24 enemy-mappings=%d "
+                 "fallback-scenes=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
-                 loaded_resources, game_cinematic_count(), hash);
+                 loaded_resources, game_cinematic_count(),
+                 game_enemy_catalog_count(), hash);
     return EXIT_SUCCESS;
 failed:
     ki_td_soft_renderer_destroy(&renderer);
@@ -1343,6 +1356,29 @@ static int town_service_test(void)
     (void)printf(
         "PASS town-service game=%s templates=1 roles=5 services=19 "
         "trade=buy-sell preview=exact persistence=v11 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
+static int encounter_kit_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_encounter_kit_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL encounter-kit: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_ENCOUNTER_KIT_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL encounter-kit hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_ENCOUNTER_KIT_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS encounter-kit game=%s templates=1 roles=5 formations=5 "
+        "boss=resumable optional=independent enemy-mappings=34 "
+        "persistence=v11 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1647,7 +1683,8 @@ static void usage(const char *program)
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
-        "--dungeon-kit-test | --town-service-test | --air-travel-test | "
+        "--dungeon-kit-test | --town-service-test | "
+        "--encounter-kit-test | --air-travel-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
@@ -1704,6 +1741,8 @@ int main(int argc, char **argv)
         return dungeon_kit_test();
     if (argc == 2 && strcmp(argv[1], "--town-service-test") == 0)
         return town_service_test();
+    if (argc == 2 && strcmp(argv[1], "--encounter-kit-test") == 0)
+        return encounter_kit_test();
     if (argc == 2 && strcmp(argv[1], "--air-travel-test") == 0)
         return air_travel_test();
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)

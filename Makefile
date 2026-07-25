@@ -136,6 +136,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --world-transform-test
 	./$(BIN) --dungeon-kit-test
 	./$(BIN) --town-service-test
+	./$(BIN) --encounter-kit-test
 	./$(BIN) --air-travel-test
 	./$(BIN) --party-information-test
 	./$(BIN) --loadout-safety-test

@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-9 schema requires:
+The version-11 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -26,14 +26,21 @@ The version-9 schema requires:
 - dungeon templates that bind exactly one interaction of every role to an
   encounter region, scripted boss, checkpoint service, boss completion flag,
   and reusable recovery shortcut;
+- town templates that bind one ordered shop, inn, information, formation, and
+  waystone role to authored events and services;
+- encounter templates that bind patrol, advantage, hazard, crossfire, and boss
+  roles to all five formation families, one region, a prerequisite clue,
+  resumable scripted boss, checkpoint, durable completion flag, convergent
+  reward, and progression-independent optional path;
 - stable air destinations that bind a vehicle, world variant, marked approach,
   adjacent safe landing, story availability, localized route text, and an
   optional authored event where applicable;
 - bounded event dialogue, explicit requirement/reward flags, and valid
   transition destinations or boss references, with the matching map symbol at
   each event anchor or an adjacent tile;
-- enemy definitions with level, physical and magical defenses, all elemental
-  affinities, condition immunities, reaction traits, AI patterns, and rewards;
+- enemy definitions with an explicit packaged atlas row, level, physical and
+  magical defenses, all elemental affinities, condition immunities, reaction
+  traits, AI patterns, and rewards;
 - one-to-three-enemy encounters with explicit normal, preemptive, back,
   pincer, or side formation, defeat-all, survival, protected-target, or
   scripted objective, escape policy, an optional one-to-four participant cap,
@@ -49,12 +56,12 @@ The version-9 schema requires:
 Run `make test-content` after editing. The campaign compiler resolves every
 script and boss-scene reference against the cinematic index in addition to
 rejecting unknown tiles, blocked event positions, duplicate events,
-unreachable interactions, incomplete dungeon templates, dangling
+unreachable interactions, incomplete dungeon, town, or encounter templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 30 authored record families, 64
-cross-record relations, and all 16 spell fields. Its 110 exact messages produce
-corpus CRC `cd3fb48e`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 31 authored record families, 74
+cross-record relations, and all 16 spell fields. Its 121 exact messages produce
+corpus CRC `90b01ac3`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
@@ -72,6 +79,7 @@ the nine-category battle forecast/log/result explanation contract and its
 version-11-compatible encoding, effect and target vocabulary, bounded
 target/effect record schemas, the spell rendering, cue, field-use, timing, and
 automatic-selection contract, authored air-route availability and safe landing,
+reusable dungeon, town, and encounter-kit bindings,
 all eight event condition families, six state inspection kinds, 30 operations,
 stable content IDs, legacy index bindings, and the versioned save envelope
 before the larger runtime systems consume them. Run `make test-profiles` after

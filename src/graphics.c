@@ -534,6 +534,25 @@ bool game_graphics_selftest(size_t *loaded_resources)
             return false;
         }
     }
+    for (index = 0; index < game_enemy_catalog_count(); ++index) {
+        int column;
+        int sprite = game_enemy_sprite(index);
+        if (
+            sprite < 0 ||
+            sprite >= FANTASY_ENEMY_SPRITE_ROW_COUNT
+        ) {
+            game_graphics_shutdown(&graphics);
+            return false;
+        }
+        for (column = 0; column < 3; ++column)
+            if (!game_graphics_cell(
+                    &graphics, GAME_ATLAS_ENEMIES,
+                    column, sprite, &image) ||
+                !image_has_visible_pixel(&image)) {
+                game_graphics_shutdown(&graphics);
+                return false;
+            }
+    }
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index) {
         if (!game_graphics_backdrop(&graphics, index, &image) ||
             image.width != 320 || image.height != 180 ||

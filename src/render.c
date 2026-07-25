@@ -667,7 +667,7 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
         (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_INTERFACE,
                               4, 3, x - 21.0f, y - 4.0f, 42, 35, 0.9f);
     if (!draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_ENEMIES,
-                         sprite_column, enemy->kind,
+                         sprite_column, game_enemy_sprite(enemy->kind),
                          x - 29.0f, y - 1.0f, 58, 29,
                          enemy->hp > 0 ? 1.0f : 0.3f)) {
         if (index == game->selected_enemy)

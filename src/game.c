@@ -556,6 +556,13 @@ static int maximum_int(int left, int right)
     return left > right ? left : right;
 }
 
+static uint32_t enemy_learning_mask(void)
+{
+    unsigned int count = (unsigned int)FANTASY_ENEMY_CATALOG_COUNT;
+    if (count >= 32u) return UINT32_MAX;
+    return (UINT32_C(1) << count) - UINT32_C(1);
+}
+
 static int saturating_add_int(int value, int addition)
 {
     int64_t result = (int64_t)value + (int64_t)addition;
@@ -2108,6 +2115,17 @@ int game_enemy_level(int kind)
 {
     return kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT ?
            FANTASY_ENEMY_CATALOG[kind].level : 0;
+}
+
+int game_enemy_catalog_count(void)
+{
+    return FANTASY_ENEMY_CATALOG_COUNT;
+}
+
+int game_enemy_sprite(int kind)
+{
+    return kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT ?
+           FANTASY_ENEMY_CATALOG[kind].sprite : -1;
 }
 
 fantasy_element_outcome game_enemy_affinity(int kind,
@@ -7982,9 +8000,10 @@ static game_event execute_signature_command(
                 game->inventory[command->resource] < 99)
                 game->inventory[command->resource]++;
             actor->command_meter = game->enemies[enemy].kind + 1;
-            actor->learned_actions |=
-                UINT32_C(1) <<
-                (unsigned int)game->enemies[enemy].kind;
+            if (game->enemies[enemy].kind < 32)
+                actor->learned_actions |=
+                    UINT32_C(1) <<
+                    (unsigned int)game->enemies[enemy].kind;
             apply_signature_payload(game, source, command, action,
                                     maximum_int(1, power / 2), resolution);
             set_message(game,
@@ -8045,10 +8064,14 @@ static game_event execute_signature_command(
         {
             int kind = 0;
             while (kind < FANTASY_ENEMY_CATALOG_COUNT &&
+                   kind < 32 &&
                    (actor->learned_actions &
                     (UINT32_C(1) << (unsigned int)kind)) == 0u)
                 kind++;
-            if (kind >= FANTASY_ENEMY_CATALOG_COUNT) {
+            if (
+                kind >= FANTASY_ENEMY_CATALOG_COUNT ||
+                kind >= 32
+            ) {
                 set_message(game, "No witnessed hostile art has been learned.");
                 return GAME_EVENT_ERROR;
             }
@@ -12873,8 +12896,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                (member->command_state &
                 FANTASY_COMMAND_RUNTIME_STATE_MASK) != 0u)) ||
              (member->learned_actions &
-              ~((UINT32_C(1) << FANTASY_ENEMY_CATALOG_COUNT) -
-                UINT32_C(1))) != 0u ||
+              ~enemy_learning_mask()) != 0u ||
              member->delayed_ticks < 0 ||
              member->delayed_power < 0 ||
              member->delayed_element < FANTASY_ELEMENT_NONE ||
@@ -28433,6 +28455,441 @@ bool game_town_service_selftest(
         return fail_test(
             error, error_size,
             "town service deterministic replays diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void test_encounter_kit_report_field(
+    uint8_t report[128], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 128u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_encounter_kit_fixture(
+    uint8_t report[128], char *error, size_t error_size)
+{
+    static const fantasy_formation expected_formations[
+        FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT
+    ] = {
+        FANTASY_FORMATION_NORMAL,
+        FANTASY_FORMATION_PREEMPTIVE,
+        FANTASY_FORMATION_PINCER,
+        FANTASY_FORMATION_SIDE,
+        FANTASY_FORMATION_BACK,
+    };
+    const fantasy_encounter_template_data *encounter_template;
+    const fantasy_encounter_region_data *region;
+    const fantasy_event_data *clue;
+    const fantasy_event_data *scripted_battle;
+    const fantasy_event_data *checkpoint;
+    game_state base;
+    game_state gate;
+    game_state full;
+    game_state skipped;
+    game_state middle;
+    game_state restored;
+    uint8_t payload[GAME_SAVE_BYTES];
+    size_t report_offset = 0u;
+    uint32_t role_coverage = 0u;
+    uint32_t formation_coverage = 0u;
+    uint32_t sprite_coverage = 0u;
+    uint32_t sprite_digest = UINT32_C(2166136261);
+    uint32_t optional_dependencies = 0u;
+    game_event gate_result;
+    int reunion_flag;
+    int clue_flag;
+    int boss_flag;
+    int gear_before;
+    int middle_gear_before;
+    int guard = 0;
+    int index;
+
+    if (
+        FANTASY_ENCOUNTER_TEMPLATE_COUNT != 1 ||
+        FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT != 5
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template or role count drifted");
+    encounter_template = &FANTASY_ENCOUNTER_TEMPLATES[0];
+    if (
+        strcmp(
+            encounter_template->id,
+            "encounter.glassfin-shoals") != 0 ||
+        encounter_template->zone != 8 ||
+        encounter_template->world != FANTASY_WORLD_MANYROAD ||
+        encounter_template->encounter_region < 0 ||
+        encounter_template->encounter_region >=
+            FANTASY_ENCOUNTER_REGION_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template identity is invalid");
+    region = &FANTASY_ENCOUNTER_REGIONS[
+        encounter_template->encounter_region
+    ];
+    if (
+        region->zone != encounter_template->zone ||
+        region->encounter_count !=
+            FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT - 1
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template region binding is invalid");
+    for (index = 0;
+         index < FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT; ++index) {
+        int encounter_index =
+            encounter_template->encounters[index];
+        const fantasy_encounter_data *encounter;
+        if (
+            encounter_index < 0 ||
+            encounter_index >= FANTASY_ENCOUNTER_COUNT
+        )
+            return fail_test(
+                error, error_size,
+                "encounter template role index is invalid");
+        encounter = &FANTASY_ENCOUNTERS[encounter_index];
+        if (
+            encounter->zone != encounter_template->zone ||
+            encounter->formation != expected_formations[index] ||
+            encounter->boss !=
+                (index == FANTASY_ENCOUNTER_ROLE_BOSS ? 1 : 0) ||
+            (
+                index < FANTASY_ENCOUNTER_ROLE_BOSS &&
+                region->encounters[index] != encounter_index
+            ) ||
+            (
+                index == FANTASY_ENCOUNTER_ROLE_HAZARD &&
+                encounter->objective != FANTASY_OBJECTIVE_SURVIVE
+            ) ||
+            (
+                index == FANTASY_ENCOUNTER_ROLE_BOSS &&
+                encounter->escape_allowed != 0
+            )
+        )
+            return fail_test(
+                error, error_size,
+                "encounter template role binding is invalid");
+        role_coverage |= UINT32_C(1) << (unsigned int)index;
+        formation_coverage |=
+            UINT32_C(1) << (unsigned int)encounter->formation;
+    }
+    if (
+        role_coverage != UINT32_C(0x1f) ||
+        formation_coverage != UINT32_C(0x1f)
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template formation coverage is incomplete");
+
+    if (
+        encounter_template->clue_event < 0 ||
+        encounter_template->clue_event >= FANTASY_EVENT_COUNT ||
+        encounter_template->scripted_battle_event < 0 ||
+        encounter_template->scripted_battle_event >=
+            FANTASY_EVENT_COUNT ||
+        encounter_template->checkpoint_event < 0 ||
+        encounter_template->checkpoint_event >= FANTASY_EVENT_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template event index is invalid");
+    clue = &FANTASY_EVENTS[encounter_template->clue_event];
+    scripted_battle =
+        &FANTASY_EVENTS[encounter_template->scripted_battle_event];
+    checkpoint =
+        &FANTASY_EVENTS[encounter_template->checkpoint_event];
+    reunion_flag =
+        game_story_flag_find("story.pale-orchard-reunion");
+    clue_flag =
+        game_story_flag_find("quest.glassfin-shoals-heard");
+    boss_flag =
+        game_story_flag_find("boss.bellray-heart");
+    if (
+        reunion_flag < 0 || clue_flag < 0 || boss_flag < 0 ||
+        encounter_template->clue_flag != clue_flag ||
+        encounter_template->boss_flag != boss_flag ||
+        clue->kind != FANTASY_EVENT_DIALOGUE ||
+        clue->flag != clue_flag ||
+        scripted_battle->kind != FANTASY_EVENT_SCRIPT ||
+        scripted_battle->flag != boss_flag ||
+        checkpoint->kind != FANTASY_EVENT_SAVE_POINT
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template event binding is invalid");
+    for (index = 0; index < FANTASY_EVENT_COUNT; ++index) {
+        uint32_t bit =
+            UINT32_C(1) << ((unsigned int)boss_flag % 32u);
+        if (
+            index != encounter_template->clue_event &&
+            index != encounter_template->scripted_battle_event &&
+            index != encounter_template->checkpoint_event &&
+            (
+                FANTASY_EVENTS[index].requires[
+                    (unsigned int)boss_flag / 32u
+                ] & bit
+            ) != 0u
+        )
+            optional_dependencies++;
+    }
+    if (optional_dependencies != 0u)
+        return fail_test(
+            error, error_size,
+            "optional boss completion gates another authored event");
+
+    for (index = 0; index < game_enemy_catalog_count(); ++index) {
+        int sprite = game_enemy_sprite(index);
+        if (
+            sprite < 0 ||
+            sprite >= FANTASY_ENEMY_SPRITE_ROW_COUNT
+        )
+            return fail_test(
+                error, error_size,
+                "enemy catalog sprite mapping is invalid");
+        sprite_coverage |=
+            UINT32_C(1) << (unsigned int)sprite;
+        sprite_digest =
+            (sprite_digest ^ (uint32_t)(index * 16 + sprite)) *
+            UINT32_C(16777619);
+    }
+    if (sprite_coverage != UINT32_C(0x1ff))
+        return fail_test(
+            error, error_size,
+            "enemy atlas row coverage is incomplete");
+
+    game_init(&base);
+    if (
+        !story_flag_assign(&base, reunion_flag, true) ||
+        !game_set_world_state(
+            &base, FANTASY_WORLD_MANYROAD,
+            encounter_template->zone, clue->x, clue->y)
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template setup failed");
+    gate = base;
+    if (
+        !game_set_world_state(
+            &gate, FANTASY_WORLD_MANYROAD,
+            scripted_battle->zone,
+            scripted_battle->x, scripted_battle->y)
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template gate setup failed");
+    gate_result = game_action(&gate);
+    if (
+        gate_result != GAME_EVENT_ERROR ||
+        gate.event_script >= 0 ||
+        story_flag_index_is_set(&gate, boss_flag)
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template clue gate failed");
+    if (
+        !test_run_plain_event_id(
+            &base, "event.glassfin-shoals-clue") ||
+        !story_flag_index_is_set(&base, clue_flag) ||
+        story_flag_index_is_set(&base, boss_flag)
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template clue did not persist");
+
+    gear_before = base.gear_inventory[20];
+    full = base;
+    skipped = base;
+    if (
+        !test_run_script_event_id(
+            &full, "event.glassfin-shoals", false, false) ||
+        !test_run_script_event_id(
+            &skipped, "event.glassfin-shoals", true, false) ||
+        !story_flag_index_is_set(&full, boss_flag) ||
+        !story_flag_index_is_set(&skipped, boss_flag) ||
+        full.gear_inventory[20] != gear_before + 1 ||
+        skipped.gear_inventory[20] != gear_before + 1
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template full and skip results diverged");
+
+    middle = base;
+    middle_gear_before = middle.gear_inventory[20];
+    if (
+        !game_set_world_state(
+            &middle, FANTASY_WORLD_MANYROAD,
+            scripted_battle->zone,
+            scripted_battle->x, scripted_battle->y) ||
+        game_action(&middle) == GAME_EVENT_ERROR
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template continuation did not start");
+    while (
+        middle.event_script >= 0 &&
+        middle.mode != GAME_MODE_ENCOUNTER &&
+        guard++ < 32
+    ) {
+        if (middle.mode == GAME_MODE_EVENT)
+            (void)game_action(&middle);
+        else if (middle.mode == GAME_MODE_DIALOGUE)
+            (void)game_action(&middle);
+        else
+            return fail_test(
+                error, error_size,
+                "encounter template continuation entered an invalid mode");
+    }
+    if (
+        guard > 32 ||
+        middle.mode != GAME_MODE_ENCOUNTER ||
+        middle.encounter_id !=
+            encounter_template->encounters[
+                FANTASY_ENCOUNTER_ROLE_BOSS
+            ] ||
+        middle.event_script !=
+            encounter_template->scripted_battle_event ||
+        game_save_encode(&middle, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_ENCOUNTER ||
+        restored.encounter_id != middle.encounter_id ||
+        restored.event_script != middle.event_script ||
+        restored.event_pc != middle.event_pc ||
+        !drive_authored_event(&restored, 512) ||
+        !story_flag_index_is_set(&restored, boss_flag) ||
+        restored.gear_inventory[20] != middle_gear_before + 1
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template save-v11 continuation failed");
+    if (
+        !test_run_plain_event_id(
+            &restored, "event.blackwake-waystone") ||
+        restored.checkpoint_zone != encounter_template->zone ||
+        restored.checkpoint_world != FANTASY_WORLD_MANYROAD
+    )
+        return fail_test(
+            error, error_size,
+            "encounter template checkpoint binding failed");
+
+    test_encounter_kit_report_field(
+        report, &report_offset, UINT32_C(0x454b5431));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENCOUNTER_TEMPLATE_COUNT |
+        ((uint32_t)FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)encounter_template->zone |
+        ((uint32_t)encounter_template->world << 8u) |
+        ((uint32_t)encounter_template->encounter_region << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset, role_coverage);
+    test_encounter_kit_report_field(
+        report, &report_offset, formation_coverage);
+    test_encounter_kit_report_field(
+        report, &report_offset, sprite_coverage);
+    test_encounter_kit_report_field(
+        report, &report_offset, sprite_digest);
+    test_encounter_kit_report_field(
+        report, &report_offset, (uint32_t)gate_result);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)encounter_template->clue_event);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)encounter_template->scripted_battle_event);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)encounter_template->checkpoint_event);
+    test_encounter_kit_report_field(
+        report, &report_offset, (uint32_t)clue_flag);
+    test_encounter_kit_report_field(
+        report, &report_offset, (uint32_t)boss_flag);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)full.gear_inventory[20] |
+        ((uint32_t)skipped.gear_inventory[20] << 8u) |
+        ((uint32_t)restored.gear_inventory[20] << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset, (uint32_t)middle.event_pc);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        kilixstate_crc32(payload, sizeof payload));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)restored.checkpoint_zone |
+        ((uint32_t)restored.checkpoint_world << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset, optional_dependencies);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENEMY_CATALOG_COUNT |
+        ((uint32_t)FANTASY_ENCOUNTER_COUNT << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_EVENT_COUNT |
+        ((uint32_t)FANTASY_EVENT_INSTRUCTION_COUNT << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_STORY_FLAG_COUNT |
+        ((uint32_t)GAME_SAVE_VERSION << 16u));
+    for (index = 0;
+         index < FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT; ++index)
+        test_encounter_kit_report_field(
+            report, &report_offset,
+            (uint32_t)encounter_template->encounters[index] |
+            ((uint32_t)expected_formations[index] << 16u));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)encounter_template->id,
+            strlen(encounter_template->id)));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)clue->id, strlen(clue->id)));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)scripted_battle->id,
+            strlen(scripted_battle->id)));
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)checkpoint->id,
+            strlen(checkpoint->id)));
+    test_encounter_kit_report_field(
+        report, &report_offset, (uint32_t)GAME_SAVE_BYTES);
+    test_encounter_kit_report_field(
+        report, &report_offset,
+        (uint32_t)region->encounter_count);
+    if (report_offset != 128u)
+        return fail_test(
+            error, error_size,
+            "encounter template report length drifted");
+    return true;
+}
+
+bool game_encounter_kit_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[128] = {0};
+    uint8_t second[128] = {0};
+    if (
+        !test_encounter_kit_fixture(
+            first, error, error_size) ||
+        !test_encounter_kit_fixture(
+            second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "encounter template deterministic replays diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

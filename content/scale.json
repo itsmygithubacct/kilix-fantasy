@@ -114,7 +114,10 @@
       {"id": "family.constellation-loom", "members": ["Constellation Loom"], "role": "spawning revision setpiece"},
       {"id": "family.bell-warden", "members": ["Bell Warden"], "role": "emergency-authority sentinel"},
       {"id": "family.atlas-mechanism", "members": ["Atlas Mechanism"], "role": "transforming authority mechanism"},
-      {"id": "family.neral-quoin", "members": ["Neral Quoin"], "role": "answerable final authority"}
+      {"id": "family.neral-quoin", "members": ["Neral Quoin"], "role": "answerable final authority"},
+      {"id": "family.shoal-lantern", "members": ["Shoal Lantern"], "role": "absorbing deep-water signal caster"},
+      {"id": "family.tideglass-grazer", "members": ["Tideglass Grazer"], "role": "armored shoal counter"},
+      {"id": "family.bellray-heart", "members": ["Bellray Heart"], "role": "spawning optional sea-boss alarm"}
     ],
     "optional_sequences": [
       {"id": "optional.rootglass-cache", "event": "event.rootglass-ether-coffer"},
@@ -129,7 +132,8 @@
       {"id": "optional.open-ledger-wager", "event": "event.open-ledger-wager"},
       {"id": "optional.seedvault-guard", "event": "event.seedvault-guard"},
       {"id": "optional.gale-vigil", "event": "event.gale-vigil"},
-      {"id": "optional.rootglass-relay-warden", "event": "event.rootglass-relay-warden"}
+      {"id": "optional.rootglass-relay-warden", "event": "event.rootglass-relay-warden"},
+      {"id": "optional.glassfin-shoals", "event": "event.glassfin-shoals"}
     ]
   }
 }

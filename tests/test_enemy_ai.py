@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "ff5f03f4"
+EXPECTED_CRC = "d5e515ab"
 
 
 class EnemyAiTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class EnemyAiTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS enemy-ai game=kilix-fantasy patterns=5 weighted=3 "
-            "features=9 catalog=31 soak=stable "
+            "features=9 catalog=34 soak=stable "
             f"hash={EXPECTED_CRC}\n",
         )
 

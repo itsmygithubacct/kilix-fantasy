@@ -1,5 +1,5 @@
 {
-  "schema_version": 10,
+  "schema_version": 11,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -77,7 +77,9 @@
     "puzzle.rootglass-door-open",
     "puzzle.rootglass-relay-solved",
     "shortcut.rootglass-relay-return",
-    "boss.rootglass-relay-warden"
+    "boss.rootglass-relay-warden",
+    "quest.glassfin-shoals-heard",
+    "boss.bellray-heart"
   ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -1810,7 +1812,7 @@
             "#..~...=.^.=...~...#",
             "#..~...=.^.=.P.~...#",
             "#..~~===...===~~...#",
-            "#...........V......#",
+            "#.........N.V......#",
             "#.......P..N+......#",
             "#...S.........C....#",
             "#.....~~==~~.......#",
@@ -2159,6 +2161,26 @@
         "formation": "event.lumen-formation",
         "checkpoint": "event.lumen-waystone"
       }
+    }
+  ],
+  "encounter_templates": [
+    {
+      "id": "encounter.glassfin-shoals",
+      "zone": "blackwake-lighthouse",
+      "world": "world.manyroad",
+      "encounter_region": "region.blackwake-manyroad",
+      "roles": {
+        "patrol": 17,
+        "advantage": 18,
+        "hazard": 44,
+        "crossfire": 45,
+        "boss": 46
+      },
+      "clue": "event.glassfin-shoals-clue",
+      "scripted_battle": "event.glassfin-shoals",
+      "checkpoint": "event.blackwake-waystone",
+      "clue_flag": "quest.glassfin-shoals-heard",
+      "boss_flag": "boss.bellray-heart"
     }
   ],
   "scripts": [
@@ -2866,6 +2888,23 @@
         {"op": "flag", "args": [0, "boss.rootglass-relay-warden", 0], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.glassfin-shoals",
+      "program": [
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Blackwake's second bell is sounding below the shoals. It has no keeper."},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: Then the route learned an alarm. Mark the tide, listen, and answer it."},
+        {"op": "battle", "args": [46, 0, 0], "text": ""},
+        {"op": "flag", "args": [0, "boss.bellray-heart", 0], "text": ""},
+        {"op": "goods", "args": [1, 20, 1], "text": ""},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: The Bellray warned the harbor, not hunted it. We will publish the tide."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "flag", "args": [0, "boss.bellray-heart", 0], "text": ""},
+        {"op": "goods", "args": [1, 20, 1], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
@@ -2945,7 +2984,7 @@
     {"id": "event.blackwake-lighthouse", "zone": 8, "x": 13, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "recruit.edda", "requires": ["recruit.nyra"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.blackwake-lighthouse", "lines": ["Edda defends the last working harbor light.", "", ""]},
     {"id": "event.blank-ink-disclosure", "zone": 8, "x": 8, "y": 7, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.open-margin-complete", "requires": ["recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.blank-ink-disclosure", "lines": ["Rue lays the blank-ink notation beneath the lighthouse lens.", "", ""]},
     {"id": "event.sable-chandler", "zone": 8, "x": 4, "y": 8, "kind": "shop", "worlds": ["world.crowned"], "arg": 8, "flag": null, "requires": ["recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Sable chandler stocks route-tested equipment.", "", ""]},
-    {"id": "event.blackwake-waystone", "zone": 8, "x": 14, "y": 8, "kind": "save_point", "worlds": ["world.crowned"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Blackwake's beacon records the party and its barge.", "", ""]},
+    {"id": "event.blackwake-waystone", "zone": 8, "x": 14, "y": 8, "kind": "save_point", "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "arg": 5, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Blackwake's beacon records the party and its barge.", "", ""]},
     {"id": "event.blackwake-enter-meridian", "zone": 8, "x": 18, "y": 10, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": 9, "next_x": 2, "next_y": 1, "script": null, "lines": ["The public road opens toward Meridian Commons.", "", ""]},
 
     {"id": "event.meridian-return-blackwake", "zone": 9, "x": 1, "y": 1, "kind": "transition", "worlds": ["world.crowned"], "arg": 0, "flag": null, "requires": [], "forbids": [], "next_zone": 8, "next_x": 17, "next_y": 10, "script": null, "lines": ["The western avenue returns to Sable Quay.", "", ""]},
@@ -3020,40 +3059,45 @@
     {"id": "event.rootglass-relay-warden", "zone": 2, "x": 18, "y": 10, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "boss.rootglass-relay-warden", "requires": ["puzzle.rootglass-relay-solved"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.rootglass-relay-warden", "lines": ["The Relay Warden gathers every rejected route into one body.", "", ""]},
     {"id": "event.lumen-route-board", "zone": 1, "x": 4, "y": 7, "kind": "service", "worlds": ["world.crowned"], "arg": 16, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The public route board lists open roads and named witnesses.", "", ""]},
     {"id": "event.lumen-formation", "zone": 1, "x": 6, "y": 7, "kind": "service", "worlds": ["world.crowned"], "arg": 17, "flag": null, "requires": ["capability.formation-ledger"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The formation desk opens after the glass mural lesson.", "", ""]},
-    {"id": "event.lumen-waystone", "zone": 1, "x": 15, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 18, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The village waystone records position without charging for rest.", "", ""]}
+    {"id": "event.lumen-waystone", "zone": 1, "x": 15, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 18, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The village waystone records position without charging for rest.", "", ""]},
+    {"id": "event.glassfin-shoals-clue", "zone": 8, "x": 10, "y": 6, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "quest.glassfin-shoals-heard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Blackwake's drowned second bell rings against the tide.", "Edda hears no keeper; Rue marks a safe answering route.", "Optional route charted: Glassfin Shoals."]},
+    {"id": "event.glassfin-shoals", "zone": 8, "x": 8, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.bellray-heart", "requires": ["quest.glassfin-shoals-heard"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.glassfin-shoals", "lines": ["The Bellray Heart sounds a warning beneath the Glassfin Shoals.", "", ""]}
   ],
   "enemies": [
-    {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
-    {"name": "Cave Moth", "level": 1, "hp": 27, "attack": 5, "defense": 1, "magic_defense": 2, "element": "wind", "weakness": "fire", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 1, "xp": 11, "gil": 10, "magic_points": 2},
-    {"name": "March Wolf", "level": 2, "hp": 42, "attack": 9, "defense": 3, "magic_defense": 1, "element": "none", "weakness": "fire", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": ["counter"], "ai": 2, "xp": 14, "gil": 14, "magic_points": 3},
-    {"name": "Archive Wisp", "level": 3, "hp": 38, "attack": 8, "defense": 1, "magic_defense": 6, "element": "fire", "weakness": "ice", "resists": ["shadow"], "immune": [], "absorbs": ["fire"], "status_immunities": ["poison", "sleep"], "traits": [], "ai": 1, "xp": 16, "gil": 18, "magic_points": 4},
-    {"name": "Glass Golem", "level": 4, "hp": 88, "attack": 12, "defense": 8, "magic_defense": 3, "element": "ice", "weakness": "lightning", "resists": ["ice", "earth"], "immune": ["water"], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 30, "gil": 34, "magic_points": 5},
-    {"name": "Rootglass Eye", "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70, "magic_points": 8},
-    {"name": "Wyrm Tail", "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0, "magic_points": 4},
-    {"name": "Wyrm Core", "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120, "magic_points": 12},
-    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0, "magic_points": 5},
-    {"name": "Folded Strider", "level": 9, "hp": 118, "attack": 16, "defense": 7, "magic_defense": 5, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["slow"], "traits": ["counter"], "ai": 2, "xp": 44, "gil": 38, "magic_points": 6},
-    {"name": "Blank Moth", "level": 9, "hp": 96, "attack": 14, "defense": 4, "magic_defense": 10, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": ["water"], "absorbs": [], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 42, "gil": 41, "magic_points": 7},
-    {"name": "Reed Lock Crab", "level": 10, "hp": 150, "attack": 17, "defense": 12, "magic_defense": 5, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": ["ice"], "absorbs": [], "status_immunities": ["poison", "blind"], "traits": ["counter"], "ai": 3, "xp": 50, "gil": 46, "magic_points": 6},
-    {"name": "Silt Echo", "level": 10, "hp": 112, "attack": 15, "defense": 6, "magic_defense": 12, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["confusion", "charm"], "traits": [], "ai": 1, "xp": 49, "gil": 45, "magic_points": 8},
-    {"name": "Ledger Leech", "level": 11, "hp": 138, "attack": 18, "defense": 7, "magic_defense": 13, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep"], "traits": ["final-action"], "ai": 2, "xp": 58, "gil": 52, "magic_points": 9},
-    {"name": "Name Wraith", "level": 12, "hp": 176, "attack": 19, "defense": 8, "magic_defense": 15, "element": "shadow", "weakness": "holy", "resists": ["ice"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "doom"], "traits": ["final-action"], "ai": 4, "xp": 67, "gil": 61, "magic_points": 10},
-    {"name": "Glassfin Raider", "level": 12, "hp": 165, "attack": 21, "defense": 11, "magic_defense": 9, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["ice"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 3, "xp": 65, "gil": 66, "magic_points": 8},
-    {"name": "Beacon Husk", "level": 13, "hp": 260, "attack": 23, "defense": 15, "magic_defense": 14, "element": "fire", "weakness": "water", "resists": ["fire", "holy"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["poison", "sleep", "stop"], "traits": ["transform"], "ai": 4, "xp": 84, "gil": 78, "magic_points": 12},
-    {"name": "Rain Census Drone", "level": 13, "hp": 188, "attack": 22, "defense": 13, "magic_defense": 16, "element": "lightning", "weakness": "earth", "resists": ["lightning", "water"], "immune": ["wind"], "absorbs": [], "status_immunities": ["silence", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 76, "gil": 72, "magic_points": 11},
-    {"name": "Route Collapse", "level": 14, "hp": 360, "attack": 26, "defense": 17, "magic_defense": 18, "element": "earth", "weakness": "wind", "resists": ["earth", "shadow"], "immune": ["lightning"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 112, "gil": 96, "magic_points": 15},
-    {"name": "Census Seal", "level": 15, "hp": 420, "attack": 28, "defense": 20, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 145, "gil": 120, "magic_points": 18},
-    {"name": "Root Burrower", "level": 16, "hp": 278, "attack": 30, "defense": 19, "magic_defense": 14, "element": "earth", "weakness": "fire", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["poison", "slow"], "traits": ["counter"], "ai": 3, "xp": 108, "gil": 84, "magic_points": 12},
-    {"name": "Migration Knot", "level": 16, "hp": 246, "attack": 27, "defense": 15, "magic_defense": 22, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["wind"], "status_immunities": ["confusion", "charm"], "traits": ["final-action"], "ai": 2, "xp": 112, "gil": 88, "magic_points": 15},
-    {"name": "Parliament Maw", "level": 18, "hp": 620, "attack": 34, "defense": 26, "magic_defense": 20, "element": "earth", "weakness": "ice", "resists": ["earth"], "immune": ["shadow"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "counter"], "ai": 4, "xp": 210, "gil": 150, "magic_points": 24},
-    {"name": "Harbor Echo", "level": 17, "hp": 310, "attack": 29, "defense": 17, "magic_defense": 25, "element": "water", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 126, "gil": 96, "magic_points": 18},
-    {"name": "Name Undertow", "level": 19, "hp": 680, "attack": 36, "defense": 22, "magic_defense": 29, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 225, "gil": 165, "magic_points": 28},
-    {"name": "Orrery Raptor", "level": 18, "hp": 328, "attack": 35, "defense": 18, "magic_defense": 20, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": ["earth"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 2, "xp": 132, "gil": 104, "magic_points": 17},
-    {"name": "False Forecast", "level": 19, "hp": 354, "attack": 31, "defense": 16, "magic_defense": 30, "element": "lightning", "weakness": "earth", "resists": ["wind"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 142, "gil": 112, "magic_points": 22},
-    {"name": "Constellation Loom", "level": 21, "hp": 760, "attack": 39, "defense": 24, "magic_defense": 34, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["wind"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 248, "gil": 182, "magic_points": 32},
-    {"name": "Bell Warden", "level": 20, "hp": 418, "attack": 38, "defense": 28, "magic_defense": 25, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["water"], "absorbs": ["wind"], "status_immunities": ["sleep", "stop"], "traits": ["counter", "final-action"], "ai": 3, "xp": 158, "gil": 122, "magic_points": 20},
-    {"name": "Atlas Mechanism", "level": 24, "hp": 920, "attack": 44, "defense": 34, "magic_defense": 36, "element": "none", "weakness": "none", "resists": ["holy", "shadow"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 320, "gil": 220, "magic_points": 40},
-    {"name": "Neral Quoin", "level": 30, "hp": 1480, "attack": 52, "defense": 39, "magic_defense": 42, "element": "none", "weakness": "none", "resists": ["holy", "shadow", "earth"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "slow", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 520, "gil": 0, "magic_points": 60}
+    {"name": "Slime Knight", "sprite": 0, "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
+    {"name": "Cave Moth", "sprite": 1, "level": 1, "hp": 27, "attack": 5, "defense": 1, "magic_defense": 2, "element": "wind", "weakness": "fire", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 1, "xp": 11, "gil": 10, "magic_points": 2},
+    {"name": "March Wolf", "sprite": 2, "level": 2, "hp": 42, "attack": 9, "defense": 3, "magic_defense": 1, "element": "none", "weakness": "fire", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": ["counter"], "ai": 2, "xp": 14, "gil": 14, "magic_points": 3},
+    {"name": "Archive Wisp", "sprite": 3, "level": 3, "hp": 38, "attack": 8, "defense": 1, "magic_defense": 6, "element": "fire", "weakness": "ice", "resists": ["shadow"], "immune": [], "absorbs": ["fire"], "status_immunities": ["poison", "sleep"], "traits": [], "ai": 1, "xp": 16, "gil": 18, "magic_points": 4},
+    {"name": "Glass Golem", "sprite": 4, "level": 4, "hp": 88, "attack": 12, "defense": 8, "magic_defense": 3, "element": "ice", "weakness": "lightning", "resists": ["ice", "earth"], "immune": ["water"], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 30, "gil": 34, "magic_points": 5},
+    {"name": "Rootglass Eye", "sprite": 5, "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70, "magic_points": 8},
+    {"name": "Wyrm Tail", "sprite": 6, "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0, "magic_points": 4},
+    {"name": "Wyrm Core", "sprite": 7, "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120, "magic_points": 12},
+    {"name": "Wyrm Crown", "sprite": 8, "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0, "magic_points": 5},
+    {"name": "Folded Strider", "sprite": 2, "level": 9, "hp": 118, "attack": 16, "defense": 7, "magic_defense": 5, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["slow"], "traits": ["counter"], "ai": 2, "xp": 44, "gil": 38, "magic_points": 6},
+    {"name": "Blank Moth", "sprite": 1, "level": 9, "hp": 96, "attack": 14, "defense": 4, "magic_defense": 10, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": ["water"], "absorbs": [], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 42, "gil": 41, "magic_points": 7},
+    {"name": "Reed Lock Crab", "sprite": 4, "level": 10, "hp": 150, "attack": 17, "defense": 12, "magic_defense": 5, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": ["ice"], "absorbs": [], "status_immunities": ["poison", "blind"], "traits": ["counter"], "ai": 3, "xp": 50, "gil": 46, "magic_points": 6},
+    {"name": "Silt Echo", "sprite": 3, "level": 10, "hp": 112, "attack": 15, "defense": 6, "magic_defense": 12, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["confusion", "charm"], "traits": [], "ai": 1, "xp": 49, "gil": 45, "magic_points": 8},
+    {"name": "Ledger Leech", "sprite": 0, "level": 11, "hp": 138, "attack": 18, "defense": 7, "magic_defense": 13, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep"], "traits": ["final-action"], "ai": 2, "xp": 58, "gil": 52, "magic_points": 9},
+    {"name": "Name Wraith", "sprite": 3, "level": 12, "hp": 176, "attack": 19, "defense": 8, "magic_defense": 15, "element": "shadow", "weakness": "holy", "resists": ["ice"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "doom"], "traits": ["final-action"], "ai": 4, "xp": 67, "gil": 61, "magic_points": 10},
+    {"name": "Glassfin Raider", "sprite": 2, "level": 12, "hp": 165, "attack": 21, "defense": 11, "magic_defense": 9, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["ice"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 3, "xp": 65, "gil": 66, "magic_points": 8},
+    {"name": "Beacon Husk", "sprite": 4, "level": 13, "hp": 260, "attack": 23, "defense": 15, "magic_defense": 14, "element": "fire", "weakness": "water", "resists": ["fire", "holy"], "immune": ["shadow"], "absorbs": [], "status_immunities": ["poison", "sleep", "stop"], "traits": ["transform"], "ai": 4, "xp": 84, "gil": 78, "magic_points": 12},
+    {"name": "Rain Census Drone", "sprite": 5, "level": 13, "hp": 188, "attack": 22, "defense": 13, "magic_defense": 16, "element": "lightning", "weakness": "earth", "resists": ["lightning", "water"], "immune": ["wind"], "absorbs": [], "status_immunities": ["silence", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 76, "gil": 72, "magic_points": 11},
+    {"name": "Route Collapse", "sprite": 4, "level": 14, "hp": 360, "attack": 26, "defense": 17, "magic_defense": 18, "element": "earth", "weakness": "wind", "resists": ["earth", "shadow"], "immune": ["lightning"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 112, "gil": 96, "magic_points": 15},
+    {"name": "Census Seal", "sprite": 8, "level": 15, "hp": 420, "attack": 28, "defense": 20, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 145, "gil": 120, "magic_points": 18},
+    {"name": "Root Burrower", "sprite": 2, "level": 16, "hp": 278, "attack": 30, "defense": 19, "magic_defense": 14, "element": "earth", "weakness": "fire", "resists": ["earth"], "immune": [], "absorbs": ["water"], "status_immunities": ["poison", "slow"], "traits": ["counter"], "ai": 3, "xp": 108, "gil": 84, "magic_points": 12},
+    {"name": "Migration Knot", "sprite": 7, "level": 16, "hp": 246, "attack": 27, "defense": 15, "magic_defense": 22, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": ["wind"], "status_immunities": ["confusion", "charm"], "traits": ["final-action"], "ai": 2, "xp": 112, "gil": 88, "magic_points": 15},
+    {"name": "Parliament Maw", "sprite": 7, "level": 18, "hp": 620, "attack": 34, "defense": 26, "magic_defense": 20, "element": "earth", "weakness": "ice", "resists": ["earth"], "immune": ["shadow"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "counter"], "ai": 4, "xp": 210, "gil": 150, "magic_points": 24},
+    {"name": "Harbor Echo", "sprite": 3, "level": 17, "hp": 310, "attack": 29, "defense": 17, "magic_defense": 25, "element": "water", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 126, "gil": 96, "magic_points": 18},
+    {"name": "Name Undertow", "sprite": 7, "level": 19, "hp": 680, "attack": 36, "defense": 22, "magic_defense": 29, "element": "shadow", "weakness": "holy", "resists": ["water"], "immune": ["ice"], "absorbs": ["shadow"], "status_immunities": ["poison", "sleep", "confusion", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 225, "gil": 165, "magic_points": 28},
+    {"name": "Orrery Raptor", "sprite": 2, "level": 18, "hp": 328, "attack": 35, "defense": 18, "magic_defense": 20, "element": "wind", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": ["earth"], "status_immunities": ["blind", "slow"], "traits": ["counter"], "ai": 2, "xp": 132, "gil": 104, "magic_points": 17},
+    {"name": "False Forecast", "sprite": 3, "level": 19, "hp": 354, "attack": 31, "defense": 16, "magic_defense": 30, "element": "lightning", "weakness": "earth", "resists": ["wind"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 142, "gil": 112, "magic_points": 22},
+    {"name": "Constellation Loom", "sprite": 8, "level": 21, "hp": 760, "attack": 39, "defense": 24, "magic_defense": 34, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["wind"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "sleep", "confusion", "charm", "stop"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 248, "gil": 182, "magic_points": 32},
+    {"name": "Bell Warden", "sprite": 5, "level": 20, "hp": 418, "attack": 38, "defense": 28, "magic_defense": 25, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": ["water"], "absorbs": ["wind"], "status_immunities": ["sleep", "stop"], "traits": ["counter", "final-action"], "ai": 3, "xp": 158, "gil": 122, "magic_points": 20},
+    {"name": "Atlas Mechanism", "sprite": 7, "level": 24, "hp": 920, "attack": 44, "defense": 34, "magic_defense": 36, "element": "none", "weakness": "none", "resists": ["holy", "shadow"], "immune": ["earth"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 320, "gil": 220, "magic_points": 40},
+    {"name": "Neral Quoin", "sprite": 8, "level": 30, "hp": 1480, "attack": 52, "defense": 39, "magic_defense": 42, "element": "none", "weakness": "none", "resists": ["holy", "shadow", "earth"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "slow", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 520, "gil": 0, "magic_points": 60},
+    {"name": "Shoal Lantern", "sprite": 3, "level": 20, "hp": 330, "attack": 24, "defense": 12, "magic_defense": 20, "element": "water", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": ["water"], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 110, "gil": 95, "magic_points": 10},
+    {"name": "Tideglass Grazer", "sprite": 4, "level": 21, "hp": 480, "attack": 31, "defense": 22, "magic_defense": 12, "element": "water", "weakness": "lightning", "resists": ["earth"], "immune": ["ice"], "absorbs": ["water"], "status_immunities": ["poison", "blind"], "traits": ["counter"], "ai": 3, "xp": 140, "gil": 125, "magic_points": 12},
+    {"name": "Bellray Heart", "sprite": 7, "level": 23, "hp": 980, "attack": 38, "defense": 24, "magic_defense": 23, "element": "water", "weakness": "lightning", "resists": ["wind"], "immune": ["ice"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "slow", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 330, "gil": 280, "magic_points": 24}
   ],
   "encounters": [
     {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1], "reward_item": 0, "reward_quantity": 1},
@@ -3099,7 +3143,10 @@
     {"zone": 13, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [28], "party_limit": 1},
     {"zone": 10, "boss": 0, "formation": "side", "objective": {"kind": "protect", "value": 0, "target": 1}, "escape": "locked", "rewards": "none", "enemies": [20, 27, 21]},
     {"zone": 12, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 6, "target": -1}, "escape": "locked", "rewards": "none", "enemies": [25, 26]},
-    {"zone": 2, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4], "reward_item": 1, "reward_quantity": 1}
+    {"zone": 2, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4], "reward_item": 1, "reward_quantity": 1},
+    {"zone": 8, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 5, "target": -1}, "escape": "normal", "enemies": [31, 32]},
+    {"zone": 8, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [31, 32, 15]},
+    {"zone": 8, "boss": 1, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [33, 32, 15]}
   ],
   "encounter_regions": [
     {
@@ -3240,7 +3287,7 @@
       "worlds": ["world.manyroad"],
       "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 16, "terrain": "water",
-      "backdrop": 3, "encounters": [17, 18]
+      "backdrop": 3, "encounters": [17, 18, 44, 45]
     },
     {
       "id": "region.meridian-crowned", "zone": 9,

@@ -55,16 +55,16 @@ COLLECTION_COUNTS = {
     "gear": 24,
     "item": 4,
     "zone": 17,
-    "enemy": 31,
-    "formation": 44,
+    "enemy": 34,
+    "formation": 47,
     "vehicle": 4,
     "destination": 4,
     "world": 3,
     "region": 32,
     "service": 19,
-    "script": 30,
-    "event": 134,
-    "story_flag": 76,
+    "script": 31,
+    "event": 136,
+    "story_flag": 78,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -309,6 +309,16 @@ DUNGEON_REQUIRED_BINDINGS = [
 TOWN_SERVICE_ROLES = [
     "shop", "inn", "information", "formation", "checkpoint",
 ]
+ENCOUNTER_KIT_ROLES = [
+    "patrol", "advantage", "hazard", "crossfire", "boss",
+]
+ENCOUNTER_KIT_FORMATIONS = [
+    "normal", "preemptive", "pincer", "side", "back",
+]
+ENCOUNTER_KIT_REQUIRED_BINDINGS = [
+    "encounter-region", "discoverability-clue", "scripted-boss",
+    "checkpoint",
+]
 AIR_TRAVEL_SELECTION_MODES = [
     "free-traversal", "authored-destination", "local-safe-landing",
 ]
@@ -517,8 +527,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 10,
-            "campaign schema version must be 10")
+    require(campaign.get("schema_version") == 11,
+            "campaign schema version must be 11")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -541,6 +551,7 @@ def validate_campaign_bindings(campaign: Any,
     interactions = campaign.get("map_interactions")
     dungeon_templates = campaign.get("dungeon_templates")
     town_templates = campaign.get("town_templates")
+    encounter_templates = campaign.get("encounter_templates")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -567,6 +578,8 @@ def validate_campaign_bindings(campaign: Any,
             "campaign dungeon templates must be an array")
     require(isinstance(town_templates, list),
             "campaign town templates must be an array")
+    require(isinstance(encounter_templates, list),
+            "campaign encounter templates must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -682,7 +695,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
-            "dungeon_interactions", "town_services", "air_travel",
+            "dungeon_interactions", "town_services", "encounter_kits",
+            "air_travel",
             "party_information",
             "loadout_management", "world_transformation",
             "stable_ids", "save",
@@ -691,8 +705,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 17,
-            "rules contract version must be 17")
+    require(document["contract_version"] == 18,
+            "rules contract version must be 18")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1617,6 +1631,261 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "game_shop_sell" in source_text and
             "game_shop_listing_preview" in source_text,
             "town service runtime audit or transaction path is absent",
+        )
+
+    encounter_kits = require_keys(
+        document["encounter_kits"],
+        {
+            "roles", "formation_coverage", "required_bindings",
+            "optional_path", "enemy_graphics",
+            "minimum_authored_templates", "persistence", "audit",
+        },
+        "encounter kit contract",
+    )
+    require_exact_list(
+        encounter_kits["roles"],
+        ENCOUNTER_KIT_ROLES,
+        "encounter kit roles",
+    )
+    require_exact_list(
+        encounter_kits["formation_coverage"],
+        ENCOUNTER_KIT_FORMATIONS,
+        "encounter kit formation coverage",
+    )
+    require_exact_list(
+        encounter_kits["required_bindings"],
+        ENCOUNTER_KIT_REQUIRED_BINDINGS,
+        "encounter kit required bindings",
+    )
+    require(
+        encounter_kits["optional_path"] ==
+        "never-required-by-critical-events",
+        "encounter kit optional path policy differs",
+    )
+    require(
+        encounter_kits["enemy_graphics"] ==
+        "explicit-packaged-atlas-row",
+        "encounter kit enemy graphics policy differs",
+    )
+    require(
+        encounter_kits["minimum_authored_templates"] == 1,
+        "encounter kit authored-template minimum differs",
+    )
+    require(
+        encounter_kits["persistence"] ==
+        "save-v11-mid-battle-event-continuation",
+        "encounter kit persistence differs",
+    )
+    encounter_audit = require_keys(
+        encounter_kits["audit"],
+        {"runtime_mode", "report_bytes", "role_count"},
+        "encounter kit audit",
+    )
+    require(
+        encounter_audit == {
+            "runtime_mode": "encounter-kit-test",
+            "report_bytes": 128,
+            "role_count": 5,
+        },
+        "encounter kit audit differs",
+    )
+    if campaign is not None:
+        templates = campaign.get("encounter_templates")
+        campaign_events = campaign.get("events")
+        campaign_encounters = campaign.get("encounters")
+        campaign_regions = campaign.get("encounter_regions")
+        campaign_zones = campaign.get("zones")
+        campaign_scripts = campaign.get("scripts")
+        campaign_enemies = campaign.get("enemies")
+        require(
+            isinstance(templates, list) and
+            isinstance(campaign_events, list) and
+            isinstance(campaign_encounters, list) and
+            isinstance(campaign_regions, list) and
+            isinstance(campaign_zones, list) and
+            isinstance(campaign_scripts, list) and
+            isinstance(campaign_enemies, list),
+            "campaign encounter kit records are absent",
+        )
+        require(
+            len(templates) >=
+            encounter_kits["minimum_authored_templates"],
+            "campaign has too few authored encounter templates",
+        )
+        events_by_id = {
+            event.get("id"): event
+            for event in campaign_events
+            if isinstance(event, dict)
+        }
+        regions_by_id = {
+            region.get("id"): region
+            for region in campaign_regions
+            if isinstance(region, dict)
+        }
+        scripts_by_id = {
+            script.get("id"): script
+            for script in campaign_scripts
+            if isinstance(script, dict)
+        }
+        zones_by_id = {
+            zone.get("id"): index
+            for index, zone in enumerate(campaign_zones)
+            if isinstance(zone, dict)
+        }
+        require(
+            all(
+                isinstance(enemy, dict) and
+                isinstance(enemy.get("sprite"), int) and
+                not isinstance(enemy.get("sprite"), bool) and
+                0 <= enemy["sprite"] < 9
+                for enemy in campaign_enemies
+            ) and
+            {enemy["sprite"] for enemy in campaign_enemies} == set(range(9)),
+            "campaign enemy packaged-atlas mappings differ",
+        )
+        expected_formations = dict(
+            zip(ENCOUNTER_KIT_ROLES, ENCOUNTER_KIT_FORMATIONS)
+        )
+        for template in templates:
+            require(
+                isinstance(template, dict) and
+                template.get("id", "").startswith("encounter.") and
+                template.get("zone") in zones_by_id and
+                template.get("world") in WORLD_TRANSFORM_STATES and
+                isinstance(template.get("roles"), dict) and
+                list(template["roles"]) == ENCOUNTER_KIT_ROLES,
+                "campaign encounter template identity or roles differ",
+            )
+            zone = zones_by_id[template["zone"]]
+            role_encounters = template["roles"]
+            require(
+                len(set(role_encounters.values())) ==
+                len(ENCOUNTER_KIT_ROLES),
+                "campaign encounter template roles overlap",
+            )
+            for role, encounter_index in role_encounters.items():
+                require(
+                    isinstance(encounter_index, int) and
+                    not isinstance(encounter_index, bool) and
+                    0 <= encounter_index < len(campaign_encounters),
+                    "campaign encounter template role index differs",
+                )
+                encounter = campaign_encounters[encounter_index]
+                require(
+                    isinstance(encounter, dict) and
+                    encounter.get("zone") == zone and
+                    encounter.get("formation") ==
+                        expected_formations[role] and
+                    encounter.get("boss") ==
+                        (1 if role == "boss" else 0),
+                    "campaign encounter template role binding differs",
+                )
+            region = regions_by_id.get(
+                template.get("encounter_region")
+            )
+            require(
+                isinstance(region, dict) and
+                region.get("zone") == zone and
+                template.get("world") in region.get("worlds", []) and
+                region.get("encounters") == [
+                    role_encounters[role]
+                    for role in ENCOUNTER_KIT_ROLES[:-1]
+                ],
+                "campaign encounter kit region binding differs",
+            )
+            clue = events_by_id.get(template.get("clue"))
+            scripted_battle = events_by_id.get(
+                template.get("scripted_battle")
+            )
+            checkpoint = events_by_id.get(template.get("checkpoint"))
+            require(
+                isinstance(clue, dict) and
+                clue.get("zone") == zone and
+                template.get("world") in clue.get("worlds", []) and
+                clue.get("kind") == "dialogue" and
+                clue.get("flag") == template.get("clue_flag"),
+                "campaign encounter kit clue binding differs",
+            )
+            require(
+                isinstance(scripted_battle, dict) and
+                scripted_battle.get("zone") == zone and
+                template.get("world") in
+                    scripted_battle.get("worlds", []) and
+                scripted_battle.get("kind") == "script" and
+                scripted_battle.get("flag") ==
+                    template.get("boss_flag") and
+                template.get("clue_flag") in
+                    scripted_battle.get("requires", []),
+                "campaign encounter kit scripted-boss binding differs",
+            )
+            script = scripts_by_id.get(
+                scripted_battle.get("script")
+                if isinstance(scripted_battle, dict) else None
+            )
+            require(
+                isinstance(script, dict) and
+                {
+                    instruction.get("args", [None])[0]
+                    for instruction in script.get("program", [])
+                    if (
+                        isinstance(instruction, dict) and
+                        instruction.get("op") == "battle"
+                    )
+                } == {role_encounters["boss"]} and
+                any(
+                    isinstance(instruction, dict) and
+                    instruction.get("op") == "flag" and
+                    instruction.get("args") ==
+                        [0, template.get("boss_flag"), 0]
+                    for instruction in
+                        script.get("program", []) +
+                        script.get("skip", [])
+                ),
+                "campaign encounter kit scripted-boss result differs",
+            )
+            require(
+                isinstance(checkpoint, dict) and
+                checkpoint.get("zone") == zone and
+                template.get("world") in
+                    checkpoint.get("worlds", []) and
+                checkpoint.get("kind") == "save_point",
+                "campaign encounter kit checkpoint binding differs",
+            )
+            role_events = {
+                template.get("clue"),
+                template.get("scripted_battle"),
+                template.get("checkpoint"),
+            }
+            require(
+                not any(
+                    template.get("boss_flag") in
+                        event.get("requires", [])
+                    for event in campaign_events
+                    if (
+                        isinstance(event, dict) and
+                        event.get("id") not in role_events
+                    )
+                ),
+                "campaign encounter kit optional path differs",
+            )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text,
+                "FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT",
+            ) == len(ENCOUNTER_KIT_ROLES) and
+            parse_enum_value(
+                header_text,
+                "FANTASY_ENEMY_SPRITE_ROW_COUNT",
+            ) == 9,
+            "encounter kit runtime role or sprite count differs",
+        )
+    if source_text is not None:
+        require(
+            "game_encounter_kit_selftest(" in source_text and
+            "game_enemy_sprite(" in source_text and
+            "enemy_learning_mask(" in source_text,
+            "encounter kit runtime audit or enemy mapping is absent",
         )
 
     air_travel = require_keys(

@@ -27,6 +27,7 @@
     "map-interactions",
     "dungeon-templates",
     "town-templates",
+    "encounter-templates",
     "cinematic-index",
     "cinematic-scenes",
     "cinematic-localization",
@@ -93,6 +94,16 @@
     "town-world",
     "town-role",
     "town-service",
+    "enemy-sprite",
+    "encounter-template-zone",
+    "encounter-template-world",
+    "encounter-template-region",
+    "encounter-template-role",
+    "encounter-template-clue",
+    "encounter-template-scripted-battle",
+    "encounter-template-checkpoint",
+    "encounter-template-flags",
+    "encounter-template-optional",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -996,6 +1007,94 @@
       "path": ["spells", 0, "ai_value"],
       "value": 10001,
       "error": "spell 0 field ai_value is invalid"
+    },
+    {
+      "id": "negative.record.encounter-templates",
+      "document": "campaign",
+      "coverage": "record:encounter-templates",
+      "path": ["encounter_templates", 0],
+      "value": [],
+      "error": "encounter template 0 fields are invalid"
+    },
+    {
+      "id": "negative.relation.enemy-sprite",
+      "document": "campaign",
+      "coverage": "relation:enemy-sprite",
+      "path": ["enemies", 0, "sprite"],
+      "value": 9,
+      "error": "enemy 0 sprite is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-zone",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-zone",
+      "path": ["encounter_templates", 0, "zone"],
+      "value": "lumen-village",
+      "error": "encounter template 0 role binding is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-world",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-world",
+      "path": ["encounter_templates", 0, "world"],
+      "value": "world.crowned",
+      "error": "encounter template 0 encounter set is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-region",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-region",
+      "path": ["encounter_templates", 0, "encounter_region"],
+      "value": "region.blackwake-crowned",
+      "error": "encounter template 0 encounter set is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-role",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-role",
+      "path": ["encounter_templates", 0, "roles", "hazard"],
+      "value": 43,
+      "error": "encounter template 0 role binding is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-clue",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-clue",
+      "path": ["encounter_templates", 0, "clue"],
+      "value": "event.lumen-route-board",
+      "error": "encounter template 0 clue binding is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-scripted-battle",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-scripted-battle",
+      "path": ["encounter_templates", 0, "scripted_battle"],
+      "value": "event.rootglass-relay-warden",
+      "error": "encounter template 0 scripted battle is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-checkpoint",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-checkpoint",
+      "path": ["encounter_templates", 0, "checkpoint"],
+      "value": "event.lumen-waystone",
+      "error": "encounter template 0 checkpoint is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-flags",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-flags",
+      "path": ["encounter_templates", 0, "boss_flag"],
+      "value": "boss.rootglass-relay-warden",
+      "error": "encounter template 0 scripted battle is invalid"
+    },
+    {
+      "id": "negative.relation.encounter-template-optional",
+      "document": "campaign",
+      "coverage": "relation:encounter-template-optional",
+      "path": ["events", 126, "requires"],
+      "value": ["story.pale-orchard-reunion", "boss.bellray-heart"],
+      "error": "encounter template 0 optional path is invalid"
     }
   ]
 }

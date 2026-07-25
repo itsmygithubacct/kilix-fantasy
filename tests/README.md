@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 110-case malformed-content corpus at
-CRC `cd3fb48e`. Every one of 30 campaign/cinematic record families, 64
+`test_compiler_negative.py` freezes the 121-case malformed-content corpus at
+CRC `90b01ac3`. Every one of 31 campaign/cinematic record families, 74
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -79,11 +79,11 @@ in one committed resolution. The profile contract test separately rejects any
 reordering of the public twelve-stage resolution list.
 
 `test_enemy_ai.py` runs the enemy readiness and script soak twice against CRC
-`ff5f03f4`. It compares party/enemy integer clock rates across every time
+`d5e515ab`. It compares party/enemy integer clock rates across every time
 status and battle speed, covers every weighted branch in all five patterns,
 and exercises conditions, phases, counters, pincer/side/multipart
 coordination, scripted events, transformation, and spawned adds. It also
-completes four validated actions for every one of the 31 catalog enemies
+completes four validated actions for every one of the 34 catalog enemies
 without an illegal action or stuck gauge.
 
 `test_battle_rewards.py` runs the reward and defeat matrix twice against CRC
@@ -161,13 +161,13 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `9aa2a253`. It freezes all eight condition families, six inspection
+against CRC `c0a9edcc`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `6a4b606f`. It visits and walks all 51 world/zone variants, freezes
+CRC `4d95628c`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -184,12 +184,18 @@ separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`c888761f`. Its 128-byte report binds all five authored roles, rejects the
+`8639061d`. Its 128-byte report binds all five authored roles, rejects the
 formation desk before its semantic flag, freezes BUY/SELL rounding in two
 regions, and checks affordability, stack capacity, protected-record
 exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
 protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-11 shop-mode and cursor persistence.
+
+`test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
+`e297de62`. Its 128-byte report freezes all five encounter roles and formation
+families, exact region and event bindings, clue gating, optional-path
+independence, full/skip reward convergence, resumable boss continuation,
+checkpoint recovery, and all 34 explicit packaged enemy-atlas mappings.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
@@ -223,7 +229,7 @@ camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 134 events, eight map interactions, four authored air
+world/zone variants, 136 events, eight map interactions, four authored air
 destinations, one air-accessible optional event, 32 encounter regions, every
 recovery route, all three ending eligibility paths, and postgame reachability
 from authored data; its negative cases reject a stranded traversal role,
@@ -240,7 +246,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `170d66a3`. The in-process fixture rejects an underfunded Open
+against CRC `70b3b25e`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,
@@ -267,12 +273,13 @@ world shift, and ending, and require identical durable story state where routes
 converge plus exactly one eligible ending.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
-eleven cinematic PNGs, checks semantic edge cells, and renders world,
+eleven cinematic PNGs, checks semantic edge cells and all 34 enemy mappings,
+and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one 23-scene aggregate CRC, including all six party-information pages,
+enforces one 24-scene aggregate CRC, including all six party-information pages,
 active Fire and Blizzard animations, and the Starling Kite route panel.
 Standalone render goldens cover the high-contrast multipart boss, the Phase 4
 loadout compatibility preview, and the Crown Unbound presentation.

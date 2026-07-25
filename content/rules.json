@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 17,
+  "contract_version": 18,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -622,6 +622,37 @@
       "role_count": 5
     }
   },
+  "encounter_kits": {
+    "roles": [
+      "patrol",
+      "advantage",
+      "hazard",
+      "crossfire",
+      "boss"
+    ],
+    "formation_coverage": [
+      "normal",
+      "preemptive",
+      "pincer",
+      "side",
+      "back"
+    ],
+    "required_bindings": [
+      "encounter-region",
+      "discoverability-clue",
+      "scripted-boss",
+      "checkpoint"
+    ],
+    "optional_path": "never-required-by-critical-events",
+    "enemy_graphics": "explicit-packaged-atlas-row",
+    "minimum_authored_templates": 1,
+    "persistence": "save-v11-mid-battle-event-continuation",
+    "audit": {
+      "runtime_mode": "encounter-kit-test",
+      "report_bytes": 128,
+      "role_count": 5
+    }
+  },
   "air_travel": {
     "vehicle": "vehicle.starling-kite",
     "selection_modes": [
@@ -1016,7 +1047,10 @@
         "enemy.constellation-loom",
         "enemy.bell-warden",
         "enemy.atlas-mechanism",
-        "enemy.neral-quoin"
+        "enemy.neral-quoin",
+        "enemy.shoal-lantern",
+        "enemy.tideglass-grazer",
+        "enemy.bellray-heart"
       ],
       "formation": [
         "formation.verdant-slime-moths",
@@ -1062,7 +1096,10 @@
         "formation.open-ledger-wager",
         "formation.seedvault-guard",
         "formation.gale-vigil",
-        "formation.rootglass-relay-warden"
+        "formation.rootglass-relay-warden",
+        "formation.glassfin-shoals-hazard",
+        "formation.glassfin-shoals-crossfire",
+        "formation.bellray-heart"
       ],
       "vehicle": [
         "vehicle.reed-skiff",
@@ -1166,7 +1203,8 @@
         "script.open-ledger-wager",
         "script.seedvault-guard",
         "script.gale-vigil",
-        "script.rootglass-relay-warden"
+        "script.rootglass-relay-warden",
+        "script.glassfin-shoals"
       ],
       "event": [
         "event.ione-call",
@@ -1302,7 +1340,9 @@
         "event.rootglass-relay-warden",
         "event.lumen-route-board",
         "event.lumen-formation",
-        "event.lumen-waystone"
+        "event.lumen-waystone",
+        "event.glassfin-shoals-clue",
+        "event.glassfin-shoals"
       ],
       "story_flag": [
         "story.ione-call",
@@ -1380,7 +1420,9 @@
         "puzzle.rootglass-door-open",
         "puzzle.rootglass-relay-solved",
         "shortcut.rootglass-relay-return",
-        "boss.rootglass-relay-warden"
+        "boss.rootglass-relay-warden",
+        "quest.glassfin-shoals-heard",
+        "boss.bellray-heart"
       ]
     },
     "legacy_index_bindings": {

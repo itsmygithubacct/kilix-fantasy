@@ -50,8 +50,8 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["schema_version"] = 9
-        self.rejected(campaign, "schema_version must be 10")
+        campaign["schema_version"] = 10
+        self.rejected(campaign, "schema_version must be 11")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -131,6 +131,42 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("#define FANTASY_SERVICE_COUNT 19", header)
         self.assertIn("FANTASY_TOWN_TEMPLATES", header)
         self.assertIn("town.lumen-crowned", header)
+
+    def test_encounter_templates_and_sprite_mappings_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][0]["sprite"] = 9
+        self.rejected(campaign, "enemy 0 sprite is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["encounter_templates"][0]["roles"]["hazard"] = 45
+        self.rejected(
+            campaign,
+            "encounter template 0 identity or roles are invalid",
+        )
+        campaign = deepcopy(self.campaign)
+        campaign["encounter_templates"][0]["clue"] = (
+            "event.lumen-route-board"
+        )
+        self.rejected(
+            campaign,
+            "encounter template 0 clue binding is invalid",
+        )
+        campaign = deepcopy(self.campaign)
+        campaign["events"][126]["requires"].append("boss.bellray-heart")
+        self.rejected(
+            campaign,
+            "encounter template 0 optional path is invalid",
+        )
+
+    def test_generated_header_contains_encounter_template_catalog(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_ENCOUNTER_TEMPLATE_COUNT 1", header)
+        self.assertIn("#define FANTASY_ENEMY_CATALOG_COUNT 34", header)
+        self.assertIn("FANTASY_ENCOUNTER_TEMPLATES", header)
+        self.assertIn("encounter.glassfin-shoals", header)
 
     def test_air_destinations_and_safe_landing_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -407,7 +443,12 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["encounters"][5]["escape"] = "normal"
         self.rejected(campaign, "boss escape")
         campaign = deepcopy(self.campaign)
-        campaign["encounters"][-3]["rewards"] = "unbounded"
+        suppressed = next(
+            encounter
+            for encounter in campaign["encounters"]
+            if encounter.get("rewards") == "none"
+        )
+        suppressed["rewards"] = "unbounded"
         self.rejected(campaign, "reward policy")
         campaign = deepcopy(self.campaign)
         campaign["encounters"][0]["party_limit"] = 0
@@ -417,8 +458,13 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["encounters"][0]["reward_quantity"] = 0
         self.rejected(campaign, "configured item reward")
         campaign = deepcopy(self.campaign)
-        campaign["encounters"][-3]["reward_item"] = 0
-        campaign["encounters"][-3]["reward_quantity"] = 1
+        suppressed = next(
+            encounter
+            for encounter in campaign["encounters"]
+            if encounter.get("rewards") == "none"
+        )
+        suppressed["reward_item"] = 0
+        suppressed["reward_quantity"] = 1
         self.rejected(campaign, "suppressed rewards include an item")
 
     def test_affinities_and_traits_are_unambiguous(self) -> None:

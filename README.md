@@ -30,7 +30,15 @@ traversable postgame. Broader content-scale production remains in progress.
   first-compatible-member equipment preview. Sales accept ordinary items and
   unequipped shop gear only; equipped gear and protected records never enter
   the listing. `--town-service-test` freezes the 128-byte transaction,
-  progression, recovery, and save-v11 cursor audit at CRC `c888761f`.
+  progression, recovery, and save-v11 cursor audit at CRC `8639061d`.
+- Glassfin Shoals is the first reusable encounter template. Its five roles bind
+  patrol, advantage, hazard, crossfire, and boss encounters to all five
+  formation families, a prerequisite clue, an optional scripted boss, a
+  checkpoint, and the surrounding encounter region. The route remains
+  independent of required progression, while full play and skip converge on
+  the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
+  resumable battle, version-11 continuation, role coverage, and all 34 explicit
+  packaged enemy-atlas mappings at CRC `e297de62`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -46,7 +54,7 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `6a4b606f`; current and version-10 saves retain the transformed world,
+  at CRC `4d95628c`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -77,7 +85,7 @@ traversable postgame. Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `170d66a3`, alongside
+  and scripted-outcome save/resume behavior at CRC `70b3b25e`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -206,8 +214,8 @@ traversable postgame. Broader content-scale production remains in progress.
   coordinate target lanes, while multipart bosses coordinate parts across
   phase, transformation, add, counter, and scripted-event behavior.
   `--enemy-ai-test` reaches all nine feature families, all weighted branches,
-  and four bounded actions for every one of the 31 catalog enemies at CRC
-  `ff5f03f4`. `--cadence-test` replays
+  and four bounded actions for every one of the 34 catalog enemies at CRC
+  `d5e515ab`. `--cadence-test` replays
   eight recorded actions through 300 render/pause/message/presentation
   combinations at CRC `697eefa5`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
@@ -225,7 +233,8 @@ traversable postgame. Broader content-scale production remains in progress.
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy
-  families plus deterministic fallbacks for the expanded catalog, thirty-two
+  families explicitly mapped across all 34 catalog enemies, deterministic
+  missing-asset fallbacks, thirty-two
   environment tiles, items/spells/statuses, portraits, interface components,
   four encounter backdrops, and eleven illustrated story scenes.
   Grid-exact PNG atlases and 320x180 runtime images live under
@@ -300,7 +309,7 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-  portable packages. The rules manifest freezes 517 stable IDs, including
+  portable packages. The rules manifest freezes 528 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, scripts, authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
@@ -311,7 +320,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 225
+must account for every media hash. `make test-release-clean` scans all 226
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -366,8 +375,8 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 110-case compiler rejection corpus covering
-all 30 authored record families, 64 cross-record relations, and 16 spell
+the 121-case compiler rejection corpus covering
+all 31 authored record families, 74 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller

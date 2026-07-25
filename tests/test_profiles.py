@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 517)
+        self.assertEqual(report["stable_ids"], 528)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 17)
+        self.assertEqual(report["contract_version"], 18)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -275,6 +275,34 @@ class ProfileContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "town service role binding"
+        ):
+            self.validate(campaign=campaign)
+
+    def test_encounter_kit_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["encounter_kits"]["roles"].remove("boss")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "encounter kit roles"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["encounter_kits"]["enemy_graphics"] = "catalog-index"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "enemy graphics policy"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["encounter_templates"][0]["roles"]["hazard"] = 45
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "roles overlap|role binding",
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"][-1]["sprite"] = 9
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "packaged-atlas mappings",
         ):
             self.validate(campaign=campaign)
 
