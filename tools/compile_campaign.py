@@ -407,7 +407,35 @@ def valid_text(value: object, maximum: int) -> bool:
     )
 
 
-def load_campaign(path: Path) -> dict:
+def load_cinematic_ids(path: Path) -> set[str]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"cannot read cinematic index: {exc}")
+    scenes = data.get("scenes") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or data.get("schema_version") != 1
+        or data.get("game") != "kilix-fantasy"
+        or not isinstance(scenes, list)
+        or not scenes
+        or any(
+            not isinstance(scene, dict)
+            or not isinstance(scene.get("id"), str)
+            or CINEMATIC_ID.fullmatch(scene["id"]) is None
+            for scene in scenes
+        )
+    ):
+        fail("cinematic index scene catalog is invalid")
+    identifiers = {scene["id"] for scene in scenes}
+    if len(identifiers) != len(scenes):
+        fail("cinematic index scene catalog is invalid")
+    return identifiers
+
+
+def load_campaign(
+    path: Path, cinematic_ids: set[str] | None = None
+) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -1218,6 +1246,7 @@ def load_campaign(path: Path) -> dict:
     if not isinstance(encounters, list) or not encounters:
         fail("at least one encounter is required")
     cinematic_hooks: set[str] = set()
+    cinematic_references: set[str] = set()
     for index, encounter in enumerate(encounters):
         if not isinstance(encounter, dict):
             fail(f"encounter {index} must be an object")
@@ -1295,6 +1324,7 @@ def load_campaign(path: Path) -> dict:
             if encounter["boss"] != 1:
                 fail(f"encounter {index} cinematic hook requires a boss")
             cinematic_hooks.add(cinematic)
+            cinematic_references.add(cinematic)
     if {encounter["formation"] for encounter in encounters} != set(FORMATIONS):
         fail("campaign must exercise every formation type")
     if {
@@ -1658,6 +1688,8 @@ def load_campaign(path: Path) -> dict:
                         f"script {script_index} {part_name} instruction "
                         f"{instruction_index} contract is invalid"
                     )
+                if op == "cinematic":
+                    cinematic_references.add(text)
                 if part_name == "skip" and op in {
                     "dialogue", "choice", "actor-spawn", "actor-move",
                     "actor-pose", "camera", "wait", "audio", "effect",
@@ -1678,6 +1710,14 @@ def load_campaign(path: Path) -> dict:
         fail("event scripts exceed the instruction capacity")
     if represented_opcodes != set(EVENT_OPCODES):
         fail("event scripts must exercise every retained opcode")
+    if (
+        cinematic_ids is not None
+        and cinematic_references != cinematic_ids
+    ):
+        fail(
+            "campaign cinematic references do not match "
+            "the authored scene catalog"
+        )
 
     events = data.get("events")
     if isinstance(events, list) and len(events) > MAX_EVENT_RECORDS:
@@ -2480,11 +2520,13 @@ def write_atomic(path: Path, contents: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--cinematic-index", type=Path, required=True)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", nargs="?", type=Path)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
-    data = load_campaign(args.source)
+    cinematic_ids = load_cinematic_ids(args.cinematic_index)
+    data = load_campaign(args.source, cinematic_ids)
     if args.check_only:
         print(f"PASS campaign id={data['campaign_id']} zones={len(data['zones'])} "
               f"events={len(data['events'])} encounters={len(data['encounters'])}")

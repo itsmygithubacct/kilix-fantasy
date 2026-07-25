@@ -1,0 +1,630 @@
+{
+  "schema_version": 1,
+  "records": [
+    "campaign-root",
+    "start",
+    "story-flags",
+    "progression",
+    "commands",
+    "spells",
+    "equipment",
+    "summons",
+    "roster",
+    "forms",
+    "world-states",
+    "vehicles",
+    "zones",
+    "maps",
+    "enemies",
+    "enemy-ai",
+    "formations",
+    "encounter-regions",
+    "shops",
+    "services",
+    "scripts",
+    "events",
+    "cinematic-index",
+    "cinematic-scenes",
+    "cinematic-localization",
+    "cinematic-derivatives"
+  ],
+  "relations": [
+    "command-spell",
+    "gear-spell",
+    "gear-command",
+    "summon-spell",
+    "roster-gear",
+    "roster-summon",
+    "roster-command",
+    "form-roster",
+    "form-command",
+    "vehicle-world",
+    "vehicle-map",
+    "start-world",
+    "start-map",
+    "zone-world",
+    "zone-region",
+    "formation-zone",
+    "formation-enemy",
+    "formation-cinematic",
+    "region-zone",
+    "region-world",
+    "region-formation",
+    "service-shop",
+    "service-world",
+    "script-story-flag",
+    "script-formation",
+    "script-zone",
+    "script-vehicle",
+    "script-service",
+    "script-roster",
+    "script-form",
+    "script-cinematic",
+    "event-world",
+    "event-story-flag",
+    "event-script",
+    "event-formation",
+    "event-service",
+    "event-vehicle",
+    "event-map",
+    "event-reachability",
+    "cinematic-localization",
+    "cinematic-derivative",
+    "derivative-asset",
+    "cinematic-input-path"
+  ],
+  "cases": [
+    {
+      "id": "negative.record.campaign-root",
+      "document": "campaign",
+      "coverage": "record:campaign-root",
+      "path": [],
+      "value": [],
+      "error": "root must be an object"
+    },
+    {
+      "id": "negative.record.start",
+      "document": "campaign",
+      "coverage": "record:start",
+      "path": ["start", "x"],
+      "value": true,
+      "error": "start is invalid"
+    },
+    {
+      "id": "negative.record.story-flags",
+      "document": "campaign",
+      "coverage": "record:story-flags",
+      "path": ["story_flags", 0],
+      "value": "story.invalid",
+      "error": "story_flags must preserve stable semantic order"
+    },
+    {
+      "id": "negative.record.progression",
+      "document": "campaign",
+      "coverage": "record:progression",
+      "path": ["progression", "level_cap"],
+      "value": 0,
+      "error": "progression contract is invalid"
+    },
+    {
+      "id": "negative.record.commands",
+      "document": "campaign",
+      "coverage": "record:commands",
+      "path": ["commands", 0, "name"],
+      "value": "",
+      "error": "command 0 scalar fields are invalid"
+    },
+    {
+      "id": "negative.record.spells",
+      "document": "campaign",
+      "coverage": "record:spells",
+      "path": ["spells", 0, "name"],
+      "value": "",
+      "error": "spell 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.record.equipment",
+      "document": "campaign",
+      "coverage": "record:equipment",
+      "path": ["gear", 0, "name"],
+      "value": "",
+      "error": "gear 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.record.summons",
+      "document": "campaign",
+      "coverage": "record:summons",
+      "path": ["summons", 0, "name"],
+      "value": "",
+      "error": "summon 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.record.roster",
+      "document": "campaign",
+      "coverage": "record:roster",
+      "path": ["roster", 0, "name"],
+      "value": "",
+      "error": "roster member 0 identity is invalid"
+    },
+    {
+      "id": "negative.record.forms",
+      "document": "campaign",
+      "coverage": "record:forms",
+      "path": ["forms", 0, "name"],
+      "value": "",
+      "error": "form 0 identity is invalid"
+    },
+    {
+      "id": "negative.record.world-states",
+      "document": "campaign",
+      "coverage": "record:world-states",
+      "path": ["world_states", 0, "name"],
+      "value": "",
+      "error": "world state 0 values are invalid"
+    },
+    {
+      "id": "negative.record.vehicles",
+      "document": "campaign",
+      "coverage": "record:vehicles",
+      "path": ["vehicles", 0, "name"],
+      "value": "",
+      "error": "vehicle 0 values are invalid"
+    },
+    {
+      "id": "negative.record.zones",
+      "document": "campaign",
+      "coverage": "record:zones",
+      "path": ["zones", 0, "kind"],
+      "value": "",
+      "error": "needs a bounded printable kind"
+    },
+    {
+      "id": "negative.record.maps",
+      "document": "campaign",
+      "coverage": "record:maps",
+      "path": ["zones", 0, "variants", 0, "rows", 0],
+      "value": "",
+      "error": "rows must be 20 characters"
+    },
+    {
+      "id": "negative.record.enemies",
+      "document": "campaign",
+      "coverage": "record:enemies",
+      "path": ["enemies", 0, "name"],
+      "value": "",
+      "error": "enemy 0 needs a name"
+    },
+    {
+      "id": "negative.record.enemy-ai",
+      "document": "campaign",
+      "coverage": "record:enemy-ai",
+      "path": ["enemies", 0, "ai"],
+      "value": 5,
+      "error": "enemy 0 field ai is invalid"
+    },
+    {
+      "id": "negative.record.formations",
+      "document": "campaign",
+      "coverage": "record:formations",
+      "path": ["encounters", 0, "formation"],
+      "value": "diagonal",
+      "error": "encounter 0 formation type is invalid"
+    },
+    {
+      "id": "negative.record.encounter-regions",
+      "document": "campaign",
+      "coverage": "record:encounter-regions",
+      "path": ["encounter_regions", 0, "step_min"],
+      "value": 0,
+      "error": "encounter region 0 values are invalid"
+    },
+    {
+      "id": "negative.record.shops",
+      "document": "campaign",
+      "coverage": "record:shops",
+      "path": ["shop", 0, "price"],
+      "value": 0,
+      "error": "shop slot 0 price is invalid"
+    },
+    {
+      "id": "negative.record.services",
+      "document": "campaign",
+      "coverage": "record:services",
+      "path": ["services", 0, "name"],
+      "value": "",
+      "error": "service 0 values are invalid"
+    },
+    {
+      "id": "negative.record.scripts",
+      "document": "campaign",
+      "coverage": "record:scripts",
+      "path": ["scripts", 0, "program", 0, "op"],
+      "value": "invalid",
+      "error": "script 0 program instruction 0 is invalid"
+    },
+    {
+      "id": "negative.record.events",
+      "document": "campaign",
+      "coverage": "record:events",
+      "path": ["events", 0, "kind"],
+      "value": "invalid",
+      "error": "event 0 kind is invalid"
+    },
+    {
+      "id": "negative.record.cinematic-index",
+      "document": "cinematic-index",
+      "coverage": "record:cinematic-index",
+      "path": ["schema_version"],
+      "value": 2,
+      "error": "cinematic index identity is invalid"
+    },
+    {
+      "id": "negative.record.cinematic-scenes",
+      "document": "cinematic-index",
+      "coverage": "record:cinematic-scenes",
+      "path": ["scenes", 0, "id"],
+      "value": "scene.invalid",
+      "error": "scene.id is not a valid semantic ID"
+    },
+    {
+      "id": "negative.record.cinematic-localization",
+      "document": "cinematic-locale",
+      "coverage": "record:cinematic-localization",
+      "path": ["locale"],
+      "value": "invalid",
+      "error": "cinematic locale identity is invalid"
+    },
+    {
+      "id": "negative.record.cinematic-derivatives",
+      "document": "cinematic-derivatives",
+      "coverage": "record:cinematic-derivatives",
+      "path": ["schema_version"],
+      "value": 2,
+      "error": "derivative ledger identity is invalid"
+    },
+    {
+      "id": "negative.relation.command-spell",
+      "document": "campaign",
+      "coverage": "relation:command-spell",
+      "path": ["commands", 0, "granted_spell"],
+      "value": "spell.unknown",
+      "error": "command 0 scalar fields are invalid"
+    },
+    {
+      "id": "negative.relation.gear-spell",
+      "document": "campaign",
+      "coverage": "relation:gear-spell",
+      "path": ["gear", 0, "granted_spell"],
+      "value": "spell.unknown",
+      "error": "gear 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.relation.gear-command",
+      "document": "campaign",
+      "coverage": "relation:gear-command",
+      "path": ["gear", 0, "granted_command"],
+      "value": "command.unknown",
+      "error": "gear 0 identity or vocabulary is invalid"
+    },
+    {
+      "id": "negative.relation.summon-spell",
+      "document": "campaign",
+      "coverage": "relation:summon-spell",
+      "path": ["summons", 0, "spells", 0, "spell"],
+      "value": "spell.unknown",
+      "error": "summon 0 learning list is invalid"
+    },
+    {
+      "id": "negative.relation.roster-gear",
+      "document": "campaign",
+      "coverage": "relation:roster-gear",
+      "path": ["roster", 0, "equipment", 0],
+      "value": 24,
+      "error": "roster member 0 traits or eligibility are invalid"
+    },
+    {
+      "id": "negative.relation.roster-summon",
+      "document": "campaign",
+      "coverage": "relation:roster-summon",
+      "path": ["roster", 0, "summons", 0],
+      "value": "summon.unknown",
+      "error": "roster member 0 traits or eligibility are invalid"
+    },
+    {
+      "id": "negative.relation.roster-command",
+      "document": "campaign",
+      "coverage": "relation:roster-command",
+      "path": ["roster", 0, "commands", 0],
+      "value": "command.unknown",
+      "error": "roster member 0 traits or eligibility are invalid"
+    },
+    {
+      "id": "negative.relation.form-roster",
+      "document": "campaign",
+      "coverage": "relation:form-roster",
+      "path": ["forms", 0, "roster"],
+      "value": "roster.arden",
+      "error": "Stormwritten roster binding is invalid"
+    },
+    {
+      "id": "negative.relation.form-command",
+      "document": "campaign",
+      "coverage": "relation:form-command",
+      "path": ["forms", 0, "commands", 0],
+      "value": "command.unknown",
+      "error": "form 0 traits or command kit is invalid"
+    },
+    {
+      "id": "negative.relation.vehicle-world",
+      "document": "campaign",
+      "coverage": "relation:vehicle-world",
+      "path": ["vehicles", 0, "worlds", 0],
+      "value": "world.unknown",
+      "error": "vehicle 0 values are invalid"
+    },
+    {
+      "id": "negative.relation.vehicle-map",
+      "document": "campaign",
+      "coverage": "relation:vehicle-map",
+      "path": ["vehicles", 0, "start", "zone"],
+      "value": 99,
+      "error": "vehicle 0 start position is invalid"
+    },
+    {
+      "id": "negative.relation.start-world",
+      "document": "campaign",
+      "coverage": "relation:start-world",
+      "path": ["start", "world"],
+      "value": "world.unknown",
+      "error": "start is invalid"
+    },
+    {
+      "id": "negative.relation.start-map",
+      "document": "campaign",
+      "coverage": "relation:start-map",
+      "path": ["start", "zone"],
+      "value": 99,
+      "error": "start zone is invalid"
+    },
+    {
+      "id": "negative.relation.zone-world",
+      "document": "campaign",
+      "coverage": "relation:zone-world",
+      "path": ["zones", 0, "variants", 0, "world"],
+      "value": "world.overprint",
+      "error": "must define every world variant in order"
+    },
+    {
+      "id": "negative.relation.zone-region",
+      "document": "campaign",
+      "coverage": "relation:zone-region",
+      "path": ["zones", 0, "variants", 0, "encounter_region"],
+      "value": "region.unknown",
+      "error": "encounter region binding is invalid"
+    },
+    {
+      "id": "negative.relation.formation-zone",
+      "document": "campaign",
+      "coverage": "relation:formation-zone",
+      "path": ["encounters", 0, "zone"],
+      "value": 99,
+      "error": "encounter 0 zone is invalid"
+    },
+    {
+      "id": "negative.relation.formation-enemy",
+      "document": "campaign",
+      "coverage": "relation:formation-enemy",
+      "path": ["encounters", 0, "enemies", 0],
+      "value": 99,
+      "error": "encounter 0 references an unknown enemy"
+    },
+    {
+      "id": "negative.relation.formation-cinematic",
+      "document": "campaign",
+      "coverage": "relation:formation-cinematic",
+      "path": ["encounters", 7, "on_complete_cinematic"],
+      "value": "cin.unknown",
+      "error": "campaign cinematic references do not match the authored scene catalog"
+    },
+    {
+      "id": "negative.relation.region-zone",
+      "document": "campaign",
+      "coverage": "relation:region-zone",
+      "path": ["encounter_regions", 0, "zone"],
+      "value": 99,
+      "error": "encounter region 0 values are invalid"
+    },
+    {
+      "id": "negative.relation.region-world",
+      "document": "campaign",
+      "coverage": "relation:region-world",
+      "path": ["encounter_regions", 0, "worlds", 0],
+      "value": "world.unknown",
+      "error": "encounter region 0 values are invalid"
+    },
+    {
+      "id": "negative.relation.region-formation",
+      "document": "campaign",
+      "coverage": "relation:region-formation",
+      "path": ["encounter_regions", 0, "encounters", 0],
+      "value": 5,
+      "error": "encounter region 0 values are invalid"
+    },
+    {
+      "id": "negative.relation.service-shop",
+      "document": "campaign",
+      "coverage": "relation:service-shop",
+      "path": ["services", 0, "shop_start"],
+      "value": 24,
+      "error": "service 0 shop range is invalid"
+    },
+    {
+      "id": "negative.relation.service-world",
+      "document": "campaign",
+      "coverage": "relation:service-world",
+      "path": ["services", 3, "worlds"],
+      "value": ["world.manyroad"],
+      "error": "service is unavailable in one event world"
+    },
+    {
+      "id": "negative.relation.script-story-flag",
+      "document": "campaign",
+      "coverage": "relation:script-story-flag",
+      "path": ["scripts", 0, "program", 9, "args", 1],
+      "value": "story.unknown",
+      "error": "script 0 program instruction 9 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-formation",
+      "document": "campaign",
+      "coverage": "relation:script-formation",
+      "path": ["scripts", 4, "program", 1, "args", 0],
+      "value": 99,
+      "error": "script 4 program instruction 1 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-zone",
+      "document": "campaign",
+      "coverage": "relation:script-zone",
+      "path": ["scripts", 0, "program", 16, "args", 0],
+      "value": 99,
+      "error": "script 0 program instruction 16 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-vehicle",
+      "document": "campaign",
+      "coverage": "relation:script-vehicle",
+      "path": ["scripts", 0, "program", 12, "args", 1],
+      "value": 99,
+      "error": "script 0 program instruction 12 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-service",
+      "document": "campaign",
+      "coverage": "relation:script-service",
+      "path": ["scripts", 1, "program", 16, "args", 0],
+      "value": 99,
+      "error": "script 1 program instruction 16 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-roster",
+      "document": "campaign",
+      "coverage": "relation:script-roster",
+      "path": ["scripts", 0, "program", 11, "args", 0],
+      "value": 99,
+      "error": "script 0 program instruction 11 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-form",
+      "document": "campaign",
+      "coverage": "relation:script-form",
+      "path": ["scripts", 18, "program", 3, "args", 1],
+      "value": 99,
+      "error": "script 18 program instruction 3 contract is invalid"
+    },
+    {
+      "id": "negative.relation.script-cinematic",
+      "document": "campaign",
+      "coverage": "relation:script-cinematic",
+      "path": ["scripts", 0, "program", 8, "text"],
+      "value": "cin.unknown",
+      "error": "campaign cinematic references do not match the authored scene catalog"
+    },
+    {
+      "id": "negative.relation.event-world",
+      "document": "campaign",
+      "coverage": "relation:event-world",
+      "path": ["events", 0, "worlds", 0],
+      "value": "world.unknown",
+      "error": "event 0 world availability is invalid"
+    },
+    {
+      "id": "negative.relation.event-story-flag",
+      "document": "campaign",
+      "coverage": "relation:event-story-flag",
+      "path": ["events", 0, "requires"],
+      "value": ["story.unknown"],
+      "error": "event 0 flag contract is invalid"
+    },
+    {
+      "id": "negative.relation.event-script",
+      "document": "campaign",
+      "coverage": "relation:event-script",
+      "path": ["events", 27, "script"],
+      "value": "script.unknown",
+      "error": "event 27 script binding is invalid"
+    },
+    {
+      "id": "negative.relation.event-formation",
+      "document": "campaign",
+      "coverage": "relation:event-formation",
+      "path": ["events", 16, "arg"],
+      "value": 0,
+      "error": "event 16 boss encounter is invalid"
+    },
+    {
+      "id": "negative.relation.event-service",
+      "document": "campaign",
+      "coverage": "relation:event-service",
+      "path": ["events", 7, "arg"],
+      "value": 1,
+      "error": "event 7 does not reference a shop service"
+    },
+    {
+      "id": "negative.relation.event-vehicle",
+      "document": "campaign",
+      "coverage": "relation:event-vehicle",
+      "path": ["events", 3, "arg"],
+      "value": 99,
+      "error": "event 3 vehicle id is invalid"
+    },
+    {
+      "id": "negative.relation.event-map",
+      "document": "campaign",
+      "coverage": "relation:event-map",
+      "path": ["events", 0, "x"],
+      "value": 99,
+      "error": "event 0 is outside its zone"
+    },
+    {
+      "id": "negative.relation.event-reachability",
+      "document": "campaign",
+      "coverage": "relation:event-reachability",
+      "path": ["events", 0, "requires"],
+      "value": ["story.phase-five-finale"],
+      "error": "event 0 is gated behind an unattainable campaign path"
+    },
+    {
+      "id": "negative.relation.cinematic-localization",
+      "document": "cinematic-index",
+      "coverage": "relation:cinematic-localization",
+      "path": ["scenes", 0, "title_text_id"],
+      "value": "cin.unknown.title",
+      "error": "has no bounded printable localization"
+    },
+    {
+      "id": "negative.relation.cinematic-derivative",
+      "document": "cinematic-index",
+      "coverage": "relation:cinematic-derivative",
+      "path": ["scenes", 0, "order"],
+      "value": 2,
+      "error": "has no matching ordered derivative"
+    },
+    {
+      "id": "negative.relation.derivative-asset",
+      "document": "cinematic-derivatives",
+      "coverage": "relation:derivative-asset",
+      "path": ["scenes", 0, "runtime", "sha256_png"],
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "error": "integrity check failed"
+    },
+    {
+      "id": "negative.relation.cinematic-input-path",
+      "document": "cinematic-index",
+      "coverage": "relation:cinematic-input-path",
+      "path": ["default_locale"],
+      "value": "../unsafe.json",
+      "error": "index.default_locale is unsafe"
+    }
+  ]
+}

@@ -244,7 +244,9 @@ save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
-atomic save-boundary vectors, two-device action walks, remap
+atomic save-boundary vectors, a 69-case compiler rejection corpus covering
+all 26 authored record families and 43 cross-record relations, two-device
+action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

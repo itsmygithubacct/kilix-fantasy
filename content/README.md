@@ -30,13 +30,14 @@ The version-7 schema requires:
 - one-to-twenty-four shop entries granting exactly one in-range item stack or gear
   unlock.
 
-Run `make test-content` after editing. The compiler rejects unknown tiles,
-blocked event positions, duplicate events, dangling encounter/enemy references,
-invalid flags and malformed formation sizes before C compilation begins.
-Negative and determinism tests exercise malformed scalar types, progression,
-roster order and formation, guest/form overrides, command behavior coverage,
-coordinates, reachability, flag-gating cycles, AI domains, rewards, and
-boolean confusion.
+Run `make test-content` after editing. The campaign compiler resolves every
+script and boss-scene reference against the cinematic index in addition to
+rejecting unknown tiles, blocked event positions, duplicate events, dangling
+encounter/enemy references, invalid flags, and malformed formations before C
+compilation begins. `tests/fixtures/compiler-negative.json` provides one
+deterministic rejection for each of 26 authored record families and 43
+cross-record relations. Its exact messages produce corpus CRC `c46feca4`;
+the validator rejects missing or duplicate coverage labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
 bindings.

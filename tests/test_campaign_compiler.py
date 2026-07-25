@@ -5,6 +5,8 @@ from copy import deepcopy
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -38,7 +40,10 @@ class CampaignCompilerTests(unittest.TestCase):
             COMPILER.load_campaign(self.write(campaign))
 
     def test_checked_in_campaign_is_valid_and_deterministic(self) -> None:
-        loaded = COMPILER.load_campaign(self.source)
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
         first = COMPILER.render_header(loaded, self.source)
         second = COMPILER.render_header(loaded, self.source)
         self.assertEqual(first, second)
@@ -73,6 +78,21 @@ class CampaignCompilerTests(unittest.TestCase):
             COMPILER.write_atomic(destination, "new\n")
             self.assertEqual(destination.read_text(encoding="utf-8"), "new\n")
             self.assertEqual(list(destination.parent.glob(".*.tmp")), [])
+
+    def test_cli_requires_the_cinematic_catalog(self) -> None:
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools" / "compile_campaign.py"),
+                "--check-only",
+                str(self.source),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--cinematic-index", result.stderr)
 
     def test_start_must_be_in_bounds(self) -> None:
         campaign = deepcopy(self.campaign)

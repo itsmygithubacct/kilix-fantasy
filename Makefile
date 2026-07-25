@@ -48,6 +48,8 @@ OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
 CAMPAIGN_HEADER := build/generated_campaign.h
+COMPILER_NEGATIVE_CORPUS := tests/fixtures/compiler-negative.json
+COMPILER_NEGATIVE_VALIDATOR := tools/validate_compiler_negative.py
 PROFILE_MANIFEST := content/profiles.json
 RULES_MANIFEST := content/rules.json
 SCALE_MANIFEST := content/scale.json
@@ -90,8 +92,10 @@ build/%.o: src/%.c src/game.h src/input.h $(KILIX_TD_PUBLIC_HEADERS) \
 build/game.o: $(CAMPAIGN_HEADER)
 build/cinematics.o: $(CINEMATIC_HEADER)
 
-$(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) | build
-	$(PYTHON) $(CAMPAIGN_COMPILER) $(CAMPAIGN_SOURCE) $@
+$(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) \
+		$(CINEMATIC_INDEX) | build
+	$(PYTHON) $(CAMPAIGN_COMPILER) \
+		--cinematic-index $(CINEMATIC_INDEX) $(CAMPAIGN_SOURCE) $@
 
 $(CINEMATIC_HEADER): $(CINEMATIC_INDEX) $(CINEMATIC_LOCALE) \
 		$(CINEMATIC_DERIVATIVES) $(CINEMATIC_COMPILER) | build
@@ -125,13 +129,18 @@ test-headless: $(BIN) | build
 	./$(BIN) --audio-test
 	./$(BIN) --graphics-test
 
-test-content: test-profiles test-world-graph test-scale
-	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only $(CAMPAIGN_SOURCE)
+test-content: test-profiles test-world-graph test-scale test-compiler-negative
+	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only \
+		--cinematic-index $(CINEMATIC_INDEX) $(CAMPAIGN_SOURCE)
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)
+
+test-compiler-negative:
+	$(PYTHON) $(COMPILER_NEGATIVE_VALIDATOR) \
+		$(COMPILER_NEGATIVE_CORPUS)
 
 test-profiles:
 	$(PYTHON) $(PROFILE_VALIDATOR) $(PROFILE_MANIFEST) $(RULES_MANIFEST) \
@@ -239,7 +248,7 @@ clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-profiles test-world-graph \
-	test-scale test-audio test-graphics test-link audio audio-check test-shared \
-	test-clang sanitize release-gate package clean
+	test-scale test-compiler-negative test-audio test-graphics test-link audio \
+	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package

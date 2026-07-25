@@ -23,6 +23,13 @@ equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
 VM, story, checkpoint, and settings markers; source and restored states then
 advance through the next transition in lockstep.
 
+`test_compiler_negative.py` freezes the 69-case malformed-content corpus at
+CRC `c46feca4`. Every one of 26 campaign/cinematic record families and 43
+cross-record relations has a unique mutation and expected rejection, including
+campaign-to-cinematic links, derivative asset integrity, map reachability, and
+all authored battle, roster, event, service, vehicle, magic, and equipment
+references.
+
 The Phase 2 interaction matrices cover every target mode and retarget policy,
 all five formations, all eight elements plus non-elemental damage, equipment
 affinities, split power, rows, guard, variance, criticals, caps, every
