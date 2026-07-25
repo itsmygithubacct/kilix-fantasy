@@ -96,6 +96,12 @@ ACTION_PHASES = [
     "selected", "preparing", "executing", "resolving", "recovering",
     "complete", "cancelled",
 ]
+ENEMY_AI_TRIGGER_PRIORITY = [
+    "event", "hp", "element", "status", "prior-action", "time", "default",
+]
+ENEMY_AI_REACTIVE_TRIGGERS = [
+    "time", "hp", "event", "element", "status", "prior-action",
+]
 RESOLUTION_ORDER = [
     "battle-end-gate", "forced-removal", "revival", "intercept", "cover",
     "reflection", "replacement", "primary-effects", "reactions",
@@ -475,7 +481,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
         data,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
-            "actions", "targets", "effects", "formations", "objectives",
+            "actions", "enemy_ai", "targets", "effects", "formations",
+            "objectives",
             "stable_ids", "save",
         },
         "rules manifest",
@@ -578,6 +585,42 @@ def validate_rules(data: Any, campaign: Any | None = None,
                     "effect budget per action", 1, 256)
     require_exact_list(actions["resolution_order"], RESOLUTION_ORDER,
                        "action resolution order")
+
+    enemy_ai = require_keys(
+        document["enemy_ai"],
+        {
+            "pattern_count", "readiness_clock", "trigger_priority",
+            "reactive_triggers", "low_hp_threshold",
+            "weak_element_response", "event_source",
+            "prior_action_source", "catalog_soak_actions",
+            "stuck_gauge_policy",
+        },
+        "enemy AI contract",
+    )
+    require(enemy_ai["pattern_count"] == 5,
+            "enemy AI must retain five script patterns")
+    require(enemy_ai["readiness_clock"] == "shared-fixed-step",
+            "enemy readiness must use the shared fixed-step clock")
+    require_exact_list(
+        enemy_ai["trigger_priority"], ENEMY_AI_TRIGGER_PRIORITY,
+        "enemy AI trigger priority",
+    )
+    require_exact_list(
+        enemy_ai["reactive_triggers"], ENEMY_AI_REACTIVE_TRIGGERS,
+        "enemy AI reactive triggers",
+    )
+    require(enemy_ai["low_hp_threshold"] == [1, 4],
+            "enemy AI low-HP threshold differs")
+    require(enemy_ai["weak_element_response"] == "power-plus-slow",
+            "enemy AI weak-element response differs")
+    require(enemy_ai["event_source"] == "battle-flags",
+            "enemy AI event source differs")
+    require(enemy_ai["prior_action_source"] == "persistent-battle-log",
+            "enemy AI prior-action source differs")
+    require(enemy_ai["catalog_soak_actions"] == 4,
+            "enemy AI catalog soak depth differs")
+    require(enemy_ai["stuck_gauge_policy"] == "bounded-ready-plus-action",
+            "enemy AI stuck-gauge policy differs")
 
     targets = require_keys(
         document["targets"],

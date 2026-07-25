@@ -117,7 +117,12 @@ traversable postgame. Broader content-scale production remains in progress.
   and settle pre-resolution actor removal as a saveable cancellation.
   `--action-lifecycle-test` freezes exact phase durations, death interruption,
   empty-side fizzle, reflection, replacement, and delayed leave/return at CRC
-  `4a3f1cea`. Enemy turns visibly raise the matching attack
+  `4a3f1cea`. The same integer readiness clock drives five enemy script
+  patterns whose ordered reactions can inspect time, HP, battle events,
+  elemental weakness hits, current conditions, and the prior party action.
+  `--enemy-ai-test` completes four bounded actions for all 31 catalog enemies
+  and freezes the reactive matrix at CRC `128627a0`. Enemy turns visibly raise
+  the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy
@@ -228,8 +233,9 @@ the 95-requirement profile report, the data-derived pre/post world solver,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
-lifecycle checks, row-rule, equipment-eligibility, and action-lifecycle
-vectors, telemetry privacy checks, two-device action walks, remap
+lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
+full-catalog enemy-AI vectors, telemetry privacy checks, two-device action
+walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

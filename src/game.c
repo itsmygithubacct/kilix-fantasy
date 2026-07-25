@@ -4074,12 +4074,181 @@ static bool damage_enemy(game_state *game, int index, int damage,
     return game->mode != GAME_MODE_ENCOUNTER;
 }
 
+typedef enum fantasy_enemy_ai_trigger {
+    FANTASY_ENEMY_AI_DEFAULT = 0,
+    FANTASY_ENEMY_AI_TIME = 1,
+    FANTASY_ENEMY_AI_HP = 2,
+    FANTASY_ENEMY_AI_EVENT = 3,
+    FANTASY_ENEMY_AI_ELEMENT = 4,
+    FANTASY_ENEMY_AI_STATUS = 5,
+    FANTASY_ENEMY_AI_PRIOR_ACTION = 6,
+    FANTASY_ENEMY_AI_TRIGGER_COUNT = 7
+} fantasy_enemy_ai_trigger;
+
+enum { FANTASY_ENEMY_AI_PATTERN_COUNT = 5 };
+
+typedef struct fantasy_enemy_ai_decision {
+    fantasy_enemy_ai_trigger trigger;
+    fantasy_target_mode target_mode;
+    fantasy_target_selection selection;
+    int power;
+    fantasy_status status;
+    uint16_t status_duration;
+    bool guard;
+    bool release_charge;
+} fantasy_enemy_ai_decision;
+
+static const fantasy_battle_log_entry *enemy_ai_latest_party_action(
+    const game_state *game, int enemy_index)
+{
+    uint32_t target_id;
+    int offset;
+    if (!game || enemy_index < 0 || enemy_index >= game->enemy_count)
+        return NULL;
+    target_id = game->enemies[enemy_index].actor_id;
+    for (offset = 0; offset < game->battle_log_count; ++offset) {
+        const fantasy_battle_log_entry *entry =
+            game_battle_log_recent(game, offset);
+        if (entry &&
+            entry->target_actor_id == target_id &&
+            party_index_for_actor_id(game, entry->source_actor_id) >= 0)
+            return entry;
+    }
+    return NULL;
+}
+
+static uint32_t enemy_ai_reactive_statuses(void)
+{
+    return FANTASY_STATUS_BIT(FANTASY_STATUS_POISON) |
+           FANTASY_STATUS_BIT(FANTASY_STATUS_SILENCE) |
+           FANTASY_STATUS_BIT(FANTASY_STATUS_BLIND) |
+           FANTASY_STATUS_BIT(FANTASY_STATUS_SLOW) |
+           FANTASY_STATUS_BIT(FANTASY_STATUS_SAP) |
+           FANTASY_STATUS_BIT(FANTASY_STATUS_DOOM);
+}
+
+static fantasy_enemy_ai_decision select_enemy_ai_decision(
+    const game_state *game, int index, uint32_t roll)
+{
+    const fantasy_enemy *enemy = &game->enemies[index];
+    const fantasy_enemy_data *data =
+        &FANTASY_ENEMY_CATALOG[enemy->kind];
+    const fantasy_battle_log_entry *prior =
+        enemy_ai_latest_party_action(game, index);
+    fantasy_enemy_ai_decision decision = {
+        .trigger = FANTASY_ENEMY_AI_DEFAULT,
+        .target_mode = FANTASY_TARGET_SINGLE_ENEMY,
+        .selection = FANTASY_SELECTION_MANUAL,
+        .power = data->attack,
+        .status = FANTASY_STATUS_NONE,
+        .status_duration = 0u,
+        .guard = false,
+        .release_charge = false
+    };
+
+    if (data->ai_pattern == 3 && game->battle_round % 3 != 0) {
+        decision.trigger = FANTASY_ENEMY_AI_TIME;
+        decision.guard = true;
+    } else if (data->ai_pattern == 3 && enemy->phase == 1) {
+        decision.trigger = FANTASY_ENEMY_AI_TIME;
+        decision.power = saturating_add_int(decision.power, 9);
+        decision.release_charge = true;
+    }
+    if (data->ai_pattern == 4 && game->battle_round % 3 == 0) {
+        decision.trigger = FANTASY_ENEMY_AI_TIME;
+        decision.target_mode = FANTASY_TARGET_ALL_ENEMIES;
+    }
+    if (data->ai_pattern == 1 && game->battle_round % 3 == 0) {
+        decision.trigger = FANTASY_ENEMY_AI_TIME;
+        decision.status = FANTASY_STATUS_SILENCE;
+        decision.status_duration = 3u;
+    } else if (data->ai_pattern == 2 &&
+               roll % UINT32_C(5) == 0u) {
+        decision.status = FANTASY_STATUS_BLIND;
+        decision.status_duration = 3u;
+    } else if (data->ai_pattern == 4 &&
+               roll % UINT32_C(4) == 0u) {
+        decision.status = FANTASY_STATUS_POISON;
+        decision.status_duration = 4u;
+    }
+
+    if (game->battle_flags != 0u) {
+        decision.trigger = FANTASY_ENEMY_AI_EVENT;
+        decision.target_mode = FANTASY_TARGET_ALL_ENEMIES;
+        decision.selection = FANTASY_SELECTION_AUTOMATIC;
+        decision.power = saturating_add_int(
+            data->attack, maximum_int(4, data->level / 2));
+        decision.status = FANTASY_STATUS_NONE;
+        decision.status_duration = 0u;
+        decision.guard = false;
+    } else if (enemy->hp <= maximum_int(1, enemy->max_hp / 4)) {
+        decision.trigger = FANTASY_ENEMY_AI_HP;
+        decision.target_mode = FANTASY_TARGET_SINGLE_ENEMY;
+        decision.selection = FANTASY_SELECTION_LOWEST_HP;
+        decision.power = saturating_add_int(
+            data->attack, maximum_int(5, data->level / 2));
+        decision.status = FANTASY_STATUS_NONE;
+        decision.status_duration = 0u;
+        decision.guard = false;
+    } else if (prior &&
+               prior->element > FANTASY_ELEMENT_NONE &&
+               (data->weak_elements &
+                FANTASY_ELEMENT_BIT(prior->element)) != 0u) {
+        decision.trigger = FANTASY_ENEMY_AI_ELEMENT;
+        decision.target_mode = FANTASY_TARGET_SINGLE_ENEMY;
+        decision.selection = FANTASY_SELECTION_MANUAL;
+        decision.power = saturating_add_int(data->attack, 6);
+        decision.status = FANTASY_STATUS_SLOW;
+        decision.status_duration = 3u;
+        decision.guard = false;
+    } else if ((enemy->statuses & enemy_ai_reactive_statuses()) != 0u) {
+        decision.trigger = FANTASY_ENEMY_AI_STATUS;
+        decision.target_mode = FANTASY_TARGET_ALL_ENEMIES;
+        decision.selection = FANTASY_SELECTION_AUTOMATIC;
+        decision.power = saturating_add_int(data->attack, 3);
+        decision.status = FANTASY_STATUS_NONE;
+        decision.status_duration = 0u;
+        decision.guard = false;
+    } else if (prior &&
+               (prior->kind == FANTASY_LOG_SCAN ||
+                prior->kind == FANTASY_LOG_STATUS)) {
+        decision.trigger = FANTASY_ENEMY_AI_PRIOR_ACTION;
+        decision.target_mode = FANTASY_TARGET_SINGLE_ENEMY;
+        decision.selection = FANTASY_SELECTION_MANUAL;
+        decision.power = saturating_add_int(data->attack, 2);
+        decision.status = FANTASY_STATUS_SILENCE;
+        decision.status_duration = 3u;
+        decision.guard = false;
+    }
+    if (!decision.guard && data->ai_pattern == 3 &&
+        enemy->phase == 1 && !decision.release_charge) {
+        decision.power = saturating_add_int(decision.power, 9);
+        decision.release_charge = true;
+    }
+    return decision;
+}
+
+static const char *enemy_ai_trigger_name(
+    fantasy_enemy_ai_trigger trigger)
+{
+    switch (trigger) {
+    case FANTASY_ENEMY_AI_TIME: return "time";
+    case FANTASY_ENEMY_AI_HP: return "HP";
+    case FANTASY_ENEMY_AI_EVENT: return "event";
+    case FANTASY_ENEMY_AI_ELEMENT: return "element";
+    case FANTASY_ENEMY_AI_STATUS: return "status";
+    case FANTASY_ENEMY_AI_PRIOR_ACTION: return "prior action";
+    default: return "default";
+    }
+}
+
 static void resolve_enemy_action(game_state *game, int index)
 {
     fantasy_enemy *enemy;
     const fantasy_enemy_data *data;
     fantasy_actor_ref source;
     fantasy_effect effects[2];
+    fantasy_enemy_ai_decision decision;
     fantasy_resolution resolution = {0};
     int effect_count = 1;
     int target_index;
@@ -4149,33 +4318,29 @@ static void resolve_enemy_action(game_state *game, int index)
     roll = next_random(game);
     target_index = living_target_by_roll(game, roll);
     if (target_index < 0) return;
-    damage = data->attack;
-    if (data->ai_pattern == 3 && game->battle_round % 3 != 0) {
+    decision = select_enemy_ai_decision(game, index, roll);
+    damage = decision.power;
+    if (decision.guard) {
         enemy->phase = 1;
         (void)snprintf(game->message, sizeof game->message,
                        "%s gathers force behind its guard.", data->name);
         finish_resolution(game, &resolution);
         return;
     }
-    if (data->ai_pattern == 3 && enemy->phase != 0) {
-        damage += 9;
+    if (decision.release_charge)
         enemy->phase = 0;
-    }
     effects[0] = (fantasy_effect){
         .kind = FANTASY_EFFECT_DAMAGE,
         .target = {
-            .mode = data->ai_pattern == 4 &&
-                    game->battle_round % 3 == 0 ?
-                    FANTASY_TARGET_ALL_ENEMIES :
-                    FANTASY_TARGET_SINGLE_ENEMY,
-            .selection = FANTASY_SELECTION_MANUAL,
+            .mode = decision.target_mode,
+            .selection = decision.selection,
             .side = FANTASY_TARGET_SIDE_OPPOSING,
             .row = FANTASY_TARGET_ROW_EITHER,
             .count = FANTASY_TARGET_CAPACITY,
             .include_ko = false,
             .allow_empty = false,
-            .split_power = data->ai_pattern == 4 &&
-                           game->battle_round % 3 == 0 ?
+            .split_power =
+                decision.target_mode == FANTASY_TARGET_ALL_ENEMIES ?
                            FANTASY_SPLIT_SCALED_GROUP :
                            FANTASY_SPLIT_NONE,
             .selected_actor_id = game->party[target_index].actor_id
@@ -4198,31 +4363,13 @@ static void resolve_enemy_action(game_state *game, int index)
         effects[0].target.side = FANTASY_TARGET_SIDE_EITHER;
         effects[0].target.selected_actor_id = 0u;
     }
-    if (data->ai_pattern == 1 && game->battle_round % 3 == 0) {
+    if (decision.status != FANTASY_STATUS_NONE) {
         effects[1] = (fantasy_effect){
             .kind = FANTASY_EFFECT_ADD_STATUS,
             .target = effects[0].target,
-            .status = FANTASY_STATUS_SILENCE,
+            .status = decision.status,
             .chance = UINT16_MAX,
-            .duration_ticks = 3u
-        };
-        effect_count = 2;
-    } else if (data->ai_pattern == 2 && roll % UINT32_C(5) == 0u) {
-        effects[1] = (fantasy_effect){
-            .kind = FANTASY_EFFECT_ADD_STATUS,
-            .target = effects[0].target,
-            .status = FANTASY_STATUS_BLIND,
-            .chance = UINT16_MAX,
-            .duration_ticks = 3u
-        };
-        effect_count = 2;
-    } else if (data->ai_pattern == 4 && roll % UINT32_C(4) == 0u) {
-        effects[1] = (fantasy_effect){
-            .kind = FANTASY_EFFECT_ADD_STATUS,
-            .target = effects[0].target,
-            .status = FANTASY_STATUS_POISON,
-            .chance = UINT16_MAX,
-            .duration_ticks = 4u
+            .duration_ticks = decision.status_duration
         };
         effect_count = 2;
     }
@@ -4245,7 +4392,14 @@ static void resolve_enemy_action(game_state *game, int index)
         }
         if (effects[0].target.mode == FANTASY_TARGET_ALL_ENEMIES) {
             start_enemy_attack(game, index, -2, damage);
-            set_message(game, "The boss pattern strikes every row.");
+            if (decision.trigger == FANTASY_ENEMY_AI_DEFAULT ||
+                decision.trigger == FANTASY_ENEMY_AI_TIME)
+                set_message(game, "The boss pattern strikes every row.");
+            else
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s reacts to %s across every row.", data->name,
+                    enemy_ai_trigger_name(decision.trigger));
         } else {
             int actual_target = target_index;
             int dealt = 1;
@@ -4267,10 +4421,19 @@ static void resolve_enemy_action(game_state *game, int index)
             }
             start_enemy_attack(game, index, actual_target, dealt);
             game->selected_party = actual_target;
-            (void)snprintf(game->message, sizeof game->message,
-                           "%s executes pattern %d against %s.", data->name,
-                           data->ai_pattern,
-                           game_active_party_name(game, actual_target));
+            if (decision.trigger == FANTASY_ENEMY_AI_DEFAULT ||
+                decision.trigger == FANTASY_ENEMY_AI_TIME)
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s executes pattern %d against %s.", data->name,
+                    data->ai_pattern,
+                    game_active_party_name(game, actual_target));
+            else
+                (void)snprintf(
+                    game->message, sizeof game->message,
+                    "%s reacts to %s against %s.", data->name,
+                    enemy_ai_trigger_name(decision.trigger),
+                    game_active_party_name(game, actual_target));
         }
         finish_resolution(game, &resolution);
     }
@@ -15743,6 +15906,394 @@ bool game_action_lifecycle_selftest(
         return fail_test(
             error, error_size,
             "action lifecycle report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void test_reset_enemy_ai_party(game_state *game)
+{
+    int index;
+    if (!game) return;
+    game->ready_count = 0;
+    game->defend_mask = 0u;
+    game->atb_context = FANTASY_ATB_CONTEXT_NONE;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        fantasy_party_member *member = &game->party[index];
+        member->hp = member->max_hp;
+        clear_statuses(&member->statuses, member->status_ticks);
+        set_status(
+            &member->statuses, member->status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+        game->party_atb[index] = (fantasy_atb_actor){
+            0u, FANTASY_ATB_FILLING, 0u
+        };
+        game->ready_queue[index] = -1;
+    }
+    game->active_member = first_living_party(game);
+}
+
+static bool test_prepare_enemy_ai_kind(game_state *game, int kind)
+{
+    fantasy_enemy *enemy;
+    const fantasy_enemy_data *data;
+    uint32_t actor_id;
+    int index;
+    if (!game || kind < 0 || kind >= FANTASY_ENEMY_CATALOG_COUNT)
+        return false;
+    game_init(game);
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
+        fantasy_party_member *member = &game->party[index];
+        member->xp = INT_MAX;
+        (void)level_member(member);
+        member->hp = member->max_hp;
+        member->mp = member->max_mp;
+        member->traits = 0u;
+    }
+    if (game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return false;
+    actor_id = game->enemies[0].actor_id;
+    game->enemy_count = 1;
+    for (index = 1; index < FANTASY_ENEMY_COUNT; ++index) {
+        game->enemies[index] = (fantasy_enemy){0};
+        game->enemy_atb[index] = (fantasy_atb_actor){
+            0u, FANTASY_ATB_REMOVED, 0u
+        };
+    }
+    data = &FANTASY_ENEMY_CATALOG[kind];
+    enemy = &game->enemies[0];
+    *enemy = (fantasy_enemy){
+        .actor_id = actor_id,
+        .kind = kind,
+        .hp = maximum_int(data->hp, 10000),
+        .max_hp = maximum_int(data->hp, 10000),
+        .phase = 0,
+        .part = 0,
+        .row = 0,
+        .speed = 36 + data->ai_pattern * 3 + kind % 5
+    };
+    game->enemy_atb[0] = (fantasy_atb_actor){
+        0u, FANTASY_ATB_FILLING, 0u
+    };
+    game->bestiary_seen[(unsigned int)kind / 32u] |=
+        UINT32_C(1) << ((unsigned int)kind % 32u);
+    game->selected_enemy = 0;
+    game->selected_party = 0;
+    test_reset_enemy_ai_party(game);
+    return game_validate(game, NULL, 0u);
+}
+
+static bool test_prepare_enemy_ai_trigger(
+    game_state *game, fantasy_enemy_ai_trigger trigger)
+{
+    int kind = trigger == FANTASY_ENEMY_AI_TIME ? 1 : 0;
+    fantasy_actor_ref source;
+    fantasy_actor_ref target;
+    if (!test_prepare_enemy_ai_kind(game, kind)) return false;
+    source = test_party_actor(game, 0);
+    target = test_enemy_actor(game, 0);
+    if (trigger == FANTASY_ENEMY_AI_HP) {
+        game->enemies[0].hp =
+            maximum_int(1, game->enemies[0].max_hp / 4);
+    } else if (trigger == FANTASY_ENEMY_AI_EVENT) {
+        game->battle_flags = UINT32_C(1) << 31;
+    } else if (trigger == FANTASY_ENEMY_AI_ELEMENT) {
+        append_battle_log(
+            game, FANTASY_LOG_DAMAGE, source, target, 12,
+            FANTASY_ELEMENT_ICE, FANTASY_EFFECT_FLAG_MAGICAL);
+    } else if (trigger == FANTASY_ENEMY_AI_STATUS) {
+        set_status(
+            &game->enemies[0].statuses,
+            game->enemies[0].status_ticks,
+            FANTASY_STATUS_POISON, 0u);
+    } else if (trigger == FANTASY_ENEMY_AI_PRIOR_ACTION) {
+        append_battle_log(
+            game, FANTASY_LOG_SCAN, source, target, 0,
+            FANTASY_ELEMENT_NONE, 0u);
+    }
+    return game_validate(game, NULL, 0u);
+}
+
+bool game_enemy_ai_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    enum { ACTIONS_PER_KIND = 4 };
+    game_state game;
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t trigger_mask = 0u;
+    uint32_t pattern_mask = 0u;
+    uint32_t clock_digest = UINT32_C(2166136261);
+    uint32_t action_count = 0u;
+    uint32_t validation_ticks = 0u;
+    uint32_t max_wait = 0u;
+    fantasy_enemy_ai_trigger trigger;
+    int battle_speed;
+    int kind;
+    int status;
+
+    for (battle_speed = 0;
+         battle_speed < FANTASY_BATTLE_SPEED_COUNT;
+         ++battle_speed) {
+        uint32_t rates[4];
+        for (status = FANTASY_TIME_NORMAL;
+             status <= FANTASY_TIME_STOP; ++status) {
+            fantasy_atb_actor party_clock = {
+                137u, FANTASY_ATB_FILLING, 0u
+            };
+            fantasy_atb_actor enemy_clock = party_clock;
+            uint32_t party_increment = atb_increment(
+                57, (fantasy_time_status)status, battle_speed);
+            uint32_t enemy_increment = atb_increment(
+                57, (fantasy_time_status)status, battle_speed);
+            if (party_increment != enemy_increment)
+                return fail_test(
+                    error, error_size,
+                    "party and enemy readiness clocks diverged");
+            fill_atb_gauge(&party_clock, party_increment);
+            fill_atb_gauge(&enemy_clock, enemy_increment);
+            if (party_clock.gauge != enemy_clock.gauge)
+                return fail_test(
+                    error, error_size,
+                    "party and enemy gauge rounding diverged");
+            rates[status] = party_increment;
+            clock_digest =
+                (clock_digest ^ party_increment) * UINT32_C(16777619);
+        }
+        if (rates[FANTASY_TIME_NORMAL] == 0u ||
+            rates[FANTASY_TIME_HASTE] <=
+                rates[FANTASY_TIME_NORMAL] ||
+            rates[FANTASY_TIME_SLOW] >=
+                rates[FANTASY_TIME_NORMAL] ||
+            rates[FANTASY_TIME_STOP] != 0u)
+            return fail_test(
+                error, error_size,
+                "enemy readiness status rates are invalid");
+    }
+
+    for (trigger = FANTASY_ENEMY_AI_DEFAULT;
+         trigger < FANTASY_ENEMY_AI_TRIGGER_COUNT;
+         trigger = (fantasy_enemy_ai_trigger)(trigger + 1)) {
+        fantasy_enemy_ai_decision decision;
+        if (!test_prepare_enemy_ai_trigger(&game, trigger))
+            return fail_test(
+                error, error_size,
+                "enemy AI trigger setup failed");
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != trigger)
+            return fail_test(
+                error, error_size,
+                "enemy AI trigger priority diverged");
+        if ((trigger == FANTASY_ENEMY_AI_EVENT ||
+             trigger == FANTASY_ENEMY_AI_STATUS) &&
+            decision.target_mode != FANTASY_TARGET_ALL_ENEMIES)
+            return fail_test(
+                error, error_size,
+                "enemy AI group response is invalid");
+        if (trigger == FANTASY_ENEMY_AI_HP &&
+            decision.selection != FANTASY_SELECTION_LOWEST_HP)
+            return fail_test(
+                error, error_size,
+                "enemy AI HP target policy is invalid");
+        if (trigger == FANTASY_ENEMY_AI_ELEMENT &&
+            decision.status != FANTASY_STATUS_SLOW)
+            return fail_test(
+                error, error_size,
+                "enemy AI element response is invalid");
+        if (trigger == FANTASY_ENEMY_AI_PRIOR_ACTION &&
+            decision.status != FANTASY_STATUS_SILENCE)
+            return fail_test(
+                error, error_size,
+                "enemy AI prior-action response is invalid");
+        trigger_mask |=
+            UINT32_C(1) << (unsigned int)trigger;
+        if (trigger >= FANTASY_ENEMY_AI_HP) {
+            resolve_enemy_action(&game, 0);
+            if (game.mode != GAME_MODE_ENCOUNTER ||
+                strstr(
+                    game.message,
+                    enemy_ai_trigger_name(trigger)) == NULL ||
+                !game_validate(&game, NULL, 0u))
+                return fail_test(
+                    error, error_size,
+                    "enemy AI reactive action was illegal");
+        }
+    }
+    {
+        fantasy_actor_ref source;
+        fantasy_actor_ref target;
+        fantasy_enemy_ai_decision decision;
+        if (!test_prepare_enemy_ai_kind(&game, 1))
+            return fail_test(
+                error, error_size,
+                "enemy AI priority setup failed");
+        source = test_party_actor(&game, 0);
+        target = test_enemy_actor(&game, 0);
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_TIME)
+            return fail_test(
+                error, error_size,
+                "enemy AI time priority diverged");
+        append_battle_log(
+            &game, FANTASY_LOG_SCAN, source, target, 0,
+            FANTASY_ELEMENT_NONE, 0u);
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_PRIOR_ACTION)
+            return fail_test(
+                error, error_size,
+                "enemy AI prior-action priority diverged");
+        set_status(
+            &game.enemies[0].statuses,
+            game.enemies[0].status_ticks,
+            FANTASY_STATUS_POISON, 0u);
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_STATUS)
+            return fail_test(
+                error, error_size,
+                "enemy AI status priority diverged");
+        append_battle_log(
+            &game, FANTASY_LOG_DAMAGE, source, target, 12,
+            FANTASY_ELEMENT_FIRE, FANTASY_EFFECT_FLAG_MAGICAL);
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_ELEMENT)
+            return fail_test(
+                error, error_size,
+                "enemy AI element priority diverged");
+        game.enemies[0].hp =
+            maximum_int(1, game.enemies[0].max_hp / 4);
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_HP)
+            return fail_test(
+                error, error_size,
+                "enemy AI HP priority diverged");
+        game.battle_flags = UINT32_C(1) << 31;
+        decision = select_enemy_ai_decision(
+            &game, 0, UINT32_C(0x13579bdf));
+        if (decision.trigger != FANTASY_ENEMY_AI_EVENT ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "enemy AI event priority diverged");
+    }
+
+    for (kind = 0; kind < FANTASY_ENEMY_CATALOG_COUNT; ++kind) {
+        int action;
+        if (!test_prepare_enemy_ai_kind(&game, kind))
+            return fail_test(
+                error, error_size, "enemy AI soak setup failed");
+        pattern_mask |=
+            UINT32_C(1) << (unsigned int)
+                FANTASY_ENEMY_CATALOG[kind].ai_pattern;
+        for (action = 0; action < ACTIONS_PER_KIND; ++action) {
+            uint32_t increment = atb_increment(
+                game.enemies[0].speed, FANTASY_TIME_NORMAL,
+                game.battle_speed);
+            uint32_t ready_ticks;
+            uint32_t limit;
+            uint32_t ticks = 0u;
+            int previous_round = game.battle_round;
+            if (increment == 0u)
+                return fail_test(
+                    error, error_size,
+                    "living enemy received a zero readiness rate");
+            ready_ticks =
+                (FANTASY_ATB_GAUGE_MAX + increment - UINT32_C(1)) /
+                increment;
+            limit = ready_ticks +
+                    FANTASY_ACTION_PREPARE_TICKS +
+                    FANTASY_ACTION_EXECUTE_TICKS +
+                    FANTASY_ACTION_RECOVERY_TICKS + UINT32_C(12);
+            while (game.mode == GAME_MODE_ENCOUNTER &&
+                   game.battle_round == previous_round &&
+                   ticks < limit) {
+                game_update(&game);
+                ticks++;
+                validation_ticks++;
+                if (!game_validate(&game, NULL, 0u))
+                    return fail_test(
+                        error, error_size,
+                        "enemy AI soak produced an invalid state");
+            }
+            if (game.mode != GAME_MODE_ENCOUNTER ||
+                game.battle_round != previous_round + 1 ||
+                ticks >= limit ||
+                game.battle_action.active ||
+                game.enemy_atb[0].phase != FANTASY_ATB_FILLING ||
+                game.enemy_atb[0].gauge != 0u)
+                return fail_test(
+                    error, error_size,
+                    "enemy AI gauge became permanently stuck");
+            if (ticks > max_wait) max_wait = ticks;
+            action_count++;
+            game.battle_flags = 0u;
+            game.enemies[0].hp = game.enemies[0].max_hp;
+            clear_statuses(
+                &game.enemies[0].statuses,
+                game.enemies[0].status_ticks);
+            test_reset_enemy_ai_party(&game);
+            if (!game_validate(&game, NULL, 0u))
+                return fail_test(
+                    error, error_size,
+                    "enemy AI soak reset was invalid");
+        }
+    }
+    if (pattern_mask !=
+        (UINT32_C(1) <<
+         (unsigned int)FANTASY_ENEMY_AI_PATTERN_COUNT) -
+            UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "enemy AI catalog does not cover every script pattern");
+    if (trigger_mask !=
+        (UINT32_C(1) <<
+         (unsigned int)FANTASY_ENEMY_AI_TRIGGER_COUNT) -
+            UINT32_C(1))
+        return fail_test(
+            error, error_size,
+            "enemy AI trigger coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x4149534f));
+    test_special_report_field(report, &report_offset, trigger_mask);
+    test_special_report_field(report, &report_offset, pattern_mask);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENEMY_CATALOG_COUNT);
+    test_special_report_field(report, &report_offset, action_count);
+    test_special_report_field(report, &report_offset, max_wait);
+    test_special_report_field(report, &report_offset, clock_digest);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_BATTLE_SPEED_COUNT);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)(FANTASY_TIME_STOP + 1));
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_TARGET_ALL_ENEMIES);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_SELECTION_LOWEST_HP);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_STATUS_SLOW);
+    test_special_report_field(
+        report, &report_offset, (uint32_t)FANTASY_STATUS_SILENCE);
+    test_special_report_field(report, &report_offset, validation_ticks);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)(FANTASY_ENEMY_CATALOG_COUNT * ACTIONS_PER_KIND));
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENEMY_AI_TRIGGER_COUNT);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size, "enemy AI report length drifted");
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

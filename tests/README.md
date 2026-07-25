@@ -36,6 +36,12 @@ and cancelled-state persistence; stable-ID retargeting; invalid-target
 preflight; post-commit empty-side cost/fizzle; reflection and replacement
 priority; and delayed leave/return behavior.
 
+`test_enemy_ai.py` runs the enemy readiness and script soak twice against CRC
+`128627a0`. It compares party/enemy integer clock rates across every time
+status and battle speed, exercises ordered time/HP/event/element/status/prior
+action reactions, and completes four validated actions for every one of the 31
+catalog enemies without an illegal action or stuck gauge.
+
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
 ordinary, invalid-candidate, row, and three-party formation controllers;

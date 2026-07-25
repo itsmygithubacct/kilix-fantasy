@@ -111,6 +111,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --row-rules-test
 	./$(BIN) --equipment-eligibility-test
 	./$(BIN) --action-lifecycle-test
+	./$(BIN) --enemy-ai-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json

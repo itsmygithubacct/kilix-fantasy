@@ -2,7 +2,7 @@
   "schema_version": 1,
   "game": "kilix-fantasy",
   "contract_version": 7,
-  "updated_at": "2026-07-24",
+  "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
     "gauge_max": 65535,
@@ -94,6 +94,33 @@
       "periodic-effects",
       "ready-enqueue"
     ]
+  },
+  "enemy_ai": {
+    "pattern_count": 5,
+    "readiness_clock": "shared-fixed-step",
+    "trigger_priority": [
+      "event",
+      "hp",
+      "element",
+      "status",
+      "prior-action",
+      "time",
+      "default"
+    ],
+    "reactive_triggers": [
+      "time",
+      "hp",
+      "event",
+      "element",
+      "status",
+      "prior-action"
+    ],
+    "low_hp_threshold": [1, 4],
+    "weak_element_response": "power-plus-slow",
+    "event_source": "battle-flags",
+    "prior_action_source": "persistent-battle-log",
+    "catalog_soak_actions": 4,
+    "stuck_gauge_policy": "bounded-ready-plus-action"
   },
   "targets": {
     "modes": [
