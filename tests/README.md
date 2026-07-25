@@ -92,8 +92,16 @@ event results; full active and half reserve growth; knocked-out, guest, and
 transformed-member eligibility; defeated-enemy-only credit; capped item
 stacks; reward suppression; and checkpoint recovery without a victory grant.
 
+`test_battle_explanations.py` runs the causal usability audit twice against
+CRC `36bd2705`. It samples invalid targets, row scaling, element weakness,
+absorb healing, reflection, condition resistance and miss, observed counters,
+learning, and reward summaries through the same formatter used on screen. It
+also proves that percentage flags no longer alter the reported element
+outcome and that legacy version-11 battle logs still validate, round-trip, and
+render without changing the save envelope.
+
 `test_cadence.py` runs the fixed-step cadence matrix twice against CRC
-`2b0fdaea`. Eight recorded actions remain identical through 300 combinations
+`697eefa5`. Eight recorded actions remain identical through 300 combinations
 of four render/animation sampling rates, five pause schedules, five message
 speeds, and three presentation modes. Manual pause, focus loss, and settings
 also freeze the complete serialized simulation state for sixteen host updates
@@ -104,7 +112,7 @@ it, and identical legal attacks plus XP, gil, item, active, reserve, and
 spell-learning rewards must survive every profile unchanged.
 
 `test_battle_settings.py` runs the five-entry settings matrix twice against
-CRC `3587fb1b`. Controller input opens, navigates, adjusts, and closes the
+CRC `bb699fed`. Controller input opens, navigates, adjusts, and closes the
 panel in the field and during battle; combat remains hard-paused while the
 panel is open. The matrix freezes Wait/Active mode, pause-on-ready,
 per-roster command memory, target/ability/signature-input cursor memory,
@@ -223,8 +231,9 @@ the Phase 4 loadout compatibility preview, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
-weighted AI features, special-sequence and reward contracts, stable
-namespaces, campaign index bindings, and save/runtime constant agreement.
+weighted AI features, special-sequence, reward, and battle-explanation
+contracts, stable namespaces, campaign index bindings, and save/runtime
+constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema
 rejection, semantic trigger parity, localized text completeness, derivative

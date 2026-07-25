@@ -57,8 +57,9 @@ verification suite, and evidence list. `rules.json` freezes the deterministic
 clock and pause policy, the persistent five-entry battle-settings contract,
 action resolution order, the weighted enemy-AI and coordination matrix, five
 special-sequence families, battle reward eligibility and defeat recovery,
-effect and target vocabulary, bounded target/effect record schemas, the spell
-rendering, cue, field-use, timing, and
+the nine-category battle forecast/log/result explanation contract and its
+version-11-compatible encoding, effect and target vocabulary, bounded
+target/effect record schemas, the spell rendering, cue, field-use, timing, and
 automatic-selection contract, all eight event condition families, six state
 inspection kinds, 30 operations, stable content IDs, legacy index bindings,
 and the versioned save envelope before the larger runtime systems consume

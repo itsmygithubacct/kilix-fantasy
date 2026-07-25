@@ -2960,7 +2960,10 @@ static void complete_battle(game_state *game)
     int item_reward_quantity = 0;
     int active_level_total = 0;
     int catchup_level;
-    bool leveled = false;
+    bool rewards_allowed;
+    int learned_count = 0;
+    int first_learned_roster = -1;
+    int first_learned_spell = -1;
     int index;
     int gil_before;
     if (!game) return;
@@ -2970,9 +2973,10 @@ static void complete_battle(game_state *game)
         &FANTASY_ENCOUNTERS[game->encounter_id] : NULL;
     on_complete_cinematic =
         encounter ? encounter->on_complete_cinematic : NULL;
+    rewards_allowed = !encounter || encounter->rewards_allowed != 0;
     gil_before = game->gil;
     telemetry_capture_knockouts(game);
-    if (!encounter || encounter->rewards_allowed != 0) {
+    if (rewards_allowed) {
         for (index = 0; index < game->enemy_count; ++index) {
             int kind = game->enemies[index].kind;
             if (game->enemies[index].hp <= 0 &&
@@ -3036,8 +3040,7 @@ static void complete_battle(game_state *game)
             &game->telemetry.learning_points_awarded,
             (uint64_t)learning_award);
         member->xp = saturating_add_int(member->xp, award);
-        if (advance_summon_learning(member, learning_award))
-            leveled = true;
+        (void)advance_summon_learning(member, learning_award);
         while (!active &&
                member->level < catchup_level) {
             int needed = member->level * FANTASY_XP_FACTOR - member->xp;
@@ -3045,17 +3048,30 @@ static void complete_battle(game_state *game)
                 member->xp = saturating_add_int(member->xp, needed);
             if (!level_member(member)) break;
             telemetry_increment(&game->telemetry.catchup_levels);
-            leveled = true;
         }
-        if (level_member(member)) leveled = true;
+        (void)level_member(member);
         if (member->level > old_level)
             telemetry_add_u32(
                 &game->telemetry.level_ups,
                 (uint32_t)(member->level - old_level));
-        telemetry_add_u32(
-            &game->telemetry.spells_learned,
-            telemetry_bit_count(
-                member->learned_spells & ~old_learned));
+        {
+            uint32_t learned_now =
+                member->learned_spells & ~old_learned;
+            int learned_here =
+                (int)telemetry_bit_count(learned_now);
+            telemetry_add_u32(
+                &game->telemetry.spells_learned,
+                (uint32_t)learned_here);
+            learned_count += learned_here;
+            if (first_learned_spell < 0)
+                for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+                    if ((learned_now &
+                         (UINT32_C(1) << (unsigned int)spell)) != 0u) {
+                        first_learned_roster = member->roster_id;
+                        first_learned_spell = spell;
+                        break;
+                    }
+        }
         for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
             new_progress += (int)member->spell_progress[spell];
         if (new_progress > old_progress)
@@ -3100,18 +3116,43 @@ static void complete_battle(game_state *game)
     game->boss_phase = 0;
     clear_battle_runtime(game);
     clear_standard_attack(game);
-    if (item_reward_quantity > 0)
+    if (!rewards_allowed)
+        set_message(
+            game,
+            "Victory: encounter policy suppresses XP, gil, items, and learning.");
+    else {
+        char item_text[36] = "";
+        char learning_text[64] = "";
+        if (item_reward >= 0 && item_reward < FANTASY_INVENTORY_COUNT) {
+            if (item_reward_quantity > 0)
+                (void)snprintf(
+                    item_text, sizeof item_text, ", %.18s x%d",
+                    game_item_name(item_reward), item_reward_quantity);
+            else if (encounter && encounter->reward_quantity > 0)
+                (void)snprintf(
+                    item_text, sizeof item_text, ", %.18s stack full",
+                    game_item_name(item_reward));
+        }
+        if (learned_count > 0 &&
+            first_learned_roster >= 0 &&
+            first_learned_spell >= 0)
+            (void)snprintf(
+                learning_text, sizeof learning_text,
+                "; %.14s learned %.18s%s (%d LP)",
+                game_party_name(first_learned_roster),
+                game_spell_name(first_learned_spell),
+                learned_count > 1 ? " +more" : "",
+                magic_points);
+        else
+            (void)snprintf(
+                learning_text, sizeof learning_text,
+                "; learning +%d LP", magic_points);
         (void)snprintf(
             game->message, sizeof game->message,
-            "Victory: %d XP, %d gil, and %s x%d.",
-            xp, reward, game_item_name(item_reward),
-            item_reward_quantity);
-    else if (leveled)
-        (void)snprintf(game->message, sizeof game->message,
-                       "Victory: %d XP, %d gil, and new spellcraft.", xp, reward);
-    else
-        (void)snprintf(game->message, sizeof game->message,
-                       "Victory: the party earns %d XP and %d gil.", xp, reward);
+            "Victory: defeated foes -> %d XP, %d gil%s; "
+            "active/reserve/KO-guest 100/50/0%%%s.",
+            xp, reward, item_text, learning_text);
+    }
     telemetry_increment(&game->telemetry.victories);
     game->pending_event = GAME_EVENT_VICTORY;
     if (on_complete_cinematic)
@@ -3204,6 +3245,325 @@ static void append_battle_log(game_state *game, fantasy_battle_log_kind kind,
         game->atb_tick, kind, source.actor_id, target.actor_id,
         amount, element, flags
     };
+}
+
+static const char *battle_log_actor_name(
+    const game_state *game, uint32_t actor_id, char fallback[20])
+{
+    int index;
+    if (!game) return "?";
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (game->party[index].actor_id == actor_id)
+            return game_active_party_name(game, index);
+    for (index = 0; index < game->enemy_count; ++index)
+        if (game->enemies[index].actor_id == actor_id)
+            return game_enemy_name(game->enemies[index].kind);
+    (void)snprintf(fallback, 20u, "actor %u", actor_id);
+    return fallback;
+}
+
+static const char *battle_log_element_outcome_name(
+    fantasy_element_outcome outcome)
+{
+    switch (outcome) {
+    case FANTASY_ELEMENT_WEAK: return "WEAK";
+    case FANTASY_ELEMENT_RESIST: return "RESIST";
+    case FANTASY_ELEMENT_IMMUNE: return "IMMUNE";
+    case FANTASY_ELEMENT_ABSORB: return "ABSORB";
+    default: return "NORMAL";
+    }
+}
+
+static fantasy_element_outcome battle_log_element_outcome(
+    const fantasy_battle_log_entry *entry)
+{
+    unsigned int shift;
+    uint32_t encoded;
+    if (!entry) return FANTASY_ELEMENT_NORMAL;
+    shift =
+        (entry->flags & FANTASY_LOG_FORMAT_EXPLAINED) != 0u ?
+        FANTASY_LOG_ELEMENT_OUTCOME_SHIFT :
+        FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT;
+    encoded = (entry->flags >> shift) & UINT32_C(0xff);
+    return encoded <= (uint32_t)FANTASY_ELEMENT_ABSORB ?
+           (fantasy_element_outcome)encoded :
+           FANTASY_ELEMENT_NORMAL;
+}
+
+static void append_battle_log_reason(
+    char *text, size_t text_size, const char *reason)
+{
+    size_t used;
+    if (!text || text_size == 0u || !reason || reason[0] == '\0') return;
+    used = strlen(text);
+    if (used >= text_size - 1u) return;
+    (void)snprintf(text + used, text_size - used, " | %s", reason);
+}
+
+static const char *battle_log_reaction_name(uint32_t flags)
+{
+    if ((flags & FANTASY_TRAIT_INTERCEPT) != 0u) return "INTERCEPTS";
+    if ((flags & FANTASY_TRAIT_COVER) != 0u) return "COVERS";
+    if ((flags & FANTASY_TRAIT_COUNTER) != 0u) return "COUNTERS";
+    if ((flags & FANTASY_TRAIT_FINAL_ACTION) != 0u)
+        return "FINAL ACTION";
+    if ((flags & FANTASY_TRAIT_REPLACE_ATTACK) != 0u)
+        return "REPLACES ATTACK";
+    if ((flags & FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) != 0u)
+        return "REFLECTS";
+    return "REACTS";
+}
+
+bool game_battle_log_text(
+    const game_state *game, int offset, char *text, size_t text_size)
+{
+    const fantasy_battle_log_entry *entry =
+        game_battle_log_recent(game, offset);
+    const fantasy_battle_log_entry *prior =
+        game_battle_log_recent(game, offset + 1);
+    char source_fallback[20];
+    char target_fallback[20];
+    const char *source;
+    const char *target;
+    if (!text || text_size == 0u) return false;
+    text[0] = '\0';
+    if (!entry) {
+        (void)snprintf(text, text_size, "LOG: awaiting first outcome");
+        return false;
+    }
+    source = battle_log_actor_name(
+        game, entry->source_actor_id, source_fallback);
+    target = battle_log_actor_name(
+        game, entry->target_actor_id, target_fallback);
+    if (entry->kind == FANTASY_LOG_DAMAGE ||
+        entry->kind == FANTASY_LOG_HEAL) {
+        fantasy_element_outcome outcome =
+            battle_log_element_outcome(entry);
+        const char *prefix = "";
+        const char *leading_reason = NULL;
+        uint32_t leading_flag = 0u;
+        if (prior && prior->tick == entry->tick &&
+            prior->kind == FANTASY_LOG_REACTION) {
+            if ((prior->flags & FANTASY_TRAIT_COUNTER) != 0u)
+                prefix = "COUNTER: ";
+            else if ((prior->flags & FANTASY_TRAIT_FINAL_ACTION) != 0u)
+                prefix = "FINAL: ";
+            else if ((prior->flags &
+                      FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) != 0u)
+                prefix = "REFLECT: ";
+        }
+        if (prefix[0] == '\0') {
+            if ((entry->flags &
+                 FANTASY_LOG_DETAIL_SOURCE_BACK) != 0u) {
+                leading_reason = "ROW back melee x1/2";
+                leading_flag = FANTASY_LOG_DETAIL_SOURCE_BACK;
+            } else if ((entry->flags &
+                        FANTASY_LOG_DETAIL_TARGET_BACK) != 0u) {
+                leading_reason = "ROW back guard x3/4";
+                leading_flag = FANTASY_LOG_DETAIL_TARGET_BACK;
+            } else if ((entry->flags &
+                        FANTASY_LOG_DETAIL_SOURCE_BLIND) != 0u) {
+                leading_reason = "BLIND physical x1/2";
+                leading_flag = FANTASY_LOG_DETAIL_SOURCE_BLIND;
+            } else if ((entry->flags &
+                        FANTASY_LOG_DETAIL_SOURCE_BERSERK) != 0u) {
+                leading_reason = "BERSERK physical x3/2";
+                leading_flag = FANTASY_LOG_DETAIL_SOURCE_BERSERK;
+            } else if ((entry->flags &
+                        FANTASY_LOG_DETAIL_TARGET_DEFEND) != 0u) {
+                leading_reason = "DEFEND damage x1/2";
+                leading_flag = FANTASY_LOG_DETAIL_TARGET_DEFEND;
+            } else if ((entry->flags &
+                        FANTASY_LOG_DETAIL_TARGET_FLOAT) != 0u) {
+                leading_reason = "FLOAT blocks EARTH";
+                leading_flag = FANTASY_LOG_DETAIL_TARGET_FLOAT;
+            }
+        }
+        if (entry->kind == FANTASY_LOG_HEAL &&
+            outcome == FANTASY_ELEMENT_ABSORB) {
+            (void)snprintf(
+                text, text_size,
+                "LOG: %s%.10s ABSORBS %s from %.10s +%d HP",
+                prefix, target, game_element_name(entry->element),
+                source, entry->amount);
+        } else if ((entry->flags &
+                    FANTASY_LOG_DETAIL_TARGET_VANISH) != 0u) {
+            (void)snprintf(
+                text, text_size,
+                "LOG: %sVANISH blocks %.10s > %.10s",
+                prefix, source, target);
+        } else if (leading_reason) {
+            (void)snprintf(
+                text, text_size,
+                "LOG: %s | %.6s>%.6s %c%d",
+                leading_reason, source, target,
+                entry->kind == FANTASY_LOG_DAMAGE ? '-' : '+',
+                entry->amount);
+        } else if (entry->element == FANTASY_ELEMENT_NONE &&
+                   outcome == FANTASY_ELEMENT_NORMAL) {
+            (void)snprintf(
+                text, text_size,
+                "LOG: %s%.10s>%.10s %c%d",
+                prefix, source, target,
+                entry->kind == FANTASY_LOG_DAMAGE ? '-' : '+',
+                entry->amount);
+        } else {
+            (void)snprintf(
+                text, text_size,
+                "LOG: %s%.10s>%.10s %c%d %s %s",
+                prefix, source, target,
+                entry->kind == FANTASY_LOG_DAMAGE ? '-' : '+',
+                entry->amount,
+                entry->element == FANTASY_ELEMENT_NONE ?
+                "NON-ELEMENTAL" : game_element_name(entry->element),
+                battle_log_element_outcome_name(outcome));
+        }
+        if ((entry->flags & FANTASY_LOG_DETAIL_SOURCE_BACK) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_SOURCE_BACK)
+            append_battle_log_reason(
+                text, text_size, "ROW back melee x1/2");
+        if ((entry->flags & FANTASY_LOG_DETAIL_TARGET_BACK) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_TARGET_BACK)
+            append_battle_log_reason(
+                text, text_size, "ROW back guard x3/4");
+        if ((entry->flags & FANTASY_LOG_DETAIL_SOURCE_BLIND) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_SOURCE_BLIND)
+            append_battle_log_reason(
+                text, text_size, "BLIND halves physical power");
+        if ((entry->flags & FANTASY_LOG_DETAIL_SOURCE_BERSERK) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_SOURCE_BERSERK)
+            append_battle_log_reason(
+                text, text_size, "BERSERK x3/2");
+        if ((entry->flags & FANTASY_LOG_DETAIL_TARGET_DEFEND) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_TARGET_DEFEND)
+            append_battle_log_reason(
+                text, text_size, "DEFEND halves damage");
+        if ((entry->flags & FANTASY_LOG_DETAIL_TARGET_FLOAT) != 0u &&
+            leading_flag != FANTASY_LOG_DETAIL_TARGET_FLOAT)
+            append_battle_log_reason(
+                text, text_size, "FLOAT blocks EARTH");
+    } else if (entry->kind == FANTASY_LOG_STATUS) {
+        fantasy_log_status_result result;
+        uint32_t statuses = entry->flags & FANTASY_STATUS_MASK_ALL;
+        if ((entry->flags & FANTASY_LOG_FORMAT_EXPLAINED) != 0u)
+            result = (fantasy_log_status_result)(
+                (entry->flags & FANTASY_LOG_STATUS_RESULT_MASK) >>
+                FANTASY_LOG_STATUS_RESULT_SHIFT);
+        else
+            result = entry->amount > 0 ?
+                     FANTASY_LOG_STATUS_APPLIED :
+                     FANTASY_LOG_STATUS_REMOVED;
+        if (result == FANTASY_LOG_STATUS_RESISTED)
+            (void)snprintf(
+                text, text_size,
+                "LOG: %.14s RESISTS condition %s from %.14s",
+                target, game_status_mask_name(statuses), source);
+        else if (result == FANTASY_LOG_STATUS_MISSED)
+            (void)snprintf(
+                text, text_size,
+                "LOG: condition %s from %.14s MISSES %.14s",
+                game_status_mask_name(statuses), source, target);
+        else if (result == FANTASY_LOG_STATUS_REMOVED)
+            (void)snprintf(
+                text, text_size,
+                statuses != 0u ?
+                "LOG: %.14s removes condition %s from %.14s" :
+                "LOG: %.14s finds no condition to remove from %.14s",
+                source, game_status_mask_name(statuses), target);
+        else
+            (void)snprintf(
+                text, text_size,
+                "LOG: %.14s applies condition %s to %.14s for %d ticks",
+                source, game_status_mask_name(statuses), target,
+                entry->amount);
+    } else if (entry->kind == FANTASY_LOG_REACTION) {
+        if ((entry->flags &
+             FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) != 0u)
+            (void)snprintf(
+                text, text_size,
+                "LOG: %.14s REFLECTS the effect back to %.14s",
+                source, target);
+        else
+            (void)snprintf(
+                text, text_size, "LOG: %.14s %s %.14s",
+                source, battle_log_reaction_name(entry->flags), target);
+    } else if (entry->kind == FANTASY_LOG_SCAN) {
+        (void)snprintf(
+            text, text_size, "LOG: SCAN %.18s: HP %d",
+            target, entry->amount);
+    } else if (entry->kind == FANTASY_LOG_TRANSFORM) {
+        (void)snprintf(
+            text, text_size, "LOG: %.18s transforms/adds form %d",
+            target, entry->amount);
+    } else {
+        (void)snprintf(
+            text, text_size, "LOG: OBJECTIVE condition %d met",
+            entry->amount);
+    }
+    return true;
+}
+
+static uint32_t damage_log_detail_flags(
+    const game_state *game, fantasy_actor_ref source,
+    fantasy_actor_ref target, uint32_t elements, uint32_t effect_flags)
+{
+    uint32_t details = 0u;
+    uint32_t source_statuses;
+    uint32_t target_statuses;
+    int index;
+    if (!game ||
+        (effect_flags & FANTASY_EFFECT_FLAG_PERCENTAGE) != 0u)
+        return 0u;
+    source_statuses = actor_statuses(game, source);
+    target_statuses = actor_statuses(game, target);
+    if ((effect_flags & FANTASY_EFFECT_FLAG_PHYSICAL) != 0u) {
+        if (source.side == FANTASY_ACTOR_PARTY) {
+            index = party_index_for_actor_id(game, source.actor_id);
+            if (index >= 0 && game->party[index].row != 0 &&
+                (game_member_gear_hooks(&game->party[index]) &
+                 FANTASY_GEAR_HOOK_RANGED) == 0u)
+                details |= FANTASY_LOG_DETAIL_SOURCE_BACK;
+        }
+        if (target.side == FANTASY_ACTOR_PARTY) {
+            index = party_index_for_actor_id(game, target.actor_id);
+            if (index >= 0 && game->party[index].row != 0)
+                details |= FANTASY_LOG_DETAIL_TARGET_BACK;
+        }
+        if (has_status(source_statuses, FANTASY_STATUS_BLIND))
+            details |= FANTASY_LOG_DETAIL_SOURCE_BLIND;
+        if (has_status(source_statuses, FANTASY_STATUS_BERSERK))
+            details |= FANTASY_LOG_DETAIL_SOURCE_BERSERK;
+        if (has_status(target_statuses, FANTASY_STATUS_VANISH))
+            details |= FANTASY_LOG_DETAIL_TARGET_VANISH;
+    }
+    if (target.side == FANTASY_ACTOR_PARTY) {
+        index = party_index_for_actor_id(game, target.actor_id);
+        if (index >= 0 &&
+            (game->defend_mask &
+             (UINT32_C(1) << (unsigned int)index)) != 0u)
+            details |= FANTASY_LOG_DETAIL_TARGET_DEFEND;
+    }
+    if ((elements & FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_EARTH)) != 0u &&
+        has_status(target_statuses, FANTASY_STATUS_FLOAT))
+        details |= FANTASY_LOG_DETAIL_TARGET_FLOAT;
+    return details;
+}
+
+static uint32_t explained_damage_log_flags(
+    uint32_t effect_flags, fantasy_element_outcome outcome,
+    uint32_t details)
+{
+    return effect_flags | FANTASY_LOG_FORMAT_EXPLAINED |
+           (details & FANTASY_LOG_DAMAGE_DETAIL_MASK) |
+           ((uint32_t)outcome << FANTASY_LOG_ELEMENT_OUTCOME_SHIFT);
+}
+
+static uint32_t explained_status_log_flags(
+    fantasy_status status, fantasy_log_status_result result)
+{
+    return FANTASY_LOG_FORMAT_EXPLAINED |
+           FANTASY_STATUS_BIT(status) |
+           ((uint32_t)result << FANTASY_LOG_STATUS_RESULT_SHIFT);
 }
 
 static fantasy_element first_element(uint32_t elements)
@@ -3745,6 +4105,7 @@ static void apply_damage_target(game_state *game, fantasy_actor_ref source,
 {
     fantasy_actor_ref target = requested_target;
     fantasy_element_outcome outcome = FANTASY_ELEMENT_NORMAL;
+    uint32_t log_details;
     int before;
     int damage;
     bool died;
@@ -3789,6 +4150,8 @@ static void apply_damage_target(game_state *game, fantasy_actor_ref source,
                           0, FANTASY_ELEMENT_LIGHTNING,
                           FANTASY_TRAIT_REPLACE_ATTACK);
     }
+    log_details = damage_log_detail_flags(
+        game, source, target, elements, flags);
     before = actor_hp(game, target);
     damage = calculate_damage(game, source, target, power, elements,
                               flags, &outcome);
@@ -3796,8 +4159,8 @@ static void apply_damage_target(game_state *game, fantasy_actor_ref source,
         apply_hp_change(game, target, -damage);
         append_battle_log(game, FANTASY_LOG_HEAL, source, target,
                           -damage, first_element(elements),
-                          (uint32_t)outcome <<
-                          FANTASY_LOG_ELEMENT_OUTCOME_SHIFT);
+                          explained_damage_log_flags(
+                              flags, outcome, log_details));
         return;
     }
     if ((flags & FANTASY_EFFECT_FLAG_PERCENTAGE) != 0u)
@@ -3812,9 +4175,8 @@ static void apply_damage_target(game_state *game, fantasy_actor_ref source,
     died = before > 0 && actor_hp(game, target) <= 0;
     append_battle_log(game, FANTASY_LOG_DAMAGE, source, target,
                       damage, first_element(elements),
-                      flags |
-                      ((uint32_t)outcome <<
-                       FANTASY_LOG_ELEMENT_OUTCOME_SHIFT));
+                      explained_damage_log_flags(
+                          flags, outcome, log_details));
     game->flash_ticks = game->accessibility_mode == 2 ? 0 : 5;
     if (!died) maybe_transform_or_spawn(game, target, resolution);
     if ((flags & FANTASY_EFFECT_FLAG_NO_REACTION) == 0u &&
@@ -3846,7 +4208,8 @@ static void apply_non_damage_target(game_state *game,
         append_battle_log(game, FANTASY_LOG_HEAL, source, target,
                           actor_hp(game, target) - before,
                           first_element(effect->elements),
-                          effect->flags);
+                          explained_damage_log_flags(
+                              effect->flags, FANTASY_ELEMENT_NORMAL, 0u));
     } else if (effect->kind == FANTASY_EFFECT_REVIVE) {
         if (actor_hp(game, target) <= 0) {
             int amount = maximum_int(
@@ -3870,7 +4233,8 @@ static void apply_non_damage_target(game_state *game,
             }
             append_battle_log(game, FANTASY_LOG_HEAL, source, target,
                               amount, FANTASY_ELEMENT_HOLY,
-                              FANTASY_EFFECT_REVIVE);
+                              explained_damage_log_flags(
+                                  0u, FANTASY_ELEMENT_NORMAL, 0u));
         }
     } else if (effect->kind == FANTASY_EFFECT_ADD_STATUS) {
         bool immune = false;
@@ -3897,8 +4261,15 @@ static void apply_non_damage_target(game_state *game,
             append_battle_log(game, FANTASY_LOG_STATUS, source, target,
                               effect->duration_ticks,
                               FANTASY_ELEMENT_NONE,
-                              FANTASY_STATUS_BIT(effect->status));
-        }
+                              explained_status_log_flags(
+                                  effect->status,
+                                  FANTASY_LOG_STATUS_APPLIED));
+        } else
+            append_battle_log(game, FANTASY_LOG_STATUS, source, target,
+                              0, FANTASY_ELEMENT_NONE,
+                              explained_status_log_flags(
+                                  effect->status,
+                                  FANTASY_LOG_STATUS_RESISTED));
     } else if (effect->kind == FANTASY_EFFECT_REMOVE_STATUS) {
         uint32_t removed = effect->status == FANTASY_STATUS_NONE ?
                            *statuses :
@@ -3910,7 +4281,11 @@ static void apply_non_damage_target(game_state *game,
         if (actor_hp(game, target) <= 0)
             set_status(statuses, ticks, FANTASY_STATUS_KO, 0u);
         append_battle_log(game, FANTASY_LOG_STATUS, source, target,
-                          0, FANTASY_ELEMENT_NONE, removed);
+                          0, FANTASY_ELEMENT_NONE,
+                          FANTASY_LOG_FORMAT_EXPLAINED |
+                          removed |
+                          ((uint32_t)FANTASY_LOG_STATUS_REMOVED <<
+                           FANTASY_LOG_STATUS_RESULT_SHIFT));
     } else if (effect->kind == FANTASY_EFFECT_MODIFY_GAUGE) {
         fantasy_atb_actor *atb;
         index = target.side == FANTASY_ACTOR_PARTY ?
@@ -4062,12 +4437,30 @@ static void apply_effect(game_state *game, fantasy_actor_ref source,
             accuracy = minimum_int(100, maximum_int(5, accuracy));
             chance = chance * (uint32_t)accuracy / UINT32_C(100);
         }
-        if (chance == 0u)
+        if (chance == 0u) {
+            if (effect->kind == FANTASY_EFFECT_ADD_STATUS &&
+                effect->status > FANTASY_STATUS_NONE &&
+                effect->status < FANTASY_STATUS_COUNT)
+                append_battle_log(
+                    game, FANTASY_LOG_STATUS, source, target, 0,
+                    FANTASY_ELEMENT_NONE,
+                    explained_status_log_flags(
+                        effect->status, FANTASY_LOG_STATUS_MISSED));
             continue;
+        }
         if (chance < UINT16_MAX &&
             (next_random(game) & UINT32_C(0xffff)) >
-                chance)
+                chance) {
+            if (effect->kind == FANTASY_EFFECT_ADD_STATUS &&
+                effect->status > FANTASY_STATUS_NONE &&
+                effect->status < FANTASY_STATUS_COUNT)
+                append_battle_log(
+                    game, FANTASY_LOG_STATUS, source, target, 0,
+                    FANTASY_ELEMENT_NONE,
+                    explained_status_log_flags(
+                        effect->status, FANTASY_LOG_STATUS_MISSED));
             continue;
+        }
         if (effect->kind != FANTASY_EFFECT_DAMAGE &&
             (effect->flags & FANTASY_EFFECT_FLAG_MAGICAL) != 0u &&
             (effect->flags & FANTASY_EFFECT_FLAG_UNREFLECTABLE) == 0u &&
@@ -4139,7 +4532,9 @@ static void apply_periodic_effects(game_state *game,
                     FANTASY_LOG_DAMAGE, actor, actor,
                     applied > 0 ? applied : -applied,
                     FANTASY_ELEMENT_NONE,
-                    FANTASY_EFFECT_FLAG_PERIODIC);
+                    explained_damage_log_flags(
+                        FANTASY_EFFECT_FLAG_PERIODIC,
+                        FANTASY_ELEMENT_NORMAL, 0u));
             }
         }
         for (status = FANTASY_STATUS_KO;
@@ -6311,6 +6706,406 @@ static fantasy_target_request signature_target(
     return target;
 }
 
+static void format_invalid_target_explanation(
+    const fantasy_target_request *request, const char *action,
+    char *text, size_t text_size)
+{
+    const char *need = "an eligible target";
+    if (!text || text_size == 0u) return;
+    if (request) {
+        if (request->mode == FANTASY_TARGET_DEAD_ALLY)
+            need = "a fallen ally";
+        else if (request->mode == FANTASY_TARGET_SINGLE_ALLY ||
+                 request->mode == FANTASY_TARGET_ALL_ALLIES)
+            need = "a living ally";
+        else if (request->mode == FANTASY_TARGET_SINGLE_ENEMY ||
+                 request->mode == FANTASY_TARGET_ALL_ENEMIES)
+            need = "a living enemy";
+        else if (request->mode == FANTASY_TARGET_ROW)
+            need = request->row == FANTASY_TARGET_ROW_BACK ?
+                   "a living target in the back row" :
+                   (request->row == FANTASY_TARGET_ROW_FRONT ?
+                    "a living target in the front row" :
+                    "a living target in the selected row");
+        else if (request->mode == FANTASY_TARGET_OBJECTIVE)
+            need = "the encounter's living objective";
+        else if (request->mode == FANTASY_TARGET_SELF)
+            need = "a present acting character";
+    }
+    (void)snprintf(
+        text, text_size, "Invalid target: %s needs %s.",
+        action ? action : "that action", need);
+}
+
+static bool battle_counter_observed(
+    const game_state *game, uint32_t actor_id)
+{
+    int offset;
+    if (!game || actor_id == 0u) return false;
+    for (offset = 0; offset < game->battle_log_count; ++offset) {
+        const fantasy_battle_log_entry *entry =
+            game_battle_log_recent(game, offset);
+        if (entry && entry->kind == FANTASY_LOG_REACTION &&
+            entry->source_actor_id == actor_id &&
+            (entry->flags & FANTASY_TRAIT_COUNTER) != 0u)
+            return true;
+    }
+    return false;
+}
+
+static const char *forecast_row_text(
+    const fantasy_party_member *actor, bool physical)
+{
+    if (!physical) return "ROW ignored by magic";
+    if (!actor || actor->row == 0) return "ROW front full";
+    if ((game_member_gear_hooks(actor) &
+         FANTASY_GEAR_HOOK_RANGED) != 0u)
+        return "ROW back ranged full";
+    return "ROW back melee x1/2";
+}
+
+static bool forecast_target_set(
+    const game_state *game, fantasy_actor_ref source,
+    const fantasy_target_request *request, fantasy_target_set *targets)
+{
+    game_state probe;
+    if (!game || !request || !targets) return false;
+    probe = *game;
+    return game_resolve_targets(&probe, source, request, targets) &&
+           targets->count > 0;
+}
+
+static const char *forecast_actor_name(
+    const game_state *game, fantasy_actor_ref actor, char fallback[20])
+{
+    return battle_log_actor_name(game, actor.actor_id, fallback);
+}
+
+static fantasy_element_outcome forecast_affinity(
+    const game_state *game, fantasy_actor_ref target,
+    fantasy_element element, bool *known)
+{
+    int index;
+    if (known) *known = true;
+    if (element == FANTASY_ELEMENT_NONE)
+        return FANTASY_ELEMENT_NORMAL;
+    if (target.side == FANTASY_ACTOR_PARTY)
+        return element_outcome(game, target, element);
+    index = enemy_index_for_actor_id(game, target.actor_id);
+    if (index < 0) {
+        if (known) *known = false;
+        return FANTASY_ELEMENT_NORMAL;
+    }
+    if (!game_enemy_scanned(game, game->enemies[index].kind)) {
+        if (known) *known = false;
+        return FANTASY_ELEMENT_NORMAL;
+    }
+    return game_enemy_affinity(game->enemies[index].kind, element);
+}
+
+bool game_battle_forecast_text(
+    const game_state *game, char *text, size_t text_size)
+{
+    const fantasy_party_member *actor;
+    const fantasy_spell_data *spell = NULL;
+    const fantasy_signature_command_data *signature = NULL;
+    fantasy_battle_action pending = {0};
+    fantasy_target_request request = {0};
+    fantasy_target_set targets = {0};
+    fantasy_actor_ref source;
+    fantasy_actor_ref target;
+    fantasy_command command;
+    fantasy_element element = FANTASY_ELEMENT_NONE;
+    fantasy_element_outcome affinity = FANTASY_ELEMENT_NORMAL;
+    const char *action = "?";
+    const char *row = "";
+    char target_fallback[20];
+    const char *target_name;
+    bool known_affinity = true;
+    bool physical = false;
+    bool magical = false;
+    bool reflectable = false;
+    bool needs_target = false;
+    int target_index;
+    int unique_index;
+    if (!text || text_size == 0u) return false;
+    text[0] = '\0';
+    if (!game || game->mode != GAME_MODE_ENCOUNTER) {
+        (void)snprintf(text, text_size, "FORECAST: available during battle");
+        return false;
+    }
+    if (game->active_member < 0 ||
+        game->active_member >= FANTASY_PARTY_COUNT) {
+        (void)snprintf(text, text_size, "FORECAST: no acting character");
+        return false;
+    }
+    actor = &game->party[game->active_member];
+    source = (fantasy_actor_ref){
+        FANTASY_ACTOR_PARTY, actor->actor_id
+    };
+    command =
+        game->input_command_cursor >= FANTASY_COMMAND_ATTACK &&
+        game->input_command_cursor < FANTASY_COMMAND_COUNT ?
+        (fantasy_command)game->input_command_cursor :
+        FANTASY_COMMAND_ATTACK;
+    target_index = game->selected_enemy;
+    if (target_index < 0 || target_index >= game->enemy_count ||
+        game->enemies[target_index].hp <= 0)
+        target_index = first_living_enemy(game);
+    pending.target_enemy_id =
+        target_index >= 0 ? game->enemies[target_index].actor_id : 0u;
+    pending.target_party_id =
+        game->selected_party >= 0 &&
+        game->selected_party < FANTASY_PARTY_COUNT ?
+        game->party[game->selected_party].actor_id : 0u;
+    if (command == FANTASY_COMMAND_ATTACK ||
+        command == FANTASY_COMMAND_SCAN) {
+        action = command == FANTASY_COMMAND_ATTACK ? "ATTACK" : "SCAN";
+        request = (fantasy_target_request){
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = pending.target_enemy_id
+        };
+        physical = command == FANTASY_COMMAND_ATTACK;
+        needs_target = true;
+    } else if (command == FANTASY_COMMAND_SKILL) {
+        if (game->selected_spell < 0 ||
+            game->selected_spell >= FANTASY_SPELL_COUNT) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID spell selection");
+            return true;
+        }
+        spell = &FANTASY_SPELLS[game->selected_spell];
+        action = spell->name;
+        if (!member_spell_available(actor, game->selected_spell)) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID %.18s has not learned %.18s",
+                game_party_name(actor->roster_id), spell->name);
+            return true;
+        }
+        if (actor->mp < game_spell_cost(actor, game->selected_spell)) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID %s costs %d MP; %.14s has %d",
+                spell->name, game_spell_cost(actor, game->selected_spell),
+                game_party_name(actor->roster_id), actor->mp);
+            return true;
+        }
+        if (has_status(actor->statuses, FANTASY_STATUS_SILENCE) &&
+            (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID SILENCE blocks magical %s",
+                spell->name);
+            return true;
+        }
+        request = spell_target_request(
+            spell, pending.target_enemy_id, pending.target_party_id);
+        physical =
+            (spell->flags & FANTASY_SPELL_FLAG_PHYSICAL) != 0u;
+        magical =
+            (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u;
+        reflectable =
+            (spell->flags & FANTASY_SPELL_FLAG_REFLECTABLE) != 0u;
+        element = spell->element;
+        needs_target = true;
+    } else if (command == FANTASY_COMMAND_ITEM) {
+        if (!selected_item_can_help(game))
+            (void)snprintf(
+                text, text_size,
+                "FCST ITEM INVALID | needs useful ally + stock");
+        else
+            (void)snprintf(
+                text, text_size,
+                "FCST ITEM OK | selected useful ally");
+        return true;
+    } else if (command == FANTASY_COMMAND_DEFEND) {
+        (void)snprintf(
+            text, text_size,
+            "FCST DEFEND OK | incoming damage x1/2");
+        return true;
+    } else if (command == FANTASY_COMMAND_ROW) {
+        if ((game->world_flags & GAME_WORLD_FLAG_FORMATION) == 0u)
+            (void)snprintf(
+                text, text_size,
+                "FCST ROW INVALID | needs Formation Ledger");
+        else
+            (void)snprintf(
+                text, text_size,
+                "FCST ROW OK | %.10s %s>%s | %s",
+                game_party_name(actor->roster_id),
+                actor->row == 0 ? "front" : "back",
+                actor->row == 0 ? "back" : "front",
+                actor->row == 0 ?
+                "MELEE x1/2" : "MELEE full");
+        return true;
+    } else if (command == FANTASY_COMMAND_UNIQUE) {
+        int count = member_command_count(actor);
+        if (count < 1) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID this character has no signature command");
+            return true;
+        }
+        unique_index = game->selected_unique < 0 ?
+                       0 : game->selected_unique % count;
+        unique_index = member_command_index(actor, unique_index);
+        if (unique_index < 0 ||
+            unique_index >= FANTASY_SIGNATURE_COMMAND_COUNT) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID signature selection");
+            return true;
+        }
+        signature = &FANTASY_SIGNATURE_COMMANDS[unique_index];
+        action = signature->name;
+        request = signature_target(signature, &pending);
+        physical =
+            (signature->flags & FANTASY_COMMAND_FLAG_PHYSICAL) != 0u;
+        magical =
+            (signature->flags & FANTASY_COMMAND_FLAG_MAGICAL) != 0u;
+        element = signature->element;
+        needs_target = true;
+    } else if (command == FANTASY_COMMAND_SUMMON) {
+        int summon = actor->equipped_summon;
+        uint32_t used_bit =
+            UINT32_C(1) << (unsigned int)actor->roster_id;
+        if (summon < 0 || summon >= FANTASY_SUMMON_COUNT) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID no summon is equipped");
+            return true;
+        }
+        action = FANTASY_SUMMONS[summon].name;
+        if ((game->summon_used_mask & used_bit) != 0u) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID %s already answered this battle",
+                action);
+            return true;
+        }
+        if (actor->mp < FANTASY_SUMMONS[summon].cost) {
+            (void)snprintf(
+                text, text_size,
+                "FORECAST: INVALID %s costs %d MP; %.14s has %d",
+                action, FANTASY_SUMMONS[summon].cost,
+                game_party_name(actor->roster_id), actor->mp);
+            return true;
+        }
+        request = summon_target_request(
+            &FANTASY_SUMMONS[summon],
+            pending.target_enemy_id, pending.target_party_id);
+        magical = true;
+        element = FANTASY_SUMMONS[summon].element;
+        needs_target = true;
+    }
+    if (!needs_target ||
+        !forecast_target_set(game, source, &request, &targets)) {
+        char invalid[112];
+        format_invalid_target_explanation(
+            &request, action, invalid, sizeof invalid);
+        (void)snprintf(text, text_size, "FCST %s", invalid);
+        return true;
+    }
+    target = targets.actors[0];
+    target_name = forecast_actor_name(
+        game, target, target_fallback);
+    row = forecast_row_text(actor, physical);
+    if (command == FANTASY_COMMAND_SCAN) {
+        (void)snprintf(
+            text, text_size,
+            "FCST SCAN %.10s OK | HP/ELEM/COND; RXN hidden",
+            target_name);
+        return true;
+    }
+    if (spell && spell->effect == FANTASY_EFFECT_ADD_STATUS) {
+        unsigned int percent =
+            (unsigned int)(((uint64_t)spell->chance * UINT64_C(100) +
+                            UINT64_C(32767)) / UINT64_C(65535));
+        (void)snprintf(
+            text, text_size,
+            "FCST %.10s OK | CONDITION %.10s %u%%%s",
+            action, game_status_name(spell->status),
+            percent,
+            magical && reflectable &&
+            has_status(actor_statuses(game, target),
+                       FANTASY_STATUS_REFLECT) ?
+            " | REFLECT->CASTER" : "");
+        return true;
+    }
+    if (spell &&
+        (spell->effect == FANTASY_EFFECT_HEAL ||
+         spell->effect == FANTASY_EFFECT_REVIVE ||
+         spell->effect == FANTASY_EFFECT_REMOVE_STATUS)) {
+        const char *effect_name =
+            spell->effect == FANTASY_EFFECT_HEAL ? "HEAL" :
+            (spell->effect == FANTASY_EFFECT_REVIVE ?
+             "REVIVE fallen ally" : "REMOVE conditions");
+        (void)snprintf(
+            text, text_size,
+            "FCST %.10s OK | %s%s",
+            action, effect_name,
+            magical && reflectable &&
+            has_status(actor_statuses(game, target),
+                       FANTASY_STATUS_REFLECT) ?
+            " | REFLECT->CASTER" : "");
+        return true;
+    }
+    affinity = forecast_affinity(
+        game, target, element, &known_affinity);
+    if (element != FANTASY_ELEMENT_NONE && !known_affinity)
+        if (magical && reflectable &&
+            has_status(actor_statuses(game, target),
+                       FANTASY_STATUS_REFLECT))
+            (void)snprintf(
+                text, text_size,
+                "FCST %.10s OK | REFLECT->CASTER | %s ?SCAN",
+                action, game_element_name(element));
+        else
+            (void)snprintf(
+                text, text_size,
+                "FCST %.10s OK | %s ?SCAN | COUNTER %s",
+                action, game_element_name(element),
+                battle_counter_observed(game, target.actor_id) ?
+                "SEEN" : "?");
+    else if (affinity == FANTASY_ELEMENT_ABSORB)
+        (void)snprintf(
+            text, text_size,
+            "FCST %.10s OK | %s ABSORB->HEAL%s",
+            action, game_element_name(element),
+            magical && reflectable &&
+            has_status(actor_statuses(game, target),
+                       FANTASY_STATUS_REFLECT) ?
+            " | REFLECT->CASTER" : "");
+    else if (physical && element == FANTASY_ELEMENT_NONE)
+        (void)snprintf(
+            text, text_size,
+            "FCST HIT OK | %s | COUNTER %s",
+            row,
+            battle_counter_observed(game, target.actor_id) ?
+            "SEEN" : "?");
+    else
+        (void)snprintf(
+            text, text_size,
+            "FCST %.10s OK | %s %s%s | COUNTER %s",
+            action,
+            element == FANTASY_ELEMENT_NONE ?
+            "NON-ELEMENTAL" : game_element_name(element),
+            battle_log_element_outcome_name(affinity),
+            magical && reflectable &&
+            has_status(actor_statuses(game, target),
+                       FANTASY_STATUS_REFLECT) ?
+            " | REFLECT->CASTER" : "",
+            battle_counter_observed(game, target.actor_id) ?
+            "SEEN" : "?");
+    return true;
+}
+
 static void apply_signature_payload(
     game_state *game, fantasy_actor_ref source,
     const fantasy_signature_command_data *command,
@@ -6717,8 +7512,21 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         target = first_living_enemy(game);
     if ((command == FANTASY_COMMAND_ATTACK ||
          command == FANTASY_COMMAND_SCAN) &&
-        target < 0)
-        return GAME_EVENT_NONE;
+        target < 0) {
+        fantasy_target_request request = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1
+        };
+        format_invalid_target_explanation(
+            &request,
+            command == FANTASY_COMMAND_ATTACK ? "ATTACK" : "SCAN",
+            game->message, sizeof game->message);
+        game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
+        return GAME_EVENT_ERROR;
+    }
     if (command == FANTASY_COMMAND_SKILL) {
         const fantasy_spell_data *spell;
         fantasy_actor_ref source = {
@@ -6726,14 +7534,34 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         };
         fantasy_target_request request;
         if (game->selected_spell < 0 ||
-            game->selected_spell >= FANTASY_SPELL_COUNT)
+            game->selected_spell >= FANTASY_SPELL_COUNT) {
+            set_message(game, "Invalid command: no spell is selected.");
             return GAME_EVENT_ERROR;
+        }
         spell = &FANTASY_SPELLS[game->selected_spell];
-        if (!member_spell_available(actor, game->selected_spell) ||
-            actor->mp < game_spell_cost(actor, game->selected_spell) ||
-            (has_status(actor->statuses, FANTASY_STATUS_SILENCE) &&
-             (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u)) {
-            set_message(game, "That spell is not learned or cannot be cast now.");
+        if (!member_spell_available(actor, game->selected_spell)) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Invalid command: %.18s has not learned %.18s.",
+                game_party_name(actor->roster_id), spell->name);
+            game->atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
+            return GAME_EVENT_ERROR;
+        }
+        if (actor->mp < game_spell_cost(actor, game->selected_spell)) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Invalid command: %s costs %d MP; %.18s has %d.",
+                spell->name, game_spell_cost(actor, game->selected_spell),
+                game_party_name(actor->roster_id), actor->mp);
+            game->atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
+            return GAME_EVENT_ERROR;
+        }
+        if (has_status(actor->statuses, FANTASY_STATUS_SILENCE) &&
+            (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u) {
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "Invalid command: SILENCE blocks magical %s.",
+                spell->name);
             game->atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
             return GAME_EVENT_ERROR;
         }
@@ -6744,7 +7572,9 @@ game_event game_battle_command(game_state *game, fantasy_command command)
             game->selected_party < FANTASY_PARTY_COUNT ?
             game->party[game->selected_party].actor_id : 0u);
         if (!target_request_has_candidate(game, source, &request)) {
-            set_message(game, "That spell has no valid target.");
+            format_invalid_target_explanation(
+                &request, spell->name,
+                game->message, sizeof game->message);
             game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
             return GAME_EVENT_ERROR;
         }
@@ -6787,8 +7617,10 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         request = signature_target(
             &FANTASY_SIGNATURE_COMMANDS[unique_command], &pending);
         if (!target_request_has_candidate(game, source, &request)) {
-            set_message(
-                game, "That signature command has no valid target.");
+            format_invalid_target_explanation(
+                &request,
+                FANTASY_SIGNATURE_COMMANDS[unique_command].name,
+                game->message, sizeof game->message);
             game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
             return GAME_EVENT_ERROR;
         }
@@ -6821,7 +7653,9 @@ game_event game_battle_command(game_state *game, fantasy_command command)
             game->selected_party < FANTASY_PARTY_COUNT ?
             game->party[game->selected_party].actor_id : 0u);
         if (!target_request_has_candidate(game, source, &request)) {
-            set_message(game, "That summon has no valid target.");
+            format_invalid_target_explanation(
+                &request, FANTASY_SUMMONS[game->selected_summon].name,
+                game->message, sizeof game->message);
             game->atb_context = FANTASY_ATB_CONTEXT_TARGET_SELECT;
             return GAME_EVENT_ERROR;
         }
@@ -10237,18 +11071,34 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         }
         if (entry->kind == FANTASY_LOG_DAMAGE ||
             entry->kind == FANTASY_LOG_HEAL) {
+            bool explained =
+                (entry->flags & FANTASY_LOG_FORMAT_EXPLAINED) != 0u;
+            unsigned int shift =
+                explained ? FANTASY_LOG_ELEMENT_OUTCOME_SHIFT :
+                FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT;
             uint32_t outcome =
-                (entry->flags >> FANTASY_LOG_ELEMENT_OUTCOME_SHIFT) &
+                (entry->flags >> shift) &
                 UINT32_C(0xff);
-            uint32_t allowed =
+            uint32_t allowed = explained ?
+                FANTASY_EFFECT_FLAG_MASK_ALL |
+                FANTASY_LOG_DAMAGE_DETAIL_MASK |
+                FANTASY_LOG_FORMAT_EXPLAINED |
+                (UINT32_C(0xff) <<
+                 FANTASY_LOG_ELEMENT_OUTCOME_SHIFT) :
                 FANTASY_EFFECT_FLAG_MASK_ALL |
                 (UINT32_C(0xff) <<
-                 FANTASY_LOG_ELEMENT_OUTCOME_SHIFT);
+                 FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT);
             if (outcome > (uint32_t)FANTASY_ELEMENT_ABSORB ||
                 (entry->flags & ~allowed) != 0u)
                 message = "battle damage log flags are invalid";
         } else if (entry->kind == FANTASY_LOG_STATUS) {
-            if ((entry->flags & ~FANTASY_STATUS_MASK_ALL) != 0u)
+            uint32_t allowed =
+                FANTASY_STATUS_MASK_ALL |
+                FANTASY_LOG_STATUS_RESULT_MASK |
+                FANTASY_LOG_FORMAT_EXPLAINED;
+            if ((entry->flags & FANTASY_LOG_FORMAT_EXPLAINED) != 0u ?
+                (entry->flags & ~allowed) != 0u :
+                (entry->flags & ~FANTASY_STATUS_MASK_ALL) != 0u)
                 message = "battle status log flags are invalid";
         } else if (entry->kind == FANTASY_LOG_REACTION) {
             uint32_t allowed =
@@ -23785,6 +24635,565 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
     if (game_save_encode(&game, payload) != GAME_SAVE_BYTES)
         return fail_test(error, error_size, "long-form save encoding failed");
     if (hash) *hash = kilixstate_crc32(payload, sizeof payload);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+enum {
+    BATTLE_EXPLANATION_INVALID = UINT32_C(1) << 0,
+    BATTLE_EXPLANATION_ROW = UINT32_C(1) << 1,
+    BATTLE_EXPLANATION_ELEMENT = UINT32_C(1) << 2,
+    BATTLE_EXPLANATION_ABSORB = UINT32_C(1) << 3,
+    BATTLE_EXPLANATION_REFLECT = UINT32_C(1) << 4,
+    BATTLE_EXPLANATION_CONDITION = UINT32_C(1) << 5,
+    BATTLE_EXPLANATION_COUNTER = UINT32_C(1) << 6,
+    BATTLE_EXPLANATION_LEARNING = UINT32_C(1) << 7,
+    BATTLE_EXPLANATION_REWARD = UINT32_C(1) << 8
+};
+
+static int test_explanation_spell_for_element(
+    fantasy_element element, int *actor_index)
+{
+    int actor;
+    int spell;
+    for (actor = 0; actor < FANTASY_PARTY_COUNT; ++actor)
+        for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+            if (FANTASY_SPELLS[spell].effect == FANTASY_EFFECT_DAMAGE &&
+                FANTASY_SPELLS[spell].element == element &&
+                (allowed_spells(
+                     actor) &
+                 (UINT32_C(1) << (unsigned int)spell)) != 0u) {
+                if (actor_index) *actor_index = actor;
+                return spell;
+            }
+    return -1;
+}
+
+static bool test_battle_explanation_fixture(
+    uint8_t report[64], char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    fantasy_actor_ref source;
+    fantasy_actor_ref target;
+    fantasy_effect effect;
+    fantasy_resolution resolution;
+    const fantasy_battle_log_entry *entry;
+    uint8_t payload[GAME_SAVE_BYTES];
+    char forecast[192];
+    char log_text[256];
+    char invalid_message[128];
+    char reward_message[128];
+    uint32_t coverage = 0u;
+    uint32_t text_digest = UINT32_C(2166136261);
+    uint32_t row_flags = 0u;
+    uint32_t percentage_flags = 0u;
+    uint32_t legacy_flags;
+    uint32_t weak_vector = 0u;
+    uint32_t absorb_vector = 0u;
+    uint32_t condition_vector = 0u;
+    uint32_t counter_kind = 0u;
+    size_t report_offset = 0u;
+    int weak_kind = -1;
+    int absorb_kind = -1;
+    int reflect_kind = -1;
+    int condition_kind = -1;
+    int counter_enemy = -1;
+    fantasy_element weak_element = FANTASY_ELEMENT_NONE;
+    fantasy_element absorb_element = FANTASY_ELEMENT_NONE;
+    fantasy_status immune_status = FANTASY_STATUS_NONE;
+    int actor;
+    int spell;
+    int kind;
+    int status;
+
+    for (kind = 0; kind < FANTASY_ENEMY_CATALOG_COUNT; ++kind) {
+        const fantasy_enemy_data *data = &FANTASY_ENEMY_CATALOG[kind];
+        fantasy_element element;
+        if (reflect_kind < 0 &&
+            (data->traits & FANTASY_TRAIT_COUNTER) == 0u)
+            reflect_kind = kind;
+        if (counter_enemy < 0 &&
+            (data->traits & FANTASY_TRAIT_COUNTER) != 0u)
+            counter_enemy = kind;
+        for (element = FANTASY_ELEMENT_FIRE;
+             element < FANTASY_ELEMENT_COUNT;
+             element = (fantasy_element)(element + 1)) {
+            if (weak_kind < 0 &&
+                (data->weak_elements &
+                 FANTASY_ELEMENT_BIT(element)) != 0u) {
+                weak_kind = kind;
+                weak_element = element;
+            }
+            if (absorb_kind < 0 &&
+                (data->absorb_elements &
+                 FANTASY_ELEMENT_BIT(element)) != 0u &&
+                test_explanation_spell_for_element(element, NULL) >= 0) {
+                absorb_kind = kind;
+                absorb_element = element;
+            }
+        }
+        if (condition_kind < 0 && data->status_immunities != 0u)
+            for (status = FANTASY_STATUS_POISON;
+                 status < FANTASY_STATUS_COUNT; ++status)
+                if ((data->status_immunities &
+                     FANTASY_STATUS_BIT((fantasy_status)status)) != 0u) {
+                    condition_kind = kind;
+                    immune_status = (fantasy_status)status;
+                    break;
+                }
+    }
+    if (weak_kind < 0 || absorb_kind < 0 || reflect_kind < 0 ||
+        condition_kind < 0 || counter_enemy < 0)
+        return fail_test(
+            error, error_size,
+            "battle explanation catalog fixtures are incomplete");
+
+    game_init(&game);
+    actor = FANTASY_JOB_WHITE_MAGE;
+    game.party[actor].learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_RETURN;
+    game.party[actor].mp = game.party[actor].max_mp;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER ||
+        !test_ready_party_actor(&game, actor))
+        return fail_test(
+            error, error_size,
+            "invalid-target explanation setup failed");
+    game.selected_spell = FANTASY_SPELL_RETURN;
+    game.selected_party = 0;
+    game.input_command_cursor = FANTASY_COMMAND_SKILL;
+    if (!game_battle_forecast_text(
+            &game, forecast, sizeof forecast) ||
+        strstr(forecast, "Invalid target") == NULL ||
+        strstr(forecast, "fallen ally") == NULL ||
+        game_battle_command(&game, FANTASY_COMMAND_SKILL) !=
+            GAME_EVENT_ERROR ||
+        strstr(game.message, "Invalid target") == NULL ||
+        strstr(game.message, "fallen ally") == NULL ||
+        game.battle_action.active)
+        return fail_test(
+            error, error_size,
+            "invalid-target explanation is not causal");
+    (void)snprintf(
+        invalid_message, sizeof invalid_message, "%s", game.message);
+    coverage |= BATTLE_EXPLANATION_INVALID;
+    text_digest =
+        (text_digest ^ kilixstate_crc32(
+             (const uint8_t *)forecast, strlen(forecast))) *
+        UINT32_C(16777619);
+
+    game_init(&game);
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size, "row explanation setup failed");
+    actor = 0;
+    while (actor < FANTASY_PARTY_COUNT &&
+           (game_member_gear_hooks(&game.party[actor]) &
+            FANTASY_GEAR_HOOK_RANGED) != 0u)
+        actor++;
+    if (actor >= FANTASY_PARTY_COUNT)
+        return fail_test(
+            error, error_size, "row explanation lacks a melee actor");
+    game.party[actor].row = 1;
+    game.active_member = actor;
+    game.input_command_cursor = FANTASY_COMMAND_ATTACK;
+    source = test_party_actor(&game, actor);
+    target = test_enemy_actor(&game, 0);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_DAMAGE,
+        .target = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = target.actor_id
+        },
+        .power = 20,
+        .chance = UINT16_MAX,
+        .flags = FANTASY_EFFECT_FLAG_PHYSICAL |
+                 FANTASY_EFFECT_FLAG_NO_REACTION
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    entry = game_battle_log_recent(&game, 0);
+    if (!entry ||
+        !game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "ROW back melee x1/2") == NULL ||
+        !game_battle_forecast_text(
+            &game, forecast, sizeof forecast) ||
+        strstr(forecast, "ROW back melee x1/2") == NULL)
+        return fail_test(
+            error, error_size, "row explanation is incomplete");
+    row_flags = entry->flags;
+    coverage |= BATTLE_EXPLANATION_ROW;
+    text_digest =
+        (text_digest ^ kilixstate_crc32(
+             (const uint8_t *)log_text, strlen(log_text))) *
+        UINT32_C(16777619);
+
+    effect.power = 25;
+    effect.flags =
+        FANTASY_EFFECT_FLAG_MAGICAL |
+        FANTASY_EFFECT_FLAG_PERCENTAGE |
+        FANTASY_EFFECT_FLAG_NO_REACTION;
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    entry = game_battle_log_recent(&game, 0);
+    if (!entry ||
+        (entry->flags & FANTASY_LOG_FORMAT_EXPLAINED) == 0u ||
+        (entry->flags & FANTASY_EFFECT_FLAG_PERCENTAGE) == 0u ||
+        battle_log_element_outcome(entry) != FANTASY_ELEMENT_NORMAL ||
+        !game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "WEAK") != NULL)
+        return fail_test(
+            error, error_size,
+            "percentage log outcome overlaps effect flags");
+    percentage_flags = entry->flags;
+
+    if (!test_prepare_enemy_ai_kind(&game, weak_kind))
+        return fail_test(
+            error, error_size, "element explanation setup failed");
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_DAMAGE,
+        .target = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = target.actor_id
+        },
+        .power = 20,
+        .elements = FANTASY_ELEMENT_BIT(weak_element),
+        .chance = UINT16_MAX,
+        .flags = FANTASY_EFFECT_FLAG_MAGICAL |
+                 FANTASY_EFFECT_FLAG_NO_REACTION
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "WEAK") == NULL ||
+        strstr(log_text, game_element_name(weak_element)) == NULL)
+        return fail_test(
+            error, error_size, "element explanation is incomplete");
+    weak_vector =
+        (uint32_t)weak_kind |
+        ((uint32_t)weak_element << 16u);
+    coverage |= BATTLE_EXPLANATION_ELEMENT;
+
+    if (!test_prepare_enemy_ai_kind(&game, absorb_kind))
+        return fail_test(
+            error, error_size, "absorb explanation setup failed");
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect.target.selected_actor_id = target.actor_id;
+    effect.elements = FANTASY_ELEMENT_BIT(absorb_element);
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    game.bestiary_scanned[(unsigned int)absorb_kind / 32u] |=
+        UINT32_C(1) << ((unsigned int)absorb_kind % 32u);
+    spell = test_explanation_spell_for_element(
+        absorb_element, &actor);
+    if (spell < 0)
+        return fail_test(
+            error, error_size,
+            "absorb explanation lacks an authored spell");
+    game.active_member = actor;
+    game.party[actor].learned_spells |=
+        UINT32_C(1) << (unsigned int)spell;
+    game.party[actor].mp = game.party[actor].max_mp;
+    game.selected_spell = spell;
+    game.input_command_cursor = FANTASY_COMMAND_SKILL;
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "ABSORBS") == NULL ||
+        !game_battle_forecast_text(
+            &game, forecast, sizeof forecast) ||
+        strstr(forecast, "ABSORB->HEAL") == NULL)
+        return fail_test(
+            error, error_size, "absorb explanation is incomplete");
+    absorb_vector =
+        (uint32_t)absorb_kind |
+        ((uint32_t)absorb_element << 16u);
+    coverage |= BATTLE_EXPLANATION_ABSORB;
+
+    if (!test_prepare_enemy_ai_kind(&game, reflect_kind))
+        return fail_test(
+            error, error_size, "reflect explanation setup failed");
+    spell = -1;
+    actor = -1;
+    for (kind = 0; kind < FANTASY_SPELL_COUNT && spell < 0; ++kind)
+        if (FANTASY_SPELLS[kind].effect == FANTASY_EFFECT_DAMAGE &&
+            (FANTASY_SPELLS[kind].flags &
+             (FANTASY_SPELL_FLAG_MAGICAL |
+              FANTASY_SPELL_FLAG_REFLECTABLE)) ==
+            (FANTASY_SPELL_FLAG_MAGICAL |
+             FANTASY_SPELL_FLAG_REFLECTABLE))
+            for (status = 0; status < FANTASY_PARTY_COUNT; ++status)
+                if ((allowed_spells(status) &
+                     (UINT32_C(1) << (unsigned int)kind)) != 0u) {
+                    spell = kind;
+                    actor = status;
+                    break;
+                }
+    if (spell < 0 || actor < 0)
+        return fail_test(
+            error, error_size,
+            "reflect explanation lacks a reflectable spell");
+    source = test_party_actor(&game, actor);
+    target = test_enemy_actor(&game, 0);
+    set_status(
+        &game.enemies[0].statuses,
+        game.enemies[0].status_ticks,
+        FANTASY_STATUS_REFLECT, 0u);
+    effect = spell_effect(
+        &FANTASY_SPELLS[spell], target.actor_id,
+        game.party[actor].actor_id);
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    game.active_member = actor;
+    game.party[actor].learned_spells |=
+        UINT32_C(1) << (unsigned int)spell;
+    game.party[actor].mp = game.party[actor].max_mp;
+    game.selected_spell = spell;
+    game.input_command_cursor = FANTASY_COMMAND_SKILL;
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "REFLECT:") == NULL ||
+        !game_battle_forecast_text(
+            &game, forecast, sizeof forecast) ||
+        strstr(forecast, "REFLECT->CASTER") == NULL)
+        return fail_test(
+            error, error_size, "reflect explanation is incomplete");
+    coverage |= BATTLE_EXPLANATION_REFLECT;
+
+    if (!test_prepare_enemy_ai_kind(&game, condition_kind))
+        return fail_test(
+            error, error_size, "condition explanation setup failed");
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_ADD_STATUS,
+        .target = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = target.actor_id
+        },
+        .status = immune_status,
+        .chance = UINT16_MAX,
+        .duration_ticks = 3u
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "RESISTS condition") == NULL ||
+        strstr(log_text, game_status_name(immune_status)) == NULL)
+        return fail_test(
+            error, error_size,
+            "condition resistance explanation is incomplete");
+    effect.chance = 0u;
+    effect.status = immune_status == FANTASY_STATUS_POISON ?
+                    FANTASY_STATUS_SLOW : FANTASY_STATUS_POISON;
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "MISSES") == NULL)
+        return fail_test(
+            error, error_size,
+            "condition miss explanation is incomplete");
+    condition_vector =
+        (uint32_t)condition_kind |
+        ((uint32_t)immune_status << 16u);
+    coverage |= BATTLE_EXPLANATION_CONDITION;
+
+    if (!test_prepare_enemy_ai_kind(&game, counter_enemy))
+        return fail_test(
+            error, error_size, "counter explanation setup failed");
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_DAMAGE,
+        .target = {
+            .mode = FANTASY_TARGET_SINGLE_ENEMY,
+            .selection = FANTASY_SELECTION_MANUAL,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = 1,
+            .selected_actor_id = target.actor_id
+        },
+        .power = 1,
+        .chance = UINT16_MAX,
+        .flags = FANTASY_EFFECT_FLAG_PHYSICAL
+    };
+    resolution = (fantasy_resolution){0};
+    apply_effect(&game, source, &effect, &resolution);
+    game.active_member = 0;
+    game.input_command_cursor = FANTASY_COMMAND_ATTACK;
+    if (!game_battle_log_text(
+            &game, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "COUNTER:") == NULL ||
+        !game_battle_forecast_text(
+            &game, forecast, sizeof forecast) ||
+        strstr(forecast, "COUNTER SEEN") == NULL)
+        return fail_test(
+            error, error_size, "counter explanation is incomplete");
+    counter_kind = (uint32_t)counter_enemy;
+    coverage |= BATTLE_EXPLANATION_COUNTER;
+
+    game_init(&game);
+    if (!game_roster_set_condition(
+            &game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY))
+        return fail_test(
+            error, error_size, "learning explanation reserve setup failed");
+    {
+        fantasy_party_member *learner =
+            game_roster_member_mut(&game, FANTASY_ROSTER_NYRA);
+        int lesson;
+        if (!learner || learner->equipped_summon < 0 ||
+            learner->equipped_summon >= FANTASY_SUMMON_COUNT ||
+            FANTASY_SUMMONS[learner->equipped_summon].spell_count < 1)
+            return fail_test(
+                error, error_size,
+                "learning explanation lesson setup failed");
+        lesson =
+            FANTASY_SUMMONS[learner->equipped_summon].spells[0];
+        if (lesson < 0 || lesson >= FANTASY_SPELL_COUNT ||
+            (learner->learned_spells &
+             (UINT32_C(1) << (unsigned int)lesson)) != 0u)
+            return fail_test(
+                error, error_size,
+                "learning explanation needs an unlearned lesson");
+        learner->spell_progress[lesson] =
+            FANTASY_SPELL_PROGRESS_MAX - 1u;
+        spell = lesson;
+    }
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "learning explanation battle setup failed");
+    for (kind = 0; kind < game.enemy_count; ++kind)
+        apply_hp_change(
+            &game, test_enemy_actor(&game, kind),
+            -game.enemies[kind].hp);
+    complete_battle(&game);
+    if (strstr(game.message, "defeated foes") == NULL ||
+        strstr(game.message, "active/reserve/KO-guest 100/50/0%") == NULL ||
+        strstr(game.message, "learned") == NULL ||
+        strstr(game.message, game_spell_name(spell)) == NULL ||
+        strstr(game.message, "LP") == NULL)
+        return fail_test(
+            error, error_size,
+            "learning or reward explanation is incomplete");
+    (void)snprintf(
+        reward_message, sizeof reward_message, "%s", game.message);
+    coverage |=
+        BATTLE_EXPLANATION_LEARNING |
+        BATTLE_EXPLANATION_REWARD;
+
+    if (!test_prepare_enemy_ai_kind(&game, weak_kind))
+        return fail_test(
+            error, error_size, "legacy log compatibility setup failed");
+    game.battle_log_head = 0;
+    game.battle_log_count = 0;
+    (void)memset(game.battle_log, 0, sizeof game.battle_log);
+    source = test_party_actor(&game, 0);
+    target = test_enemy_actor(&game, 0);
+    legacy_flags =
+        FANTASY_EFFECT_FLAG_MAGICAL |
+        ((uint32_t)FANTASY_ELEMENT_RESIST <<
+         FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT);
+    append_battle_log(
+        &game, FANTASY_LOG_DAMAGE, source, target, 12,
+        weak_element, legacy_flags);
+    if (!game_validate(&game, error, error_size) ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        !game_battle_log_text(
+            &restored, 0, log_text, sizeof log_text) ||
+        strstr(log_text, "RESIST") == NULL)
+        return fail_test(
+            error, error_size,
+            "legacy battle log did not validate, save, and render");
+
+    if (coverage != UINT32_C(0x1ff))
+        return fail_test(
+            error, error_size,
+            "battle explanation category coverage is incomplete");
+    text_digest =
+        (text_digest ^ kilixstate_crc32(
+             (const uint8_t *)reward_message,
+             strlen(reward_message))) *
+        UINT32_C(16777619);
+    text_digest =
+        (text_digest ^ kilixstate_crc32(
+             (const uint8_t *)invalid_message,
+             strlen(invalid_message))) *
+        UINT32_C(16777619);
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x4558504c));
+    test_special_report_field(report, &report_offset, coverage);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_LOG_ELEMENT_OUTCOME_SHIFT);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT);
+    test_special_report_field(
+        report, &report_offset, FANTASY_LOG_FORMAT_EXPLAINED);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_LOG_STATUS_RESULT_SHIFT);
+    test_special_report_field(report, &report_offset, row_flags);
+    test_special_report_field(
+        report, &report_offset, percentage_flags);
+    test_special_report_field(report, &report_offset, weak_vector);
+    test_special_report_field(report, &report_offset, absorb_vector);
+    test_special_report_field(report, &report_offset, condition_vector);
+    test_special_report_field(report, &report_offset, counter_kind);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_BATTLE_LOG_CAPACITY |
+        ((uint32_t)FANTASY_LOG_KIND_COUNT << 16u));
+    test_special_report_field(report, &report_offset, text_digest);
+    test_special_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)reward_message,
+            strlen(reward_message)));
+    test_special_report_field(report, &report_offset, legacy_flags);
+    if (report_offset != 64u)
+        return fail_test(
+            error, error_size,
+            "battle explanation report length drifted");
+    return true;
+}
+
+bool game_battle_explanation_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[64] = {0};
+    uint8_t second[64] = {0};
+    if (!test_battle_explanation_fixture(
+            first, error, error_size) ||
+        !test_battle_explanation_fixture(
+            second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "battle explanation deterministic replays diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
 }

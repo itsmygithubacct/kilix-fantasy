@@ -620,83 +620,6 @@ static const char *affinity_name(fantasy_element_outcome outcome)
     }
 }
 
-static const char *battle_actor_name(const game_state *game,
-                                     uint32_t actor_id,
-                                     char fallback[16])
-{
-    int index;
-    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
-        if (game->party[index].actor_id == actor_id)
-            return game_active_party_name(game, index);
-    for (index = 0; index < game->enemy_count; ++index)
-        if (game->enemies[index].actor_id == actor_id)
-            return game_enemy_name(game->enemies[index].kind);
-    (void)snprintf(fallback, 16u, "A%u", actor_id);
-    return fallback;
-}
-
-static const char *reaction_name(uint32_t flags)
-{
-    if ((flags & FANTASY_TRAIT_INTERCEPT) != 0u) return "INTERCEPT";
-    if ((flags & FANTASY_TRAIT_COVER) != 0u) return "COVER";
-    if ((flags & FANTASY_TRAIT_COUNTER) != 0u) return "COUNTER";
-    if ((flags & FANTASY_TRAIT_FINAL_ACTION) != 0u) return "FINAL";
-    if ((flags & FANTASY_TRAIT_REPLACE_ATTACK) != 0u) return "REPLACE";
-    if ((flags & FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)) != 0u)
-        return "REFLECT";
-    return "REACTION";
-}
-
-static void format_battle_log(const game_state *game, char *text,
-                              size_t text_size)
-{
-    const fantasy_battle_log_entry *entry =
-        game_battle_log_recent(game, 0);
-    char source_fallback[16];
-    char target_fallback[16];
-    const char *source;
-    const char *target;
-    if (!text || text_size == 0u) return;
-    if (!entry) {
-        (void)snprintf(text, text_size, "LOG: awaiting first effect");
-        return;
-    }
-    source = battle_actor_name(game, entry->source_actor_id,
-                               source_fallback);
-    target = battle_actor_name(game, entry->target_actor_id,
-                               target_fallback);
-    if (entry->kind == FANTASY_LOG_DAMAGE ||
-        entry->kind == FANTASY_LOG_HEAL) {
-        fantasy_element_outcome outcome =
-            (fantasy_element_outcome)
-            ((entry->flags >> FANTASY_LOG_ELEMENT_OUTCOME_SHIFT) &
-             UINT32_C(0xff));
-        (void)snprintf(
-            text, text_size, "LOG: %.12s > %.12s %c%d %s %s",
-            source, target,
-            entry->kind == FANTASY_LOG_DAMAGE ? '-' : '+',
-            entry->amount, game_element_name(entry->element),
-            affinity_name(outcome));
-    } else if (entry->kind == FANTASY_LOG_STATUS) {
-        (void)snprintf(text, text_size, "LOG: %.12s > %.12s STATUS %s",
-                       source, target,
-                       game_status_mask_name(
-                           entry->flags & FANTASY_STATUS_MASK_ALL));
-    } else if (entry->kind == FANTASY_LOG_REACTION) {
-        (void)snprintf(text, text_size, "LOG: %.12s %s > %.12s",
-                       source, reaction_name(entry->flags), target);
-    } else if (entry->kind == FANTASY_LOG_SCAN) {
-        (void)snprintf(text, text_size, "LOG: SCAN %.15s HP %d",
-                       target, entry->amount);
-    } else if (entry->kind == FANTASY_LOG_TRANSFORM) {
-        (void)snprintf(text, text_size, "LOG: %.15s FORM/ADD %d",
-                       target, entry->amount);
-    } else {
-        (void)snprintf(text, text_size, "LOG: OBJECTIVE %d",
-                       entry->amount);
-    }
-}
-
 static float enemy_screen_x(const game_state *game, int index)
 {
     if (game->formation == FANTASY_FORMATION_PREEMPTIVE) return 266.0f;
@@ -1005,12 +928,14 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
             "RELAXED", "SLOW", "STANDARD", "FAST", "URGENT"
         };
         (void)snprintf(
-            label, sizeof label, "A%u %s/%s%s // %s // Q%d %s",
+            label, sizeof label,
+            "A%u %s/%s%s // %.10s/%.10s // Q%d %s",
             game->atb_tick,
             game->atb_mode == FANTASY_ATB_ACTIVE ? "ACTIVE" : "WAIT",
             speed_names[game->battle_speed],
             game->manual_pause != 0 || game->focused == 0 ? "/PAUSED" : "",
             game_formation_name(game->formation),
+            game_objective_name(game->objective),
             game->ready_count,
             game->ready_count > 0 ?
             game_active_party_name(game, game->active_member) : "FILLING");
@@ -1704,7 +1629,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     ki_td_view world_view;
     sr_canvas *canvas;
     char status[128];
-    char message[96];
+    char message[128];
     uint32_t accent;
     kilix_ui_style frame_style;
     kilix_ui_style header_style;
@@ -1773,27 +1698,40 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             accent, title_scale(&ui_view));
     text_at(canvas, &ui_view, 163.0f, 14.0f, GAME_PROFILE.tagline,
             GAME_PROFILE.text, 1);
-    (void)snprintf(message, sizeof message, "%.83s", game->message);
-    text_at(canvas, &ui_view, 22.0f, 169.0f, message, GAME_PROFILE.text, 1);
-    if (game->mode == GAME_MODE_ENCOUNTER) {
-        (void)snprintf(
-            status, sizeof status, "%s // %s // FX %d DEPTH %d%s",
-            game_formation_name(game->formation),
-            game_objective_name(game->objective),
-            game->last_effect_count, game->last_reaction_depth,
-            game->resolution_capped != 0 ? " CAPPED" : "");
+    (void)snprintf(message, sizeof message, "%.119s", game->message);
+    if (game->mode != GAME_MODE_ENCOUNTER &&
+        strncmp(message, "Victory:", 8u) == 0) {
+        char lines[3][40] = {{0}};
+        size_t line_count = wrap_text(message, lines, 3u, 38u);
+        size_t line;
+        for (line = 0u; line < line_count; ++line)
+            text_at(
+                canvas, &ui_view, 22.0f,
+                169.0f + (float)line * 12.0f,
+                lines[line],
+                line == 0u ? accent : GAME_PROFILE.text, 1);
     } else {
+        text_at(
+            canvas, &ui_view, 22.0f, 169.0f,
+            message, GAME_PROFILE.text, 1);
+    }
+    if (game->mode == GAME_MODE_ENCOUNTER) {
+        (void)game_battle_forecast_text(
+            game, status, sizeof status);
+    } else if (strncmp(message, "Victory:", 8u) != 0) {
         (void)snprintf(status, sizeof status,
                        "%.20s [%.10s] // %.16s",
                        game_zone_name(game), game_zone_kind(game),
                        game_world_state_name(game));
     }
-    text_at(canvas, &ui_view, 22.0f, 185.0f, status, accent, 1);
+    if (game->mode == GAME_MODE_ENCOUNTER ||
+        strncmp(message, "Victory:", 8u) != 0)
+        text_at(canvas, &ui_view, 22.0f, 185.0f, status, accent, 1);
     if (game->mode == GAME_MODE_ENCOUNTER) {
-        format_battle_log(game, status, sizeof status);
+        (void)game_battle_log_text(game, 0, status, sizeof status);
         text_at(canvas, &ui_view, 22.0f, 197.0f, status,
                 GAME_PROFILE.text, 1);
-    } else {
+    } else if (strncmp(message, "Victory:", 8u) != 0) {
         (void)snprintf(status, sizeof status,
                        "PARTY %d // %.16s // GIL %d // QUEST %d",
                        game->active_party_group + 1,

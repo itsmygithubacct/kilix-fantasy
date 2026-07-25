@@ -144,6 +144,13 @@ SPECIAL_SEQUENCE_KINDS = [
 BATTLE_REWARD_DOMAINS = [
     "xp", "gil", "item", "magic-points", "event-result",
 ]
+BATTLE_EXPLANATION_CATEGORIES = [
+    "invalid-target", "row", "element", "absorb", "reflect", "condition",
+    "counter", "learning", "reward",
+]
+BATTLE_EXPLANATION_SURFACES = [
+    "pre-commit-forecast", "causal-battle-log", "post-battle-summary",
+]
 RESOLUTION_ORDER = [
     "battle-end-gate", "forced-removal", "revival", "intercept", "cover",
     "reflection", "replacement", "primary-effects", "reactions",
@@ -587,14 +594,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "schema_version", "game", "contract_version", "updated_at", "clock",
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "formations", "objectives", "special_sequences",
-            "battle_rewards", "world_transformation", "stable_ids", "save",
+            "battle_rewards", "battle_explanations",
+            "world_transformation", "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 11,
-            "rules contract version must be 11")
+    require(document["contract_version"] == 12,
+            "rules contract version must be 12")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1134,6 +1142,95 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "battle defeat policy differs",
     )
 
+    explanations = require_keys(
+        document["battle_explanations"],
+        {
+            "categories", "surfaces", "invalid_target_policy",
+            "visibility_policy", "log_capacity", "current_encoding",
+            "legacy_encoding", "audit",
+        },
+        "battle explanation contract",
+    )
+    require_exact_list(
+        explanations["categories"],
+        BATTLE_EXPLANATION_CATEGORIES,
+        "battle explanation categories",
+    )
+    require_exact_list(
+        explanations["surfaces"],
+        BATTLE_EXPLANATION_SURFACES,
+        "battle explanation surfaces",
+    )
+    require(
+        explanations["invalid_target_policy"] ==
+        "reject-before-commit-with-causal-message",
+        "battle invalid-target explanation policy differs",
+    )
+    visibility = require_keys(
+        explanations["visibility_policy"],
+        {"element", "reflect", "counter", "unseen_reactions"},
+        "battle explanation visibility policy",
+    )
+    require(
+        visibility == {
+            "element": "exact-after-scan",
+            "reflect": "visible-condition",
+            "counter": "observed-only",
+            "unseen_reactions": "hidden",
+        },
+        "battle explanation visibility policy differs",
+    )
+    require(
+        explanations["log_capacity"] == 16,
+        "battle explanation log capacity differs",
+    )
+    current_encoding = require_keys(
+        explanations["current_encoding"],
+        {
+            "marker_bit", "element_outcome_shift",
+            "status_result_shift", "effect_flags_disjoint",
+        },
+        "current battle explanation encoding",
+    )
+    require(
+        current_encoding == {
+            "marker_bit": 31,
+            "element_outcome_shift": 16,
+            "status_result_shift": 28,
+            "effect_flags_disjoint": True,
+        },
+        "current battle explanation encoding differs",
+    )
+    legacy_encoding = require_keys(
+        explanations["legacy_encoding"],
+        {"save_version", "element_outcome_shift", "readable"},
+        "legacy battle explanation encoding",
+    )
+    require(
+        legacy_encoding == {
+            "save_version": 11,
+            "element_outcome_shift": 8,
+            "readable": True,
+        },
+        "legacy battle explanation encoding differs",
+    )
+    audit = require_keys(
+        explanations["audit"],
+        {
+            "deterministic_categories", "result_summary_rates",
+            "runtime_mode",
+        },
+        "battle explanation audit",
+    )
+    require(
+        audit == {
+            "deterministic_categories": 9,
+            "result_summary_rates": [100, 50, 0],
+            "runtime_mode": "battle-explanation-test",
+        },
+        "battle explanation audit differs",
+    )
+
     transformation = require_keys(
         document["world_transformation"],
         {
@@ -1395,6 +1492,38 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "reaction depth differs from the runtime constant")
         require(effect_budget == actions["effect_budget_per_action"],
                 "effect budget differs from the runtime constant")
+        battle_log_capacity = parse_define(
+            header_text, "FANTASY_BATTLE_LOG_CAPACITY", r"([0-9]+)"
+        )
+        current_outcome_shift = parse_define(
+            header_text, "FANTASY_LOG_ELEMENT_OUTCOME_SHIFT", r"([0-9]+)u"
+        )
+        legacy_outcome_shift = parse_define(
+            header_text,
+            "FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT",
+            r"([0-9]+)u",
+        )
+        status_result_shift = parse_define(
+            header_text, "FANTASY_LOG_STATUS_RESULT_SHIFT", r"([0-9]+)u"
+        )
+        require(
+            battle_log_capacity == explanations["log_capacity"],
+            "battle log capacity differs from the explanation contract",
+        )
+        require(
+            current_outcome_shift ==
+            current_encoding["element_outcome_shift"],
+            "current log outcome shift differs from the explanation contract",
+        )
+        require(
+            legacy_outcome_shift ==
+            legacy_encoding["element_outcome_shift"],
+            "legacy log outcome shift differs from the explanation contract",
+        )
+        require(
+            status_result_shift == current_encoding["status_result_shift"],
+            "status-result shift differs from the explanation contract",
+        )
         event_variable_count = parse_define(
             header_text, "FANTASY_EVENT_VARIABLE_COUNT", r"([0-9]+)"
         )

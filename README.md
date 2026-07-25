@@ -132,8 +132,14 @@ traversable postgame. Broader content-scale production remains in progress.
   and terminal gates at CRC `abe96612`; committed revival can avert defeat,
   while party defeat outranks a simultaneous objective victory.
   Scan records discoveries in a persistent bestiary, and the on-screen
-  forecast plus circular battle log expose target, element, status, reaction,
-  transformation, and objective outcomes.
+  forecast plus circular battle log give causal target, row, element,
+  absorb, condition, reflect, counter, transformation, and objective
+  outcomes. Rejected targets name the missing eligibility before commitment;
+  elemental affinity becomes exact after Scan, visible Reflect is forecast,
+  and unobserved reactions stay hidden. Newly written log entries use
+  disjoint effect and outcome bits while active version-11 saves retain a
+  readable legacy path. `--battle-explanation-test` audits all nine
+  explanation categories twice at CRC `36bd2705`.
 - Victory credits only enemies actually defeated before the objective ends.
   Encounter data can grant capped item stacks in addition to XP, gil, and
   magic-learning points; reward-suppressed exhibitions leave all battle
@@ -143,7 +149,9 @@ traversable postgame. Broader content-scale production remains in progress.
   retain no persistent growth, and temporary forms write growth to their
   underlying roster identity without ending the form. Defeat recalls the
   party to its checkpoint and deducts twelve gil without awarding battle
-  rewards. `--battle-reward-test` freezes all five reward domains and all five
+  rewards. The post-battle summary names the defeated-enemy pool, item result,
+  active/reserve/KO-guest rates, learning points, and first newly learned
+  spell. `--battle-reward-test` freezes all five reward domains and all five
   eligibility cases at CRC `e5545aa9`.
 - Patterned enemy AI, defend/item consequences, repeated team escape, and
   multi-part bosses with phase changes and area attacks run on a deterministic
@@ -165,7 +173,7 @@ traversable postgame. Broader content-scale production remains in progress.
   and four bounded actions for every one of the 31 catalog enemies at CRC
   `ff5f03f4`. `--cadence-test` replays
   eight recorded actions through 300 render/pause/message/presentation
-  combinations at CRC `2b0fdaea`; manual pause, focus loss, and settings
+  combinations at CRC `697eefa5`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
   preserving the underlying command context. `--battle-speed-test` proves that
   all five profiles strictly order readiness pressure while leaving identical
@@ -173,7 +181,7 @@ traversable postgame. Broader content-scale production remains in progress.
   `a6c67a69`; the Relaxed setting, manual pause, and Wait mode expose
   slow-or-stop pressure controls without altering formulas.
   `--battle-settings-test` freezes the five-entry controller-navigable
-  settings panel at CRC `3587fb1b`: Wait/Active time mode, pause when an ally
+  settings panel at CRC `bb699fed`: Wait/Active time mode, pause when an ally
   becomes ready, per-roster command memory, target/ability/input cursor
   memory, and optional double-confirm turn commitment all persist in
   version-11 saves. Auto battle is intentionally not offered. Enemy turns
@@ -250,8 +258,9 @@ The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
 [content/profiles.json](content/profiles.json), and the frozen clocks, action
 order, battle-settings policy, weighted enemy-AI matrix, special-sequence and
-battle-reward policies, bounded target/effect records, event-state vocabulary,
-stable IDs, and save policy are defined by
+battle-reward policies, battle-explanation visibility and encoding, bounded
+target/effect records, event-state vocabulary, stable IDs, and save policy are
+defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
@@ -266,7 +275,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 217
+must account for every media hash. `make test-release-clean` scans all 218
 candidate public-source files, exactly 129 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 11,
+  "contract_version": 12,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -502,6 +502,48 @@
     "item_capacity": 99,
     "suppressed_policy": "no-battle-rewards",
     "defeat_policy": "checkpoint-recall-minus-12-gil"
+  },
+  "battle_explanations": {
+    "categories": [
+      "invalid-target",
+      "row",
+      "element",
+      "absorb",
+      "reflect",
+      "condition",
+      "counter",
+      "learning",
+      "reward"
+    ],
+    "surfaces": [
+      "pre-commit-forecast",
+      "causal-battle-log",
+      "post-battle-summary"
+    ],
+    "invalid_target_policy": "reject-before-commit-with-causal-message",
+    "visibility_policy": {
+      "element": "exact-after-scan",
+      "reflect": "visible-condition",
+      "counter": "observed-only",
+      "unseen_reactions": "hidden"
+    },
+    "log_capacity": 16,
+    "current_encoding": {
+      "marker_bit": 31,
+      "element_outcome_shift": 16,
+      "status_result_shift": 28,
+      "effect_flags_disjoint": true
+    },
+    "legacy_encoding": {
+      "save_version": 11,
+      "element_outcome_shift": 8,
+      "readable": true
+    },
+    "audit": {
+      "deterministic_categories": 9,
+      "result_summary_rates": [100, 50, 0],
+      "runtime_mode": "battle-explanation-test"
+    }
   },
   "world_transformation": {
     "states": [

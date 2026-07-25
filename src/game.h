@@ -77,26 +77,27 @@
 #define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x684e2fa0)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x9d0fa7a5)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2cdd4e22)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x2438aba4)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xd6146292)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x701569eb)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x38ed4b97)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xbcdc94a0)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x69508635)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
+#define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x9ba1f859)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xdd22f363)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x7b49f239)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xff5f03f4)
-#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
+#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x697eefa5)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
-#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x3587fb1b)
+#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0xbb699fed)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x84c75006)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x518a9198)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
@@ -529,7 +530,44 @@ enum {
                 FANTASY_EFFECT_FLAG_UNREFLECTABLE | \
                 FANTASY_EFFECT_FLAG_DRAIN | \
                 FANTASY_EFFECT_FLAG_PERCENTAGE))
-#define FANTASY_LOG_ELEMENT_OUTCOME_SHIFT 8u
+
+/*
+ * Version-11 saves can contain the original byte-at-eight outcome encoding.
+ * Newly emitted entries carry FANTASY_LOG_FORMAT_EXPLAINED and keep outcome
+ * data clear of effect flags such as PERCENTAGE.
+ */
+#define FANTASY_LOG_LEGACY_ELEMENT_OUTCOME_SHIFT 8u
+#define FANTASY_LOG_ELEMENT_OUTCOME_SHIFT 16u
+
+enum {
+    FANTASY_LOG_DETAIL_SOURCE_BACK = UINT32_C(1) << 24,
+    FANTASY_LOG_DETAIL_TARGET_BACK = UINT32_C(1) << 25,
+    FANTASY_LOG_DETAIL_SOURCE_BLIND = UINT32_C(1) << 26,
+    FANTASY_LOG_DETAIL_SOURCE_BERSERK = UINT32_C(1) << 27,
+    FANTASY_LOG_DETAIL_TARGET_DEFEND = UINT32_C(1) << 28,
+    FANTASY_LOG_DETAIL_TARGET_VANISH = UINT32_C(1) << 29,
+    FANTASY_LOG_DETAIL_TARGET_FLOAT = UINT32_C(1) << 30
+};
+#define FANTASY_LOG_FORMAT_EXPLAINED (UINT32_C(1) << 31)
+#define FANTASY_LOG_DAMAGE_DETAIL_MASK \
+    ((uint32_t)(FANTASY_LOG_DETAIL_SOURCE_BACK | \
+                FANTASY_LOG_DETAIL_TARGET_BACK | \
+                FANTASY_LOG_DETAIL_SOURCE_BLIND | \
+                FANTASY_LOG_DETAIL_SOURCE_BERSERK | \
+                FANTASY_LOG_DETAIL_TARGET_DEFEND | \
+                FANTASY_LOG_DETAIL_TARGET_VANISH | \
+                FANTASY_LOG_DETAIL_TARGET_FLOAT))
+
+#define FANTASY_LOG_STATUS_RESULT_SHIFT 28u
+#define FANTASY_LOG_STATUS_RESULT_MASK \
+    (UINT32_C(3) << FANTASY_LOG_STATUS_RESULT_SHIFT)
+
+typedef enum fantasy_log_status_result {
+    FANTASY_LOG_STATUS_APPLIED = 0,
+    FANTASY_LOG_STATUS_RESISTED = 1,
+    FANTASY_LOG_STATUS_REMOVED = 2,
+    FANTASY_LOG_STATUS_MISSED = 3
+} fantasy_log_status_result;
 
 typedef enum fantasy_element_outcome {
     FANTASY_ELEMENT_NORMAL = 0,
@@ -1491,6 +1529,10 @@ fantasy_element_outcome game_enemy_affinity(int kind,
 bool game_enemy_scanned(const game_state *game, int kind);
 const fantasy_battle_log_entry *game_battle_log_recent(
     const game_state *game, int offset);
+bool game_battle_log_text(
+    const game_state *game, int offset, char *text, size_t text_size);
+bool game_battle_forecast_text(
+    const game_state *game, char *text, size_t text_size);
 const char *game_item_name(int index);
 const char *game_gear_name(int index);
 int game_protected_record_count(fantasy_protected_record_kind kind);
@@ -1625,6 +1667,8 @@ bool game_special_sequence_selftest(uint32_t *hash, char *error,
                                     size_t error_size);
 bool game_battle_reward_selftest(uint32_t *hash, char *error,
                                  size_t error_size);
+bool game_battle_explanation_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 bool game_protected_goods_selftest(uint32_t *hash, char *error,
                                    size_t error_size);
 bool game_row_rules_selftest(uint32_t *hash, char *error,

@@ -138,6 +138,30 @@ static int battle_reward_test(void)
     return EXIT_SUCCESS;
 }
 
+static int battle_explanation_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_battle_explanation_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL battle-explanation: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_BATTLE_EXPLANATION_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL battle-explanation hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_BATTLE_EXPLANATION_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS battle-explanation game=%s categories=9 "
+        "visibility=scan-observed legacy=v11 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int protected_goods_test(void)
 {
     char error[160];
@@ -1459,6 +1483,7 @@ static void usage(const char *program)
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | "
         "--special-sequence-test | --battle-reward-test | "
+        "--battle-explanation-test | "
         "--protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --resolution-priority-test | "
@@ -1485,6 +1510,8 @@ int main(int argc, char **argv)
         return special_sequence_test();
     if (argc == 2 && strcmp(argv[1], "--battle-reward-test") == 0)
         return battle_reward_test();
+    if (argc == 2 && strcmp(argv[1], "--battle-explanation-test") == 0)
+        return battle_explanation_test();
     if (argc == 2 && strcmp(argv[1], "--protected-goods-test") == 0)
         return protected_goods_test();
     if (argc == 2 && strcmp(argv[1], "--row-rules-test") == 0)

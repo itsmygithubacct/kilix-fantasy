@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (62, 21, 0),
+            (63, 20, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 496)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 11)
+        self.assertEqual(report["contract_version"], 12)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -150,6 +150,29 @@ class ProfileContractTests(unittest.TestCase):
         rules["battle_rewards"]["enemy_credit"] = "all-present"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "enemy-credit policy"
+        ):
+            self.validate(rules=rules)
+
+    def test_battle_explanation_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["battle_explanations"]["categories"].remove("counter")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "battle explanation categories"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["battle_explanations"]["visibility_policy"]["counter"] = \
+            "always-visible"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "visibility policy"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["battle_explanations"]["current_encoding"][
+            "element_outcome_shift"
+        ] = 8
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "current battle explanation encoding"
         ):
             self.validate(rules=rules)
 

@@ -10,6 +10,11 @@ domains are defined in `content/rules.json`.
   flag words to the version-10 sequence, expanding durable campaign state from
   32 to 96 ordered flags. Scripted cinematics retain their parent authored
   event and resume at the next stable instruction after playback or skip.
+  Battle-log records keep the same serialized fields: newly written records
+  carry an explained-format marker, store element outcome at bit 16, and keep
+  status result at bit 28 so percentage effects cannot change the reported
+  affinity. Unmarked version-11 records remain readable through the original
+  bit-8 element-outcome decoder.
 - Version 10 (`KFTN`, 4096 bytes) stores its original 4083-byte field sequence
   and requires the remaining 13 bytes to be zero. In addition to every
   version-9 field, it records the checkpoint and current world variants,
