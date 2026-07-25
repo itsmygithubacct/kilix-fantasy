@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "campaign_id": "kilix-fantasy-crystal-road",
   "start": {"zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -9,6 +9,598 @@
     "reserve_xp_percent": 50,
     "catchup_level_gap": 2
   },
+  "spells": [
+    {
+      "id": "spell.crescent", "name": "Crescent",
+      "description": "A weapon arc shared across the opposing formation.",
+      "category": "damage", "cost": 3, "power": 15, "element": "none",
+      "effect": "damage", "target": "all-enemies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["physical"],
+      "animation": 0, "audio": 9, "ai_value": 18
+    },
+    {
+      "id": "spell.fire", "name": "Fire",
+      "description": "Focused flame against one opposing target.",
+      "category": "damage", "cost": 5, "power": 24, "element": "fire",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 1, "audio": 10, "ai_value": 30
+    },
+    {
+      "id": "spell.blizzard", "name": "Blizzard",
+      "description": "Focused ice against one opposing target.",
+      "category": "damage", "cost": 6, "power": 27, "element": "ice",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 2, "audio": 10, "ai_value": 32
+    },
+    {
+      "id": "spell.cure", "name": "Cure",
+      "description": "Restore one ally in battle or in the field.",
+      "category": "healing", "cost": 5, "power": 31, "element": "holy",
+      "effect": "heal", "target": "single-ally", "status": "none",
+      "chance": 65535, "duration": 0,
+      "flags": ["magical", "reflectable", "field"],
+      "animation": 3, "audio": 10, "ai_value": 36
+    },
+    {
+      "id": "spell.esuna", "name": "Esuna",
+      "description": "Clear removable conditions from one ally.",
+      "category": "status-cure", "cost": 4, "power": 0, "element": "holy",
+      "effect": "remove-status", "target": "single-ally", "status": "none",
+      "chance": 65535, "duration": 0,
+      "flags": ["magical", "reflectable", "field"],
+      "animation": 4, "audio": 10, "ai_value": 28
+    },
+    {
+      "id": "spell.thunder", "name": "Thunder",
+      "description": "Focused lightning against one opposing target.",
+      "category": "damage", "cost": 8, "power": 34, "element": "lightning",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 5, "audio": 10, "ai_value": 39
+    },
+    {
+      "id": "spell.tide", "name": "Tide",
+      "description": "A rising current crosses the opposing formation.",
+      "category": "damage", "cost": 9, "power": 29, "element": "water",
+      "effect": "damage", "target": "all-enemies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 6, "audio": 10, "ai_value": 42
+    },
+    {
+      "id": "spell.stonewake", "name": "Stonewake",
+      "description": "A fault of earth rises beneath one target.",
+      "category": "damage", "cost": 8, "power": 32, "element": "earth",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 7, "audio": 10, "ai_value": 38
+    },
+    {
+      "id": "spell.gale", "name": "Gale",
+      "description": "A cutting wind reaches every opposing row.",
+      "category": "damage", "cost": 9, "power": 30, "element": "wind",
+      "effect": "damage", "target": "all-enemies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 8, "audio": 10, "ai_value": 43
+    },
+    {
+      "id": "spell.radiance", "name": "Radiance",
+      "description": "Concentrated daylight strikes one target.",
+      "category": "damage", "cost": 11, "power": 42, "element": "holy",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 9, "audio": 10, "ai_value": 48
+    },
+    {
+      "id": "spell.umbral", "name": "Umbral",
+      "description": "A shadowed margin closes around one target.",
+      "category": "damage", "cost": 11, "power": 42, "element": "shadow",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "reflectable"],
+      "animation": 10, "audio": 10, "ai_value": 48
+    },
+    {
+      "id": "spell.mend", "name": "Mend",
+      "description": "Restore the full allied formation.",
+      "category": "healing", "cost": 13, "power": 24, "element": "holy",
+      "effect": "heal", "target": "all-allies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 11, "audio": 10, "ai_value": 52
+    },
+    {
+      "id": "spell.return", "name": "Return",
+      "description": "Recall one fallen ally with a third of maximum health.",
+      "category": "revival", "cost": 14, "power": 33, "element": "holy",
+      "effect": "revive", "target": "dead-ally", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 12, "audio": 10, "ai_value": 70
+    },
+    {
+      "id": "spell.haste", "name": "Haste",
+      "description": "Accelerate one ally's time gauge.",
+      "category": "buff", "cost": 8, "power": 0, "element": "wind",
+      "effect": "add-status", "target": "single-ally", "status": "haste",
+      "chance": 65535, "duration": 180, "flags": ["magical", "reflectable"],
+      "animation": 13, "audio": 10, "ai_value": 44
+    },
+    {
+      "id": "spell.slow", "name": "Slow",
+      "description": "Reduce one target's time-gauge rate.",
+      "category": "debuff", "cost": 7, "power": 0, "element": "earth",
+      "effect": "add-status", "target": "single-enemy", "status": "slow",
+      "chance": 52000, "duration": 180, "flags": ["magical", "reflectable"],
+      "animation": 14, "audio": 10, "ai_value": 38
+    },
+    {
+      "id": "spell.silence", "name": "Silence",
+      "description": "Seal reflective spellcasting on one target.",
+      "category": "debuff", "cost": 7, "power": 0, "element": "shadow",
+      "effect": "add-status", "target": "single-enemy", "status": "silence",
+      "chance": 50000, "duration": 180, "flags": ["magical", "reflectable"],
+      "animation": 15, "audio": 10, "ai_value": 35
+    },
+    {
+      "id": "spell.sleep", "name": "Sleep",
+      "description": "Attempt an immediate sleep that ends after action loss.",
+      "category": "instant", "cost": 8, "power": 0, "element": "shadow",
+      "effect": "add-status", "target": "single-enemy", "status": "sleep",
+      "chance": 46000, "duration": 120,
+      "flags": ["magical", "reflectable", "instant"],
+      "animation": 16, "audio": 10, "ai_value": 37
+    },
+    {
+      "id": "spell.drain", "name": "Drain",
+      "description": "Deal shadow damage and return the resolved amount as health.",
+      "category": "drain", "cost": 10, "power": 30, "element": "shadow",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0,
+      "flags": ["magical", "reflectable", "drain"],
+      "animation": 17, "audio": 10, "ai_value": 46
+    },
+    {
+      "id": "spell.gravity", "name": "Gravity",
+      "description": "Remove a fixed share of current health without defeating.",
+      "category": "percentage", "cost": 12, "power": 25, "element": "none",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 56000, "duration": 0,
+      "flags": ["magical", "reflectable", "percentage"],
+      "animation": 18, "audio": 10, "ai_value": 45
+    },
+    {
+      "id": "spell.vanish", "name": "Vanish",
+      "description": "Hide one ally from ordinary physical attacks.",
+      "category": "buff", "cost": 9, "power": 0, "element": "wind",
+      "effect": "add-status", "target": "single-ally", "status": "vanish",
+      "chance": 65535, "duration": 180, "flags": ["magical", "reflectable"],
+      "animation": 19, "audio": 10, "ai_value": 41
+    },
+    {
+      "id": "spell.scan", "name": "Scan",
+      "description": "Record level, health, affinities, and conditions.",
+      "category": "scan", "cost": 2, "power": 0, "element": "none",
+      "effect": "scan", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 20, "audio": 10, "ai_value": 20
+    },
+    {
+      "id": "spell.waystep", "name": "Waystep",
+      "description": "Withdraw from an escapable battle or return to a safe route.",
+      "category": "travel", "cost": 10, "power": 0, "element": "wind",
+      "effect": "escape", "target": "self", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 21, "audio": 10, "ai_value": 24
+    },
+    {
+      "id": "spell.aetherwell", "name": "Aetherwell",
+      "description": "Restore a measured amount of one ally's magic reserve.",
+      "category": "utility", "cost": 1, "power": 18, "element": "water",
+      "effect": "modify-resource", "target": "single-ally", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 22, "audio": 10, "ai_value": 30
+    },
+    {
+      "id": "spell.regen", "name": "Regen",
+      "description": "Restore health over time to one ally.",
+      "category": "buff", "cost": 8, "power": 0, "element": "holy",
+      "effect": "add-status", "target": "single-ally", "status": "regen",
+      "chance": 65535, "duration": 240, "flags": ["magical", "reflectable"],
+      "animation": 23, "audio": 10, "ai_value": 40
+    }
+  ],
+  "gear": [
+    {
+      "id": "gear.bronze-blade", "name": "Bronze Blade",
+      "description": "A reliable one-handed road blade.",
+      "slot": "weapon", "attack": 4, "defense": 0, "magic_power": 0,
+      "magic_defense": 0, "speed": 0, "max_hp": 0, "max_mp": 0,
+      "hit": 2, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["one-hand"]
+    },
+    {
+      "id": "gear.ash-staff", "name": "Ash Staff",
+      "description": "A two-handed focus with modest spell force.",
+      "slot": "weapon", "attack": 2, "defense": 0, "magic_power": 3,
+      "magic_defense": 1, "speed": 0, "max_hp": 0, "max_mp": 4,
+      "hit": 0, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["two-hand"]
+    },
+    {
+      "id": "gear.yew-rod", "name": "Yew Rod",
+      "description": "A ranged ritual rod suited to back-row casting.",
+      "slot": "weapon", "attack": 2, "defense": 0, "magic_power": 2,
+      "magic_defense": 1, "speed": 1, "max_hp": 0, "max_mp": 3,
+      "hit": 3, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["ranged"]
+    },
+    {
+      "id": "gear.steel-rondel", "name": "Steel Rondel",
+      "description": "A quick one-handed rondel with high accuracy.",
+      "slot": "weapon", "attack": 9, "defense": 0, "magic_power": 0,
+      "magic_defense": 0, "speed": 2, "max_hp": 0, "max_mp": 0,
+      "hit": 6, "evasion": 1, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["one-hand"]
+    },
+    {
+      "id": "gear.ember-rod", "name": "Ember Rod",
+      "description": "A one-handed rod that intensifies spellcraft.",
+      "slot": "weapon", "attack": 7, "defense": 0, "magic_power": 5,
+      "magic_defense": 0, "speed": 0, "max_hp": 0, "max_mp": 5,
+      "hit": 2, "evasion": 0, "resists": ["fire"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": "spell.fire", "granted_command": null,
+      "hooks": ["one-hand"]
+    },
+    {
+      "id": "gear.sage-crook", "name": "Sage Crook",
+      "description": "A two-handed crook balancing healing and defense.",
+      "slot": "weapon", "attack": 6, "defense": 1, "magic_power": 4,
+      "magic_defense": 3, "speed": -1, "max_hp": 8, "max_mp": 5,
+      "hit": 0, "evasion": 0, "resists": ["holy"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["two-hand"]
+    },
+    {
+      "id": "gear.leather-mail", "name": "Leather Mail",
+      "description": "Light body armor that leaves movement unimpeded.",
+      "slot": "body", "attack": 0, "defense": 3, "magic_power": 0,
+      "magic_defense": 1, "speed": 0, "max_hp": 8, "max_mp": 0,
+      "hit": 0, "evasion": 1, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.prism-mail", "name": "Prism Mail",
+      "description": "Body armor that disperses three common elements.",
+      "slot": "body", "attack": 0, "defense": 7, "magic_power": 0,
+      "magic_defense": 5, "speed": -2, "max_hp": 16, "max_mp": 0,
+      "hit": 0, "evasion": 0,
+      "resists": ["fire", "ice", "lightning"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.ward-charm", "name": "Ward Charm",
+      "description": "A relic that blocks poison, silence, and shadow.",
+      "slot": "relic", "attack": 0, "defense": 2, "magic_power": 0,
+      "magic_defense": 3, "speed": 0, "max_hp": 0, "max_mp": 4,
+      "hit": 0, "evasion": 0, "resists": [], "absorbs": [],
+      "immune": ["shadow"],
+      "status_immunities": ["poison", "silence"], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.reed-buckler", "name": "Reed Buckler",
+      "description": "A light shield that improves evasion.",
+      "slot": "offhand", "attack": 0, "defense": 4, "magic_power": 0,
+      "magic_defense": 1, "speed": 0, "max_hp": 0, "max_mp": 0,
+      "hit": 0, "evasion": 8, "resists": ["water"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": ["shield"]
+    },
+    {
+      "id": "gear.mirror-buckler", "name": "Mirror Buckler",
+      "description": "A shield that begins battle under reflection.",
+      "slot": "offhand", "attack": 0, "defense": 3, "magic_power": 0,
+      "magic_defense": 6, "speed": -1, "max_hp": 0, "max_mp": 0,
+      "hit": 0, "evasion": 4, "resists": ["holy"], "absorbs": [],
+      "status_immunities": [], "auto_status": "reflect",
+      "granted_spell": null, "granted_command": null, "hooks": ["shield"]
+    },
+    {
+      "id": "gear.scribe-hood", "name": "Scribe Hood",
+      "description": "A headpiece with balanced physical and magical warding.",
+      "slot": "head", "attack": 0, "defense": 2, "magic_power": 1,
+      "magic_defense": 2, "speed": 0, "max_hp": 0, "max_mp": 3,
+      "hit": 0, "evasion": 1, "resists": [], "absorbs": [],
+      "status_immunities": ["blind"], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.storm-circlet", "name": "Storm Circlet",
+      "description": "A quick headpiece that resists lightning.",
+      "slot": "head", "attack": 0, "defense": 1, "magic_power": 3,
+      "magic_defense": 2, "speed": 3, "max_hp": 0, "max_mp": 5,
+      "hit": 0, "evasion": 2, "resists": ["lightning"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": "spell.thunder", "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.rootglass-coat", "name": "Rootglass Coat",
+      "description": "Heavy body armor with earth and ice resistance.",
+      "slot": "body", "attack": 0, "defense": 10, "magic_power": 0,
+      "magic_defense": 4, "speed": -3, "max_hp": 24, "max_mp": 0,
+      "hit": 0, "evasion": -2, "resists": ["earth", "ice"], "absorbs": [],
+      "status_immunities": ["sap"], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.courier-mantle", "name": "Courier Mantle",
+      "description": "Light body armor favoring speed and evasion.",
+      "slot": "body", "attack": 0, "defense": 5, "magic_power": 1,
+      "magic_defense": 3, "speed": 5, "max_hp": 0, "max_mp": 4,
+      "hit": 0, "evasion": 7, "resists": ["wind"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.twinleaf-sigil", "name": "Twinleaf Sigil",
+      "description": "A relic enabling dual wield and adding Rig.",
+      "slot": "relic", "attack": 2, "defense": 0, "magic_power": 0,
+      "magic_defense": 0, "speed": 2, "max_hp": 0, "max_mp": 0,
+      "hit": 2, "evasion": 2, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": "command.rig",
+      "hooks": ["dual-wield", "command-add"]
+    },
+    {
+      "id": "gear.greatroad-clasp", "name": "Greatroad Clasp",
+      "description": "A relic favoring two-handed force and replacing the kit with Sounding.",
+      "slot": "relic", "attack": 6, "defense": 2, "magic_power": 0,
+      "magic_defense": 0, "speed": -2, "max_hp": 12, "max_mp": 0,
+      "hit": 1, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": "command.sounding",
+      "hooks": ["two-hand-boost", "command-replace"]
+    },
+    {
+      "id": "gear.ember-lens", "name": "Ember Lens",
+      "description": "A relic that teaches Fire while halving spell costs.",
+      "slot": "relic", "attack": 0, "defense": 0, "magic_power": 6,
+      "magic_defense": 2, "speed": 0, "max_hp": 0, "max_mp": 8,
+      "hit": 0, "evasion": 0, "resists": ["fire"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": "spell.fire", "granted_command": null,
+      "hooks": ["half-mp"]
+    },
+    {
+      "id": "gear.sentinel-knot", "name": "Sentinel Knot",
+      "description": "A relic granting cover, counter, and battle-start regeneration.",
+      "slot": "relic", "attack": 0, "defense": 4, "magic_power": 0,
+      "magic_defense": 2, "speed": -1, "max_hp": 16, "max_mp": 0,
+      "hit": 0, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "regen",
+      "granted_spell": null, "granted_command": null,
+      "hooks": ["cover", "counter"]
+    },
+    {
+      "id": "gear.tide-seal", "name": "Tide Seal",
+      "description": "A relic that absorbs water and resists fire.",
+      "slot": "relic", "attack": 0, "defense": 1, "magic_power": 2,
+      "magic_defense": 4, "speed": 0, "max_hp": 0, "max_mp": 5,
+      "hit": 0, "evasion": 0, "resists": ["fire"], "absorbs": ["water"],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": "spell.tide", "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.hush-bell", "name": "Hush Bell",
+      "description": "A relic blocking silence, sleep, and confusion.",
+      "slot": "relic", "attack": 0, "defense": 1, "magic_power": 1,
+      "magic_defense": 5, "speed": 0, "max_hp": 0, "max_mp": 6,
+      "hit": 0, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": ["silence", "sleep", "confusion"],
+      "auto_status": "none", "granted_spell": null,
+      "granted_command": null, "hooks": []
+    },
+    {
+      "id": "gear.wayfarer-thread", "name": "Wayfarer Thread",
+      "description": "A swift relic that halves ordinary encounter cadence.",
+      "slot": "relic", "attack": 0, "defense": 0, "magic_power": 0,
+      "magic_defense": 0, "speed": 8, "max_hp": 0, "max_mp": 0,
+      "hit": 0, "evasion": 10, "resists": ["wind"], "absorbs": [],
+      "status_immunities": [], "auto_status": "haste",
+      "granted_spell": "spell.waystep", "granted_command": null,
+      "hooks": ["encounter-half"]
+    },
+    {
+      "id": "gear.chorus-loop", "name": "Chorus Loop",
+      "description": "A relic adding Convene to the signature kit.",
+      "slot": "relic", "attack": 0, "defense": 0, "magic_power": 7,
+      "magic_defense": 3, "speed": 1, "max_hp": 0, "max_mp": 10,
+      "hit": 0, "evasion": 0, "resists": ["holy"], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": "spell.mend", "granted_command": "command.convene",
+      "hooks": ["command-add"]
+    },
+    {
+      "id": "gear.null-compass", "name": "Null Compass",
+      "description": "A relic suppressing ordinary encounter checks.",
+      "slot": "relic", "attack": 0, "defense": 0, "magic_power": 0,
+      "magic_defense": 1, "speed": -3, "max_hp": 0, "max_mp": 0,
+      "hit": 0, "evasion": 0, "resists": [], "absorbs": [],
+      "status_immunities": [], "auto_status": "none",
+      "granted_spell": null, "granted_command": null,
+      "hooks": ["encounter-none"]
+    }
+  ],
+  "summons": [
+    {
+      "id": "summon.reed-at-low-water", "name": "Reed at Low Water",
+      "description": "A patient current crosses every opposing row.",
+      "cost": 12, "power": 34, "element": "water", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.tide", "rate": 20}, {"spell": "spell.cure", "rate": 10}],
+      "level_bonus": {"stat": "speed", "amount": 1}, "animation": 24, "audio": 10
+    },
+    {
+      "id": "summon.lantern-stag", "name": "Lantern Stag",
+      "description": "Antlered flame charges the opposing formation.",
+      "cost": 13, "power": 38, "element": "fire", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.fire", "rate": 18}, {"spell": "spell.haste", "rate": 8}],
+      "level_bonus": {"stat": "attack", "amount": 1}, "animation": 25, "audio": 10
+    },
+    {
+      "id": "summon.hearth-under-rain", "name": "Hearth Under Rain",
+      "description": "Sheltered warmth restores the allied formation.",
+      "cost": 14, "power": 30, "element": "holy", "effect": "heal",
+      "target": "all-allies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.cure", "rate": 20}, {"spell": "spell.regen", "rate": 10}],
+      "level_bonus": {"stat": "hp", "amount": 4}, "animation": 26, "audio": 10
+    },
+    {
+      "id": "summon.bell-without-tower", "name": "Bell Without Tower",
+      "description": "A silent peal seals every opposing voice.",
+      "cost": 14, "power": 0, "element": "shadow", "effect": "add-status",
+      "target": "all-enemies", "status": "silence", "chance": 52000,
+      "duration": 180,
+      "spells": [{"spell": "spell.silence", "rate": 18}, {"spell": "spell.scan", "rate": 12}],
+      "level_bonus": {"stat": "magic", "amount": 1}, "animation": 27, "audio": 10
+    },
+    {
+      "id": "summon.moth-of-the-margin", "name": "Moth of the Margin",
+      "description": "Cold wings scatter sleep across the opposition.",
+      "cost": 15, "power": 0, "element": "ice", "effect": "add-status",
+      "target": "all-enemies", "status": "sleep", "chance": 48000,
+      "duration": 120,
+      "spells": [{"spell": "spell.blizzard", "rate": 16}, {"spell": "spell.sleep", "rate": 12}, {"spell": "spell.vanish", "rate": 7}],
+      "level_bonus": {"stat": "mp", "amount": 3}, "animation": 28, "audio": 10
+    },
+    {
+      "id": "summon.glass-orchard", "name": "Glass Orchard",
+      "description": "Crystal roots break beneath the opposing formation.",
+      "cost": 15, "power": 40, "element": "earth", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.stonewake", "rate": 18}, {"spell": "spell.gravity", "rate": 8}],
+      "level_bonus": {"stat": "hp", "amount": 5}, "animation": 29, "audio": 10
+    },
+    {
+      "id": "summon.north-window", "name": "North Window",
+      "description": "A clean gale accelerates every ally.",
+      "cost": 16, "power": 0, "element": "wind", "effect": "add-status",
+      "target": "all-allies", "status": "haste", "chance": 65535,
+      "duration": 180,
+      "spells": [{"spell": "spell.gale", "rate": 18}, {"spell": "spell.haste", "rate": 12}],
+      "level_bonus": {"stat": "speed", "amount": 1}, "animation": 30, "audio": 10
+    },
+    {
+      "id": "summon.ashwing-courier", "name": "Ashwing Courier",
+      "description": "A burning courier sweeps the opposition.",
+      "cost": 16, "power": 44, "element": "fire", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.fire", "rate": 20}, {"spell": "spell.return", "rate": 6}],
+      "level_bonus": {"stat": "attack", "amount": 2}, "animation": 31, "audio": 10
+    },
+    {
+      "id": "summon.stone-that-yielded", "name": "Stone That Yielded",
+      "description": "The yielding stone restores and steadies all allies.",
+      "cost": 17, "power": 26, "element": "earth", "effect": "heal",
+      "target": "all-allies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.stonewake", "rate": 16}, {"spell": "spell.regen", "rate": 10}],
+      "level_bonus": {"stat": "hp", "amount": 6}, "animation": 32, "audio": 10
+    },
+    {
+      "id": "summon.tide-in-a-cup", "name": "Tide in a Cup",
+      "description": "A contained sea restores allied magic reserves.",
+      "cost": 17, "power": 22, "element": "water", "effect": "modify-resource",
+      "target": "all-allies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.tide", "rate": 18}, {"spell": "spell.aetherwell", "rate": 14}, {"spell": "spell.cure", "rate": 8}],
+      "level_bonus": {"stat": "mp", "amount": 4}, "animation": 33, "audio": 10
+    },
+    {
+      "id": "summon.parliament-root", "name": "Parliament Root",
+      "description": "A council of roots clears every allied condition.",
+      "cost": 18, "power": 0, "element": "earth", "effect": "remove-status",
+      "target": "all-allies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.mend", "rate": 12}, {"spell": "spell.regen", "rate": 12}, {"spell": "spell.esuna", "rate": 18}],
+      "level_bonus": {"stat": "magic", "amount": 1}, "animation": 34, "audio": 10
+    },
+    {
+      "id": "summon.quiet-thunder", "name": "Quiet Thunder",
+      "description": "Soundless lightning slows the opposition.",
+      "cost": 18, "power": 0, "element": "lightning", "effect": "add-status",
+      "target": "all-enemies", "status": "slow", "chance": 54000,
+      "duration": 180,
+      "spells": [{"spell": "spell.thunder", "rate": 20}, {"spell": "spell.slow", "rate": 14}],
+      "level_bonus": {"stat": "magic", "amount": 2}, "animation": 35, "audio": 10
+    },
+    {
+      "id": "summon.unlost-child", "name": "Unlost Child",
+      "description": "A remembered hand returns one fallen ally.",
+      "cost": 20, "power": 50, "element": "holy", "effect": "revive",
+      "target": "dead-ally", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.return", "rate": 18}, {"spell": "spell.cure", "rate": 10}, {"spell": "spell.esuna", "rate": 8}],
+      "level_bonus": {"stat": "hp", "amount": 5}, "animation": 36, "audio": 10
+    },
+    {
+      "id": "summon.ferrymans-promise", "name": "Ferryman's Promise",
+      "description": "The ferryman carries the party from an escapable battle.",
+      "cost": 10, "power": 0, "element": "water", "effect": "escape",
+      "target": "self", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.waystep", "rate": 20}, {"spell": "spell.vanish", "rate": 8}],
+      "level_bonus": {"stat": "speed", "amount": 2}, "animation": 37, "audio": 10
+    },
+    {
+      "id": "summon.wolf-who-waited", "name": "Wolf Who Waited",
+      "description": "A patient wolf tears through one selected target.",
+      "cost": 18, "power": 58, "element": "none", "effect": "damage",
+      "target": "single-enemy", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.crescent", "rate": 20}, {"spell": "spell.haste", "rate": 10}],
+      "level_bonus": {"stat": "attack", "amount": 2}, "animation": 38, "audio": 10
+    },
+    {
+      "id": "summon.open-hand-of-noon", "name": "Open Hand of Noon",
+      "description": "Noonlight burns the opposition and steadies allies.",
+      "cost": 22, "power": 52, "element": "holy", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.radiance", "rate": 18}, {"spell": "spell.mend", "rate": 10}],
+      "level_bonus": {"stat": "magic", "amount": 2}, "animation": 39, "audio": 10
+    },
+    {
+      "id": "summon.wyrm-uncrowned", "name": "Wyrm Uncrowned",
+      "description": "Uncrowned shadow reduces every opposing life measure.",
+      "cost": 24, "power": 45, "element": "shadow", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.umbral", "rate": 18}, {"spell": "spell.gravity", "rate": 12}],
+      "level_bonus": {"stat": "mp", "amount": 5}, "animation": 40, "audio": 10
+    },
+    {
+      "id": "summon.manyroad-chorus", "name": "Manyroad Chorus",
+      "description": "Four roads answer as one non-reflective elemental chorus.",
+      "cost": 26, "power": 64, "element": "none", "effect": "damage",
+      "target": "all-enemies", "status": "none", "chance": 65535,
+      "duration": 0,
+      "spells": [{"spell": "spell.fire", "rate": 12}, {"spell": "spell.blizzard", "rate": 12}, {"spell": "spell.thunder", "rate": 12}, {"spell": "spell.gale", "rate": 12}],
+      "level_bonus": {"stat": "magic", "amount": 3}, "animation": 41, "audio": 10
+    }
+  ],
   "commands": [
     {
       "id": "command.oath",
@@ -21,7 +613,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["cover", "intercept", "counter"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": null
     },
     {
       "id": "command.weave",
@@ -34,7 +627,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["magical", "all"],
-      "sequence": [0, 1, 2]
+      "sequence": [0, 1, 2],
+      "granted_spell": "spell.gale"
     },
     {
       "id": "command.refrain",
@@ -47,7 +641,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["magical", "heal", "cleanse"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.regen"
     },
     {
       "id": "command.rig",
@@ -60,7 +655,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["physical", "all"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.fire"
     },
     {
       "id": "command.borrow",
@@ -73,7 +669,8 @@
       "resource": 0,
       "duration": 0,
       "flags": ["physical", "status"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": null
     },
     {
       "id": "command.facet",
@@ -86,7 +683,8 @@
       "resource": -1,
       "duration": 3,
       "flags": ["physical", "counter"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.blizzard"
     },
     {
       "id": "command.gloss",
@@ -99,7 +697,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["magical", "status"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.scan"
     },
     {
       "id": "command.accord",
@@ -112,7 +711,8 @@
       "resource": -1,
       "duration": 2,
       "flags": ["magical", "status"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.tide"
     },
     {
       "id": "command.traverse",
@@ -125,7 +725,8 @@
       "resource": -1,
       "duration": 2,
       "flags": ["physical"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.gale"
     },
     {
       "id": "command.measure",
@@ -138,7 +739,8 @@
       "resource": -1,
       "duration": 2,
       "flags": ["magical", "gauge", "scan"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.thunder"
     },
     {
       "id": "command.convene",
@@ -151,7 +753,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["magical", "all"],
-      "sequence": [2, 1]
+      "sequence": [2, 1],
+      "granted_spell": "spell.radiance"
     },
     {
       "id": "command.sounding",
@@ -164,7 +767,8 @@
       "resource": -1,
       "duration": 3,
       "flags": ["magical", "all", "gauge"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.tide"
     },
     {
       "id": "command.tail",
@@ -177,7 +781,8 @@
       "resource": -1,
       "duration": 2,
       "flags": ["physical"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": null
     },
     {
       "id": "command.core",
@@ -190,7 +795,8 @@
       "resource": -1,
       "duration": 1,
       "flags": ["magical"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.fire"
     },
     {
       "id": "command.crown",
@@ -203,7 +809,8 @@
       "resource": -1,
       "duration": 3,
       "flags": ["magical", "cover"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.radiance"
     },
     {
       "id": "command.survey",
@@ -216,7 +823,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["scan", "gauge"],
-      "sequence": []
+      "sequence": [],
+      "granted_spell": "spell.scan"
     },
     {
       "id": "command.tempest",
@@ -229,7 +837,8 @@
       "resource": -1,
       "duration": 0,
       "flags": ["magical", "all"],
-      "sequence": [1, 2, 0]
+      "sequence": [1, 2, 0],
+      "granted_spell": "spell.thunder"
     }
   ],
   "roster": [
@@ -237,9 +846,12 @@
       "id": "roster.arden", "name": "Arden", "job": "Road Warden",
       "role": "permanent", "control": "player",
       "base_hp": 118, "hp_growth": 10, "base_mp": 4, "mp_growth": 2,
-      "speed": 48, "attack": 13, "traits": ["cover"],
-      "equipment": [0, 3, 6, 7, 8], "magic": [0], "sprite": 0,
-      "row": 0, "weapon": 0, "armor": 6, "accessory": -1,
+      "speed": 48, "attack": 13, "magic_power": 5, "traits": ["cover"],
+      "equipment": [0, 3, 6, 7, 8, 9, 10, 11, 13, 15, 16, 18, 19, 20, 21, 22, 23],
+      "magic": [0, 13, 23],
+      "summons": ["summon.reed-at-low-water", "summon.stone-that-yielded", "summon.wolf-who-waited", "summon.wyrm-uncrowned"],
+      "sprite": 0, "row": 0, "weapon": 0, "offhand": 9, "head": 11,
+      "armor": 6, "accessory": 18, "relic2": -1, "summon": 0,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 0,
       "required": true, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.oath"]
@@ -248,9 +860,12 @@
       "id": "roster.mira", "name": "Mira", "job": "Storm Reader",
       "role": "permanent", "control": "player",
       "base_hp": 72, "hp_growth": 7, "base_mp": 27, "mp_growth": 5,
-      "speed": 42, "attack": 7, "traits": ["replace-attack"],
-      "equipment": [1, 4, 6, 7, 8], "magic": [1, 2, 5], "sprite": 2,
-      "row": 1, "weapon": 1, "armor": -1, "accessory": -1,
+      "speed": 42, "attack": 7, "magic_power": 15, "traits": ["replace-attack"],
+      "equipment": [1, 4, 6, 7, 8, 10, 11, 12, 14, 17, 19, 20, 21, 22],
+      "magic": [1, 2, 5, 6, 8, 13, 14, 17],
+      "summons": ["summon.lantern-stag", "summon.moth-of-the-margin", "summon.north-window", "summon.quiet-thunder", "summon.manyroad-chorus"],
+      "sprite": 2, "row": 1, "weapon": 1, "offhand": -1, "head": 12,
+      "armor": 14, "accessory": 17, "relic2": -1, "summon": 1,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.weave"]
@@ -259,9 +874,12 @@
       "id": "roster.sol", "name": "Sol", "job": "Namekeeper",
       "role": "permanent", "control": "player",
       "base_hp": 86, "hp_growth": 8, "base_mp": 23, "mp_growth": 4,
-      "speed": 39, "attack": 8, "traits": ["final-action"],
-      "equipment": [2, 5, 6, 7, 8], "magic": [3, 4], "sprite": 1,
-      "row": 1, "weapon": 2, "armor": -1, "accessory": 8,
+      "speed": 39, "attack": 8, "magic_power": 13, "traits": ["final-action"],
+      "equipment": [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 22],
+      "magic": [3, 4, 11, 12, 20, 22, 23],
+      "summons": ["summon.hearth-under-rain", "summon.parliament-root", "summon.unlost-child", "summon.open-hand-of-noon"],
+      "sprite": 1, "row": 1, "weapon": 2, "offhand": 10, "head": 11,
+      "armor": 7, "accessory": 8, "relic2": 20, "summon": 2,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 2,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.refrain"]
@@ -270,9 +888,12 @@
       "id": "roster.tamsin", "name": "Tamsin", "job": "Reedwright",
       "role": "permanent", "control": "player",
       "base_hp": 94, "hp_growth": 9, "base_mp": 14, "mp_growth": 3,
-      "speed": 46, "attack": 11, "traits": ["counter", "intercept"],
-      "equipment": [3, 4, 6, 7, 8], "magic": [5], "sprite": 3,
-      "row": 1, "weapon": 3, "armor": 6, "accessory": -1,
+      "speed": 46, "attack": 11, "magic_power": 8, "traits": ["counter", "intercept"],
+      "equipment": [3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 18, 19, 21, 23],
+      "magic": [5, 7, 9, 20, 21],
+      "summons": ["summon.bell-without-tower", "summon.ashwing-courier", "summon.tide-in-a-cup", "summon.ferrymans-promise"],
+      "sprite": 3, "row": 1, "weapon": 3, "offhand": 9, "head": 11,
+      "armor": 6, "accessory": 15, "relic2": 21, "summon": 3,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 3,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.rig"]
@@ -281,9 +902,12 @@
       "id": "roster.nyra", "name": "Nyra", "job": "Margin Courier",
       "role": "permanent", "control": "player",
       "base_hp": 82, "hp_growth": 8, "base_mp": 11, "mp_growth": 2,
-      "speed": 58, "attack": 12, "traits": [],
-      "equipment": [0, 3, 6, 8], "magic": [0], "sprite": 0,
-      "row": 0, "weapon": 3, "armor": 6, "accessory": -1,
+      "speed": 58, "attack": 12, "magic_power": 7, "traits": [],
+      "equipment": [0, 3, 6, 8, 9, 11, 14, 15, 18, 21, 23],
+      "magic": [0, 8, 13, 21],
+      "summons": ["summon.reed-at-low-water", "summon.north-window", "summon.ferrymans-promise", "summon.wolf-who-waited"],
+      "sprite": 0, "row": 0, "weapon": 3, "offhand": 9, "head": 11,
+      "armor": 14, "accessory": 21, "relic2": -1, "summon": 13,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.borrow"]
@@ -292,9 +916,12 @@
       "id": "roster.ilex", "name": "Ilex", "job": "Facet Cutter",
       "role": "permanent", "control": "player",
       "base_hp": 96, "hp_growth": 9, "base_mp": 18, "mp_growth": 3,
-      "speed": 47, "attack": 12, "traits": ["counter"],
-      "equipment": [0, 2, 3, 6, 7, 8], "magic": [0, 2], "sprite": 3,
-      "row": 0, "weapon": 0, "armor": 6, "accessory": -1,
+      "speed": 47, "attack": 12, "magic_power": 9, "traits": ["counter"],
+      "equipment": [0, 2, 3, 6, 7, 8, 9, 11, 13, 15, 16, 18, 19, 20],
+      "magic": [0, 2, 7, 18, 19],
+      "summons": ["summon.glass-orchard", "summon.stone-that-yielded", "summon.wyrm-uncrowned"],
+      "sprite": 3, "row": 0, "weapon": 0, "offhand": 9, "head": 11,
+      "armor": 13, "accessory": 16, "relic2": -1, "summon": 5,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.facet"]
@@ -303,9 +930,12 @@
       "id": "roster.oru", "name": "Oru", "job": "Archive Glossator",
       "role": "permanent", "control": "player",
       "base_hp": 76, "hp_growth": 7, "base_mp": 25, "mp_growth": 4,
-      "speed": 41, "attack": 7, "traits": [],
-      "equipment": [1, 2, 4, 5, 7, 8], "magic": [1, 2, 4], "sprite": 2,
-      "row": 1, "weapon": 2, "armor": -1, "accessory": 8,
+      "speed": 41, "attack": 7, "magic_power": 14, "traits": [],
+      "equipment": [1, 2, 4, 5, 7, 8, 10, 11, 12, 14, 17, 19, 20, 22],
+      "magic": [1, 2, 4, 10, 15, 16, 20],
+      "summons": ["summon.bell-without-tower", "summon.moth-of-the-margin", "summon.parliament-root", "summon.manyroad-chorus"],
+      "sprite": 2, "row": 1, "weapon": 2, "offhand": 10, "head": 12,
+      "armor": 14, "accessory": 22, "relic2": -1, "summon": 10,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.gloss"]
@@ -314,9 +944,12 @@
       "id": "roster.fen", "name": "Fen", "job": "Field Listener",
       "role": "permanent", "control": "player",
       "base_hp": 101, "hp_growth": 9, "base_mp": 16, "mp_growth": 3,
-      "speed": 45, "attack": 10, "traits": ["intercept"],
-      "equipment": [2, 3, 5, 6, 8], "magic": [3, 4], "sprite": 1,
-      "row": 0, "weapon": 3, "armor": 6, "accessory": -1,
+      "speed": 45, "attack": 10, "magic_power": 10, "traits": ["intercept"],
+      "equipment": [2, 3, 5, 6, 8, 9, 10, 11, 13, 18, 19, 20, 21],
+      "magic": [3, 4, 6, 14, 23],
+      "summons": ["summon.reed-at-low-water", "summon.stone-that-yielded", "summon.tide-in-a-cup", "summon.wolf-who-waited"],
+      "sprite": 1, "row": 0, "weapon": 3, "offhand": 9, "head": 11,
+      "armor": 13, "accessory": 18, "relic2": -1, "summon": 8,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.accord"]
@@ -325,9 +958,12 @@
       "id": "roster.kiva", "name": "Kiva", "job": "Sky Courier",
       "role": "permanent", "control": "player",
       "base_hp": 90, "hp_growth": 8, "base_mp": 12, "mp_growth": 2,
-      "speed": 56, "attack": 14, "traits": [],
-      "equipment": [0, 3, 6, 7, 8], "magic": [0, 5], "sprite": 0,
-      "row": 0, "weapon": 3, "armor": 6, "accessory": -1,
+      "speed": 56, "attack": 14, "magic_power": 8, "traits": [],
+      "equipment": [0, 3, 6, 7, 8, 9, 11, 14, 15, 16, 18, 21, 23],
+      "magic": [0, 5, 8, 13, 21],
+      "summons": ["summon.north-window", "summon.ashwing-courier", "summon.ferrymans-promise", "summon.open-hand-of-noon"],
+      "sprite": 0, "row": 0, "weapon": 3, "offhand": 9, "head": 11,
+      "armor": 14, "accessory": 15, "relic2": 21, "summon": 7,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.traverse"]
@@ -336,9 +972,12 @@
       "id": "roster.rue", "name": "Rue", "job": "Lumen Measurer",
       "role": "permanent", "control": "player",
       "base_hp": 79, "hp_growth": 7, "base_mp": 24, "mp_growth": 4,
-      "speed": 50, "attack": 8, "traits": [],
-      "equipment": [1, 2, 4, 5, 7, 8], "magic": [1, 2, 5], "sprite": 2,
-      "row": 1, "weapon": 1, "armor": -1, "accessory": 8,
+      "speed": 50, "attack": 8, "magic_power": 14, "traits": [],
+      "equipment": [1, 2, 4, 5, 7, 8, 10, 12, 14, 17, 19, 20, 21, 22],
+      "magic": [1, 2, 5, 6, 14, 17, 18],
+      "summons": ["summon.lantern-stag", "summon.tide-in-a-cup", "summon.quiet-thunder", "summon.manyroad-chorus"],
+      "sprite": 2, "row": 1, "weapon": 1, "offhand": -1, "head": 12,
+      "armor": 14, "accessory": 17, "relic2": 22, "summon": 11,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.measure"]
@@ -347,9 +986,12 @@
       "id": "roster.ione", "name": "Ione", "job": "Verse Keeper",
       "role": "permanent", "control": "player",
       "base_hp": 84, "hp_growth": 8, "base_mp": 28, "mp_growth": 5,
-      "speed": 40, "attack": 8, "traits": ["final-action"],
-      "equipment": [2, 5, 7, 8], "magic": [3, 4, 5], "sprite": 1,
-      "row": 1, "weapon": 5, "armor": -1, "accessory": 8,
+      "speed": 40, "attack": 8, "magic_power": 16, "traits": ["final-action"],
+      "equipment": [2, 5, 7, 8, 10, 11, 12, 14, 17, 19, 20, 22],
+      "magic": [3, 4, 5, 9, 11, 12, 20, 23],
+      "summons": ["summon.hearth-under-rain", "summon.parliament-root", "summon.unlost-child", "summon.open-hand-of-noon", "summon.manyroad-chorus"],
+      "sprite": 1, "row": 1, "weapon": 5, "offhand": -1, "head": 12,
+      "armor": 7, "accessory": 20, "relic2": 22, "summon": 15,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.convene"]
@@ -358,9 +1000,12 @@
       "id": "roster.edda", "name": "Edda", "job": "Lantern Captain",
       "role": "permanent", "control": "player",
       "base_hp": 108, "hp_growth": 10, "base_mp": 17, "mp_growth": 3,
-      "speed": 43, "attack": 13, "traits": ["cover"],
-      "equipment": [0, 3, 5, 6, 7, 8], "magic": [0, 3], "sprite": 3,
-      "row": 0, "weapon": 0, "armor": 7, "accessory": -1,
+      "speed": 43, "attack": 13, "magic_power": 9, "traits": ["cover"],
+      "equipment": [0, 3, 5, 6, 7, 8, 9, 11, 13, 16, 18, 19, 20, 23],
+      "magic": [0, 3, 7, 9, 23],
+      "summons": ["summon.glass-orchard", "summon.ashwing-courier", "summon.stone-that-yielded", "summon.wyrm-uncrowned"],
+      "sprite": 3, "row": 0, "weapon": 0, "offhand": 9, "head": 11,
+      "armor": 13, "accessory": 18, "relic2": 23, "summon": 16,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
       "commands": ["command.sounding"]
@@ -369,9 +1014,10 @@
       "id": "guest.cairn", "name": "Cairn", "job": "Living Route-Sigil",
       "role": "guest", "control": "ai",
       "base_hp": 126, "hp_growth": 8, "base_mp": 20, "mp_growth": 2,
-      "speed": 44, "attack": 13, "traits": ["counter"],
-      "equipment": [], "magic": [], "sprite": 3,
-      "row": 0, "weapon": -1, "armor": -1, "accessory": -1,
+      "speed": 44, "attack": 13, "magic_power": 8, "traits": ["counter"],
+      "equipment": [], "magic": [], "summons": [], "sprite": 3,
+      "row": 0, "weapon": -1, "offhand": -1, "head": -1,
+      "armor": -1, "accessory": -1, "relic2": -1, "summon": -1,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": true, "persistent_growth": false,
       "commands": ["command.tail", "command.core", "command.crown"]
@@ -380,9 +1026,10 @@
       "id": "guest.mayor-pell", "name": "Mayor Pell", "job": "Covenant Witness",
       "role": "noncombatant", "control": "none",
       "base_hp": 70, "hp_growth": 0, "base_mp": 0, "mp_growth": 0,
-      "speed": 1, "attack": 0, "traits": [],
-      "equipment": [], "magic": [], "sprite": 1,
-      "row": 1, "weapon": -1, "armor": -1, "accessory": -1,
+      "speed": 1, "attack": 0, "magic_power": 0, "traits": [],
+      "equipment": [], "magic": [], "summons": [], "sprite": 1,
+      "row": 1, "weapon": -1, "offhand": -1, "head": -1,
+      "armor": -1, "accessory": -1, "relic2": -1, "summon": -1,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": true, "persistent_growth": false,
       "commands": []
@@ -391,9 +1038,12 @@
       "id": "guest.neral-quoin", "name": "Neral Quoin", "job": "First Cartographer",
       "role": "guest", "control": "player",
       "base_hp": 98, "hp_growth": 7, "base_mp": 26, "mp_growth": 4,
-      "speed": 49, "attack": 9, "traits": ["intercept"],
-      "equipment": [1, 4, 7, 8], "magic": [1, 2, 5], "sprite": 2,
-      "row": 1, "weapon": 4, "armor": 7, "accessory": 8,
+      "speed": 49, "attack": 9, "magic_power": 15, "traits": ["intercept"],
+      "equipment": [1, 4, 7, 8, 10, 12, 14, 17, 19, 20, 22],
+      "magic": [1, 2, 5, 6, 14, 20],
+      "summons": ["summon.moth-of-the-margin", "summon.quiet-thunder"],
+      "sprite": 2, "row": 1, "weapon": 4, "offhand": 10, "head": 12,
+      "armor": 7, "accessory": 19, "relic2": 20, "summon": 4,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": true, "persistent_growth": false,
       "commands": ["command.survey"]
@@ -553,15 +1203,15 @@
     {"zone": 4, "x": 17, "y": 10, "kind": "boss", "arg": 7, "flag": 4096, "requires": 2048, "next_zone": -1, "next_x": 0, "next_y": 0, "lines": ["The Crowned Wyrm unfolds into three sigils.", "", ""]}
   ],
   "enemies": [
-    {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12},
-    {"name": "Cave Moth", "level": 1, "hp": 27, "attack": 5, "defense": 1, "magic_defense": 2, "element": "wind", "weakness": "fire", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 1, "xp": 11, "gil": 10},
-    {"name": "March Wolf", "level": 2, "hp": 42, "attack": 9, "defense": 3, "magic_defense": 1, "element": "none", "weakness": "fire", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": ["counter"], "ai": 2, "xp": 14, "gil": 14},
-    {"name": "Archive Wisp", "level": 3, "hp": 38, "attack": 8, "defense": 1, "magic_defense": 6, "element": "fire", "weakness": "ice", "resists": ["shadow"], "immune": [], "absorbs": ["fire"], "status_immunities": ["poison", "sleep"], "traits": [], "ai": 1, "xp": 16, "gil": 18},
-    {"name": "Glass Golem", "level": 4, "hp": 88, "attack": 12, "defense": 8, "magic_defense": 3, "element": "ice", "weakness": "lightning", "resists": ["ice", "earth"], "immune": ["water"], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 30, "gil": 34},
-    {"name": "Rootglass Eye", "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70},
-    {"name": "Wyrm Tail", "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0},
-    {"name": "Wyrm Core", "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120},
-    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0}
+    {"name": "Slime Knight", "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
+    {"name": "Cave Moth", "level": 1, "hp": 27, "attack": 5, "defense": 1, "magic_defense": 2, "element": "wind", "weakness": "fire", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 1, "xp": 11, "gil": 10, "magic_points": 2},
+    {"name": "March Wolf", "level": 2, "hp": 42, "attack": 9, "defense": 3, "magic_defense": 1, "element": "none", "weakness": "fire", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": ["counter"], "ai": 2, "xp": 14, "gil": 14, "magic_points": 3},
+    {"name": "Archive Wisp", "level": 3, "hp": 38, "attack": 8, "defense": 1, "magic_defense": 6, "element": "fire", "weakness": "ice", "resists": ["shadow"], "immune": [], "absorbs": ["fire"], "status_immunities": ["poison", "sleep"], "traits": [], "ai": 1, "xp": 16, "gil": 18, "magic_points": 4},
+    {"name": "Glass Golem", "level": 4, "hp": 88, "attack": 12, "defense": 8, "magic_defense": 3, "element": "ice", "weakness": "lightning", "resists": ["ice", "earth"], "immune": ["water"], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "charm"], "traits": ["counter"], "ai": 3, "xp": 30, "gil": 34, "magic_points": 5},
+    {"name": "Rootglass Eye", "level": 6, "hp": 120, "attack": 13, "defense": 7, "magic_defense": 7, "element": "ice", "weakness": "fire", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["transform"], "ai": 4, "xp": 55, "gil": 70, "magic_points": 8},
+    {"name": "Wyrm Tail", "level": 7, "hp": 72, "attack": 11, "defense": 6, "magic_defense": 4, "element": "fire", "weakness": "ice", "resists": ["wind"], "immune": [], "absorbs": ["fire"], "status_immunities": ["sleep", "charm", "stop"], "traits": ["final-action"], "ai": 2, "xp": 20, "gil": 0, "magic_points": 4},
+    {"name": "Wyrm Core", "level": 8, "hp": 190, "attack": 15, "defense": 9, "magic_defense": 9, "element": "lightning", "weakness": "holy", "resists": ["fire", "ice", "lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison", "sleep", "confusion", "berserk", "charm", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 90, "gil": 120, "magic_points": 12},
+    {"name": "Wyrm Crown", "level": 7, "hp": 86, "attack": 12, "defense": 5, "magic_defense": 8, "element": "holy", "weakness": "lightning", "resists": ["holy"], "immune": [], "absorbs": ["shadow"], "status_immunities": ["sleep", "confusion", "charm", "stop"], "traits": ["final-action"], "ai": 1, "xp": 24, "gil": 0, "magic_points": 5}
   ],
   "encounters": [
     {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1]},

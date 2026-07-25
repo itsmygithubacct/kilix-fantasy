@@ -782,10 +782,15 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                    37.0f + (float)index * 36.0f);
     draw_enemy_attack(renderer, world_view, canvas, game);
     {
-        static const int spell_icons[FANTASY_SPELL_COUNT] = {0, 1, 2, 3, 3, 5};
+        fantasy_element element =
+            game_spell_element(game->selected_spell);
+        int spell_icon =
+            element == FANTASY_ELEMENT_NONE ?
+            game->selected_spell % 8 :
+            ((int)element - 1) % 8;
         (void)draw_atlas_cell(renderer, ui_view, graphics,
                               GAME_ATLAS_ITEMS_EFFECTS,
-                              spell_icons[game->selected_spell], 2,
+                              spell_icon, 2,
                               278.0f, 140.0f, 20, 20, 0.95f);
     }
     {
@@ -805,11 +810,11 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
     }
     text_at(canvas, ui_view, 22.0f, 145.0f, label,
             present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
-    (void)snprintf(label, sizeof label,
-                   "1 HIT 2 %s 3 ITEM 4 DEF 5 ROW 6 SCAN 7 %s",
-                   game_spell_name(game->selected_spell),
-                   game_unique_command_name(game, game->active_member));
-    text_at(canvas, ui_view, 22.0f, 155.0f, label,
+    (void)snprintf(
+        label, sizeof label,
+        "1 HIT 2 %.7s 3 ITM 4 DEF 5 ROW 6 SCN 7 KIT 8 SUM",
+        game_spell_name(game->selected_spell));
+    text_at(canvas, ui_view, 14.0f, 155.0f, label,
             GAME_PROFILE.text, 1);
 }
 
@@ -843,42 +848,106 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       sr_canvas *canvas, const game_state *game,
                       const game_graphics *graphics)
 {
-    static const int portrait_columns[FANTASY_PARTY_COUNT] = {0, 2, 1, 3};
     const fantasy_party_member *member = &game->party[game->menu_index];
+    static const char *const slot_labels[FANTASY_LOADOUT_SLOT_COUNT] = {
+        "WPN", "OFF", "HEAD", "BODY", "R1", "R2"
+    };
+    const int gear[FANTASY_LOADOUT_SLOT_COUNT] = {
+        member->weapon, member->offhand, member->head,
+        member->armor, member->accessory, member->relic2
+    };
+    char sources[16];
     char line[112];
+    size_t source_offset = 0u;
+    uint32_t source_mask =
+        game_spell_sources(member, game->menu_spell);
     int index;
     kilix_ui_style style =
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
-    kilix_ui_draw_panel(renderer, view, (ki_td_rect){29, 38, 262, 124},
+    (void)graphics;
+    sources[0] = '\0';
+    if ((source_mask & FANTASY_SPELL_SOURCE_INNATE) != 0u)
+        source_offset += (size_t)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sI", source_offset > 0u ? "+" : "");
+    if ((source_mask & FANTASY_SPELL_SOURCE_EQUIPMENT) != 0u)
+        source_offset += (size_t)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sE", source_offset > 0u ? "+" : "");
+    if ((source_mask & FANTASY_SPELL_SOURCE_COMMAND) != 0u)
+        source_offset += (size_t)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sC", source_offset > 0u ? "+" : "");
+    if ((source_mask & FANTASY_SPELL_SOURCE_SUMMON) != 0u)
+        source_offset += (size_t)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sS", source_offset > 0u ? "+" : "");
+    if ((source_mask & FANTASY_SPELL_SOURCE_LEARNING) != 0u)
+        (void)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sL", source_offset > 0u ? "+" : "");
+    if (sources[0] == '\0')
+        (void)snprintf(sources, sizeof sources, "-");
+    kilix_ui_draw_panel(renderer, view, (ki_td_rect){14, 34, 292, 129},
                         &style, NULL);
-    (void)draw_atlas_cell(renderer, view, graphics, GAME_ATLAS_PORTRAITS,
-                          portrait_columns[
-                              game_active_sprite(game, game->menu_index)], 0,
-                          226.0f, 43.0f, 57, 57, 1.0f);
-    (void)snprintf(line, sizeof line, "EQUIPMENT // <%s> %s",
+    (void)snprintf(line, sizeof line,
+                   "LOADOUT // <%s> %s // L%d XP%d",
                    game_active_party_name(game, game->menu_index),
-                   game_active_job_name(game, game->menu_index));
-    text_at(canvas, view, 40.0f, 47.0f, line, GAME_PROFILE.accent, 1);
-    (void)snprintf(line, sizeof line, "WEAPON %s", game_gear_name(member->weapon));
-    text_at(canvas, view, 40.0f, 66.0f, line, GAME_PROFILE.text, 1);
-    (void)snprintf(line, sizeof line, "ARMOR  %s",
-                   member->armor >= 0 ? game_gear_name(member->armor) : "NONE");
-    text_at(canvas, view, 40.0f, 80.0f, line, GAME_PROFILE.text, 1);
-    (void)snprintf(line, sizeof line, "CHARM  %s",
-                   member->accessory >= 0 ? game_gear_name(member->accessory) : "NONE");
-    text_at(canvas, view, 40.0f, 94.0f, line, GAME_PROFILE.text, 1);
-    text_at(canvas, view, 40.0f, 113.0f, "INVENTORY", GAME_PROFILE.accent, 1);
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index) {
-        float x = 40.0f + (float)(index % 2) * 125.0f;
-        float y = 126.0f + (float)(index / 2) * 15.0f;
-        (void)draw_atlas_cell(renderer, view, graphics,
-                              GAME_ATLAS_ITEMS_EFFECTS, index, 0,
-                              x, y, 14, 14, 1.0f);
-        (void)snprintf(line, sizeof line, "%s %d",
-                       game_item_name(index), game->inventory[index]);
-        text_at(canvas, view, x + 17.0f, y + 2.0f, line,
-                GAME_PROFILE.text, 1);
+                   game_active_job_name(game, game->menu_index),
+                   member->level, member->xp);
+    text_at(canvas, view, 22.0f, 41.0f, line, GAME_PROFILE.accent, 1);
+    for (index = 0; index < FANTASY_LOADOUT_SLOT_COUNT; ++index) {
+        float x = index < 3 ? 22.0f : 162.0f;
+        float y = 56.0f + (float)(index % 3) * 13.0f;
+        const char *name =
+            gear[index] >= 0 ? game_gear_name(gear[index]) : "NONE";
+        unsigned int quantity =
+            gear[index] >= 0 ?
+            (unsigned int)game->gear_inventory[gear[index]] : 0u;
+        (void)snprintf(
+            line, sizeof line, "%c%-4.4s %-14.14s x%u",
+            game->menu_slot == index ? '>' : ' ',
+            slot_labels[index], name, quantity);
+        text_at(
+            canvas, view, x, y, line,
+            game->menu_slot == index ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
+    (void)snprintf(
+        line, sizeof line, "%cSUMMON %-24.24s",
+        game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT ? '>' : ' ',
+        game_summon_name(member->equipped_summon));
+    text_at(
+        canvas, view, 22.0f, 96.0f, line,
+        game->menu_slot == FANTASY_LOADOUT_SLOT_COUNT ?
+        GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line,
+        "HP %d/%d MP %d/%d // ATK %d MAG %d SPD %d",
+        member->hp, member->max_hp, member->mp, member->max_mp,
+        game_member_attack(member), game_member_magic(member),
+        member->speed);
+    text_at(canvas, view, 22.0f, 109.0f, line, GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line,
+        "DEF %d MDEF %d HIT %d EVA %d // %s",
+        game_member_defense(member), game_member_magic_defense(member),
+        game_member_hit(member), game_member_evasion(member),
+        game_status_mask_name(member->statuses));
+    text_at(canvas, view, 22.0f, 121.0f, line, GAME_PROFILE.text, 1);
+    (void)snprintf(
+        line, sizeof line,
+        "R SPELL %.14s SRC %s COST %d PROG %u%%",
+        game_spell_name(game->menu_spell), sources,
+        game_spell_cost(member, game->menu_spell),
+        (unsigned int)member->spell_progress[game->menu_spell]);
+    text_at(canvas, view, 22.0f, 133.0f, line, GAME_PROFILE.accent, 1);
+    (void)snprintf(
+        line, sizeof line,
+        "SUMMON GROWTH  HP+%d MP+%d ATK+%d MAG+%d SPD+%d",
+        member->bonus_hp, member->bonus_mp, member->bonus_attack,
+        member->bonus_magic, member->bonus_speed);
+    text_at(canvas, view, 22.0f, 146.0f, line, GAME_PROFILE.text, 1);
 }
 
 static void draw_formation(ki_td_soft_renderer *renderer,
@@ -1241,7 +1310,11 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
-                "T TARGET R SPELL U UNIQUE Z/X/C/V INPUT 1-7 COMMAND",
+                "T TARGET R SPELL U KIT Z/X/C/V INPUT 1-8 COMMAND",
+                GAME_PROFILE.text, 1);
+    else if (game->mode == GAME_MODE_MENU)
+        text_at(canvas, &ui_view, 22.0f, 211.0f,
+                "LEFT/RIGHT ALLY  UP/DOWN SLOT  ENTER EQUIP  R SPELL",
                 GAME_PROFILE.text, 1);
     else
         text_at(canvas, &ui_view, 22.0f, 211.0f,

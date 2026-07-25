@@ -1,17 +1,26 @@
 # Save compatibility contract
 
 Kilix Fantasy stores state through `kilix-state`; the payload itself is an
-explicit little-endian sequence of 32-bit fields followed by zeroed reserve
-space. The machine-readable policy, stable boundaries, and reserved domains
-are defined in `content/rules.json`.
+explicit little-endian sequence of fixed-width fields followed by zeroed
+reserve space. The machine-readable policy, stable boundaries, and reserved
+domains are defined in `content/rules.json`.
 
-- Version 8 (`KFTN`, 4096 bytes) stores the current 3988-byte field sequence
+- Version 9 (`KFTN`, 4096 bytes) stores the current 4014-byte field sequence
   and requires every remaining byte to be zero. It preserves all fifteen
   stable roster identities, lifecycle and scenario-party ownership, active
   slots and rows, alternate forms, progression, equipment and magic,
   observed actions, charge/sequence/delay/control state, selected signature,
-  terrain and repeat memory, plus the complete version-7 campaign, ATB,
-  objective, bestiary, and circular battle-log state.
+  terrain and repeat memory, plus the complete campaign, ATB, objective,
+  bestiary, and circular battle-log state. The version-9 extension records
+  quantities for all 24 gear identities; off-hand, head, and both relic slots;
+  an equipped summon; permanent and in-progress spell learning; summon growth
+  bonuses; the summon/loadout cursors; and exact mid-invocation battle state.
+- Version 8 (`KFTN`, 4096 bytes) stores its original 3988-byte field sequence
+  and requires every remaining byte to be zero. Direct migration preserves
+  roster identities even if active positions have changed, installs authored
+  Phase 4 loadouts by stable identity, derives the expanded stats, normalizes
+  owned quantities, and initializes summon learning and bonuses without
+  changing prior progression.
 - Version 7 (`KFTN`, 4096 bytes) stores its original 1704-byte field sequence
   and requires every remaining byte to be zero. Migration retains the four
   active identities, remaps enemy actor IDs above the expanded roster's
@@ -44,6 +53,6 @@ objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
 or battle-log state, blocked positions, inconsistent boss phases, impossible
 loadouts, and nonzero reserved bytes before replacing live state. The
 validation bound for enemy arrays is established before any formation
-iteration. New fields must consume reserved version-8 space or introduce a new
+iteration. New fields must consume reserved version-9 space or introduce a new
 payload version with direct tests for every retained migration path. The
-runtime currently accepts versions 1–8 and writes only version 8.
+runtime currently accepts versions 1–9 and writes only version 9.

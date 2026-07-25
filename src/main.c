@@ -132,6 +132,7 @@ static int render_test(const char *path)
     uint32_t hash;
     uint32_t enemy_attack_hash;
     uint32_t defeated_hash;
+    uint32_t loadout_hash;
     int tick;
     if (!path || !game_graphics_init(&graphics, "."))
         return EXIT_FAILURE;
@@ -204,11 +205,34 @@ static int render_test(const char *path)
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
+    game.mode = GAME_MODE_MENU;
+    game.menu_index = FANTASY_JOB_BLACK_MAGE;
+    game.menu_slot = 4;
+    game.menu_spell = FANTASY_SPELL_FIRE;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Review equipment, spell sources, and summon growth.");
+    if (!game_render(&renderer, &game, &graphics)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    loadout_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (loadout_hash != GAME_EXPECTED_LOADOUT_RENDER_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL loadout render expected=%08x actual=%08x\n",
+            GAME_EXPECTED_LOADOUT_RENDER_CRC, loadout_hash);
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
     (void)printf(
         "PASS render game=%s size=%dx%d crc=%08x enemy-attack=%08x "
-        "defeated=%08x file=%s\n",
+        "defeated=%08x loadout=%08x file=%s\n",
         GAME_PROFILE.id, renderer.width, renderer.height, hash,
-        enemy_attack_hash, defeated_hash, path);
+        enemy_attack_hash, defeated_hash, loadout_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
@@ -565,6 +589,9 @@ static void handle_key(const kittykb_event *event, game_state *game,
     else if (game->mode == GAME_MODE_FORMATION && !repeat &&
              event_letter(event, 'r'))
         result = game_formation_toggle_row(game);
+    else if (game->mode == GAME_MODE_MENU && !repeat &&
+             event_letter(event, 'r'))
+        result = game_menu_cycle_spell(game, 1);
     else if (game->mode == GAME_MODE_ENCOUNTER && !repeat &&
              event_letter(event, 't'))
         result = game_cycle_target(game, 1);
@@ -628,6 +655,8 @@ static void handle_key(const kittykb_event *event, game_state *game,
         result = game_scan_target(game);
     else if (!repeat && kittykb_event_matches_key(event, '7'))
         result = game_battle_command(game, FANTASY_COMMAND_UNIQUE);
+    else if (!repeat && kittykb_event_matches_key(event, '8'))
+        result = game_battle_command(game, FANTASY_COMMAND_SUMMON);
     else if (!repeat && (event->key == KITTYKB_KEY_ENTER ||
                          kittykb_event_matches_key(event, ' ')))
         result = game_action(game);
@@ -822,7 +851,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.6.0\n", GAME_PROFILE.id);
+        (void)printf("%s 0.7.0\n", GAME_PROFILE.id);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

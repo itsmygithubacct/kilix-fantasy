@@ -1,7 +1,7 @@
 # Kilix Fantasy
 
 Kilix Fantasy is an original, data-driven party RPG campaign foundation built
-on the Kilix shared terminal-game stack. Version 0.6.0 contains a coherent
+on the Kilix shared terminal-game stack. Version 0.7.0 contains a coherent
 Crystal Road chapter from the Verdant March through Lumen Village, Rootglass
 Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
 
@@ -27,6 +27,24 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   Temporary guests can replace equipment, commands, control policy, and
   growth, while Stormwritten Mira temporarily replaces her stats, sprite,
   command kit, and equipment policy.
+- Twenty-four pieces of equipment span weapon, off-hand, head, body, and two
+  independent relic slots. Quantity-aware ownership, member eligibility,
+  optimize/remove operations, and fixed slot-order stacking cover physical
+  and magic offense, defense, speed, hit/evasion, HP/MP, elemental behavior,
+  condition immunity, automatic statuses, ranged and two-handed weapons,
+  dual wield, cover/counter, reduced MP costs, encounter control, and
+  command addition or replacement. Relic conflicts resolve deterministically
+  in loadout order and never duplicate or discard inventory through roster
+  and save transitions.
+- Twenty-four spells cover elemental and non-elemental damage, recovery,
+  revival, condition removal, buffs and debuffs, drain, percentage damage,
+  scan, travel, and resource effects. The runtime tracks innate, equipment,
+  command, permanently learned, and currently equipped summon sources
+  independently. Eighteen summon/mentor entities grant per-character spell
+  lessons and learning rates, additive level-up growth, and a once-per-actor
+  battle invocation. The loadout panel exposes all six gear slots, current
+  summon, derived stats, spell cost/source/progress, and permanent summon
+  growth.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -70,16 +88,17 @@ Hollow, the Sky Archive, and the multipart Crowned Wyrm finale.
   The current Crystal Road chapter triggers and records `cin.crown-unbound`;
   the other ten approved scenes are packaged for their authored later-campaign
   hooks and remain absent from the Chronicle until those hooks are added.
-- Crash-safe 4 KiB version-8 saves preserve the complete campaign, cinematic,
+- Crash-safe 4 KiB version-9 saves preserve the complete campaign, cinematic,
   fifteen-member roster, active and separated party ownership, alternate
   forms, observed arts, command continuation, ATB gauges/ready order,
   in-flight action, and timing settings together with formation, objective,
   stable enemy identity, conditions, bestiary discovery, and battle-log
-  continuation while retaining zeroed, validated expansion space. The
-  bounded dispatcher explicitly migrates version 7 and every retained
-  version 1–6 format.
+  continuation, six-slot equipment quantities, spell-source learning,
+  equipped summons, summon-use state, and permanent growth while retaining
+  zeroed, validated expansion space. The bounded dispatcher explicitly
+  migrates version 8 and every retained version 1–7 format.
   Golden fixtures exercise the two smallest shipped payloads, while the
-  in-process suite verifies every migration path through version 7.
+  in-process suite verifies every migration path through version 8.
 
 The authoritative campaign is [content/campaign.json](content/campaign.json).
 The public implementation inventory is
@@ -153,14 +172,17 @@ cinematic derivatives while omitting the larger source masters.
   up/down switches among ready allies, `1` attacks, `2` casts/uses the
   selected job art, `3` uses a context-sensitive item on the selected ally,
   `4` defends, `5` changes row once unlocked, `6` scans the selected enemy,
-  and `7` uses the selected signature. `U` cycles multi-command kits, while
+  `7` uses the selected signature, and `8` invokes the ready actor's equipped
+  summon once that battle. `U` cycles multi-command kits, while
   `Z`/`X`/`C`/`V` select authored sequence inputs 0–3. Scan element codes are
   `F` fire, `I` ice, `L` lightning, `W` water,
   `E` earth, `N` wind, `H` holy, and `S` shadow. `M` toggles Active/Wait, `P`
   pauses, `[`/`]` changes battle speed, `,`/`.` changes message speed, and
   repeated Escape attempts commit ready allies to withdrawing.
-- Shop/menu: number keys purchase listed stock, arrows select party members,
-  Enter equips the next compatible owned item, and Escape closes the panel.
+- Shop/menu: number keys purchase listed stock. In the loadout panel,
+  left/right selects an ally, up/down selects one of six gear slots or the
+  summon slot, Enter equips the next compatible owned choice, and `R` cycles
+  that ally's learned or in-progress spells. Escape closes the panel.
   In formation, up/down selects an eligible roster member, left/right selects
   an active slot, Enter assigns it, and `R` changes that slot's row.
 - Cinematic/Chronicle: Enter or Space advances, Escape performs the same

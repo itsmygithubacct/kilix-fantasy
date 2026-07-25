@@ -43,6 +43,29 @@ class CampaignCompilerTests(unittest.TestCase):
         second = COMPILER.render_header(loaded, self.source)
         self.assertEqual(first, second)
 
+    def test_phase_four_schema_and_catalog_order_are_frozen(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["schema_version"] = 4
+        self.rejected(campaign, "schema_version must be 5")
+        campaign = deepcopy(self.campaign)
+        campaign["spells"][6], campaign["spells"][7] = (
+            campaign["spells"][7],
+            campaign["spells"][6],
+        )
+        self.rejected(campaign, "stable spell order")
+        campaign = deepcopy(self.campaign)
+        campaign["gear"][9], campaign["gear"][10] = (
+            campaign["gear"][10],
+            campaign["gear"][9],
+        )
+        self.rejected(campaign, "stable gear order")
+        campaign = deepcopy(self.campaign)
+        campaign["summons"][0], campaign["summons"][1] = (
+            campaign["summons"][1],
+            campaign["summons"][0],
+        )
+        self.rejected(campaign, "stable summon order")
+
     def test_generated_header_is_replaced_atomically(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "generated.h"
@@ -116,6 +139,35 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["enemies"][0]["status_immunities"] = [{}]
         self.rejected(campaign, "status immunities")
+
+    def test_phase_four_spell_and_gear_contracts_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["spells"][12]["target"] = "single-ally"
+        self.rejected(campaign, "spell 12 effect contract")
+        campaign = deepcopy(self.campaign)
+        campaign["spells"][0]["flags"] = ["physical", "physical"]
+        self.rejected(campaign, "spell 0 flags")
+        campaign = deepcopy(self.campaign)
+        campaign["gear"][0]["hooks"] = []
+        self.rejected(campaign, "gear 0 slot or hook contract")
+        campaign = deepcopy(self.campaign)
+        campaign["gear"][8]["resists"] = ["shadow"]
+        self.rejected(campaign, "gear 8 elemental affinities overlap")
+
+    def test_phase_four_summon_learning_and_eligibility_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["summons"][0]["spells"][1]["spell"] = \
+            campaign["summons"][0]["spells"][0]["spell"]
+        self.rejected(campaign, "summon 0 learning list")
+        campaign = deepcopy(self.campaign)
+        campaign["summons"][0]["level_bonus"]["amount"] = 0
+        self.rejected(campaign, "summon 0 level bonus")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][0]["summons"][0] = "summon.unknown"
+        self.rejected(campaign, "roster member 0 traits or eligibility")
+        campaign = deepcopy(self.campaign)
+        campaign["commands"][0]["granted_spell"] = "spell.unknown"
+        self.rejected(campaign, "command 0 scalar fields")
 
     def test_campaign_exercises_phase_two_matrix(self) -> None:
         self.assertEqual(

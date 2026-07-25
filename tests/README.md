@@ -10,7 +10,7 @@ unknown versions, oversized formations, duplicate actor IDs, invalid boss
 phases, malformed tactical state, impossible bestiary discovery, inactive
 condition durations, foreign signature kits, malformed forms and roster
 identities, invalid log entries, and nonzero reserves. It directly migrates
-versions 3–7 and round-trips every version-8 campaign, cinematic, roster,
+versions 3–8 and round-trips every version-9 campaign, cinematic, roster,
 scenario-party, alternate-form, command, ATB, formation, objective,
 condition, bestiary, and battle-log subsystem in the 4 KiB envelope.
 
@@ -35,13 +35,22 @@ active/reserve/catch-up growth; all ten command behavior modules; observed
 hostile-art learning; exactly-once creature control and delayed returns; an AI
 guest; and a transformed command sequence saved between inputs.
 
+The Phase 4 build matrix covers all six loadout slots, quantity-safe
+equip/remove/optimize transitions, fixed-order stat and affinity stacking,
+two-hand/dual-wield conflicts, command-replacing and command-adding relic
+order, reduced MP costs, encounter modifiers, spell-source removal and
+permanence, summon eligibility/invocation/learning/level growth, and exact
+version-9 continuation. Physical, magical, support, speed, condition, and
+hybrid builds each execute deterministic battle actions across roster and
+save transitions.
+
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells, and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, and Chronicle states. It verifies both world and cinematic
 missing-asset fallbacks and enforces one aggregate scene CRC. Standalone
-render goldens cover the high-contrast multipart boss and the Crown Unbound
-presentation.
+render goldens cover the high-contrast multipart boss, the Phase 4 loadout
+panel, and the Crown Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait semantics, stable namespaces,
@@ -51,5 +60,5 @@ rejection, semantic trigger parity, localized text completeness, derivative
 integrity, and atomic deterministic generation. The release gate also rejects
 checksum tampering and traversal entries, builds the archive twice
 byte-for-byte, and runs its version, simulation, campaign, audio,
-graphics-decoder, and both render-golden checks from an extracted package
+graphics-decoder, and all render-golden checks from an extracted package
 root.

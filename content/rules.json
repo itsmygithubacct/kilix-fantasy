@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 3,
+  "contract_version": 4,
   "updated_at": "2026-07-24",
   "clock": {
     "fixed_step_hz": 60,
@@ -321,7 +321,25 @@
         "spell.blizzard",
         "spell.cure",
         "spell.esuna",
-        "spell.thunder"
+        "spell.thunder",
+        "spell.tide",
+        "spell.stonewake",
+        "spell.gale",
+        "spell.radiance",
+        "spell.umbral",
+        "spell.mend",
+        "spell.return",
+        "spell.haste",
+        "spell.slow",
+        "spell.silence",
+        "spell.sleep",
+        "spell.drain",
+        "spell.gravity",
+        "spell.vanish",
+        "spell.scan",
+        "spell.waystep",
+        "spell.aetherwell",
+        "spell.regen"
       ],
       "summon": [
         "summon.reed-at-low-water",
@@ -352,7 +370,22 @@
         "gear.sage-crook",
         "gear.leather-mail",
         "gear.prism-mail",
-        "gear.ward-charm"
+        "gear.ward-charm",
+        "gear.reed-buckler",
+        "gear.mirror-buckler",
+        "gear.scribe-hood",
+        "gear.storm-circlet",
+        "gear.rootglass-coat",
+        "gear.courier-mantle",
+        "gear.twinleaf-sigil",
+        "gear.greatroad-clasp",
+        "gear.ember-lens",
+        "gear.sentinel-knot",
+        "gear.tide-seal",
+        "gear.hush-bell",
+        "gear.wayfarer-thread",
+        "gear.chorus-loop",
+        "gear.null-compass"
       ],
       "item": [
         "item.potion",
@@ -443,9 +476,9 @@
     }
   },
   "save": {
-    "version": 8,
+    "version": 9,
     "payload_bytes": 4096,
-    "serialized_fields_bytes": 3988,
+    "serialized_fields_bytes": 4014,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
@@ -456,7 +489,8 @@
       "4": 512,
       "5": 4096,
       "6": 4096,
-      "7": 4096
+      "7": 4096,
+      "8": 4096
     },
     "stable_boundaries": [
       "world",

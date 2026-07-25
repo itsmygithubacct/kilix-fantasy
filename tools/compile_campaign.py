@@ -16,7 +16,10 @@ WIDTH = 20
 HEIGHT = 12
 MAX_ENEMIES = 3
 MAX_INVENTORY_ITEMS = 4
-MAX_GEAR = 9
+MAX_GEAR = 24
+MAX_SPELLS = 24
+MAX_SUMMONS = 18
+MAX_SUMMON_SPELLS = 4
 MAX_SHOP_SLOTS = 4
 MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
@@ -121,6 +124,58 @@ COMMAND_FLAGS = {
     "status": "FANTASY_COMMAND_FLAG_STATUS",
     "rage": "FANTASY_COMMAND_FLAG_RAGE",
 }
+GEAR_SLOTS = {
+    "weapon": "FANTASY_GEAR_SLOT_WEAPON",
+    "offhand": "FANTASY_GEAR_SLOT_OFFHAND",
+    "head": "FANTASY_GEAR_SLOT_HEAD",
+    "body": "FANTASY_GEAR_SLOT_BODY",
+    "relic": "FANTASY_GEAR_SLOT_RELIC",
+}
+GEAR_HOOKS = {
+    "one-hand": "FANTASY_GEAR_HOOK_ONE_HAND",
+    "two-hand": "FANTASY_GEAR_HOOK_TWO_HAND",
+    "ranged": "FANTASY_GEAR_HOOK_RANGED",
+    "shield": "FANTASY_GEAR_HOOK_SHIELD",
+    "dual-wield": "FANTASY_GEAR_HOOK_DUAL_WIELD",
+    "two-hand-boost": "FANTASY_GEAR_HOOK_TWO_HAND_BOOST",
+    "half-mp": "FANTASY_GEAR_HOOK_HALF_MP",
+    "cover": "FANTASY_GEAR_HOOK_COVER",
+    "counter": "FANTASY_GEAR_HOOK_COUNTER",
+    "encounter-half": "FANTASY_GEAR_HOOK_ENCOUNTER_HALF",
+    "encounter-none": "FANTASY_GEAR_HOOK_ENCOUNTER_NONE",
+    "command-add": "FANTASY_GEAR_HOOK_COMMAND_ADD",
+    "command-replace": "FANTASY_GEAR_HOOK_COMMAND_REPLACE",
+}
+SPELL_EFFECTS = {
+    "damage": "FANTASY_EFFECT_DAMAGE",
+    "heal": "FANTASY_EFFECT_HEAL",
+    "revive": "FANTASY_EFFECT_REVIVE",
+    "add-status": "FANTASY_EFFECT_ADD_STATUS",
+    "remove-status": "FANTASY_EFFECT_REMOVE_STATUS",
+    "modify-resource": "FANTASY_EFFECT_MODIFY_RESOURCE",
+    "escape": "FANTASY_EFFECT_ESCAPE",
+    "scan": "FANTASY_EFFECT_SCAN",
+}
+SPELL_FLAGS = {
+    "physical": "FANTASY_SPELL_FLAG_PHYSICAL",
+    "magical": "FANTASY_SPELL_FLAG_MAGICAL",
+    "reflectable": "FANTASY_SPELL_FLAG_REFLECTABLE",
+    "field": "FANTASY_SPELL_FLAG_FIELD",
+    "drain": "FANTASY_SPELL_FLAG_DRAIN",
+    "percentage": "FANTASY_SPELL_FLAG_PERCENTAGE",
+    "instant": "FANTASY_SPELL_FLAG_INSTANT",
+}
+SPELL_CATEGORIES = {
+    "damage", "healing", "revival", "status-cure", "buff", "debuff",
+    "instant", "drain", "percentage", "scan", "travel", "utility",
+}
+SUMMON_BONUS_STATS = {
+    "hp": "FANTASY_SUMMON_BONUS_HP",
+    "mp": "FANTASY_SUMMON_BONUS_MP",
+    "attack": "FANTASY_SUMMON_BONUS_ATTACK",
+    "magic": "FANTASY_SUMMON_BONUS_MAGIC",
+    "speed": "FANTASY_SUMMON_BONUS_SPEED",
+}
 PARTY_TRAITS = {
     "cover": "FANTASY_TRAIT_COVER",
     "counter": "FANTASY_TRAIT_COUNTER",
@@ -160,6 +215,35 @@ EXPECTED_COMMAND_IDS = [
     "command.sounding", "command.tail", "command.core", "command.crown",
     "command.survey", "command.tempest",
 ]
+EXPECTED_SPELL_IDS = [
+    "spell.crescent", "spell.fire", "spell.blizzard", "spell.cure",
+    "spell.esuna", "spell.thunder", "spell.tide", "spell.stonewake",
+    "spell.gale", "spell.radiance", "spell.umbral", "spell.mend",
+    "spell.return", "spell.haste", "spell.slow", "spell.silence",
+    "spell.sleep", "spell.drain", "spell.gravity", "spell.vanish",
+    "spell.scan", "spell.waystep", "spell.aetherwell", "spell.regen",
+]
+EXPECTED_GEAR_IDS = [
+    "gear.bronze-blade", "gear.ash-staff", "gear.yew-rod",
+    "gear.steel-rondel", "gear.ember-rod", "gear.sage-crook",
+    "gear.leather-mail", "gear.prism-mail", "gear.ward-charm",
+    "gear.reed-buckler", "gear.mirror-buckler", "gear.scribe-hood",
+    "gear.storm-circlet", "gear.rootglass-coat", "gear.courier-mantle",
+    "gear.twinleaf-sigil", "gear.greatroad-clasp", "gear.ember-lens",
+    "gear.sentinel-knot", "gear.tide-seal", "gear.hush-bell",
+    "gear.wayfarer-thread", "gear.chorus-loop", "gear.null-compass",
+]
+EXPECTED_SUMMON_IDS = [
+    "summon.reed-at-low-water", "summon.lantern-stag",
+    "summon.hearth-under-rain", "summon.bell-without-tower",
+    "summon.moth-of-the-margin", "summon.glass-orchard",
+    "summon.north-window", "summon.ashwing-courier",
+    "summon.stone-that-yielded", "summon.tide-in-a-cup",
+    "summon.parliament-root", "summon.quiet-thunder",
+    "summon.unlost-child", "summon.ferrymans-promise",
+    "summon.wolf-who-waited", "summon.open-hand-of-noon",
+    "summon.wyrm-uncrowned", "summon.manyroad-chorus",
+]
 
 
 def fail(message: str) -> "NoReturn":
@@ -190,8 +274,8 @@ def load_campaign(path: Path) -> dict:
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 4:
-        fail("schema_version must be 4")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 5:
+        fail("schema_version must be 5")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -223,7 +307,8 @@ def load_campaign(path: Path) -> dict:
     for index, command in enumerate(commands):
         if set(command) != {
             "id", "name", "description", "behavior", "target", "element",
-            "power", "resource", "duration", "flags", "sequence"
+            "power", "resource", "duration", "flags", "sequence",
+            "granted_spell"
         }:
             fail(f"command {index} fields are invalid")
         if (
@@ -239,6 +324,10 @@ def load_campaign(path: Path) -> dict:
             or not -1 <= command["resource"] < MAX_INVENTORY_ITEMS
             or not is_integer(command.get("duration"))
             or not 0 <= command["duration"] <= 10000
+            or (
+                command.get("granted_spell") is not None
+                and command.get("granted_spell") not in EXPECTED_SPELL_IDS
+            )
         ):
             fail(f"command {index} scalar fields are invalid")
         flags = command.get("flags")
@@ -271,6 +360,240 @@ def load_campaign(path: Path) -> dict:
     if {command["behavior"] for command in commands} != set(COMMAND_BEHAVIORS):
         fail("commands must exercise every behavior module")
 
+    spells = data.get("spells")
+    if (
+        not isinstance(spells, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in spells] != EXPECTED_SPELL_IDS
+    ):
+        fail("spells must preserve the stable spell order")
+    spell_ids = set(EXPECTED_SPELL_IDS)
+    for index, spell in enumerate(spells):
+        if set(spell) != {
+            "id", "name", "description", "category", "cost", "power",
+            "element", "effect", "target", "status", "chance",
+            "duration", "flags", "animation", "audio", "ai_value"
+        }:
+            fail(f"spell {index} fields are invalid")
+        if (
+            STABLE_ID.fullmatch(spell["id"]) is None
+            or not valid_text(spell.get("name"), 24)
+            or not valid_text(spell.get("description"), 120)
+            or spell.get("category") not in SPELL_CATEGORIES
+            or spell.get("element") not in ELEMENTS
+            or spell.get("effect") not in SPELL_EFFECTS
+            or spell.get("target") not in COMMAND_TARGETS
+            or spell.get("status") not in ({"none"} | set(STATUSES))
+        ):
+            fail(f"spell {index} identity or vocabulary is invalid")
+        for field, minimum, maximum in (
+            ("cost", 0, 999), ("power", 0, 10000),
+            ("chance", 0, 65535), ("duration", 0, 65535),
+            ("animation", 0, 255), ("audio", 0, 255),
+            ("ai_value", 0, 10000),
+        ):
+            if (
+                not is_integer(spell.get(field))
+                or not minimum <= spell[field] <= maximum
+            ):
+                fail(f"spell {index} field {field} is invalid")
+        flags = spell.get("flags")
+        if (
+            not isinstance(flags, list)
+            or any(not isinstance(flag, str) or flag not in SPELL_FLAGS
+                   for flag in flags)
+            or len(flags) != len(set(flags))
+            or ("physical" in flags and "magical" in flags)
+        ):
+            fail(f"spell {index} flags are invalid")
+        if (
+            (spell["effect"] == "add-status") !=
+                (spell["status"] != "none")
+            or spell["effect"] == "add-status" and spell["duration"] < 1
+            or spell["effect"] == "revive" and
+                spell["target"] != "dead-ally"
+            or spell["effect"] == "escape" and spell["target"] != "self"
+            or spell["effect"] == "scan" and
+                spell["target"] != "single-enemy"
+            or "drain" in flags and spell["effect"] != "damage"
+            or "percentage" in flags and spell["effect"] != "damage"
+            or "instant" in flags and spell["effect"] != "add-status"
+            or "field" in flags and spell["effect"] not in {
+                "heal", "revive", "remove-status", "modify-resource",
+                "escape", "scan"
+            }
+        ):
+            fail(f"spell {index} effect contract is invalid")
+    if {spell["category"] for spell in spells} != SPELL_CATEGORIES:
+        fail("spells must exercise every retained magic category")
+
+    gear = data.get("gear")
+    if (
+        not isinstance(gear, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in gear] != EXPECTED_GEAR_IDS
+    ):
+        fail("gear must preserve the stable gear order")
+    for index, item in enumerate(gear):
+        required_gear_fields = {
+            "id", "name", "description", "slot", "attack", "defense",
+            "magic_power", "magic_defense", "speed", "max_hp", "max_mp",
+            "hit", "evasion", "resists", "absorbs",
+            "status_immunities", "auto_status", "granted_spell",
+            "granted_command", "hooks"
+        }
+        if set(item) not in (
+            required_gear_fields,
+            required_gear_fields | {"immune"},
+        ):
+            fail(f"gear {index} fields are invalid")
+        if (
+            STABLE_ID.fullmatch(item["id"]) is None
+            or not valid_text(item.get("name"), 32)
+            or not valid_text(item.get("description"), 120)
+            or item.get("slot") not in GEAR_SLOTS
+            or item.get("auto_status") not in ({"none"} | set(STATUSES))
+            or (
+                item.get("granted_spell") is not None
+                and item.get("granted_spell") not in spell_ids
+            )
+            or (
+                item.get("granted_command") is not None
+                and item.get("granted_command") not in command_ids
+            )
+        ):
+            fail(f"gear {index} identity or vocabulary is invalid")
+        for field in (
+            "attack", "defense", "magic_power", "magic_defense", "speed",
+            "max_hp", "max_mp", "hit", "evasion",
+        ):
+            if (
+                not is_integer(item.get(field))
+                or not -1000 <= item[field] <= 10000
+            ):
+                fail(f"gear {index} field {field} is invalid")
+        hooks = item.get("hooks")
+        if (
+            not isinstance(hooks, list)
+            or any(not isinstance(hook, str) or hook not in GEAR_HOOKS
+                   for hook in hooks)
+            or len(hooks) != len(set(hooks))
+        ):
+            fail(f"gear {index} hooks are invalid")
+        for field, vocabulary in (
+            ("resists", ELEMENTS), ("absorbs", ELEMENTS),
+            ("immune", ELEMENTS),
+            ("status_immunities", STATUSES),
+        ):
+            values = item.get(field, [])
+            if (
+                not isinstance(values, list)
+                or any(not isinstance(value, str) or value not in vocabulary
+                       or value == "none" for value in values)
+                or len(values) != len(set(values))
+            ):
+                fail(f"gear {index} field {field} is invalid")
+        affinity_groups = (
+            set(item["resists"]), set(item["absorbs"]),
+            set(item.get("immune", [])),
+        )
+        if any(
+            affinity_groups[left] & affinity_groups[right]
+            for left in range(len(affinity_groups))
+            for right in range(left + 1, len(affinity_groups))
+        ):
+            fail(f"gear {index} elemental affinities overlap")
+        command_hooks = {"command-add", "command-replace"} & set(hooks)
+        if (
+            bool(command_hooks) != (item["granted_command"] is not None)
+            or len(command_hooks) > 1
+            or item["slot"] == "weapon" and not
+                ({"one-hand", "two-hand", "ranged"} & set(hooks))
+            or item["slot"] == "offhand" and "shield" not in hooks
+            or item["slot"] != "relic" and
+                (set(hooks) & {
+                    "dual-wield", "two-hand-boost", "half-mp",
+                    "encounter-half", "encounter-none", "command-add",
+                    "command-replace",
+                })
+        ):
+            fail(f"gear {index} slot or hook contract is invalid")
+    represented_hooks = {
+        hook for item in gear for hook in item["hooks"]
+    }
+    if represented_hooks != set(GEAR_HOOKS):
+        fail("gear must exercise every retained rule hook")
+
+    summons = data.get("summons")
+    if (
+        not isinstance(summons, list)
+        or [entry.get("id") if isinstance(entry, dict) else None
+            for entry in summons] != EXPECTED_SUMMON_IDS
+    ):
+        fail("summons must preserve the stable summon order")
+    for index, summon in enumerate(summons):
+        if set(summon) != {
+            "id", "name", "description", "cost", "power", "element",
+            "effect", "target", "status", "chance", "duration",
+            "spells", "level_bonus", "animation", "audio"
+        }:
+            fail(f"summon {index} fields are invalid")
+        if (
+            STABLE_ID.fullmatch(summon["id"]) is None
+            or not valid_text(summon.get("name"), 32)
+            or not valid_text(summon.get("description"), 120)
+            or summon.get("element") not in ELEMENTS
+            or summon.get("effect") not in SPELL_EFFECTS
+            or summon.get("target") not in COMMAND_TARGETS
+            or summon.get("status") not in ({"none"} | set(STATUSES))
+        ):
+            fail(f"summon {index} identity or vocabulary is invalid")
+        for field, minimum, maximum in (
+            ("cost", 0, 999), ("power", 0, 10000),
+            ("chance", 0, 65535), ("duration", 0, 65535),
+            ("animation", 0, 255), ("audio", 0, 255),
+        ):
+            if (
+                not is_integer(summon.get(field))
+                or not minimum <= summon[field] <= maximum
+            ):
+                fail(f"summon {index} field {field} is invalid")
+        lessons = summon.get("spells")
+        if (
+            not isinstance(lessons, list)
+            or not 1 <= len(lessons) <= MAX_SUMMON_SPELLS
+            or any(
+                not isinstance(lesson, dict)
+                or set(lesson) != {"spell", "rate"}
+                or lesson.get("spell") not in spell_ids
+                or not is_integer(lesson.get("rate"))
+                or not 1 <= lesson["rate"] <= 100
+                for lesson in lessons
+            )
+            or len({lesson["spell"] for lesson in lessons}) != len(lessons)
+        ):
+            fail(f"summon {index} learning list is invalid")
+        bonus = summon.get("level_bonus")
+        if (
+            not isinstance(bonus, dict)
+            or set(bonus) != {"stat", "amount"}
+            or bonus.get("stat") not in SUMMON_BONUS_STATS
+            or not is_integer(bonus.get("amount"))
+            or not 1 <= bonus["amount"] <= 100
+        ):
+            fail(f"summon {index} level bonus is invalid")
+        if (
+            (summon["effect"] == "add-status") !=
+                (summon["status"] != "none")
+            or summon["effect"] == "add-status" and summon["duration"] < 1
+            or summon["effect"] == "revive" and
+                summon["target"] != "dead-ally"
+            or summon["effect"] == "escape" and summon["target"] != "self"
+            or summon["effect"] == "scan" and
+                summon["target"] != "single-enemy"
+        ):
+            fail(f"summon {index} effect contract is invalid")
+
     roster = data.get("roster")
     if (
         not isinstance(roster, list)
@@ -284,10 +607,11 @@ def load_campaign(path: Path) -> dict:
         if set(member) != {
             "id", "name", "job", "role", "control", "base_hp",
             "hp_growth", "base_mp", "mp_growth", "speed", "attack",
-            "traits", "equipment", "magic", "sprite", "row", "weapon",
-            "armor", "accessory", "initial_condition", "initial_party",
-            "initial_slot", "required", "equipment_locked",
-            "persistent_growth", "commands"
+            "magic_power", "traits", "equipment", "magic", "summons",
+            "sprite", "row", "weapon", "offhand", "head", "armor",
+            "accessory", "relic2", "summon", "initial_condition",
+            "initial_party", "initial_slot", "required",
+            "equipment_locked", "persistent_growth", "commands"
         }:
             fail(f"roster member {index} fields are invalid")
         if (
@@ -303,6 +627,7 @@ def load_campaign(path: Path) -> dict:
             "base_hp": (1, 10000), "hp_growth": (0, 1000),
             "base_mp": (0, 10000), "mp_growth": (0, 1000),
             "speed": (1, 255), "attack": (0, 1000),
+            "magic_power": (0, 1000),
             "sprite": (0, 3), "row": (0, 1),
             "initial_party": (-1, MAX_PARTY_GROUPS - 1),
             "initial_slot": (-1, 3),
@@ -313,18 +638,26 @@ def load_campaign(path: Path) -> dict:
                 or not minimum <= member[field] <= maximum
             ):
                 fail(f"roster member {index} field {field} is invalid")
-        for field in ("weapon", "armor", "accessory"):
+        for field in (
+            "weapon", "offhand", "head", "armor", "accessory", "relic2"
+        ):
             if (
                 not is_integer(member.get(field))
                 or not -1 <= member[field] < MAX_GEAR
             ):
                 fail(f"roster member {index} field {field} is invalid")
+        if (
+            not is_integer(member.get("summon"))
+            or not -1 <= member["summon"] < MAX_SUMMONS
+        ):
+            fail(f"roster member {index} field summon is invalid")
         for field in ("required", "equipment_locked", "persistent_growth"):
             if type(member.get(field)) is not bool:
                 fail(f"roster member {index} field {field} must be boolean")
         traits = member.get("traits")
         equipment = member.get("equipment")
         magic = member.get("magic")
+        summon_eligibility = member.get("summons")
         kit = member.get("commands")
         if (
             not isinstance(traits, list)
@@ -336,9 +669,15 @@ def load_campaign(path: Path) -> dict:
                    for value in equipment)
             or len(equipment) != len(set(equipment))
             or not isinstance(magic, list)
-            or any(not is_integer(value) or not 0 <= value < 6
+            or any(not is_integer(value) or not 0 <= value < MAX_SPELLS
                    for value in magic)
             or len(magic) != len(set(magic))
+            or not isinstance(summon_eligibility, list)
+            or any(
+                not isinstance(value, str) or value not in EXPECTED_SUMMON_IDS
+                for value in summon_eligibility
+            )
+            or len(summon_eligibility) != len(set(summon_eligibility))
             or not isinstance(kit, list)
             or len(kit) > MAX_COMMAND_KIT
             or any(not isinstance(value, str) or value not in command_ids
@@ -348,9 +687,24 @@ def load_campaign(path: Path) -> dict:
             fail(f"roster member {index} traits or eligibility are invalid")
         if any(
             member[field] != -1 and member[field] not in equipment
-            for field in ("weapon", "armor", "accessory")
+            for field in (
+                "weapon", "offhand", "head", "armor", "accessory", "relic2"
+            )
         ):
             fail(f"roster member {index} starts with ineligible equipment")
+        slot_fields = {
+            "weapon": "weapon", "offhand": "offhand", "head": "head",
+            "armor": "body", "accessory": "relic", "relic2": "relic",
+        }
+        for field, slot in slot_fields.items():
+            gear_index = member[field]
+            if gear_index >= 0 and gear[gear_index]["slot"] != slot:
+                fail(f"roster member {index} starts with gear in the wrong slot")
+        if (
+            member["summon"] >= 0
+            and EXPECTED_SUMMON_IDS[member["summon"]] not in summon_eligibility
+        ):
+            fail(f"roster member {index} starts with an ineligible summon")
         if member["role"] == "permanent":
             if not member["id"].startswith("roster.") or index >= 12:
                 fail(f"roster member {index} permanent identity is invalid")
@@ -358,7 +712,10 @@ def load_campaign(path: Path) -> dict:
             fail(f"roster member {index} guest identity is invalid")
         if (
             member["role"] == "noncombatant"
-            and (member["control"] != "none" or kit)
+            and (
+                member["control"] != "none" or kit or equipment or magic
+                or summon_eligibility or member["summon"] != -1
+            )
         ):
             fail(f"roster member {index} noncombatant contract is invalid")
         if (
@@ -396,6 +753,12 @@ def load_campaign(path: Path) -> dict:
             fail(f"roster member {index} is missing its initial slot")
     if initial_slots != set(range(4)):
         fail("initial formation must fill all four active slots")
+    if any(not member["summons"] for member in roster[:12]):
+        fail("every permanent roster member needs summon eligibility")
+    if {
+        summon for member in roster[:12] for summon in member["summons"]
+    } != set(EXPECTED_SUMMON_IDS):
+        fail("permanent roster must cover every summon identity")
 
     forms = data.get("forms")
     if not isinstance(forms, list) or len(forms) != 1:
@@ -488,7 +851,10 @@ def load_campaign(path: Path) -> dict:
             fail(f"enemy {index} field hp is invalid")
         if not is_integer(enemy.get("level")) or not 1 <= enemy["level"] <= 99:
             fail(f"enemy {index} field level is invalid")
-        for field in ("attack", "defense", "magic_defense", "xp", "gil"):
+        for field in (
+            "attack", "defense", "magic_defense", "xp", "gil",
+            "magic_points"
+        ):
             if not is_integer(enemy.get(field)) or not 0 <= enemy[field] <= 100000:
                 fail(f"enemy {index} field {field} is invalid")
         if not is_integer(enemy.get("ai")) or not 0 <= enemy["ai"] <= MAX_AI_PATTERN:
@@ -791,6 +1157,12 @@ def render_header(data: dict, source: Path) -> str:
     command_indexes = {
         command["id"]: index for index, command in enumerate(data["commands"])
     }
+    spell_indexes = {
+        spell["id"]: index for index, spell in enumerate(data["spells"])
+    }
+    summon_indexes = {
+        summon["id"]: index for index, summon in enumerate(data["summons"])
+    }
     roster_indexes = {
         member["id"]: index for index, member in enumerate(data["roster"])
     }
@@ -817,6 +1189,12 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_CATCHUP_LEVEL_GAP {progression['catchup_level_gap']}",
         f"_Static_assert(FANTASY_ROSTER_COUNT == {len(data['roster'])}, "
         "\"compiled roster count mismatch\");",
+        f"_Static_assert(FANTASY_SPELL_COUNT == {len(data['spells'])}, "
+        "\"compiled spell count mismatch\");",
+        f"_Static_assert(FANTASY_GEAR_COUNT == {len(data['gear'])}, "
+        "\"compiled gear count mismatch\");",
+        f"_Static_assert(FANTASY_SUMMON_COUNT == {len(data['summons'])}, "
+        "\"compiled summon count mismatch\");",
         "static const fantasy_signature_command_data "
         "FANTASY_SIGNATURE_COMMANDS[FANTASY_SIGNATURE_COMMAND_COUNT] = {",
     ]
@@ -840,6 +1218,111 @@ def render_header(data: dict, source: Path) -> str:
             flag_expression,
             str(len(command["sequence"])),
             "{" + ", ".join(map(str, sequence)) + "}",
+            (
+                "-1" if command["granted_spell"] is None
+                else str(spell_indexes[command["granted_spell"]])
+            ),
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend(("};", "static const fantasy_spell_data "
+                  "FANTASY_SPELLS[FANTASY_SPELL_COUNT] = {"))
+    for spell in data["spells"]:
+        flag_expression = " | ".join(
+            SPELL_FLAGS[flag] for flag in spell["flags"]
+        ) or "UINT32_C(0)"
+        values = [
+            c_string(spell["id"]), c_string(spell["name"]),
+            c_string(spell["description"]), c_string(spell["category"]),
+            str(spell["cost"]), str(spell["power"]),
+            ELEMENTS[spell["element"]], SPELL_EFFECTS[spell["effect"]],
+            COMMAND_TARGETS[spell["target"]],
+            (
+                "FANTASY_STATUS_NONE"
+                if spell["status"] == "none"
+                else STATUSES[spell["status"]]
+            ),
+            str(spell["chance"]), str(spell["duration"]),
+            flag_expression, str(spell["animation"]), str(spell["audio"]),
+            str(spell["ai_value"]),
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend(("};", "static const fantasy_gear_data "
+                  "FANTASY_GEAR[FANTASY_GEAR_COUNT] = {"))
+    for item in data["gear"]:
+        hook_expression = " | ".join(
+            GEAR_HOOKS[hook] for hook in item["hooks"]
+        ) or "UINT32_C(0)"
+        resist_expression = " | ".join(
+            f"FANTASY_ELEMENT_BIT({ELEMENTS[value]})"
+            for value in item["resists"]
+        ) or "UINT32_C(0)"
+        absorb_expression = " | ".join(
+            f"FANTASY_ELEMENT_BIT({ELEMENTS[value]})"
+            for value in item["absorbs"]
+        ) or "UINT32_C(0)"
+        immune_expression = " | ".join(
+            f"FANTASY_ELEMENT_BIT({ELEMENTS[value]})"
+            for value in item.get("immune", [])
+        ) or "UINT32_C(0)"
+        immunity_expression = " | ".join(
+            f"FANTASY_STATUS_BIT({STATUSES[value]})"
+            for value in item["status_immunities"]
+        ) or "UINT32_C(0)"
+        values = [
+            c_string(item["id"]), c_string(item["name"]),
+            c_string(item["description"]), GEAR_SLOTS[item["slot"]],
+            str(item["attack"]), str(item["defense"]),
+            str(item["magic_power"]), str(item["magic_defense"]),
+            str(item["speed"]), str(item["max_hp"]), str(item["max_mp"]),
+            str(item["hit"]), str(item["evasion"]), resist_expression,
+            absorb_expression, immune_expression, immunity_expression,
+            (
+                "FANTASY_STATUS_NONE"
+                if item["auto_status"] == "none"
+                else STATUSES[item["auto_status"]]
+            ),
+            (
+                "-1" if item["granted_spell"] is None
+                else str(spell_indexes[item["granted_spell"]])
+            ),
+            (
+                "-1" if item["granted_command"] is None
+                else str(command_indexes[item["granted_command"]])
+            ),
+            hook_expression,
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend(("};", "static const fantasy_summon_data "
+                  "FANTASY_SUMMONS[FANTASY_SUMMON_COUNT] = {"))
+    for summon in data["summons"]:
+        lesson_spells = [
+            spell_indexes[lesson["spell"]] for lesson in summon["spells"]
+        ]
+        lesson_rates = [lesson["rate"] for lesson in summon["spells"]]
+        lesson_spells.extend(
+            [-1] * (MAX_SUMMON_SPELLS - len(lesson_spells))
+        )
+        lesson_rates.extend(
+            [0] * (MAX_SUMMON_SPELLS - len(lesson_rates))
+        )
+        values = [
+            c_string(summon["id"]), c_string(summon["name"]),
+            c_string(summon["description"]), str(summon["cost"]),
+            str(summon["power"]), ELEMENTS[summon["element"]],
+            SPELL_EFFECTS[summon["effect"]],
+            COMMAND_TARGETS[summon["target"]],
+            (
+                "FANTASY_STATUS_NONE"
+                if summon["status"] == "none"
+                else STATUSES[summon["status"]]
+            ),
+            str(summon["chance"]), str(summon["duration"]),
+            str(len(summon["spells"])),
+            "{" + ", ".join(map(str, lesson_spells)) + "}",
+            "{" + ", ".join(map(str, lesson_rates)) + "}",
+            SUMMON_BONUS_STATS[summon["level_bonus"]["stat"]],
+            str(summon["level_bonus"]["amount"]),
+            str(summon["animation"]), str(summon["audio"]),
         ]
         lines.append("    {" + ", ".join(values) + "},")
     lines.extend((
@@ -857,6 +1340,10 @@ def render_header(data: dict, source: Path) -> str:
         magic_expression = " | ".join(
             f"(UINT32_C(1) << {value})" for value in member["magic"]
         ) or "UINT32_C(0)"
+        summon_expression = " | ".join(
+            f"(UINT32_C(1) << {summon_indexes[value]})"
+            for value in member["summons"]
+        ) or "UINT32_C(0)"
         kit = [command_indexes[value] for value in member["commands"]]
         kit.extend([-1] * (MAX_COMMAND_KIT - len(kit)))
         values = [
@@ -871,14 +1358,20 @@ def render_header(data: dict, source: Path) -> str:
             str(member["mp_growth"]),
             str(member["speed"]),
             str(member["attack"]),
+            str(member["magic_power"]),
             trait_expression,
             equipment_expression,
             magic_expression,
+            summon_expression,
             str(member["sprite"]),
             str(member["row"]),
             str(member["weapon"]),
+            str(member["offhand"]),
+            str(member["head"]),
             str(member["armor"]),
             str(member["accessory"]),
+            str(member["relic2"]),
+            str(member["summon"]),
             ROSTER_CONDITIONS[member["initial_condition"]],
             str(member["initial_party"]),
             str(member["initial_slot"]),
@@ -968,6 +1461,7 @@ def render_header(data: dict, source: Path) -> str:
             str(enemy["ai"]),
             str(enemy["xp"]),
             str(enemy["gil"]),
+            str(enemy["magic_points"]),
         ]
         lines.append("    {" + ", ".join(values) + "},")
     lines.append("};")
