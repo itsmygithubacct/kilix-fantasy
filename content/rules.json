@@ -60,7 +60,36 @@
       "settings"
     ],
     "render_rate_independent": true,
-    "reduced_motion_changes_simulation": false
+    "reduced_motion_changes_simulation": false,
+    "cadence_matrix": {
+      "render_rates_hz": [15, 30, 60, 120],
+      "pause_patterns": [
+        "none",
+        "manual-pause",
+        "focus-lost",
+        "settings",
+        "combined"
+      ],
+      "message_speed_values": [0, 1, 2, 3, 4],
+      "presentation_modes": [
+        "standard",
+        "high-contrast",
+        "reduced-motion"
+      ],
+      "animation_clock": "fixed-simulation-ticks",
+      "render_state_access": "read-only",
+      "recorded_actions": 8,
+      "through_tick": 960,
+      "pause_duration_ticks": 16,
+      "hard_pause_freezes": [
+        "global-tick",
+        "atb-tick",
+        "form-timers",
+        "visual-timers",
+        "telemetry"
+      ],
+      "comparison": "recorded-inputs-plus-canonical-save"
+    }
   },
   "actions": {
     "phases": [

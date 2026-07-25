@@ -42,6 +42,13 @@ status and battle speed, exercises ordered time/HP/event/element/status/prior
 action reactions, and completes four validated actions for every one of the 31
 catalog enemies without an illegal action or stuck gauge.
 
+`test_cadence.py` runs the fixed-step cadence matrix twice against CRC
+`2b0fdaea`. Eight recorded actions remain identical through 300 combinations
+of four render/animation sampling rates, five pause schedules, five message
+speeds, and three presentation modes. Manual pause, focus loss, and settings
+also freeze the complete serialized simulation state for sixteen host updates
+without discarding the active command context.
+
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
 ordinary, invalid-candidate, row, and three-party formation controllers;

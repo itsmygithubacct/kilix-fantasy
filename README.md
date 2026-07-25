@@ -121,8 +121,12 @@ traversable postgame. Broader content-scale production remains in progress.
   patterns whose ordered reactions can inspect time, HP, battle events,
   elemental weakness hits, current conditions, and the prior party action.
   `--enemy-ai-test` completes four bounded actions for all 31 catalog enemies
-  and freezes the reactive matrix at CRC `128627a0`. Enemy turns visibly raise
-  the matching attack
+  and freezes the reactive matrix at CRC `128627a0`. `--cadence-test` replays
+  eight recorded actions through 300 render/pause/message/presentation
+  combinations at CRC `2b0fdaea`; manual pause, focus loss, and settings
+  freeze global and battle clocks, form and visual timers, and telemetry while
+  preserving the underlying command context. Enemy turns visibly raise the
+  matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy
@@ -234,8 +238,8 @@ the machine-checked production-scale dashboard, the 24,000-tick deterministic ca
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic special-sequence replay, protected-goods
 lifecycle checks, row-rule, equipment-eligibility, action-lifecycle, and
-full-catalog enemy-AI vectors, telemetry privacy checks, two-device action
-walks, remap
+full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
+two-device action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
 checksum/traversal rejection, byte-reproducible packaging, and

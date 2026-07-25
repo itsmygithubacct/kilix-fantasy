@@ -4568,10 +4568,20 @@ void game_init(game_state *game)
     set_message(game, GAME_PROFILE.objective);
 }
 
+static bool action_locks_gauges(const game_state *game);
+
+static bool battle_simulation_is_paused(const game_state *game)
+{
+    return game && game->mode == GAME_MODE_ENCOUNTER &&
+           (game->manual_pause != 0 || game->focused == 0 ||
+            game->atb_context == FANTASY_ATB_CONTEXT_SETTINGS);
+}
+
 void game_update(game_state *game)
 {
     int roster_index;
     if (!game) return;
+    if (battle_simulation_is_paused(game)) return;
     telemetry_begin_tick(game);
     game->tick++;
     for (roster_index = 0;
@@ -4892,12 +4902,16 @@ game_event game_toggle_battle_pause(game_state *game)
     if (!game || game->mode != GAME_MODE_ENCOUNTER)
         return GAME_EVENT_NONE;
     game->manual_pause = game->manual_pause == 0 ? 1 : 0;
-    if (game->manual_pause != 0)
-        game->atb_context = FANTASY_ATB_CONTEXT_MANUAL_PAUSE;
-    else if (game->ready_count > 0)
-        game->atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
-    else
-        game->atb_context = FANTASY_ATB_CONTEXT_NONE;
+    if (game->manual_pause == 0 &&
+        (game->atb_context == FANTASY_ATB_CONTEXT_MANUAL_PAUSE ||
+         game->atb_context == FANTASY_ATB_CONTEXT_FOCUS_LOST)) {
+        game->atb_context =
+            action_locks_gauges(game) ?
+            FANTASY_ATB_CONTEXT_EXECUTION_LOCK :
+            (game->ready_count > 0 ?
+             FANTASY_ATB_CONTEXT_COMMAND_ROOT :
+             FANTASY_ATB_CONTEXT_NONE);
+    }
     set_message(game, game->manual_pause != 0 ?
                 "Battle paused; press P to resume." :
                 "Battle resumed on the deterministic clock.");
@@ -4909,13 +4923,19 @@ void game_set_focus(game_state *game, bool focused)
     if (!game) return;
     game->focused = focused ? 1 : 0;
     if (!focused && game->mode == GAME_MODE_ENCOUNTER) {
-        game->atb_context = FANTASY_ATB_CONTEXT_FOCUS_LOST;
         set_message(game, "Focus lost; battle simulation paused.");
     } else if (focused && game->mode == GAME_MODE_ENCOUNTER) {
-        game->atb_context = game->manual_pause != 0 ?
-            FANTASY_ATB_CONTEXT_MANUAL_PAUSE :
-            (game->ready_count > 0 ?
-             FANTASY_ATB_CONTEXT_COMMAND_ROOT : FANTASY_ATB_CONTEXT_NONE);
+        if (game->atb_context == FANTASY_ATB_CONTEXT_FOCUS_LOST ||
+            (game->manual_pause == 0 &&
+             game->atb_context ==
+                 FANTASY_ATB_CONTEXT_MANUAL_PAUSE)) {
+            game->atb_context =
+                action_locks_gauges(game) ?
+                FANTASY_ATB_CONTEXT_EXECUTION_LOCK :
+                (game->ready_count > 0 ?
+                 FANTASY_ATB_CONTEXT_COMMAND_ROOT :
+                 FANTASY_ATB_CONTEXT_NONE);
+        }
         set_message(game, "Focus restored; battle simulation ready.");
     }
 }
@@ -6774,11 +6794,8 @@ static void update_delayed_party_actions(game_state *game)
 static void update_battle(game_state *game)
 {
     int index;
-    bool pause_all =
-        game->manual_pause != 0 || game->focused == 0 ||
-        game->atb_context == FANTASY_ATB_CONTEXT_SETTINGS;
     bool pause_gauges;
-    if (pause_all) return;
+    if (battle_simulation_is_paused(game)) return;
     game->atb_tick++;
     update_delayed_party_actions(game);
     if (game->mode != GAME_MODE_ENCOUNTER) return;
@@ -16294,6 +16311,567 @@ bool game_enemy_ai_selftest(
     if (report_offset != sizeof report)
         return fail_test(
             error, error_size, "enemy AI report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+enum {
+    TEST_CADENCE_ACTION_COUNT = 8,
+    TEST_CADENCE_THROUGH_TICK = 960,
+    TEST_CADENCE_PAUSE_TICKS = 16,
+    TEST_CADENCE_RENDER_RATE_COUNT = 4,
+    TEST_CADENCE_PAUSE_PATTERN_COUNT = 5,
+    TEST_CADENCE_MESSAGE_SPEED_COUNT = 5,
+    TEST_CADENCE_PRESENTATION_COUNT = 3
+};
+
+typedef enum test_cadence_pause_kind {
+    TEST_CADENCE_PAUSE_MANUAL = 0,
+    TEST_CADENCE_PAUSE_FOCUS = 1,
+    TEST_CADENCE_PAUSE_SETTINGS = 2,
+    TEST_CADENCE_PAUSE_KIND_COUNT = 3
+} test_cadence_pause_kind;
+
+typedef enum test_cadence_pause_pattern {
+    TEST_CADENCE_PATTERN_NONE = 0,
+    TEST_CADENCE_PATTERN_MANUAL = 1,
+    TEST_CADENCE_PATTERN_FOCUS = 2,
+    TEST_CADENCE_PATTERN_SETTINGS = 3,
+    TEST_CADENCE_PATTERN_COMBINED = 4
+} test_cadence_pause_pattern;
+
+typedef struct test_cadence_pause_state {
+    uint32_t started_mask;
+    int active_kind;
+    int remaining;
+    fantasy_atb_context saved_context;
+} test_cadence_pause_state;
+
+static bool test_prepare_cadence_battle(
+    game_state *game, int message_speed, int presentation)
+{
+    int index;
+    if (!game ||
+        message_speed < 0 ||
+        message_speed >= TEST_CADENCE_MESSAGE_SPEED_COUNT ||
+        presentation < 0 ||
+        presentation >= TEST_CADENCE_PRESENTATION_COUNT)
+        return false;
+    game_init(game);
+    while (game->message_speed != message_speed)
+        (void)game_adjust_message_speed(
+            game, game->message_speed < message_speed ? 1 : -1);
+    while (game->accessibility_mode != presentation)
+        (void)game_toggle_accessibility(game);
+    if (game_begin_encounter_id(game, 0) != GAME_EVENT_ENCOUNTER)
+        return false;
+    for (index = 0; index < game->enemy_count; ++index) {
+        game->enemies[index].hp =
+            maximum_int(game->enemies[index].hp, 10000);
+        game->enemies[index].max_hp = game->enemies[index].hp;
+        set_status(
+            &game->enemies[index].statuses,
+            game->enemies[index].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+    }
+    game->selected_enemy = 0;
+    return game_validate(game, NULL, 0u);
+}
+
+static bool test_cadence_inputs_equal(
+    const fantasy_battle_input *first,
+    const fantasy_battle_input *second)
+{
+    return first && second &&
+           first->tick == second->tick &&
+           first->actor == second->actor &&
+           first->command == second->command &&
+           first->target_enemy == second->target_enemy &&
+           first->target_party == second->target_party &&
+           first->target_enemy_id == second->target_enemy_id &&
+           first->target_party_id == second->target_party_id &&
+           first->spell == second->spell &&
+           first->summon == second->summon &&
+           first->unique_command == second->unique_command &&
+           first->command_input == second->command_input;
+}
+
+static bool test_record_cadence_inputs(
+    game_state *reference,
+    fantasy_battle_input
+        inputs[TEST_CADENCE_ACTION_COUNT])
+{
+    int input_count = 0;
+    if (!test_prepare_cadence_battle(reference, 2, 0))
+        return false;
+    while (reference->mode == GAME_MODE_ENCOUNTER &&
+           reference->atb_tick < TEST_CADENCE_THROUGH_TICK) {
+        if (input_count < TEST_CADENCE_ACTION_COUNT &&
+            !reference->battle_action.active &&
+            reference->active_member >= 0 &&
+            reference->active_member < FANTASY_PARTY_COUNT &&
+            reference->party_atb[reference->active_member].phase ==
+                FANTASY_ATB_SELECTING) {
+            if (game_battle_command_record(
+                    reference, FANTASY_COMMAND_ATTACK,
+                    &inputs[input_count]) != GAME_EVENT_ATTACK)
+                return false;
+            input_count++;
+        }
+        game_update(reference);
+    }
+    return input_count == TEST_CADENCE_ACTION_COUNT &&
+           reference->mode == GAME_MODE_ENCOUNTER &&
+           reference->atb_tick == TEST_CADENCE_THROUGH_TICK &&
+           game_validate(reference, NULL, 0u);
+}
+
+static bool test_apply_cadence_input(
+    game_state *game, const fantasy_battle_input *input)
+{
+    fantasy_battle_input observed;
+    if (!game || !input || input->command != FANTASY_COMMAND_ATTACK ||
+        !replay_select_actor(game, input->actor))
+        return false;
+    game->selected_enemy =
+        input->target_enemy_id != 0u ?
+        enemy_index_for_actor_id(game, input->target_enemy_id) :
+        input->target_enemy;
+    game->selected_party =
+        input->target_party_id != 0u ?
+        party_index_for_actor_id(game, input->target_party_id) :
+        input->target_party;
+    game->selected_spell = input->spell;
+    game->selected_summon = input->summon;
+    game->command_input = input->command_input;
+    return game_battle_command_record(
+               game, input->command, &observed) ==
+               GAME_EVENT_ATTACK &&
+           test_cadence_inputs_equal(input, &observed);
+}
+
+static uint32_t test_cadence_pattern_mask(
+    test_cadence_pause_pattern pattern)
+{
+    if (pattern == TEST_CADENCE_PATTERN_MANUAL)
+        return UINT32_C(1) << TEST_CADENCE_PAUSE_MANUAL;
+    if (pattern == TEST_CADENCE_PATTERN_FOCUS)
+        return UINT32_C(1) << TEST_CADENCE_PAUSE_FOCUS;
+    if (pattern == TEST_CADENCE_PATTERN_SETTINGS)
+        return UINT32_C(1) << TEST_CADENCE_PAUSE_SETTINGS;
+    if (pattern == TEST_CADENCE_PATTERN_COMBINED)
+        return (UINT32_C(1) << TEST_CADENCE_PAUSE_KIND_COUNT) -
+               UINT32_C(1);
+    return 0u;
+}
+
+static int test_cadence_pause_event_count(
+    test_cadence_pause_pattern pattern)
+{
+    return pattern == TEST_CADENCE_PATTERN_COMBINED ? 3 :
+           (pattern == TEST_CADENCE_PATTERN_NONE ? 0 : 1);
+}
+
+static uint32_t test_cadence_pause_trigger(
+    const fantasy_battle_input
+        inputs[TEST_CADENCE_ACTION_COUNT],
+    test_cadence_pause_kind kind)
+{
+    int input_index =
+        kind == TEST_CADENCE_PAUSE_MANUAL ? 0 :
+        (kind == TEST_CADENCE_PAUSE_FOCUS ? 2 : 4);
+    return inputs[input_index].tick + UINT32_C(2);
+}
+
+static bool test_cadence_pause_step(
+    game_state *game,
+    const fantasy_battle_input
+        inputs[TEST_CADENCE_ACTION_COUNT],
+    test_cadence_pause_pattern pattern,
+    test_cadence_pause_state *pause,
+    uint32_t *paused_updates)
+{
+    uint32_t desired_mask = test_cadence_pattern_mask(pattern);
+    int kind;
+    if (!game || !inputs || !pause || !paused_updates)
+        return false;
+    if (pause->active_kind < 0) {
+        for (kind = 0;
+             kind < TEST_CADENCE_PAUSE_KIND_COUNT; ++kind) {
+            uint32_t bit = UINT32_C(1) << (unsigned int)kind;
+            if ((desired_mask & bit) == 0u ||
+                (pause->started_mask & bit) != 0u ||
+                game->atb_tick != test_cadence_pause_trigger(
+                    inputs, (test_cadence_pause_kind)kind))
+                continue;
+            pause->started_mask |= bit;
+            pause->active_kind = kind;
+            pause->remaining = TEST_CADENCE_PAUSE_TICKS;
+            pause->saved_context = game->atb_context;
+            if (kind == TEST_CADENCE_PAUSE_MANUAL) {
+                if (game_toggle_battle_pause(game) !=
+                    GAME_EVENT_CONFIRM)
+                    return false;
+            } else if (kind == TEST_CADENCE_PAUSE_FOCUS) {
+                game_set_focus(game, false);
+            } else {
+                game->atb_context = FANTASY_ATB_CONTEXT_SETTINGS;
+            }
+            break;
+        }
+    }
+    game_update(game);
+    if (pause->active_kind < 0) return true;
+    (*paused_updates)++;
+    pause->remaining--;
+    if (pause->remaining > 0) return true;
+    kind = pause->active_kind;
+    if (kind == TEST_CADENCE_PAUSE_MANUAL) {
+        if (game_toggle_battle_pause(game) != GAME_EVENT_CONFIRM)
+            return false;
+    } else if (kind == TEST_CADENCE_PAUSE_FOCUS) {
+        game_set_focus(game, true);
+    } else {
+        game->atb_context = pause->saved_context;
+    }
+    if (game->manual_pause != 0 ||
+        game->focused == 0 ||
+        game->atb_context != pause->saved_context)
+        return false;
+    pause->active_kind = -1;
+    return true;
+}
+
+static void test_cadence_mix(
+    uint32_t *digest, uint32_t value)
+{
+    if (!digest) return;
+    *digest = (*digest ^ value) * UINT32_C(16777619);
+}
+
+static void test_sample_cadence_animation(
+    const game_state *game, uint32_t *digest)
+{
+    if (!game || !digest) return;
+    test_cadence_mix(
+        digest, (uint32_t)game->standard_attack_ticks);
+    test_cadence_mix(
+        digest, (uint32_t)game->standard_attack_actor);
+    test_cadence_mix(
+        digest, (uint32_t)game->standard_attack_target);
+    test_cadence_mix(
+        digest, (uint32_t)game->enemy_attack_ticks);
+    test_cadence_mix(
+        digest, (uint32_t)game->flash_ticks);
+    test_cadence_mix(
+        digest, (uint32_t)game->accessibility_mode);
+}
+
+static bool test_run_cadence_variant(
+    int render_rate,
+    test_cadence_pause_pattern pattern,
+    int message_speed,
+    int presentation,
+    const fantasy_battle_input
+        inputs[TEST_CADENCE_ACTION_COUNT],
+    const game_state *reference,
+    const uint8_t reference_payload[GAME_SAVE_BYTES],
+    uint32_t *animation_digest,
+    uint32_t *frame_count,
+    uint32_t *host_steps)
+{
+    kilix_game_clock_options options;
+    kilix_game_clock clock;
+    game_state game;
+    game_state normalized;
+    uint8_t payload[GAME_SAVE_BYTES];
+    test_cadence_pause_state pause = {
+        .started_mask = 0u,
+        .active_kind = -1,
+        .remaining = 0,
+        .saved_context = FANTASY_ATB_CONTEXT_NONE
+    };
+    uint32_t cursor = 0u;
+    uint32_t frames = 0u;
+    uint32_t paused_updates = 0u;
+    uint32_t expected_pauses =
+        (uint32_t)test_cadence_pause_event_count(pattern);
+    uint32_t expected_steps =
+        TEST_CADENCE_THROUGH_TICK +
+        expected_pauses * TEST_CADENCE_PAUSE_TICKS;
+    int64_t frame_ns;
+    int64_t now_ns = 0;
+
+    if (!test_prepare_cadence_battle(
+            &game, message_speed, presentation))
+        return false;
+    kilix_game_clock_options_init(&options);
+    if (!kilix_game_clock_init(&clock, &options))
+        return false;
+    kilix_game_clock_reset(&clock, now_ns);
+    frame_ns =
+        clock.step_ns * INT64_C(60) / (int64_t)render_rate;
+    if (frame_ns <= 0) return false;
+
+    while (game.mode == GAME_MODE_ENCOUNTER &&
+           game.atb_tick < TEST_CADENCE_THROUGH_TICK &&
+           frames < UINT32_C(10000)) {
+        kilix_game_frame frame;
+        uint32_t step;
+        now_ns += frame_ns;
+        frame = kilix_game_clock_advance(&clock, now_ns);
+        if (frame.dropped_ns != 0) return false;
+        frames++;
+        for (step = 0u; step < frame.steps; ++step) {
+            if (game.atb_tick >= TEST_CADENCE_THROUGH_TICK)
+                return false;
+            if (cursor < TEST_CADENCE_ACTION_COUNT &&
+                inputs[cursor].tick == game.atb_tick) {
+                if (!test_apply_cadence_input(
+                        &game, &inputs[cursor]))
+                    return false;
+                cursor++;
+            }
+            if (cursor < TEST_CADENCE_ACTION_COUNT &&
+                inputs[cursor].tick < game.atb_tick)
+                return false;
+            if (!test_cadence_pause_step(
+                    &game, inputs, pattern, &pause,
+                    &paused_updates))
+                return false;
+        }
+        test_sample_cadence_animation(
+            &game, animation_digest);
+    }
+    if (cursor != TEST_CADENCE_ACTION_COUNT ||
+        game.mode != GAME_MODE_ENCOUNTER ||
+        game.atb_tick != TEST_CADENCE_THROUGH_TICK ||
+        pause.active_kind >= 0 ||
+        pause.started_mask != test_cadence_pattern_mask(pattern) ||
+        paused_updates !=
+            expected_pauses * TEST_CADENCE_PAUSE_TICKS ||
+        kilix_game_clock_dropped_ns(&clock) != 0 ||
+        kilix_game_clock_total_steps(&clock) !=
+            (uint64_t)expected_steps ||
+        !game_validate(&game, NULL, 0u))
+        return false;
+
+    normalized = game;
+    normalized.message_speed = reference->message_speed;
+    normalized.accessibility_mode =
+        reference->accessibility_mode;
+    normalized.flash_ticks = reference->flash_ticks;
+    if (game_save_encode(&normalized, payload) != GAME_SAVE_BYTES ||
+        memcmp(payload, reference_payload, GAME_SAVE_BYTES) != 0)
+        return false;
+    if (frame_count) *frame_count = frames;
+    if (host_steps) *host_steps = expected_steps;
+    return true;
+}
+
+static bool test_cadence_hard_pause_freeze(
+    uint32_t *freeze_mask)
+{
+    game_state game;
+    uint8_t before[GAME_SAVE_BYTES];
+    uint8_t after[GAME_SAVE_BYTES];
+    fantasy_atb_context saved_context;
+    int index;
+    int pause_kind;
+    if (!test_prepare_cadence_battle(&game, 2, 0) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_cycle_spell(&game, 1) != GAME_EVENT_CONFIRM ||
+        game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST ||
+        !game_apply_form(&game, FANTASY_ROSTER_MIRA, 0))
+        return false;
+    game.flash_ticks = 5;
+    game.standard_attack_ticks = FANTASY_STANDARD_ATTACK_TICKS;
+    game.standard_attack_actor = FANTASY_JOB_KNIGHT;
+    game.standard_attack_target = 0;
+    start_enemy_attack(&game, 0, FANTASY_JOB_KNIGHT, 7);
+    saved_context = game.atb_context;
+
+    for (pause_kind = 0;
+         pause_kind < TEST_CADENCE_PAUSE_KIND_COUNT;
+         ++pause_kind) {
+        if (pause_kind == TEST_CADENCE_PAUSE_MANUAL) {
+            if (game_toggle_battle_pause(&game) !=
+                GAME_EVENT_CONFIRM)
+                return false;
+        } else if (pause_kind == TEST_CADENCE_PAUSE_FOCUS) {
+            game_set_focus(&game, false);
+        } else {
+            game.atb_context = FANTASY_ATB_CONTEXT_SETTINGS;
+        }
+        if (game_save_encode(&game, before) != GAME_SAVE_BYTES)
+            return false;
+        for (index = 0; index < TEST_CADENCE_PAUSE_TICKS; ++index)
+            game_update(&game);
+        if (game_save_encode(&game, after) != GAME_SAVE_BYTES ||
+            memcmp(before, after, GAME_SAVE_BYTES) != 0)
+            return false;
+        if (pause_kind == TEST_CADENCE_PAUSE_MANUAL) {
+            if (game_toggle_battle_pause(&game) !=
+                GAME_EVENT_CONFIRM)
+                return false;
+        } else if (pause_kind == TEST_CADENCE_PAUSE_FOCUS) {
+            game_set_focus(&game, true);
+        } else {
+            game.atb_context = saved_context;
+        }
+        if (game.manual_pause != 0 ||
+            game.focused == 0 ||
+            game.atb_context != saved_context)
+            return false;
+        if (freeze_mask)
+            *freeze_mask |=
+                UINT32_C(1) << (unsigned int)pause_kind;
+    }
+    return game_validate(&game, NULL, 0u);
+}
+
+bool game_cadence_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    static const int render_rates[
+        TEST_CADENCE_RENDER_RATE_COUNT] = {
+        15, 30, 60, 120
+    };
+    game_state reference;
+    fantasy_battle_input inputs[TEST_CADENCE_ACTION_COUNT];
+    uint8_t reference_payload[GAME_SAVE_BYTES];
+    uint8_t report[64] = {0};
+    size_t report_offset = 0u;
+    uint32_t freeze_mask = 0u;
+    uint32_t rate_mask = 0u;
+    uint32_t pause_mask = 0u;
+    uint32_t message_mask = 0u;
+    uint32_t presentation_mask = 0u;
+    uint32_t animation_digest = UINT32_C(2166136261);
+    uint32_t input_digest = UINT32_C(2166136261);
+    uint32_t reference_crc;
+    uint32_t variant_count = 0u;
+    uint32_t max_frames = 0u;
+    uint32_t max_host_steps = 0u;
+    int input_index;
+    int message_speed;
+    int pattern;
+    int presentation;
+    int rate_index;
+
+    if (!test_record_cadence_inputs(&reference, inputs))
+        return fail_test(
+            error, error_size,
+            "cadence reference action stream stalled");
+    if (game_save_encode(&reference, reference_payload) !=
+        GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "cadence reference state did not encode");
+    reference_crc =
+        kilixstate_crc32(reference_payload, GAME_SAVE_BYTES);
+    for (input_index = 0;
+         input_index < TEST_CADENCE_ACTION_COUNT;
+         ++input_index) {
+        const fantasy_battle_input *input = &inputs[input_index];
+        test_cadence_mix(&input_digest, input->tick);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->actor);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->command);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->target_enemy);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->target_party);
+        test_cadence_mix(&input_digest, input->target_enemy_id);
+        test_cadence_mix(&input_digest, input->target_party_id);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->spell);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->summon);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->unique_command);
+        test_cadence_mix(
+            &input_digest, (uint32_t)input->command_input);
+    }
+    if (!test_cadence_hard_pause_freeze(&freeze_mask))
+        return fail_test(
+            error, error_size,
+            "hard pause changed serialized simulation state");
+
+    for (rate_index = 0;
+         rate_index < TEST_CADENCE_RENDER_RATE_COUNT;
+         ++rate_index) {
+        rate_mask |= UINT32_C(1) << (unsigned int)rate_index;
+        for (pattern = TEST_CADENCE_PATTERN_NONE;
+             pattern < TEST_CADENCE_PAUSE_PATTERN_COUNT;
+             ++pattern) {
+            pause_mask |= UINT32_C(1) << (unsigned int)pattern;
+            for (message_speed = 0;
+                 message_speed <
+                     TEST_CADENCE_MESSAGE_SPEED_COUNT;
+                 ++message_speed) {
+                message_mask |=
+                    UINT32_C(1) << (unsigned int)message_speed;
+                for (presentation = 0;
+                     presentation <
+                         TEST_CADENCE_PRESENTATION_COUNT;
+                     ++presentation) {
+                    uint32_t frames = 0u;
+                    uint32_t host_steps = 0u;
+                    presentation_mask |=
+                        UINT32_C(1) <<
+                        (unsigned int)presentation;
+                    if (!test_run_cadence_variant(
+                            render_rates[rate_index],
+                            (test_cadence_pause_pattern)pattern,
+                            message_speed, presentation,
+                            inputs, &reference, reference_payload,
+                            &animation_digest, &frames,
+                            &host_steps))
+                        return fail_test(
+                            error, error_size,
+                            "cadence replay variant diverged");
+                    if (frames > max_frames)
+                        max_frames = frames;
+                    if (host_steps > max_host_steps)
+                        max_host_steps = host_steps;
+                    variant_count++;
+                }
+            }
+        }
+    }
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x43414445));
+    test_special_report_field(report, &report_offset, rate_mask);
+    test_special_report_field(report, &report_offset, pause_mask);
+    test_special_report_field(report, &report_offset, message_mask);
+    test_special_report_field(
+        report, &report_offset, presentation_mask);
+    test_special_report_field(
+        report, &report_offset, TEST_CADENCE_ACTION_COUNT);
+    test_special_report_field(
+        report, &report_offset, TEST_CADENCE_THROUGH_TICK);
+    test_special_report_field(report, &report_offset, variant_count);
+    test_special_report_field(report, &report_offset, input_digest);
+    test_special_report_field(report, &report_offset, reference_crc);
+    test_special_report_field(
+        report, &report_offset, animation_digest);
+    test_special_report_field(report, &report_offset, max_frames);
+    test_special_report_field(report, &report_offset, max_host_steps);
+    test_special_report_field(report, &report_offset, freeze_mask);
+    test_special_report_field(
+        report, &report_offset,
+        (uint32_t)(KILIX_GAME_NANOSECONDS_PER_SECOND /
+                   INT64_C(60)));
+    test_special_report_field(
+        report, &report_offset, TEST_CADENCE_PAUSE_TICKS);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "cadence report length drifted");
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

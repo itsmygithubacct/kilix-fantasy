@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (47, 36, 0),
+            (48, 35, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -93,6 +93,22 @@ class ProfileContractTests(unittest.TestCase):
         rules = deepcopy(self.rules)
         rules["clock"]["wait_mode_pauses"].remove("target-select")
         with self.assertRaisesRegex(VALIDATOR.ContractError, "Wait-mode pauses"):
+            self.validate(rules=rules)
+
+    def test_cadence_matrix_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["clock"]["cadence_matrix"]["render_rates_hz"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "cadence render rates"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["clock"]["cadence_matrix"]["hard_pause_freezes"].remove(
+            "form-timers"
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "hard-pause freeze set"
+        ):
             self.validate(rules=rules)
 
     def test_target_and_effect_record_schemas_are_frozen(self) -> None:

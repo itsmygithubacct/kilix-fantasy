@@ -92,6 +92,17 @@ WAIT_PAUSES = [
     "ability-list", "item-list", "target-select", "execution-lock",
     "manual-pause", "focus-lost", "settings",
 ]
+CADENCE_RENDER_RATES = [15, 30, 60, 120]
+CADENCE_PAUSE_PATTERNS = [
+    "none", "manual-pause", "focus-lost", "settings", "combined",
+]
+CADENCE_MESSAGE_SPEEDS = [0, 1, 2, 3, 4]
+CADENCE_PRESENTATION_MODES = [
+    "standard", "high-contrast", "reduced-motion",
+]
+CADENCE_HARD_PAUSE_FREEZES = [
+    "global-tick", "atb-tick", "form-timers", "visual-timers", "telemetry",
+]
 ACTION_PHASES = [
     "selected", "preparing", "executing", "resolving", "recovering",
     "complete", "cancelled",
@@ -503,6 +514,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "battle_speed_rates", "actor_phases", "pause_contexts",
             "active_mode_pauses", "wait_mode_pauses",
             "render_rate_independent", "reduced_motion_changes_simulation",
+            "cadence_matrix",
         },
         "clock contract",
     )
@@ -557,6 +569,51 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "rendering must be rate-independent")
     require(clock["reduced_motion_changes_simulation"] is False,
             "reduced motion must not alter simulation")
+    cadence = require_keys(
+        clock["cadence_matrix"],
+        {
+            "render_rates_hz", "pause_patterns", "message_speed_values",
+            "presentation_modes", "animation_clock",
+            "render_state_access", "recorded_actions", "through_tick",
+            "pause_duration_ticks", "hard_pause_freezes", "comparison",
+        },
+        "cadence matrix",
+    )
+    require_exact_list(
+        cadence["render_rates_hz"], CADENCE_RENDER_RATES,
+        "cadence render rates",
+    )
+    require_exact_list(
+        cadence["pause_patterns"], CADENCE_PAUSE_PATTERNS,
+        "cadence pause patterns",
+    )
+    require_exact_list(
+        cadence["message_speed_values"], CADENCE_MESSAGE_SPEEDS,
+        "cadence message speeds",
+    )
+    require_exact_list(
+        cadence["presentation_modes"], CADENCE_PRESENTATION_MODES,
+        "cadence presentation modes",
+    )
+    require(cadence["animation_clock"] == "fixed-simulation-ticks",
+            "animation clock must use fixed simulation ticks")
+    require(cadence["render_state_access"] == "read-only",
+            "render state access must remain read-only")
+    require(cadence["recorded_actions"] == 8,
+            "cadence action stream depth differs")
+    require(cadence["through_tick"] == 960,
+            "cadence replay horizon differs")
+    require(cadence["pause_duration_ticks"] == 16,
+            "cadence pause duration differs")
+    require_exact_list(
+        cadence["hard_pause_freezes"], CADENCE_HARD_PAUSE_FREEZES,
+        "cadence hard-pause freeze set",
+    )
+    require(
+        cadence["comparison"] ==
+        "recorded-inputs-plus-canonical-save",
+        "cadence comparison policy differs",
+    )
 
     actions = require_keys(
         document["actions"],
