@@ -87,6 +87,7 @@
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0x128627a0)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x2b0fdaea)
+#define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xe23c10ef)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0xdfe09edf)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
@@ -1589,6 +1590,8 @@ bool game_action_lifecycle_selftest(
 bool game_enemy_ai_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_cadence_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_battle_speed_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_save_boundary_selftest(
     uint32_t *hash, char *error, size_t error_size);

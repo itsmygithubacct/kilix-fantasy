@@ -252,6 +252,30 @@ static int cadence_test(void)
     return EXIT_SUCCESS;
 }
 
+static int battle_speed_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_battle_speed_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL battle-speed: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_BATTLE_SPEED_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL battle-speed hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_BATTLE_SPEED_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS battle-speed game=%s profiles=5 pressure=ordered "
+        "access=slow-pause actions=legal rewards=stable hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int save_boundary_test(void)
 {
     char error[160];
@@ -1352,6 +1376,7 @@ static void usage(const char *program)
         "--special-sequence-test | --protected-goods-test | "
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --enemy-ai-test | --cadence-test | "
+        "--battle-speed-test | "
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | --input-test | "
@@ -1385,6 +1410,8 @@ int main(int argc, char **argv)
         return enemy_ai_test();
     if (argc == 2 && strcmp(argv[1], "--cadence-test") == 0)
         return cadence_test();
+    if (argc == 2 && strcmp(argv[1], "--battle-speed-test") == 0)
+        return battle_speed_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
         return save_boundary_test();
     if (argc == 3 && strcmp(argv[1], "--event-boundary-test") == 0)

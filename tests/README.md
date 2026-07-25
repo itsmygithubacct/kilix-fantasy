@@ -81,7 +81,11 @@ catalog enemies without an illegal action or stuck gauge.
 of four render/animation sampling rates, five pause schedules, five message
 speeds, and three presentation modes. Manual pause, focus loss, and settings
 also freeze the complete serialized simulation state for sixteen host updates
-without discarding the active command context.
+without discarding the active command context. The same test module runs the
+five-profile battle-speed matrix twice against CRC `a6c67a69`: readiness
+pressure must increase strictly, Relaxed/manual/Wait controls must slow or stop
+it, and identical legal attacks plus XP, gil, item, active, reserve, and
+spell-learning rewards must survive every profile unchanged.
 
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,

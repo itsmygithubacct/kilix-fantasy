@@ -18034,6 +18034,427 @@ bool game_cadence_selftest(
 }
 
 enum {
+    TEST_BATTLE_SPEED_PAUSE_TICKS = 24,
+    TEST_BATTLE_SPEED_ACTION_FIELDS = 6,
+    TEST_BATTLE_SPEED_REWARD_FIELDS = 9
+};
+
+static uint32_t test_battle_speed_learning_total(
+    const fantasy_party_member *member)
+{
+    uint32_t total = 0u;
+    int spell;
+    if (!member) return 0u;
+    for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+        total += member->spell_progress[spell];
+    return total;
+}
+
+bool game_battle_speed_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t report[64] = {0};
+    uint32_t increments[FANTASY_BATTLE_SPEED_COUNT] = {0};
+    uint32_t ready_ticks[FANTASY_BATTLE_SPEED_COUNT] = {0};
+    uint32_t baseline_action[TEST_BATTLE_SPEED_ACTION_FIELDS] = {0};
+    uint32_t baseline_reward[TEST_BATTLE_SPEED_REWARD_FIELDS] = {0};
+    uint32_t rate_digest = UINT32_C(2166136261);
+    uint32_t readiness_digest = UINT32_C(2166136261);
+    uint32_t action_digest = UINT32_C(2166136261);
+    uint32_t reward_digest = UINT32_C(2166136261);
+    uint32_t profile_mask = 0u;
+    uint32_t action_mask = 0u;
+    uint32_t reward_mask = 0u;
+    uint32_t pause_mask = 0u;
+    uint32_t full_mask =
+        (UINT32_C(1) << (unsigned int)FANTASY_BATTLE_SPEED_COUNT) -
+        UINT32_C(1);
+    size_t report_offset = 0u;
+    int profile;
+
+    for (profile = 0;
+         profile < FANTASY_BATTLE_SPEED_COUNT;
+         ++profile) {
+        game_state game;
+        uint32_t expected_ticks;
+        uint32_t ticks = 0u;
+        int index;
+
+        game_init(&game);
+        game.battle_speed = profile;
+        if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "battle-speed pressure setup failed");
+        for (index = 1; index < FANTASY_PARTY_COUNT; ++index)
+            game.party[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        for (index = 0; index < game.enemy_count; ++index)
+            game.enemies[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        game.party_atb[0].gauge = 0u;
+        game.party_atb[0].phase = FANTASY_ATB_FILLING;
+        game.party_atb[0].phase_ticks = 0u;
+        increments[profile] = atb_increment(
+            game.party[0].speed, FANTASY_TIME_NORMAL, profile);
+        if (increments[profile] == 0u)
+            return fail_test(
+                error, error_size,
+                "battle-speed profile produced zero pressure");
+        expected_ticks =
+            (FANTASY_ATB_GAUGE_MAX + increments[profile] - UINT32_C(1)) /
+            increments[profile];
+        while (game.party_atb[0].phase == FANTASY_ATB_FILLING &&
+               ticks <= expected_ticks) {
+            game_update(&game);
+            ticks++;
+            if (!game_validate(&game, NULL, 0u))
+                return fail_test(
+                    error, error_size,
+                    "battle-speed pressure state became invalid");
+        }
+        if (ticks != expected_ticks ||
+            game.atb_tick != expected_ticks ||
+            game.party_atb[0].gauge != FANTASY_ATB_GAUGE_MAX ||
+            game.party_atb[0].phase != FANTASY_ATB_SELECTING)
+            return fail_test(
+                error, error_size,
+                "battle-speed ready timing diverged");
+        ready_ticks[profile] = ticks;
+        profile_mask |=
+            UINT32_C(1) << (unsigned int)profile;
+        test_cadence_mix(&rate_digest, increments[profile]);
+        test_cadence_mix(&readiness_digest, ready_ticks[profile]);
+    }
+    for (profile = 1;
+         profile < FANTASY_BATTLE_SPEED_COUNT;
+         ++profile)
+        if (increments[profile] <= increments[profile - 1] ||
+            ready_ticks[profile] >= ready_ticks[profile - 1])
+            return fail_test(
+                error, error_size,
+                "battle-speed pressure order is not strict");
+
+    for (profile = 0;
+         profile < FANTASY_BATTLE_SPEED_COUNT;
+         ++profile) {
+        game_state game;
+        uint32_t current[TEST_BATTLE_SPEED_ACTION_FIELDS];
+        uint32_t action_ticks = 0u;
+        int hp_before;
+        int index;
+
+        game_init(&game);
+        game.battle_speed = profile;
+        if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "battle-speed action setup failed");
+        for (index = 1; index < FANTASY_PARTY_COUNT; ++index)
+            game.party[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        for (index = 0; index < game.enemy_count; ++index)
+            game.enemies[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        hp_before = game.enemies[0].hp;
+        game.selected_enemy = 0;
+        if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+            game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
+                GAME_EVENT_ATTACK)
+            return fail_test(
+                error, error_size,
+                "battle-speed action was rejected");
+        while (game.mode == GAME_MODE_ENCOUNTER &&
+               game.battle_action.active &&
+               action_ticks < UINT32_C(64)) {
+            game_update(&game);
+            action_ticks++;
+        }
+        current[0] =
+            (uint32_t)(hp_before - game.enemies[0].hp);
+        current[1] = action_ticks;
+        current[2] = game.rng;
+        current[3] = (uint32_t)game.last_effect_count;
+        current[4] = (uint32_t)game.last_reaction_depth;
+        current[5] = (uint32_t)game.battle_log_count;
+        if (current[0] == 0u ||
+            action_ticks >= UINT32_C(64) ||
+            game.battle_action.active ||
+            game.mode != GAME_MODE_ENCOUNTER ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "battle-speed action did not resolve legally");
+        if (profile == 0) {
+            (void)memcpy(
+                baseline_action, current, sizeof baseline_action);
+        } else if (memcmp(
+                       baseline_action, current,
+                       sizeof baseline_action) != 0) {
+            return fail_test(
+                error, error_size,
+                "battle-speed changed a non-time action result");
+        }
+        for (index = 0;
+             index < TEST_BATTLE_SPEED_ACTION_FIELDS;
+             ++index)
+            test_cadence_mix(&action_digest, current[index]);
+        action_mask |=
+            UINT32_C(1) << (unsigned int)profile;
+    }
+
+    for (profile = 0;
+         profile < FANTASY_BATTLE_SPEED_COUNT;
+         ++profile) {
+        game_state game;
+        fantasy_party_member *reserve;
+        uint32_t current[TEST_BATTLE_SPEED_REWARD_FIELDS];
+        uint32_t active_progress_before;
+        uint32_t reserve_progress_before;
+        int active_xp_before;
+        int reserve_xp_before;
+        int gil_before;
+        int potion_before;
+        int index;
+
+        game_init(&game);
+        game.battle_speed = profile;
+        if (!game_roster_set_condition(
+                &game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY))
+            return fail_test(
+                error, error_size,
+                "battle-speed reserve setup failed");
+        reserve =
+            game_roster_member_mut(&game, FANTASY_ROSTER_NYRA);
+        if (!reserve)
+            return fail_test(
+                error, error_size,
+                "battle-speed reserve is absent");
+        gil_before = game.gil;
+        active_xp_before = game.party[0].xp;
+        reserve_xp_before = reserve->xp;
+        active_progress_before =
+            test_battle_speed_learning_total(&game.party[0]);
+        reserve_progress_before =
+            test_battle_speed_learning_total(reserve);
+        potion_before = game.inventory[FANTASY_ITEM_POTION];
+        if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "battle-speed reward setup failed");
+        for (index = 0; index < game.enemy_count; ++index)
+            game.enemies[index].hp = 0;
+        complete_battle(&game);
+        reserve =
+            game_roster_member_mut(&game, FANTASY_ROSTER_NYRA);
+        if (!reserve)
+            return fail_test(
+                error, error_size,
+                "battle-speed reserve was lost");
+        current[0] = (uint32_t)(game.gil - gil_before);
+        current[1] =
+            (uint32_t)(game.party[0].xp - active_xp_before);
+        current[2] =
+            (uint32_t)(reserve->xp - reserve_xp_before);
+        current[3] =
+            test_battle_speed_learning_total(&game.party[0]) -
+            active_progress_before;
+        current[4] =
+            test_battle_speed_learning_total(reserve) -
+            reserve_progress_before;
+        current[5] =
+            (uint32_t)(game.inventory[FANTASY_ITEM_POTION] -
+                       potion_before);
+        current[6] = (uint32_t)game.pending_event;
+        current[7] = (uint32_t)game.telemetry.victories;
+        current[8] =
+            (uint32_t)game.telemetry.learning_points_awarded;
+        if (current[0] == 0u || current[1] == 0u ||
+            current[2] == 0u || current[3] == 0u ||
+            current[4] == 0u || current[5] == 0u ||
+            game.mode != GAME_MODE_WORLD ||
+            game.pending_event != GAME_EVENT_VICTORY ||
+            !game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "battle-speed reward result is incomplete");
+        if (profile == 0) {
+            (void)memcpy(
+                baseline_reward, current, sizeof baseline_reward);
+        } else if (memcmp(
+                       baseline_reward, current,
+                       sizeof baseline_reward) != 0) {
+            return fail_test(
+                error, error_size,
+                "battle-speed changed a reward result");
+        }
+        for (index = 0;
+             index < TEST_BATTLE_SPEED_REWARD_FIELDS;
+             ++index)
+            test_cadence_mix(&reward_digest, current[index]);
+        reward_mask |=
+            UINT32_C(1) << (unsigned int)profile;
+    }
+
+    {
+        game_state game;
+        uint32_t gauge_before;
+        uint32_t tick_before;
+        uint32_t party_increment;
+        int index;
+
+        game_init(&game);
+        for (index = 0; index < 3; ++index)
+            if (game_adjust_battle_speed(&game, -1) !=
+                GAME_EVENT_CONFIRM)
+                return fail_test(
+                    error, error_size,
+                    "relaxed speed control was unreachable");
+        if (game.battle_speed != 0 ||
+            strstr(game.message, "RELAXED") == NULL)
+            return fail_test(
+                error, error_size,
+                "relaxed speed control did not clamp visibly");
+        pause_mask |= UINT32_C(1);
+        if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+            return fail_test(
+                error, error_size,
+                "battle-speed pause setup failed");
+        for (index = 1; index < FANTASY_PARTY_COUNT; ++index)
+            game.party[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        for (index = 0; index < game.enemy_count; ++index)
+            game.enemies[index].statuses |=
+                FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        for (index = 0; index < 7; ++index)
+            game_update(&game);
+        gauge_before = game.party_atb[0].gauge;
+        tick_before = game.atb_tick;
+        party_increment = atb_increment(
+            game.party[0].speed, FANTASY_TIME_NORMAL,
+            game.battle_speed);
+        if (game_toggle_battle_pause(&game) !=
+            GAME_EVENT_CONFIRM)
+            return fail_test(
+                error, error_size,
+                "manual pressure pause was unreachable");
+        for (index = 0;
+             index < TEST_BATTLE_SPEED_PAUSE_TICKS;
+             ++index)
+            game_update(&game);
+        if (game.party_atb[0].gauge != gauge_before ||
+            game.atb_tick != tick_before)
+            return fail_test(
+                error, error_size,
+                "manual pressure pause advanced the clock");
+        pause_mask |= UINT32_C(2);
+        if (game_toggle_battle_pause(&game) !=
+                GAME_EVENT_CONFIRM) {
+            return fail_test(
+                error, error_size,
+                "manual pressure resume was unreachable");
+        }
+        game_update(&game);
+        if (game.party_atb[0].gauge !=
+                gauge_before + party_increment ||
+            game.atb_tick != tick_before + UINT32_C(1))
+            return fail_test(
+                error, error_size,
+                "manual pressure resume lost a tick");
+        if (!test_ready_party_actor(
+                &game, FANTASY_JOB_KNIGHT))
+            return fail_test(
+                error, error_size,
+                "Wait pressure fixture did not ready");
+        game.party[1].statuses &=
+            ~FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
+        game.party_atb[1].gauge = UINT32_C(123);
+        game.party_atb[1].phase = FANTASY_ATB_FILLING;
+        game.party_atb[1].phase_ticks = 0u;
+        gauge_before = game.party_atb[1].gauge;
+        tick_before = game.atb_tick;
+        party_increment = atb_increment(
+            game.party[1].speed, FANTASY_TIME_NORMAL,
+            game.battle_speed);
+        if (game_cycle_spell(&game, 1) != GAME_EVENT_CONFIRM ||
+            game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST)
+            return fail_test(
+                error, error_size,
+                "Wait pressure context was unreachable");
+        for (index = 0;
+             index < TEST_BATTLE_SPEED_PAUSE_TICKS;
+             ++index)
+            game_update(&game);
+        if (game.party_atb[1].gauge != gauge_before ||
+            game.atb_tick != tick_before +
+                TEST_BATTLE_SPEED_PAUSE_TICKS)
+            return fail_test(
+                error, error_size,
+                "Wait mode did not pause pressure");
+        pause_mask |= UINT32_C(4);
+        if (game_toggle_atb_mode(&game) != GAME_EVENT_CONFIRM)
+            return fail_test(
+                error, error_size,
+                "Active pressure control was unreachable");
+        game_update(&game);
+        if (game.party_atb[1].gauge !=
+            gauge_before + party_increment)
+            return fail_test(
+                error, error_size,
+                "Active mode did not resume pressure");
+        pause_mask |= UINT32_C(8);
+        if (!game_validate(&game, NULL, 0u))
+            return fail_test(
+                error, error_size,
+                "battle-speed pause fixture became invalid");
+    }
+
+    if (profile_mask != full_mask ||
+        action_mask != full_mask ||
+        reward_mask != full_mask ||
+        pause_mask != UINT32_C(15))
+        return fail_test(
+            error, error_size,
+            "battle-speed coverage is incomplete");
+
+    test_special_report_field(
+        report, &report_offset, UINT32_C(0x53504544));
+    test_special_report_field(report, &report_offset, profile_mask);
+    test_special_report_field(report, &report_offset, pause_mask);
+    test_special_report_field(report, &report_offset, action_mask);
+    test_special_report_field(report, &report_offset, reward_mask);
+    test_special_report_field(report, &report_offset, rate_digest);
+    test_special_report_field(
+        report, &report_offset, readiness_digest);
+    test_special_report_field(report, &report_offset, action_digest);
+    test_special_report_field(report, &report_offset, reward_digest);
+    test_special_report_field(
+        report, &report_offset,
+        increments[FANTASY_BATTLE_SPEED_COUNT / 2]);
+    test_special_report_field(
+        report, &report_offset, ready_ticks[0]);
+    test_special_report_field(
+        report, &report_offset,
+        ready_ticks[FANTASY_BATTLE_SPEED_COUNT - 1]);
+    test_special_report_field(
+        report, &report_offset, baseline_action[0]);
+    test_special_report_field(
+        report, &report_offset, baseline_action[1]);
+    test_special_report_field(
+        report, &report_offset, baseline_reward[0]);
+    test_special_report_field(
+        report, &report_offset,
+        baseline_reward[1] << 16u | baseline_reward[2]);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "battle-speed report length drifted");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+enum {
     TEST_SAVE_BOUNDARY_COUNT = 11,
     TEST_SAVE_ACTION_PHASE_COUNT = 7,
     TEST_SAVE_EVENT_RESUME_COUNT = 7,

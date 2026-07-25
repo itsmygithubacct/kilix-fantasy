@@ -145,8 +145,12 @@ traversable postgame. Broader content-scale production remains in progress.
   eight recorded actions through 300 render/pause/message/presentation
   combinations at CRC `2b0fdaea`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
-  preserving the underlying command context. Enemy turns visibly raise the
-  matching attack
+  preserving the underlying command context. `--battle-speed-test` proves that
+  all five profiles strictly order readiness pressure while leaving identical
+  legal attacks, XP, gil, item, and active/reserve learning results at CRC
+  `a6c67a69`; the Relaxed setting, manual pause, and Wait mode expose
+  slow-or-stop pressure controls without altering formulas. Enemy turns
+  visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy

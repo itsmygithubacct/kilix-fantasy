@@ -121,6 +121,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --action-lifecycle-test
 	./$(BIN) --enemy-ai-test
 	./$(BIN) --cadence-test
+	./$(BIN) --battle-speed-test
 	./$(BIN) --save-boundary-test
 	mkdir -p build/event-boundary-test
 	./$(BIN) --event-boundary-test \
