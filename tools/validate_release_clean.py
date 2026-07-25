@@ -556,8 +556,8 @@ def _validate_graphics(
     )
     source_records = source_document["assets"]
     require(
-        isinstance(source_records, list) and len(source_records) == 9,
-        "graphics source inventory must contain nine records",
+        isinstance(source_records, list) and len(source_records) == 10,
+        "graphics source inventory must contain ten records",
     )
     source_media: dict[str, str] = {}
     source_edges: dict[str, list[str]] = {}

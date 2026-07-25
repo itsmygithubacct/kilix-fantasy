@@ -38,13 +38,13 @@
     {
       "id": "enemies",
       "path": "assets/graphics/atlases/enemies.png",
-      "source": "assets/graphics/source/enemies-chroma.png",
-      "sha256": "a1be2e9352c1ee2407959e96b4dbb60543d944801a5f056e7cb08c5b0eb8d8a4",
+      "source": "assets/graphics/source/enemies-transparent-source.png",
+      "sha256": "3ce3d23db8794d9985212b0f13072727c0dbaea58befc4651385605da0d58fbe",
       "alpha_required": true,
-      "grid": {"columns": 3, "rows": 9, "width": 1023, "height": 1539, "cell_width": 341, "cell_height": 171},
+      "grid": {"columns": 3, "rows": 9, "width": 1152, "height": 1728, "cell_width": 384, "cell_height": 192},
       "row_labels": ["slime-knight", "cave-moth", "march-wolf", "archive-wisp", "glass-golem", "rootglass-eye", "wyrm-tail", "wyrm-core", "wyrm-crown"],
       "column_labels": ["idle", "attack", "hurt-or-defeated"],
-      "prompt_brief": "Nine campaign enemy families with idle, attack, and defeat states."
+      "prompt_brief": "Nine campaign enemy families with idle, attack, and defeat states, component-repacked into non-overlapping cells."
     },
     {
       "id": "environment",

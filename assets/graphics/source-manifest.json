@@ -24,6 +24,11 @@
     {
       "path": "assets/graphics/source/enemies-chroma.png",
       "sha256": "93d7110412e33081482ed9ef1ba196f3c695761fb16e43e89f4ac9863ee12c84",
+      "used_by": ["assets/graphics/source/enemies-transparent-source.png"]
+    },
+    {
+      "path": "assets/graphics/source/enemies-transparent-source.png",
+      "sha256": "a1be2e9352c1ee2407959e96b4dbb60543d944801a5f056e7cb08c5b0eb8d8a4",
       "used_by": ["assets/graphics/atlases/enemies.png"]
     },
     {

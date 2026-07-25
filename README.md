@@ -372,7 +372,7 @@ rejected after ordinary checksums pass.
 pinned sibling checkout is available at `../../python_sound_generator`.
 `make test-graphics` independently verifies atlas dimensions, alpha contracts,
 semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
-The graphics source inventory separately records all nine retained original
+The graphics source inventory separately records all ten retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG

@@ -6,7 +6,9 @@ This directory contains the first original production graphics pack for Kilix Fa
 new roster revisions use sibling masters rather than rewriting earlier source
 generations.
 `atlases/` contains chroma-cleaned, despilled PNGs normalized to exact cell
-grids. `bitmaps/backdrops/` contains each battle scene as both a 320×180 PNG
+grids. The enemy atlas is component-repacked from its retained transparent
+master so detached particles remain with their monster without crossing a
+row boundary. `bitmaps/backdrops/` contains each battle scene as both a 320×180 PNG
 and a P6 PPM. `cinematics/` contains eleven approved 640×360 PNGs, matching
 320×180 PNG/P6-PPM runtime derivatives, a semantic scene index, and a
 deterministic derivative ledger. The larger cinematic source masters are not
@@ -19,7 +21,7 @@ an optional image is unavailable. P6 PPM files remain compatibility exports
 for validation and external tooling.
 
 The runtime graphics contract is in `manifest.json`; `source-manifest.json`
-hashes all nine retained atlas inputs and records each lineage edge to a
+hashes all ten retained atlas inputs and records each lineage edge to a
 current source or runtime atlas. Cinematic semantics and localized string IDs
 are in `cinematics/index.json`. Cell
 coordinates are zero-based: `x = column * cell_width`,
@@ -28,8 +30,9 @@ backdrop, and cinematic sheets are opaque. Use nearest-neighbor sampling for
 grid-authored atlases. Cinematic masters use the recorded centered 1664×936
 crop and a Lanczos downsample before runtime pixel scaling.
 
-Run `make test-graphics` after changing any generated file, scene index, or
-grid metadata, then run `make test-headless` to update or verify runtime
+Run `make enemy-atlas` after intentionally changing the retained transparent
+enemy master. Run `make test-graphics` after changing any generated file,
+scene index, or grid metadata, then run `make test-headless` to update or verify runtime
 render goldens. Approved source sets can be rebuilt with
 `make cinematic-assets CINEMATIC_SOURCE_INDEX=... CINEMATIC_SOURCE_ROOT=...`;
 `CINEMATIC_SOURCE_ROOT` is the base directory against which the index's

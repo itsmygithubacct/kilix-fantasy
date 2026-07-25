@@ -16,7 +16,7 @@ condition, bestiary, battle-log, transformed-world, vehicle, party-location,
 encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
 
 `test_release_clean.py` freezes the release policy and scans the complete
-candidate public source inventory at CRC `31b92129`. Exactly 129 PNG, PPM, and
+candidate public source inventory at CRC `35edcb88`. Exactly 130 PNG, PPM, and
 WAV files must be declared and SHA-256 matched through the audio, graphics,
 graphics-source, and cinematic manifests; eight pinned submodules and sixteen
 source licenses must resolve. Mutation tests prevent weakening blocked

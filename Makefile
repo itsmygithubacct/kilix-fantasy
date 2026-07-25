@@ -75,6 +75,7 @@ AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
 MUSIC_GENERATOR := tools/generate_music.py
 GRAPHICS_MANIFEST := assets/graphics/manifest.json
+ENEMY_ATLAS_TOOL := tools/repack_enemy_atlas.py
 
 all: $(BIN)
 
@@ -178,6 +179,7 @@ test-audio:
 		-m kilix_game_tools validate-audio $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
 
 test-graphics:
+	$(PYTHON) $(ENEMY_ATLAS_TOOL)
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
@@ -194,6 +196,9 @@ cinematic-assets:
 		--source-index "$(CINEMATIC_SOURCE_INDEX)" \
 		--source-root "$(CINEMATIC_SOURCE_ROOT)" \
 		--output-root assets/graphics/cinematics
+
+enemy-atlas:
+	$(PYTHON) $(ENEMY_ATLAS_TOOL) --write
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -294,7 +299,7 @@ clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-profiles test-world-graph \
-	test-scale test-compiler-negative test-audio test-graphics \
+	test-scale test-compiler-negative test-audio test-graphics enemy-atlas \
 	test-release-clean test-link audio music \
 	audio-check test-shared test-clang sanitize release-gate package clean
 
