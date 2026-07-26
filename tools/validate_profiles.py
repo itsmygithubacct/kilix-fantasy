@@ -66,6 +66,8 @@ COLLECTION_COUNTS = {
     "script": 43,
     "event": 248,
     "story_flag": 96,
+    "lead": 45,
+    "tutorial": 12,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -375,6 +377,20 @@ CAMPAIGN_ROUTE_PROFILES = [
 CAMPAIGN_ROUTE_ENDINGS = [
     "ending.common-road", "ending.open-margin", "ending.living-atlas",
 ]
+FIELD_GUIDE_PAGES = [
+    "leads", "history", "bestiary", "tutorials",
+]
+FIELD_GUIDE_NONLINEAR_GROUPS = [
+    ["lead.reed-skiff", "lead.pell-warning"],
+    [
+        "lead.rootward-consent", "lead.tideward-witness",
+        "lead.skyward-revision",
+    ],
+    ["lead.atlas-needle", "lead.atlas-measure", "lead.atlas-seal"],
+]
+FIELD_GUIDE_TUTORIAL_UNLOCKS = [
+    "always", "bestiary-seen", "bestiary-scanned", "story-flag",
+]
 AUDIO_STATES = [
     "field", "town", "dungeon", "vehicle", "battle", "boss", "victory",
     "event", "world-transformation", "ui",
@@ -650,8 +666,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 12,
-            "campaign schema version must be 12")
+    require(campaign.get("schema_version") == 13,
+            "campaign schema version must be 13")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -677,6 +693,7 @@ def validate_campaign_bindings(campaign: Any,
     town_templates = campaign.get("town_templates")
     encounter_templates = campaign.get("encounter_templates")
     character_stories = campaign.get("character_stories")
+    field_guide = campaign.get("field_guide")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -708,6 +725,14 @@ def validate_campaign_bindings(campaign: Any,
             "campaign encounter templates must be an array")
     require(isinstance(character_stories, list),
             "campaign character stories must be an array")
+    require(isinstance(field_guide, dict),
+            "campaign field guide must be an object")
+    guide_leads = field_guide.get("leads")
+    guide_tutorials = field_guide.get("tutorials")
+    require(isinstance(guide_leads, list),
+            "campaign field guide leads must be an array")
+    require(isinstance(guide_tutorials, list),
+            "campaign field guide tutorials must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -800,6 +825,16 @@ def validate_campaign_bindings(campaign: Any,
         story_flags == collections["story_flag"],
         "stable story flag IDs differ from campaign index order",
     )
+    require(
+        [entry.get("id") for entry in guide_leads
+         if isinstance(entry, dict)] == collections["lead"],
+        "stable lead IDs differ from campaign index order",
+    )
+    require(
+        [entry.get("id") for entry in guide_tutorials
+         if isinstance(entry, dict)] == collections["tutorial"],
+        "stable tutorial IDs differ from campaign index order",
+    )
 
 
 def parse_define(text: str, name: str, expression: str) -> int:
@@ -837,7 +872,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "character_stories", "air_travel",
             "party_information",
             "loadout_management", "settings", "audio_state",
-            "campaign_routes",
+            "campaign_routes", "field_guide",
             "world_transformation",
             "stable_ids", "save",
         },
@@ -845,8 +880,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 30,
-            "rules contract version must be 30")
+    require(document["contract_version"] == 31,
+            "rules contract version must be 31")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -3244,6 +3279,114 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 )
             ),
             "campaign route runtime or audit is absent",
+        )
+
+    guide = require_keys(
+        document["field_guide"],
+        {
+            "pages", "lead_count", "critical_lead_count",
+            "optional_lead_count", "tutorial_count", "lead_visibility",
+            "history_visibility", "nonlinear_groups",
+            "bestiary_visibility", "tutorial_unlocks",
+            "transient_overlay", "controller_navigation", "audit",
+        },
+        "Field Guide contract",
+    )
+    require_exact_list(
+        guide["pages"], FIELD_GUIDE_PAGES, "Field Guide pages",
+    )
+    require(
+        guide["lead_count"] == 45 and
+        guide["critical_lead_count"] == 32 and
+        guide["optional_lead_count"] == 13 and
+        guide["critical_lead_count"] + guide["optional_lead_count"] ==
+        guide["lead_count"] and
+        guide["tutorial_count"] == 12,
+        "Field Guide authored counts differ",
+    )
+    require(
+        guide["lead_visibility"] ==
+        "all-ready-requires-and-incomplete-completion-mask" and
+        guide["history_visibility"] ==
+        "completed-authored-route-records",
+        "Field Guide route visibility differs",
+    )
+    require(
+        guide["nonlinear_groups"] == FIELD_GUIDE_NONLINEAR_GROUPS,
+        "Field Guide nonlinear groups differ",
+    )
+    require(
+        guide["bestiary_visibility"] == {
+            "unseen": "hidden",
+            "seen": "name-only",
+            "scanned": "stats-and-affinities",
+        },
+        "Field Guide bestiary privacy differs",
+    )
+    require_exact_list(
+        guide["tutorial_unlocks"], FIELD_GUIDE_TUTORIAL_UNLOCKS,
+        "Field Guide tutorial unlocks",
+    )
+    require(
+        guide["transient_overlay"] == "not-serialized" and
+        guide["controller_navigation"] == "dpad-pages-and-entries",
+        "Field Guide interaction policy differs",
+    )
+    require(
+        guide["audit"] == {
+            "runtime_mode": "field-guide-test",
+            "report_bytes": 128,
+        },
+        "Field Guide audit differs",
+    )
+    if campaign is not None:
+        campaign_guide = campaign.get("field_guide")
+        require(
+            isinstance(campaign_guide, dict) and
+            isinstance(campaign_guide.get("leads"), list) and
+            isinstance(campaign_guide.get("tutorials"), list) and
+            len(campaign_guide["leads"]) == guide["lead_count"] and
+            sum(
+                entry.get("critical") is True
+                for entry in campaign_guide["leads"]
+                if isinstance(entry, dict)
+            ) == guide["critical_lead_count"] and
+            len(campaign_guide["tutorials"]) == guide["tutorial_count"],
+            "campaign Field Guide counts differ from the contract",
+        )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text, "GAME_FIELD_GUIDE_PAGE_COUNT",
+            ) == len(FIELD_GUIDE_PAGES) and
+            parse_enum_value(
+                header_text, "GAME_INPUT_OVERLAY_FIELD_GUIDE",
+            ) == 6 and
+            parse_define(
+                header_text,
+                "GAME_FIELD_GUIDE_REPORT_BYTES",
+                r"([0-9]+)",
+            ) == guide["audit"]["report_bytes"] and
+            parse_define(
+                header_text, "GAME_SYSTEM_MENU_COUNT", r"([0-9]+)",
+            ) == 9,
+            "Field Guide runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "game_field_guide_entry_count(",
+                    "game_field_guide_entry_at(",
+                    "game_open_field_guide(",
+                    "game_move_field_guide(",
+                    "game_field_guide_selftest(",
+                    "FANTASY_FIELD_GUIDE_LEADS",
+                    "FANTASY_FIELD_GUIDE_TUTORIALS",
+                )
+            ),
+            "Field Guide runtime or audit is absent",
         )
 
     transformation = require_keys(

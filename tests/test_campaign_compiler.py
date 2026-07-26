@@ -51,7 +51,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["schema_version"] = 10
-        self.rejected(campaign, "schema_version must be 12")
+        self.rejected(campaign, "schema_version must be 13")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -73,6 +73,15 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign["summons"][0],
         )
         self.rejected(campaign, "stable summon order")
+        campaign = deepcopy(self.campaign)
+        campaign["field_guide"]["leads"] = []
+        self.rejected(campaign, "exactly 45 lead records")
+        campaign = deepcopy(self.campaign)
+        campaign["field_guide"]["leads"][0]["event"] = "event.unknown"
+        self.rejected(campaign, "lead 0 event binding is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["field_guide"]["tutorials"][5]["flag"] = "story.unknown"
+        self.rejected(campaign, "tutorial 5 values are invalid")
 
     def test_dungeon_interactions_and_template_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -244,6 +253,17 @@ class CampaignCompilerTests(unittest.TestCase):
         loaded = COMPILER.load_campaign(self.source, cinematic_ids)
         header = COMPILER.render_header(loaded, self.source)
         self.assertIn("#define FANTASY_CHARACTER_STORY_COUNT 12", header)
+        self.assertIn("#define FANTASY_FIELD_GUIDE_LEAD_COUNT 45", header)
+        self.assertIn(
+            "#define FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT 32", header
+        )
+        self.assertIn(
+            "#define FANTASY_FIELD_GUIDE_TUTORIAL_COUNT 12", header
+        )
+        self.assertIn("FANTASY_FIELD_GUIDE_LEADS", header)
+        self.assertIn("FANTASY_FIELD_GUIDE_TUTORIALS", header)
+        self.assertIn("lead.last-atlas-confrontation", header)
+        self.assertIn("tutorial.optional-clues", header)
         self.assertIn("FANTASY_CHARACTER_STORIES", header)
         self.assertIn("sidequest.arden-open-gate", header)
         self.assertIn("sidequest.edda-second-harbor", header)

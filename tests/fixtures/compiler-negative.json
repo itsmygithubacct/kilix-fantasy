@@ -29,6 +29,8 @@
     "town-templates",
     "encounter-templates",
     "character-stories",
+    "field-guide-leads",
+    "field-guide-tutorials",
     "cinematic-index",
     "cinematic-scenes",
     "cinematic-localization",
@@ -110,6 +112,9 @@
     "character-story-event",
     "character-story-completion",
     "character-story-art",
+    "field-guide-event",
+    "field-guide-story-flag",
+    "field-guide-tutorial-flag",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -1149,6 +1154,46 @@
       "path": ["character_stories", 0, "art"],
       "value": "command.night-handoff",
       "error": "character story 0 art binding is invalid"
+    },
+    {
+      "id": "negative.record.field-guide-leads",
+      "document": "campaign",
+      "coverage": "record:field-guide-leads",
+      "path": ["field_guide", "leads"],
+      "value": [],
+      "error": "field guide must contain exactly 45 lead records"
+    },
+    {
+      "id": "negative.record.field-guide-tutorials",
+      "document": "campaign",
+      "coverage": "record:field-guide-tutorials",
+      "path": ["field_guide", "tutorials"],
+      "value": [],
+      "error": "field guide must contain exactly 12 tutorial records"
+    },
+    {
+      "id": "negative.relation.field-guide-event",
+      "document": "campaign",
+      "coverage": "relation:field-guide-event",
+      "path": ["field_guide", "leads", 0, "event"],
+      "value": "event.missing-field-guide",
+      "error": "field guide lead 0 event binding is invalid"
+    },
+    {
+      "id": "negative.relation.field-guide-story-flag",
+      "document": "campaign",
+      "coverage": "relation:field-guide-story-flag",
+      "path": ["field_guide", "leads", 0, "completes"],
+      "value": ["story.missing-field-guide"],
+      "error": "field guide lead 0 story-flag binding is invalid"
+    },
+    {
+      "id": "negative.relation.field-guide-tutorial-flag",
+      "document": "campaign",
+      "coverage": "relation:field-guide-tutorial-flag",
+      "path": ["field_guide", "tutorials", 5, "flag"],
+      "value": "story.missing-field-guide",
+      "error": "field guide tutorial 5 values are invalid"
     }
   ]
 }

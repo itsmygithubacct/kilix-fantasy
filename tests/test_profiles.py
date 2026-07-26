@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (76, 7, 0),
+            (77, 6, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 1210)
+        self.assertEqual(report["stable_ids"], 1267)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 30)
+        self.assertEqual(report["contract_version"], 31)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -305,6 +305,24 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "campaign route save count"
         ):
             self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["field_guide"]["pages"].remove("history")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "Field Guide pages"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["field_guide"]["bestiary_visibility"]["unseen"] = "name-only"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "Field Guide bestiary privacy"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["field_guide"]["leads"][0]["id"] = "lead.changed"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "stable lead IDs"
+        ):
+            self.validate(campaign=campaign)
 
     def test_dungeon_interaction_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)

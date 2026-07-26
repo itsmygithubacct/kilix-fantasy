@@ -1341,9 +1341,9 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
 
     style.panel_alpha = 0.995f;
     kilix_ui_draw_panel(
-        renderer, view, (ki_td_rect){58, 22, 204, 166},
+        renderer, view, (ki_td_rect){58, 14, 204, 198},
         &style, NULL);
-    text_at(canvas, view, 69.0f, 30.0f, "SYSTEM",
+    text_at(canvas, view, 69.0f, 22.0f, "SYSTEM",
             GAME_PROFILE.accent, 1);
     for (index = 0; index < GAME_SYSTEM_MENU_COUNT; ++index) {
         (void)snprintf(
@@ -1351,12 +1351,12 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
             index == game->input_system_cursor ? '>' : ' ',
             game_system_menu_name(index));
         text_at(
-            canvas, view, 73.0f, 47.0f + (float)index * 15.0f,
+            canvas, view, 73.0f, 39.0f + (float)index * 16.0f,
             line, index == game->input_system_cursor ?
             GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     }
     text_at(
-        canvas, view, 69.0f, 169.0f,
+        canvas, view, 69.0f, 194.0f,
         game->prompt_device == GAME_PROMPT_CONTROLLER ?
         "DPAD CHOOSE  A SELECT  B CLOSE" :
         "ARROWS CHOOSE  ENTER SELECT  ESC CLOSE",
@@ -1716,6 +1716,112 @@ static size_t wrap_text(const char *text, char lines[][40],
         count++;
     }
     return count;
+}
+
+static void draw_field_guide(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    sr_canvas *canvas, const game_state *game)
+{
+    static const float tab_x[GAME_FIELD_GUIDE_PAGE_COUNT] = {
+        22.0f, 82.0f, 154.0f, 228.0f
+    };
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    game_field_guide_page page =
+        (game_field_guide_page)game->field_guide_page;
+    game_field_guide_view entry;
+    char line[56];
+    char lines[5][40] = {{0}};
+    size_t line_count;
+    int count = game_field_guide_entry_count(game, page);
+    int start = game->field_guide_cursor - 3;
+    int page_index;
+    int row;
+
+    if (start < 0) start = 0;
+    if (start + 7 > count) start = count > 7 ? count - 7 : 0;
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){12, 8, 296, 220},
+        &style, NULL);
+    text_at(
+        canvas, view, 22.0f, 16.0f, "FIELD GUIDE",
+        GAME_PROFILE.accent, 1);
+    for (page_index = 0;
+         page_index < GAME_FIELD_GUIDE_PAGE_COUNT; ++page_index)
+        text_at(
+            canvas, view, tab_x[page_index], 30.0f,
+            game_field_guide_page_name(page_index),
+            page_index == game->field_guide_page ?
+            GAME_PROFILE.accent : GAME_PROFILE.wall, 1);
+    (void)snprintf(
+        line, sizeof line, "%s // %d DISCOVERED",
+        game_field_guide_page_name(page), count);
+    text_at(canvas, view, 22.0f, 43.0f, line, GAME_PROFILE.wall, 1);
+    if (count == 0) {
+        text_at(
+            canvas, view, 28.0f, 65.0f,
+            "NO DISCOVERED RECORDS ON THIS PAGE.",
+            GAME_PROFILE.text, 1);
+    } else {
+        for (row = 0; row < 7 && start + row < count; ++row) {
+            int visible = start + row;
+            uint32_t color;
+            if (!game_field_guide_entry_at(
+                    game, page, visible, &entry))
+                continue;
+            color = visible == game->field_guide_cursor ?
+                GAME_PROFILE.accent : GAME_PROFILE.text;
+            (void)snprintf(
+                line, sizeof line, "%c %-9.9s %.31s",
+                visible == game->field_guide_cursor ? '>' : ' ',
+                entry.status, entry.title);
+            text_at(
+                canvas, view, 26.0f, 57.0f + (float)row * 11.0f,
+                line, color, 1);
+        }
+        if (game_field_guide_entry_at(
+                game, page, game->field_guide_cursor, &entry)) {
+            (void)snprintf(
+                line, sizeof line, "%.47s", entry.title);
+            text_at(
+                canvas, view, 22.0f, 139.0f, line,
+                GAME_PROFILE.accent, 1);
+            if (entry.location[0] != '\0') {
+                (void)snprintf(
+                    line, sizeof line, "%.16s // %.32s",
+                    entry.status, entry.location);
+            } else {
+                (void)snprintf(
+                    line, sizeof line, "%s", entry.status);
+            }
+            if (entry.progress_total > 1) {
+                size_t used = strlen(line);
+                if (used < sizeof line)
+                    (void)snprintf(
+                        line + used, sizeof line - used,
+                        " // %d/%d", entry.progress,
+                        entry.progress_total);
+            }
+            text_at(
+                canvas, view, 22.0f, 152.0f, line,
+                strcmp(entry.status, "CRITICAL") == 0 ?
+                GAME_PROFILE.hazard : GAME_PROFILE.text, 1);
+            line_count = wrap_text(
+                entry.detail, lines, 5u, 38u);
+            for (row = 0; row < (int)line_count; ++row)
+                text_at(
+                    canvas, view, 22.0f,
+                    164.0f + (float)row * 10.0f,
+                    lines[row], GAME_PROFILE.text, 1);
+        }
+    }
+    text_at(
+        canvas, view, 22.0f, 211.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "LEFT/RIGHT PAGE  UP/DOWN ENTRY  B BACK" :
+        "LEFT/RIGHT PAGE  UP/DOWN ENTRY  ESC BACK",
+        GAME_PROFILE.wall, 1);
 }
 
 static void draw_cinematic(ki_td_soft_renderer *renderer,
@@ -2248,6 +2354,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_SAVE_BROWSER)
         draw_save_browser(renderer, &ui_view, canvas, game);
+    else if (game->input_system_open ==
+             GAME_INPUT_OVERLAY_FIELD_GUIDE)
+        draw_field_guide(renderer, &ui_view, canvas, game);
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         draw_battle_settings(renderer, &ui_view, canvas, game);

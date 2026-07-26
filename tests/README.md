@@ -58,8 +58,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 127-case malformed-content corpus at
-CRC `1a19a534`. Every one of 32 campaign/cinematic record families, 79
+`test_compiler_negative.py` freezes the 132-case malformed-content corpus at
+CRC `72f8214e`. Every one of 34 campaign/cinematic record families, 82
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -128,7 +128,7 @@ it, and identical legal attacks plus XP, gil, item, active, reserve, and
 spell-learning rewards must survive every profile unchanged.
 
 `test_battle_settings.py` runs the five-entry settings matrix twice against
-CRC `6636298b`. Controller input opens, navigates, adjusts, and closes the
+CRC `8d210e7c`. Controller input opens, navigates, adjusts, and closes the
 panel in the field and during battle; combat remains hard-paused while the
 panel is open. The matrix freezes Wait/Active mode, pause-on-ready,
 per-roster command memory, target/ability/signature-input cursor memory,
@@ -136,7 +136,7 @@ optional double-confirm commitment, version-12 persistence, and the explicit
 policy that auto battle is not offered.
 
 `test_settings.py` runs the ten-entry game-settings matrix twice against CRC
-`d5b2a281`. The report binds controller navigation, version-12 packed
+`8277ea98`. The report binds controller navigation, version-12 packed
 persistence, three presentation/flash/encounter choices, four viewport
 scales, text and shape-plus-text cues, five battle and message speeds,
 hard-pause timing assists, and independent five-level music, effects, and
@@ -318,8 +318,8 @@ six-page party-information, formation, shop BUY/SELL, air-route, and ATB
 action walk on
 keyboard and controller. It enforces deterministic repeat, disconnect release,
 runtime remapping, locked-route focus retention, free-flight cancellation,
-last-device prompt switching, and eight paired prompt-render goldens, including
-the battle-settings panel. It also validates the packaged controls file and
+last-device prompt switching, and nine paired prompt-render goldens, including
+the battle-settings panel and Field Guide. It also validates the packaged controls file and
 rejects malformed mappings or mappings that remove essential navigation.
 
 `test_campaign_routes.py` runs five Phase 6 route fixtures twice against CRC
@@ -332,6 +332,11 @@ major-world-state profiles. They use real battles and all eleven cinematics,
 round-trip saves at five campaign boundaries per profile, cover all three
 persistent worlds and endings, and require identical durable story state where
 routes converge plus exactly one eligible ending.
+The same module runs the Field Guide audit twice against CRC `16269890`.
+It freezes four controller-accessible pages, all 45 authored lead bindings,
+early and late non-linear branches, six-covenant progress, completed-route
+history, hidden unseen bestiary records, scan-gated details, discovered
+tutorials, transient save behavior, and a no-stale-critical-lead postgame.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,
@@ -340,7 +345,7 @@ equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one 25-scene aggregate CRC, including the save-preview browser and all six party-information pages,
+enforces one 26-scene aggregate CRC, including the Field Guide, save-preview browser and all six party-information pages,
 active Fire and Blizzard animations, and the Starling Kite route panel.
 Standalone render goldens cover the high-contrast multipart boss, the Phase 4
 loadout compatibility preview, the populated ordinary inventory, and the Crown

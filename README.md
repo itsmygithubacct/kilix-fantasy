@@ -172,6 +172,16 @@ All primary content-scale targets and secondary scale goals are met.
   with separate key-good and covenant tabs. `--protected-goods-test` freezes
   the full-capacity, duplicate-grant, disposition, navigation, and save/load
   lifecycle at CRC `74e4f6ed`.
+- The system menu also opens a four-page Field Guide. Leads shows every
+  currently ready critical and optional route without imposing an order,
+  History keeps completed authored routes, Bestiary hides unseen identities
+  and withholds statistics and affinities until Scan, and Tutorials appear
+  only after their mechanics are discovered. D-pad navigation covers pages
+  and entries, and the overlay never enters the save payload.
+  `--field-guide-test` freezes all 45 leads, 32 critical routes, 13 optional
+  routes, 12 tutorials, three independent civic roads, three independent
+  Atlas mechanisms, staged covenant progress, bestiary privacy, postgame
+  closure, and transient controller navigation at CRC `16269890`.
 - Eighty authored goods cover recovery, attack, condition cures, support,
   escape, spell teaching, scripted records, and key records. The catalog
   contains 66 consumables, nine reusable tools, and five durable keys; all 71
@@ -280,7 +290,7 @@ All primary content-scale targets and secondary scale goals are met.
   `d0c86d0d`; the Relaxed setting, manual pause, and Wait mode expose
   slow-or-stop pressure controls without altering formulas.
   `--battle-settings-test` freezes the five-entry controller-navigable
-  settings panel at CRC `6636298b`: Wait/Active time mode, pause when an ally
+  settings panel at CRC `8d210e7c`: Wait/Active time mode, pause when an ally
   becomes ready, per-roster command memory, target/ability/input cursor
   memory, and optional double-confirm turn commitment all persist in
   version-12 saves. Auto battle is intentionally not offered. Enemy turns
@@ -288,7 +298,7 @@ All primary content-scale targets and secondary scale goals are met.
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
   `--settings-test` freezes a second ten-entry, fully controller-navigable
-  game-settings panel at CRC `d5b2a281`. It covers standard, high-contrast,
+  game-settings panel at CRC `8277ea98`. It covers standard, high-contrast,
   and reduced-motion presentation; standard, reduced, or disabled flashes
   and encounters; Auto/1x/2x/3x viewport scaling; optional shape-plus-text
   color-independent cues; all battle and message speeds; and independent
@@ -385,11 +395,11 @@ The public implementation inventory is
 order, battle-settings policy, weighted enemy-AI matrix, special-sequence and
 battle-reward policies, battle-explanation visibility and encoding, bounded
 target/effect records, event-state vocabulary, party-information derivations,
-stable IDs, and save policy are defined by
+stable IDs, Field Guide discovery policy, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,210 stable IDs, including
+portable packages. The rules manifest freezes 1,267 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
@@ -467,13 +477,13 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 127-case compiler rejection corpus covering
-all 32 authored record families, 79 cross-record relations, and 16 spell
+the 132-case compiler rejection corpus covering
+all 34 authored record families, 82 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 32
+checksum/traversal rejection, byte-reproducible packaging, and 33
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
@@ -486,8 +496,9 @@ The graphics source inventory separately records all ten retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders 25 screen states including all six party-information pages,
-formation, cinematic, Chronicle, Protected Ledger, save previews, air routes, authored event,
+resources, renders 26 screen states including all six party-information pages,
+formation, cinematic, Chronicle, Protected Ledger, Field Guide, save previews,
+air routes, authored event,
 scripted cinematic, transformed world, two authored spell animations,
 high-contrast, and two missing-asset fallbacks, and enforces aggregate and
 standalone cinematic, loadout, and inventory goldens. Packages include approved
@@ -515,8 +526,9 @@ View/Menu/Home, L3/R3 arrangement:
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
   applies the canonical scene skip. L3 cycles the six party-information pages
   while loadout is open. The field system menu exposes the ordinary Items
-  inventory, Protected Ledger, three-slot save browser, five-entry load
-  browser, accessibility, and quit without requiring a keyboard. Manual save
+  inventory, Protected Ledger, Field Guide, three-slot save browser,
+  five-entry load browser, accessibility, and quit without requiring a
+  keyboard. Manual save
   lists only the three player slots; load also lists autosave and recovery.
   It also opens the persistent
   battle-settings panel. In either
@@ -524,9 +536,10 @@ View/Menu/Home, L3/R3 arrangement:
   closes it. In Items, up/down selects an owned good, left/right selects an
   ally when needed, and A uses an eligible field item. In the Protected
   Ledger, left/right changes between key goods
-  and covenant leaves while up/down selects a record. In the Starling Kite
-  route panel, any direction selects a landing, A confirms, and B or R3
-  resumes free flight.
+  and covenant leaves while up/down selects a record. In the Field Guide,
+  left/right changes page and up/down selects a discovered record. In the
+  Starling Kite route panel, any direction selects a landing, A confirms, and
+  B or R3 resumes free flight.
 
 - World: WASD/arrows move, Enter/Space interacts, `1` makes Arden complete a
   visible Bronze Blade practice swing anywhere, `V` boards or lands a nearby

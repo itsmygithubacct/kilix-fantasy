@@ -31,13 +31,14 @@
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
 #define GAME_TELEMETRY_REPORT_CAPACITY 16384u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
-#define GAME_SYSTEM_MENU_COUNT 8
+#define GAME_SYSTEM_MENU_COUNT 9
 #define GAME_BATTLE_SETTING_COUNT 5
 #define GAME_SETTING_COUNT 10
 #define GAME_MANUAL_SAVE_SLOT_COUNT 3
 #define GAME_SAVE_ENTRY_COUNT 5
 #define GAME_SAVE_PREVIEW_LOCATION_CAPACITY 40
 #define GAME_SAVE_SYSTEM_REPORT_BYTES 128
+#define GAME_FIELD_GUIDE_REPORT_BYTES 128
 #define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
@@ -107,13 +108,13 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4936f562)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe1d99945)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xd427adc5)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xc9f426ce)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x9fca5b5a)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -122,11 +123,12 @@
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xabaa5620)
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x028eca4a)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xd0c86d0d)
-#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x6636298b)
-#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xd5b2a281)
+#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x8d210e7c)
+#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0x8277ea98)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xdf7e689a)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x038159f8)
 #define GAME_EXPECTED_SAVE_SYSTEM_CRC UINT32_C(0x3eeace86)
+#define GAME_EXPECTED_FIELD_GUIDE_CRC UINT32_C(0x16269890)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xd659a0f4)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xba8ecbd1)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x044046b6)
@@ -168,8 +170,24 @@ typedef enum game_input_overlay {
     GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2,
     GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3,
     GAME_INPUT_OVERLAY_SETTINGS = 4,
-    GAME_INPUT_OVERLAY_SAVE_BROWSER = 5
+    GAME_INPUT_OVERLAY_SAVE_BROWSER = 5,
+    GAME_INPUT_OVERLAY_FIELD_GUIDE = 6
 } game_input_overlay;
+
+typedef enum game_field_guide_page {
+    GAME_FIELD_GUIDE_LEADS = 0,
+    GAME_FIELD_GUIDE_HISTORY = 1,
+    GAME_FIELD_GUIDE_BESTIARY = 2,
+    GAME_FIELD_GUIDE_TUTORIALS = 3,
+    GAME_FIELD_GUIDE_PAGE_COUNT = 4
+} game_field_guide_page;
+
+typedef enum fantasy_field_guide_unlock {
+    FANTASY_GUIDE_UNLOCK_ALWAYS = 0,
+    FANTASY_GUIDE_UNLOCK_BESTIARY_SEEN = 1,
+    FANTASY_GUIDE_UNLOCK_BESTIARY_SCANNED = 2,
+    FANTASY_GUIDE_UNLOCK_STORY_FLAG = 3
+} fantasy_field_guide_unlock;
 
 typedef enum game_save_entry {
     GAME_SAVE_ENTRY_MANUAL_1 = 0,
@@ -1159,6 +1177,36 @@ typedef struct fantasy_character_story_data {
     int art_command;
 } fantasy_character_story_data;
 
+typedef struct fantasy_field_guide_lead_data {
+    const char *id;
+    const char *title;
+    const char *summary;
+    const char *location;
+    int event;
+    int critical;
+    uint32_t requires[FANTASY_STORY_FLAG_WORD_COUNT];
+    uint32_t completes[FANTASY_STORY_FLAG_WORD_COUNT];
+} fantasy_field_guide_lead_data;
+
+typedef struct fantasy_field_guide_tutorial_data {
+    const char *id;
+    const char *title;
+    const char *text;
+    fantasy_field_guide_unlock unlock;
+    int flag;
+} fantasy_field_guide_tutorial_data;
+
+typedef struct game_field_guide_view {
+    char status[20];
+    char title[48];
+    char location[56];
+    char detail[192];
+    int progress;
+    int progress_total;
+    int source_index;
+    int revealed;
+} game_field_guide_view;
+
 typedef struct fantasy_event_instruction {
     fantasy_event_opcode op;
     int a;
@@ -1711,6 +1759,8 @@ typedef struct game_state {
     int save_browser_load;
     int save_entry_cursor;
     game_save_preview save_previews[GAME_SAVE_ENTRY_COUNT];
+    int field_guide_page;
+    int field_guide_cursor;
     int formation_cursor;
     int formation_slot;
     int active_party_group;
@@ -1968,6 +2018,15 @@ game_event game_open_save_browser(game_state *game, bool load);
 game_event game_close_save_browser(game_state *game);
 game_event game_move_save_browser(game_state *game, int direction);
 bool game_accept_save_browser(game_state *game);
+const char *game_field_guide_page_name(int page);
+int game_field_guide_entry_count(
+    const game_state *game, game_field_guide_page page);
+bool game_field_guide_entry_at(
+    const game_state *game, game_field_guide_page page, int visible_index,
+    game_field_guide_view *view);
+game_event game_open_field_guide(game_state *game);
+game_event game_close_field_guide(game_state *game);
+game_event game_move_field_guide(game_state *game, int dx, int dy);
 void game_battle_setting_label(
     const game_state *game, int index, char *text, size_t text_size);
 game_event game_open_battle_settings(game_state *game);
@@ -2107,6 +2166,8 @@ bool game_cadence_selftest(
 bool game_battle_speed_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_save_boundary_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_field_guide_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_event_boundary_selftest(
     const char *base_directory, uint32_t *hash,

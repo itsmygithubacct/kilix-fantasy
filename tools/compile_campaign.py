@@ -41,6 +41,9 @@ MAX_TOWN_TEMPLATES = 16
 MAX_ENCOUNTER_TEMPLATES = 16
 MAX_CHARACTER_STORIES = 12
 MAX_AIR_DESTINATIONS = 16
+FIELD_GUIDE_LEAD_COUNT = 45
+FIELD_GUIDE_CRITICAL_LEAD_COUNT = 32
+FIELD_GUIDE_TUTORIAL_COUNT = 12
 ENEMY_SPRITE_ROWS = 9
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
@@ -159,6 +162,12 @@ EVENT_STATE_KINDS = {
     "boss-state": "FANTASY_EVENT_STATE_BOSS_STATE",
     "world-state": "FANTASY_EVENT_STATE_WORLD_STATE",
     "objective": "FANTASY_EVENT_STATE_OBJECTIVE",
+}
+FIELD_GUIDE_UNLOCKS = {
+    "always": "FANTASY_GUIDE_UNLOCK_ALWAYS",
+    "bestiary-seen": "FANTASY_GUIDE_UNLOCK_BESTIARY_SEEN",
+    "bestiary-scanned": "FANTASY_GUIDE_UNLOCK_BESTIARY_SCANNED",
+    "story-flag": "FANTASY_GUIDE_UNLOCK_STORY_FLAG",
 }
 ELEMENTS = {
     "none": "FANTASY_ELEMENT_NONE",
@@ -550,8 +559,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 12:
-        fail("schema_version must be 12")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 13:
+        fail("schema_version must be 13")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -2645,6 +2654,129 @@ def load_campaign(
 
     event_by_id = {event["id"]: event for event in events}
     script_by_id = {script["id"]: script for script in scripts}
+    field_guide = data.get("field_guide")
+    if (
+        not isinstance(field_guide, dict)
+        or set(field_guide) != {"leads", "tutorials"}
+    ):
+        fail("field_guide fields are invalid")
+    guide_leads = field_guide.get("leads")
+    if (
+        not isinstance(guide_leads, list)
+        or len(guide_leads) != FIELD_GUIDE_LEAD_COUNT
+    ):
+        fail(
+            "field guide must contain exactly "
+            f"{FIELD_GUIDE_LEAD_COUNT} lead records"
+        )
+    guide_lead_ids: set[str] = set()
+    guide_lead_masks: set[tuple[tuple[str, ...], tuple[str, ...]]] = set()
+    critical_leads = 0
+    for index, lead in enumerate(guide_leads):
+        if not isinstance(lead, dict) or set(lead) != {
+            "id", "title", "summary", "location", "event", "critical",
+            "requires", "completes",
+        }:
+            fail(f"field guide lead {index} fields are invalid")
+        lead_id = lead.get("id")
+        event_id = lead.get("event")
+        requires = lead.get("requires")
+        completes = lead.get("completes")
+        if (
+            not isinstance(lead_id, str)
+            or STABLE_ID.fullmatch(lead_id) is None
+            or not lead_id.startswith("lead.")
+            or lead_id in guide_lead_ids
+            or not valid_text(lead.get("title"), 40)
+            or not valid_text(lead.get("summary"), 160)
+            or not valid_text(lead.get("location"), 48)
+            or type(lead.get("critical")) is not bool
+            or not isinstance(requires, list)
+            or not isinstance(completes, list)
+            or not completes
+            or len(requires) != len(set(requires))
+            or len(completes) != len(set(completes))
+            or set(requires) & set(completes)
+        ):
+            fail(f"field guide lead {index} values are invalid")
+        if (
+            any(flag not in story_flag_indexes for flag in requires)
+            or any(flag not in story_flag_indexes for flag in completes)
+            or set(requires) - attainable_flags
+            or set(completes) - attainable_flags
+        ):
+            fail(f"field guide lead {index} story-flag binding is invalid")
+        event = event_by_id.get(event_id)
+        if (
+            not isinstance(event_id, str)
+            or event is None
+            or (
+                event["flag"] is not None
+                and event["flag"] not in completes
+                and lead_id != "lead.six-covenants"
+            )
+        ):
+            fail(f"field guide lead {index} event binding is invalid")
+        mask_pair = (tuple(sorted(requires)), tuple(sorted(completes)))
+        if mask_pair in guide_lead_masks:
+            fail(f"field guide lead {index} duplicates a route state")
+        if lead["critical"]:
+            critical_leads += 1
+            if index >= FIELD_GUIDE_CRITICAL_LEAD_COUNT:
+                fail("field guide critical lead order is invalid")
+        elif index < FIELD_GUIDE_CRITICAL_LEAD_COUNT:
+            fail("field guide critical lead order is invalid")
+        guide_lead_ids.add(lead_id)
+        guide_lead_masks.add(mask_pair)
+    if critical_leads != FIELD_GUIDE_CRITICAL_LEAD_COUNT:
+        fail(
+            "field guide must contain exactly "
+            f"{FIELD_GUIDE_CRITICAL_LEAD_COUNT} critical leads"
+        )
+
+    guide_tutorials = field_guide.get("tutorials")
+    if (
+        not isinstance(guide_tutorials, list)
+        or len(guide_tutorials) != FIELD_GUIDE_TUTORIAL_COUNT
+    ):
+        fail(
+            "field guide must contain exactly "
+            f"{FIELD_GUIDE_TUTORIAL_COUNT} tutorial records"
+        )
+    guide_tutorial_ids: set[str] = set()
+    always_tutorials = 0
+    for index, tutorial in enumerate(guide_tutorials):
+        if not isinstance(tutorial, dict) or set(tutorial) != {
+            "id", "title", "text", "unlock", "flag",
+        }:
+            fail(f"field guide tutorial {index} fields are invalid")
+        tutorial_id = tutorial.get("id")
+        unlock = tutorial.get("unlock")
+        flag = tutorial.get("flag")
+        if (
+            not isinstance(tutorial_id, str)
+            or STABLE_ID.fullmatch(tutorial_id) is None
+            or not tutorial_id.startswith("tutorial.")
+            or tutorial_id in guide_tutorial_ids
+            or not valid_text(tutorial.get("title"), 40)
+            or not valid_text(tutorial.get("text"), 180)
+            or unlock not in FIELD_GUIDE_UNLOCKS
+            or (
+                unlock == "story-flag"
+                and (
+                    flag not in story_flag_indexes
+                    or flag not in attainable_flags
+                )
+            )
+            or (unlock != "story-flag" and flag is not None)
+        ):
+            fail(f"field guide tutorial {index} values are invalid")
+        if unlock == "always":
+            always_tutorials += 1
+        guide_tutorial_ids.add(tutorial_id)
+    if always_tutorials != 3:
+        fail("field guide must expose exactly three starting tutorials")
+
     character_stories = data.get("character_stories")
     if (
         not isinstance(character_stories, list)
@@ -3321,6 +3453,12 @@ def render_header(data: dict, source: Path) -> str:
         f"{len(data['encounter_templates'])}",
         f"#define FANTASY_CHARACTER_STORY_COUNT "
         f"{len(data['character_stories'])}",
+        f"#define FANTASY_FIELD_GUIDE_LEAD_COUNT "
+        f"{len(data['field_guide']['leads'])}",
+        f"#define FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT "
+        f"{sum(lead['critical'] for lead in data['field_guide']['leads'])}",
+        f"#define FANTASY_FIELD_GUIDE_TUTORIAL_COUNT "
+        f"{len(data['field_guide']['tutorials'])}",
         f"#define FANTASY_AIR_DESTINATION_COUNT "
         f"{len(data['air_destinations'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
@@ -3820,6 +3958,48 @@ def render_header(data: dict, source: Path) -> str:
         ]
         values.append("{" + ", ".join(c_string(line) for line in event["lines"]) + "}")
         lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_field_guide_lead_data "
+        "FANTASY_FIELD_GUIDE_LEADS[FANTASY_FIELD_GUIDE_LEAD_COUNT] = {",
+    ))
+    for lead in data["field_guide"]["leads"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(lead["id"]),
+                c_string(lead["title"]),
+                c_string(lead["summary"]),
+                c_string(lead["location"]),
+                str(event_indexes[lead["event"]]),
+                "1" if lead["critical"] else "0",
+                story_mask_initializer(
+                    lead["requires"], story_flag_indexes
+                ),
+                story_mask_initializer(
+                    lead["completes"], story_flag_indexes
+                ),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
+        "static const fantasy_field_guide_tutorial_data "
+        "FANTASY_FIELD_GUIDE_TUTORIALS"
+        "[FANTASY_FIELD_GUIDE_TUTORIAL_COUNT] = {",
+    ))
+    for tutorial in data["field_guide"]["tutorials"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(tutorial["id"]),
+                c_string(tutorial["title"]),
+                c_string(tutorial["text"]),
+                FIELD_GUIDE_UNLOCKS[tutorial["unlock"]],
+                (
+                    "-1"
+                    if tutorial["flag"] is None
+                    else str(story_flag_indexes[tutorial["flag"]])
+                ),
+            )) + "},"
+        )
     lines.extend((
         "};",
         "static const fantasy_character_story_data "

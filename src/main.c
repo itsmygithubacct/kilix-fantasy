@@ -179,6 +179,10 @@ static bool game_save_snapshot(
     if (!game || !snapshot) return false;
     *snapshot = *game;
     if (snapshot->input_system_open ==
+        GAME_INPUT_OVERLAY_FIELD_GUIDE) {
+        (void)game_close_field_guide(snapshot);
+    }
+    if (snapshot->input_system_open ==
         GAME_INPUT_OVERLAY_SAVE_BROWSER) {
         (void)game_close_save_browser(snapshot);
     }
@@ -358,6 +362,29 @@ static int campaign_route_test(void)
             GAME_CAMPAIGN_ROUTE_PROFILE_COUNT *
             GAME_CAMPAIGN_ROUTE_SAVE_COUNT),
         hash);
+    return EXIT_SUCCESS;
+}
+
+static int field_guide_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_field_guide_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL field-guide: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_FIELD_GUIDE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL field-guide hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_FIELD_GUIDE_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS field-guide game=%s pages=4 leads=45 critical=32 "
+        "optional=13 tutorials=12 enemies=100 privacy=scan-gated "
+        "routes=nonlinear hash=%08x\n",
+        GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
 
@@ -1603,7 +1630,7 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[100];
+    uint8_t scene_hashes[104];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -1872,6 +1899,20 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 96u, hash);
 
+    game_init(&game);
+    game.bestiary_seen[0] =
+        (UINT32_C(1) << 4u) | (UINT32_C(1) << 5u);
+    game.bestiary_scanned[0] = UINT32_C(1) << 4u;
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_field_guide(&game) != GAME_EVENT_MENU ||
+        game_move_field_guide(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game_move_field_guide(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+        game.field_guide_page != GAME_FIELD_GUIDE_BESTIARY ||
+        !game_validate(&game, NULL, 0u) ||
+        !render_scene_hash(&renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 100u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -1882,7 +1923,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=25 enemy-mappings=%d "
+                 "cinematics=%d scenes=26 enemy-mappings=%d "
                  "fallback-scenes=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
@@ -2010,7 +2051,7 @@ static bool input_prompt_render_test(uint32_t *hash)
 {
     ki_td_soft_renderer renderer = {0};
     game_state game;
-    uint8_t hashes[64];
+    uint8_t hashes[72];
     size_t offset = 0u;
 
     if (hash == NULL ||
@@ -2076,6 +2117,15 @@ static bool input_prompt_render_test(uint32_t *hash)
     if (!store_prompt_pair(&renderer, &game, hashes + offset))
         goto failed;
     offset += 8u;
+
+    game_init(&game);
+    game.bestiary_seen[0] = UINT32_C(1) << 4u;
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_field_guide(&game) != GAME_EVENT_MENU ||
+        game_move_field_guide(&game, -1, 0) != GAME_EVENT_CONFIRM ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
     if (offset != sizeof hashes) goto failed;
     *hash = kilixstate_crc32(hashes, sizeof hashes);
     ki_td_soft_renderer_destroy(&renderer);
@@ -2112,7 +2162,7 @@ static int input_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS input game=%s actions=%d devices=2 walks=2 prompts=8 "
+        "PASS input game=%s actions=%d devices=2 walks=2 prompts=9 "
         "hotplug=1 hash=%08x prompt=%08x\n",
         GAME_PROFILE.id, GAME_INPUT_ACTION_COUNT, hash, prompt_hash);
     return EXIT_SUCCESS;
@@ -2528,6 +2578,7 @@ static void usage(const char *program)
 {
     (void)fprintf(stderr,
         "usage: %s [--selftest | --campaign-test | --campaign-route-test | "
+        "--field-guide-test | "
         "--special-sequence-test | --battle-reward-test | "
         "--battle-explanation-test | "
         "--protected-goods-test | "
@@ -2562,6 +2613,8 @@ int main(int argc, char **argv)
         return campaign_test();
     if (argc == 2 && strcmp(argv[1], "--campaign-route-test") == 0)
         return campaign_route_test();
+    if (argc == 2 && strcmp(argv[1], "--field-guide-test") == 0)
+        return field_guide_test();
     if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
         return special_sequence_test();
     if (argc == 2 && strcmp(argv[1], "--battle-reward-test") == 0)

@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "d5b2a281"
+EXPECTED_CRC = "8277ea98"
 
 
 class SettingsTests(unittest.TestCase):

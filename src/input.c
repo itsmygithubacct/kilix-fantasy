@@ -731,12 +731,14 @@ static game_input_outcome apply_system_menu(
             (void)game_close_system_menu(game);
             outcome.event = game_open_protected_ledger(game);
         } else if (selected == 5) {
-            (void)game_close_system_menu(game);
-            outcome.event = game_open_settings(game);
+            outcome.event = game_open_field_guide(game);
         } else if (selected == 6) {
             (void)game_close_system_menu(game);
-            outcome.event = game_open_battle_settings(game);
+            outcome.event = game_open_settings(game);
         } else if (selected == 7) {
+            (void)game_close_system_menu(game);
+            outcome.event = game_open_battle_settings(game);
+        } else if (selected == 8) {
             (void)game_close_system_menu(game);
             outcome.request = GAME_INPUT_REQUEST_QUIT;
         }
@@ -789,6 +791,28 @@ static game_input_outcome apply_save_browser(
             action == GAME_INPUT_SAVE ? GAME_INPUT_REQUEST_SAVE :
             (action == GAME_INPUT_LOAD ? GAME_INPUT_REQUEST_LOAD :
              GAME_INPUT_REQUEST_QUIT);
+    }
+    return outcome;
+}
+
+static game_input_outcome apply_field_guide(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+    if (action == GAME_INPUT_UP || action == GAME_INPUT_DOWN) {
+        outcome.event = game_move_field_guide(
+            game, 0, action == GAME_INPUT_UP ? -1 : 1);
+    } else if (action == GAME_INPUT_LEFT ||
+               action == GAME_INPUT_RIGHT) {
+        outcome.event = game_move_field_guide(
+            game, action == GAME_INPUT_LEFT ? -1 : 1, 0);
+    } else if (action == GAME_INPUT_CANCEL ||
+               action == GAME_INPUT_MENU) {
+        outcome.event = game_close_field_guide(game);
+    } else if (action == GAME_INPUT_ACCESSIBILITY) {
+        outcome.event = game_toggle_accessibility(game);
     }
     return outcome;
 }
@@ -881,6 +905,9 @@ game_input_outcome game_input_apply(game_state *game,
     if (game->input_system_open ==
         GAME_INPUT_OVERLAY_SAVE_BROWSER)
         return apply_save_browser(game, action);
+    if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_FIELD_GUIDE)
+        return apply_field_guide(game, action);
     if (game->input_system_open ==
         GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         return apply_battle_settings_menu(game, action);
@@ -1199,6 +1226,46 @@ static bool input_action_walk(kittyin_device_kind device,
         return fail_input_test(
             error, error_size,
             "protected ledger did not close through semantic input");
+
+    action = test_action(GAME_INPUT_CANCEL, device);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_DOWN, device);
+    for (guard = 0; guard < 5; ++guard)
+        (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_CONFIRM, device);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_FIELD_GUIDE ||
+        game.field_guide_page != GAME_FIELD_GUIDE_LEADS)
+        return fail_input_test(
+            error, error_size,
+            "system menu Field Guide was unreachable");
+    action = test_action(GAME_INPUT_LEFT, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game.field_guide_page != GAME_FIELD_GUIDE_TUTORIALS)
+        return fail_input_test(
+            error, error_size,
+            "Field Guide page navigation was unreachable");
+    action = test_action(GAME_INPUT_DOWN, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game.field_guide_cursor != 1)
+        return fail_input_test(
+            error, error_size,
+            "Field Guide entry navigation was unreachable");
+    action = test_action(GAME_INPUT_CANCEL, device);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SYSTEM ||
+        game.input_system_cursor != 5)
+        return fail_input_test(
+            error, error_size,
+            "Field Guide did not return to the system menu");
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE)
+        return fail_input_test(
+            error, error_size,
+            "Field Guide route did not return to the field");
 
     action = test_action(GAME_INPUT_MENU, device);
     outcome = game_input_apply(&game, &action);
@@ -1656,7 +1723,7 @@ bool game_battle_settings_selftest(
             "controller could not open the system settings route");
     action = test_action(
         GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
-    for (index = 0; index < 6; ++index) {
+    for (index = 0; index < 7; ++index) {
         (void)game_input_apply(&game, &action);
         navigation_steps++;
     }
@@ -1997,7 +2064,7 @@ bool game_settings_selftest(
             "controller could not open the game-settings route");
     action = test_action(
         GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
-    for (index = 0; index < 5; ++index) {
+    for (index = 0; index < 6; ++index) {
         (void)game_input_apply(&game, &action);
         navigation_steps++;
     }

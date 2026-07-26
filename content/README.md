@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-12 schema requires:
+The version-13 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -54,6 +54,10 @@ The version-12 schema requires:
   binding one Manyroad script event and unique completion flag to a bounded
   two-response scene with a shared postcondition, end-only skip path, and
   unique completion-gated secondary signature art;
+- exactly 45 Field Guide lead records—32 critical and 13 optional—with
+  validated event and story-flag bindings, completion progress masks, and
+  authored non-linear route visibility, plus exactly 12 tutorial records
+  unlocked by starting knowledge, bestiary discovery, Scan, or story flags;
 - stable air destinations that bind a vehicle, world variant, marked approach,
   adjacent safe landing, story availability, localized route text, and an
   optional authored event where applicable;
@@ -85,9 +89,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon, town, or encounter templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 32 authored record families, 79
-cross-record relations, and all 16 spell fields. Its 127 exact messages produce
-corpus CRC `1a19a534`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 34 authored record families, 82
+cross-record relations, and all 16 spell fields. Its 132 exact messages produce
+corpus CRC `72f8214e`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
@@ -116,6 +120,8 @@ three-bus ducking, transient victory and transformation behavior,
 authored air-route availability and safe landing,
 reusable dungeon, town, and encounter-kit bindings, the twelve-story
 permanent-roster and secondary-art contract,
+the four-page Field Guide, non-linear lead visibility, scan-gated bestiary
+privacy, discovered tutorial policy,
 all eight event condition families, six state inspection kinds, 30 operations,
 stable content IDs, legacy index bindings, and the versioned save envelope
 before the larger runtime systems consume them. Run `make test-profiles` after

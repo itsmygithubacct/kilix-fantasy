@@ -1,5 +1,5 @@
 {
-  "schema_version": 12,
+  "schema_version": 13,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -106,6 +106,546 @@
     "active_xp_percent": 100,
     "reserve_xp_percent": 50,
     "catchup_level_gap": 2
+  },
+  "field_guide": {
+    "leads": [
+      {
+        "id": "lead.ione-call",
+        "title": "Keeper Ione's Call",
+        "summary": "Speak with Keeper Ione beside the western road marker.",
+        "location": "Verdant March",
+        "event": "event.ione-call",
+        "critical": true,
+        "requires": [],
+        "completes": ["story.ione-call"]
+      },
+      {
+        "id": "lead.reed-skiff",
+        "title": "Borrow the Reed Skiff",
+        "summary": "Meet the reedwright south of Ione and open the shallow-water routes.",
+        "location": "Verdant March",
+        "event": "event.reed-skiff-loan",
+        "critical": true,
+        "requires": ["story.ione-call"],
+        "completes": ["capability.reed-skiff"]
+      },
+      {
+        "id": "lead.sen-lesson",
+        "title": "Sen's Northern Lesson",
+        "summary": "Cross the shallows and meet Keeper Sen at the northern star marker.",
+        "location": "Verdant March",
+        "event": "event.sen-ice-lesson",
+        "critical": true,
+        "requires": ["capability.reed-skiff"],
+        "completes": ["story.sen-lesson"]
+      },
+      {
+        "id": "lead.pell-warning",
+        "title": "Pell's Rootglass Warning",
+        "summary": "Ask Mayor Pell at Lumen's western counter about the buried crown.",
+        "location": "Lumen Village",
+        "event": "event.pell-rootglass-warning",
+        "critical": true,
+        "requires": ["story.ione-call"],
+        "completes": ["story.pell-warning"]
+      },
+      {
+        "id": "lead.rue-notation",
+        "title": "Rue's Storm Notation",
+        "summary": "Bring Sen's lesson to Scholar Rue at Lumen's eastern counter.",
+        "location": "Lumen Village",
+        "event": "event.rue-storm-notation",
+        "critical": true,
+        "requires": ["story.sen-lesson"],
+        "completes": ["story.rue-notation"]
+      },
+      {
+        "id": "lead.formation-ledger",
+        "title": "Read the Glass Mural",
+        "summary": "Inspect the western mural inside Rootglass Hollow to learn formation control.",
+        "location": "Rootglass Hollow",
+        "event": "event.glass-mural",
+        "critical": true,
+        "requires": ["story.pell-warning"],
+        "completes": ["capability.formation-ledger"]
+      },
+      {
+        "id": "lead.rootglass-sentinel",
+        "title": "Break the Rootglass Guard",
+        "summary": "Follow the hollow east and defeat the Sentinel blocking the green shard.",
+        "location": "Rootglass Hollow",
+        "event": "event.rootglass-sentinel",
+        "critical": true,
+        "requires": ["capability.formation-ledger"],
+        "completes": ["boss.rootglass-sentinel"]
+      },
+      {
+        "id": "lead.oru-sigils",
+        "title": "Consult Archivist Oru",
+        "summary": "Take Rue's notation and the green shard to Oru in the Sky Archive.",
+        "location": "Sky Archive",
+        "event": "event.oru-wyrm-sigils",
+        "critical": true,
+        "requires": ["story.rue-notation", "boss.rootglass-sentinel"],
+        "completes": ["story.oru-sigils"]
+      },
+      {
+        "id": "lead.verse-resonance",
+        "title": "Resonate the Three Verses",
+        "summary": "Descend to Crown Crater and approach the western resonance marker.",
+        "location": "Crown Crater",
+        "event": "event.verse-resonance",
+        "critical": true,
+        "requires": ["story.oru-sigils"],
+        "completes": ["story.verse-resonance"]
+      },
+      {
+        "id": "lead.crowned-wyrm",
+        "title": "Face the Crowned Wyrm",
+        "summary": "Prepare for a multipart battle at the crater's eastern seal.",
+        "location": "Crown Crater",
+        "event": "event.crowned-wyrm",
+        "critical": true,
+        "requires": ["story.verse-resonance"],
+        "completes": ["boss.crowned-wyrm"]
+      },
+      {
+        "id": "lead.lantern-cut-rescue",
+        "title": "Rescue Lantern Cut",
+        "summary": "Take Cairn's eastern road and help the survey crew at the moving bridge.",
+        "location": "Lantern Cut",
+        "event": "event.lantern-cut-rescue",
+        "critical": true,
+        "requires": ["character.cairn-enabled"],
+        "completes": ["story.lantern-cut-rescue"]
+      },
+      {
+        "id": "lead.reedmaze-weir",
+        "title": "Open the Reedmaze Weir",
+        "summary": "Find Tamsin at the central lock beyond Bracken Ferry.",
+        "location": "Bracken Ferry",
+        "event": "event.reedmaze-weir",
+        "critical": true,
+        "requires": ["story.lantern-cut-rescue"],
+        "completes": ["recruit.tamsin"]
+      },
+      {
+        "id": "lead.drowned-registry",
+        "title": "Raise the Drowned Ledger",
+        "summary": "Follow Tamsin east and aid Nyra above the rising registry water.",
+        "location": "Drowned Registry",
+        "event": "event.drowned-registry",
+        "critical": true,
+        "requires": ["recruit.tamsin"],
+        "completes": ["recruit.nyra"]
+      },
+      {
+        "id": "lead.blackwake-lighthouse",
+        "title": "Relight Blackwake",
+        "summary": "Use Nyra's tide chart to reach Edda at the eastern lighthouse.",
+        "location": "Blackwake Lighthouse",
+        "event": "event.blackwake-lighthouse",
+        "critical": true,
+        "requires": ["recruit.nyra"],
+        "completes": ["recruit.edda"]
+      },
+      {
+        "id": "lead.blank-ink",
+        "title": "Read the Blank Ink",
+        "summary": "Meet Rue beneath the lighthouse lens and compare the surviving records.",
+        "location": "Blackwake Lighthouse",
+        "event": "event.blank-ink-disclosure",
+        "critical": true,
+        "requires": ["recruit.edda"],
+        "completes": ["story.open-margin-complete"]
+      },
+      {
+        "id": "lead.census-of-rain",
+        "title": "Witness the Census of Rain",
+        "summary": "Travel east to Meridian and confront the census engine at its western dais.",
+        "location": "Meridian Commons",
+        "event": "event.census-of-rain",
+        "critical": true,
+        "requires": ["story.open-margin-complete"],
+        "completes": ["story.census-of-rain"]
+      },
+      {
+        "id": "lead.missing-names",
+        "title": "Restore the Missing Names",
+        "summary": "Search Meridian's eastern archive table after witnessing the census.",
+        "location": "Meridian Commons",
+        "event": "event.missing-names",
+        "critical": true,
+        "requires": ["story.census-of-rain"],
+        "completes": ["story.missing-names-disclosed"]
+      },
+      {
+        "id": "lead.route-crisis",
+        "title": "Answer the Route Crisis",
+        "summary": "Return to Meridian's western route chamber and hear Neral Quoin.",
+        "location": "Meridian Commons",
+        "event": "event.meridian-route-crisis",
+        "critical": true,
+        "requires": ["story.missing-names-disclosed"],
+        "completes": ["guest.neral-quoin-active"]
+      },
+      {
+        "id": "lead.overprint-decision",
+        "title": "Choose the Overprint Record",
+        "summary": "Make the public record decision at Meridian's southern table.",
+        "location": "Meridian Commons",
+        "event": "event.overprint-decision",
+        "critical": true,
+        "requires": ["guest.neral-quoin-active"],
+        "completes": ["story.overprint-decision"]
+      },
+      {
+        "id": "lead.overprint-awakening",
+        "title": "Survive the Overprint",
+        "summary": "Approach Meridian's eastern engine and carry the chosen record through the change.",
+        "location": "Meridian Commons",
+        "event": "event.overprint-awakening",
+        "critical": true,
+        "requires": ["story.overprint-decision"],
+        "completes": ["world.overprint-active"]
+      },
+      {
+        "id": "lead.manyroad-briefing",
+        "title": "Chart the Manyroad",
+        "summary": "Return to Meridian's southern route table and open three independent civic roads.",
+        "location": "Meridian Commons",
+        "event": "event.manyroad-overview",
+        "critical": true,
+        "requires": ["world.overprint-active", "story.open-margin-complete"],
+        "completes": ["story.manyroad-briefing"]
+      },
+      {
+        "id": "lead.rootward-consent",
+        "title": "Rootward: Consent",
+        "summary": "Travel to Parliament Canopy and resolve its authority dispute.",
+        "location": "Parliament Canopy",
+        "event": "event.rootward-consent",
+        "critical": true,
+        "requires": ["story.manyroad-briefing"],
+        "completes": ["scenario.rootward-complete"]
+      },
+      {
+        "id": "lead.tideward-witness",
+        "title": "Tideward: Witness",
+        "summary": "Travel to Mosswake Burrows and protect the living migration.",
+        "location": "Mosswake Burrows",
+        "event": "event.tideward-witness",
+        "critical": true,
+        "requires": ["story.manyroad-briefing"],
+        "completes": ["scenario.tideward-complete"]
+      },
+      {
+        "id": "lead.skyward-revision",
+        "title": "Skyward: Revision",
+        "summary": "Travel to Orrery Reach and revise the failing starline.",
+        "location": "Orrery Reach",
+        "event": "event.skyward-revision",
+        "critical": true,
+        "requires": ["story.manyroad-briefing"],
+        "completes": ["scenario.skyward-complete"]
+      },
+      {
+        "id": "lead.pale-orchard-reunion",
+        "title": "Reunite at Pale Orchard",
+        "summary": "After all three civic roads, meet the separated parties at the orchard center.",
+        "location": "Pale Orchard",
+        "event": "event.pale-orchard-reunion",
+        "critical": true,
+        "requires": ["scenario.rootward-complete", "scenario.tideward-complete", "scenario.skyward-complete"],
+        "completes": ["story.pale-orchard-reunion"]
+      },
+      {
+        "id": "lead.six-covenants",
+        "title": "Gather Six Public Covenants",
+        "summary": "Ask Lumen, Archive, Bracken, Sable, Mosswake, and Orrery to witness the final route.",
+        "location": "Manyroad Settlements",
+        "event": "event.last-atlas-opening",
+        "critical": true,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["covenant.lumen", "covenant.archive", "covenant.bracken", "covenant.sable", "covenant.mosswake", "covenant.orrery"]
+      },
+      {
+        "id": "lead.last-atlas-opening",
+        "title": "Open the Last Atlas",
+        "summary": "Bring the six required covenant leaves to Pale Orchard's eastern table.",
+        "location": "Pale Orchard",
+        "event": "event.last-atlas-opening",
+        "critical": true,
+        "requires": ["covenant.lumen", "covenant.archive", "covenant.bracken", "covenant.sable", "covenant.mosswake", "covenant.orrery"],
+        "completes": ["story.last-atlas-open"]
+      },
+      {
+        "id": "lead.atlas-needle",
+        "title": "Disable the Atlas Needle",
+        "summary": "Challenge the western mechanism; it may be completed in any order.",
+        "location": "Last Atlas",
+        "event": "event.atlas-needle",
+        "critical": true,
+        "requires": ["story.last-atlas-open"],
+        "completes": ["boss.atlas-needle"]
+      },
+      {
+        "id": "lead.atlas-measure",
+        "title": "Disable the Atlas Measure",
+        "summary": "Challenge the central mechanism; it may be completed in any order.",
+        "location": "Last Atlas",
+        "event": "event.atlas-measure",
+        "critical": true,
+        "requires": ["story.last-atlas-open"],
+        "completes": ["boss.atlas-measure"]
+      },
+      {
+        "id": "lead.atlas-seal",
+        "title": "Disable the Atlas Seal",
+        "summary": "Challenge the eastern mechanism; it may be completed in any order.",
+        "location": "Last Atlas",
+        "event": "event.atlas-seal",
+        "critical": true,
+        "requires": ["story.last-atlas-open"],
+        "completes": ["boss.atlas-seal"]
+      },
+      {
+        "id": "lead.cairn-refusal",
+        "title": "Hear Cairn's Refusal",
+        "summary": "Once all three mechanisms fall, meet Cairn at the Atlas center.",
+        "location": "Last Atlas",
+        "event": "event.cairn-refusal",
+        "critical": true,
+        "requires": ["boss.atlas-needle", "boss.atlas-measure", "boss.atlas-seal"],
+        "completes": ["character.cairn-crown-refused"]
+      },
+      {
+        "id": "lead.last-atlas-confrontation",
+        "title": "Confront the Last Atlas",
+        "summary": "Approach the southern seal, form a viable party, and decide the world's living route.",
+        "location": "Last Atlas",
+        "event": "event.last-atlas-confrontation",
+        "critical": true,
+        "requires": ["character.cairn-crown-refused"],
+        "completes": ["story.last-atlas-complete"]
+      },
+      {
+        "id": "lead.relay-conclave",
+        "title": "Relay Conclave",
+        "summary": "Return to the Verdant March and divide the Overprint relay among three parties.",
+        "location": "Verdant March",
+        "event": "event.relay-conclave",
+        "critical": false,
+        "requires": ["world.overprint-active"],
+        "completes": ["scenario.relay-conclave"]
+      },
+      {
+        "id": "lead.lantern-barge",
+        "title": "Lantern Barge",
+        "summary": "Recover the deep-water craft at Blackwake after the relay conclave.",
+        "location": "Blackwake Lighthouse",
+        "event": "event.lantern-barge-mooring",
+        "critical": false,
+        "requires": ["scenario.relay-conclave"],
+        "completes": ["capability.lantern-barge"]
+      },
+      {
+        "id": "lead.rootstrider",
+        "title": "Rootstrider",
+        "summary": "Recover the high-root mount in the Verdant March after the relay conclave.",
+        "location": "Verdant March",
+        "event": "event.rootstrider-grove",
+        "critical": false,
+        "requires": ["scenario.relay-conclave"],
+        "completes": ["capability.rootstrider"]
+      },
+      {
+        "id": "lead.relay-second-party",
+        "title": "Second Relay",
+        "summary": "With both vehicles ready, activate the Rootglass relay and transfer party control.",
+        "location": "Rootglass Hollow",
+        "event": "event.relay-second-party",
+        "critical": false,
+        "requires": ["capability.lantern-barge", "capability.rootstrider"],
+        "completes": ["scenario.relay-second-party"]
+      },
+      {
+        "id": "lead.manyroad-crossing",
+        "title": "Relay Crossing",
+        "summary": "Reconcile all three relay paths at Crown Crater.",
+        "location": "Crown Crater",
+        "event": "event.manyroad-crossing",
+        "critical": false,
+        "requires": ["scenario.relay-second-party"],
+        "completes": ["world.manyroad-stable"]
+      },
+      {
+        "id": "lead.open-margin-trial",
+        "title": "Open Margin Trial",
+        "summary": "Take the stable Manyroad to Crown Crater for a timed authority trial.",
+        "location": "Crown Crater",
+        "event": "event.phase-five-finale",
+        "critical": false,
+        "requires": ["world.manyroad-stable"],
+        "completes": ["story.phase-five-finale"]
+      },
+      {
+        "id": "lead.rootglass-relay",
+        "title": "Rootglass Relay",
+        "summary": "Follow the hidden whisper, solve the northern switch route, and defeat its Warden.",
+        "location": "Rootglass Hollow",
+        "event": "event.rootglass-relay-warden",
+        "critical": false,
+        "requires": ["capability.formation-ledger"],
+        "completes": ["boss.rootglass-relay-warden"]
+      },
+      {
+        "id": "lead.open-ledger",
+        "title": "Open Ledger",
+        "summary": "Visit Pale Orchard's wager table for a replayable solo exhibition.",
+        "location": "Pale Orchard",
+        "event": "event.open-ledger-wager",
+        "critical": false,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["challenge.open-ledger-wager"]
+      },
+      {
+        "id": "lead.seedvault-guard",
+        "title": "Seedvault Guard",
+        "summary": "Protect the living target in Mosswake's southern seedvault.",
+        "location": "Mosswake Burrows",
+        "event": "event.seedvault-guard",
+        "critical": false,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["challenge.seedvault-guard"]
+      },
+      {
+        "id": "lead.gale-vigil",
+        "title": "Gale Vigil",
+        "summary": "Land the Starling Kite at Orrery's marked approach and endure the vigil.",
+        "location": "Orrery Reach",
+        "event": "event.gale-vigil",
+        "critical": false,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["challenge.gale-vigil"]
+      },
+      {
+        "id": "lead.glassfin-shoals",
+        "title": "Glassfin Shoals",
+        "summary": "Hear the Sable Quay clue, then find and confront the Bellray Heart.",
+        "location": "Blackwake Lighthouse",
+        "event": "event.glassfin-shoals",
+        "critical": false,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["boss.bellray-heart"]
+      },
+      {
+        "id": "lead.character-stories",
+        "title": "Twelve Personal Roads",
+        "summary": "Seek one discoverable Manyroad scene for every permanent companion.",
+        "location": "Across the Manyroad",
+        "event": "event.character-arden-open-gate",
+        "critical": false,
+        "requires": ["story.pale-orchard-reunion"],
+        "completes": ["story.character-arden-open-gate", "story.character-mira-honest-forecast", "story.character-sol-living-names", "story.character-tamsin-night-shift", "story.character-nyra-returned-ledger", "story.character-ilex-chosen-facet", "story.character-oru-necessary-footnote", "story.character-fen-patient-crossing", "story.character-kiva-landing-room", "story.character-rue-error-bars", "story.character-ione-open-archive", "story.character-edda-second-harbor"]
+      },
+      {
+        "id": "lead.ten-covenant-federation",
+        "title": "Ten Covenants",
+        "summary": "Gather every settlement covenant, then return to the orchard federation table.",
+        "location": "Pale Orchard",
+        "event": "event.ten-covenant-federation",
+        "critical": false,
+        "requires": ["covenant.lumen", "covenant.archive", "covenant.bracken", "covenant.sable", "covenant.bellweather", "covenant.mosswake", "covenant.emberstep", "covenant.orrery", "covenant.orchard", "covenant.meridian"],
+        "completes": ["quoin.surrender-available"]
+      }
+    ],
+    "tutorials": [
+      {
+        "id": "tutorial.exploration",
+        "title": "Explore and Interact",
+        "text": "Move with directions. Confirm at marked people, objects, exits, and adjacent interaction points.",
+        "unlock": "always",
+        "flag": null
+      },
+      {
+        "id": "tutorial.system",
+        "title": "System, Saves, and Settings",
+        "text": "Cancel opens System. Manual slots, recovery-aware loading, accessibility, and battle settings are available there.",
+        "unlock": "always",
+        "flag": null
+      },
+      {
+        "id": "tutorial.party-information",
+        "title": "Party Information",
+        "text": "The party screen explains stats, affinities, commands, magic sources, summon learning, and loadouts.",
+        "unlock": "always",
+        "flag": null
+      },
+      {
+        "id": "tutorial.atb",
+        "title": "Active Time Battle",
+        "text": "Ready allies act independently. Active mode keeps pressure moving; Wait pauses during detailed selection.",
+        "unlock": "bestiary-seen",
+        "flag": null
+      },
+      {
+        "id": "tutorial.scan",
+        "title": "Scan and Bestiary",
+        "text": "Scan records level, HP, combat values, and elemental outcomes. Unscanned entries never reveal hidden affinities.",
+        "unlock": "bestiary-scanned",
+        "flag": null
+      },
+      {
+        "id": "tutorial.magic-learning",
+        "title": "Magic Sources and Learning",
+        "text": "Innate, gear, command, and learned sources grant spells. Equipped mentors convert battle learning points into permanent magic.",
+        "unlock": "story-flag",
+        "flag": "story.sen-lesson"
+      },
+      {
+        "id": "tutorial.formation",
+        "title": "Formation and Rows",
+        "text": "Formation changes the active four and front/back rows. Melee pressure and incoming damage depend on row.",
+        "unlock": "story-flag",
+        "flag": "capability.formation-ledger"
+      },
+      {
+        "id": "tutorial.vehicles",
+        "title": "Vehicles and Terrain",
+        "text": "Board or beach vehicles at safe terrain. Each craft changes movement, encounters, and reachable routes.",
+        "unlock": "story-flag",
+        "flag": "capability.reed-skiff"
+      },
+      {
+        "id": "tutorial.scenario-parties",
+        "title": "Scenario Parties",
+        "text": "Separated parties retain personal levels, gear, conditions, and story state. Switch groups without duplicating members.",
+        "unlock": "story-flag",
+        "flag": "scenario.relay-conclave"
+      },
+      {
+        "id": "tutorial.world-change",
+        "title": "World Routes and History",
+        "text": "The Overprint changes topology, services, encounters, visuals, and music while preserving meaningful prior choices.",
+        "unlock": "story-flag",
+        "flag": "world.overprint-active"
+      },
+      {
+        "id": "tutorial.air-travel",
+        "title": "Starling Kite",
+        "text": "Free flight, authored destinations, and local safe landing coexist. Only marked approaches permit a settled landing.",
+        "unlock": "story-flag",
+        "flag": "capability.starling-kite"
+      },
+      {
+        "id": "tutorial.optional-clues",
+        "title": "Optional Clues",
+        "text": "Manyroad conversations, rooms, and landmarks reveal optional bosses and personal stories without gating the ending.",
+        "unlock": "story-flag",
+        "flag": "story.pale-orchard-reunion"
+      }
+    ]
   },
   "world_states": [
     {

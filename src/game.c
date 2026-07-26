@@ -7240,7 +7240,8 @@ const char *game_system_menu_name(int index)
 {
     static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
         "RESUME", "SAVE", "LOAD", "ITEMS",
-        "PROTECTED LEDGER", "GAME SETTINGS", "BATTLE SETTINGS", "QUIT"
+        "PROTECTED LEDGER", "FIELD GUIDE", "GAME SETTINGS",
+        "BATTLE SETTINGS", "QUIT"
     };
 
     return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
@@ -7377,6 +7378,323 @@ bool game_accept_save_browser(game_state *game)
         game->message, sizeof game->message, "%s selected.",
         game_save_entry_name(game->save_entry_cursor));
     return true;
+}
+
+static bool field_guide_enemy_seen(const game_state *game, int kind)
+{
+    if (!game || kind < 0 || kind >= FANTASY_ENEMY_CATALOG_COUNT)
+        return false;
+    return (game->bestiary_seen[(unsigned int)kind / 32u] &
+            (UINT32_C(1) << ((unsigned int)kind % 32u))) != 0u;
+}
+
+static int field_guide_mask_progress(
+    const game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int count = 0;
+    int word;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word) {
+        uint32_t remaining = story_flag_word(game, word) & mask[word];
+        while (remaining != 0u) {
+            remaining &= remaining - UINT32_C(1);
+            count++;
+        }
+    }
+    return count;
+}
+
+static int field_guide_mask_total(
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int count = 0;
+    int word;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word) {
+        uint32_t remaining = mask[word];
+        while (remaining != 0u) {
+            remaining &= remaining - UINT32_C(1);
+            count++;
+        }
+    }
+    return count;
+}
+
+static bool field_guide_lead_ready(
+    const game_state *game, const fantasy_field_guide_lead_data *lead)
+{
+    return game && lead &&
+           story_mask_satisfied(game, lead->requires) &&
+           !story_mask_satisfied(game, lead->completes);
+}
+
+static bool field_guide_lead_complete(
+    const game_state *game, const fantasy_field_guide_lead_data *lead)
+{
+    return game && lead &&
+           story_mask_satisfied(game, lead->completes);
+}
+
+static bool field_guide_tutorial_unlocked(
+    const game_state *game,
+    const fantasy_field_guide_tutorial_data *tutorial)
+{
+    int word;
+    if (!game || !tutorial) return false;
+    switch (tutorial->unlock) {
+    case FANTASY_GUIDE_UNLOCK_ALWAYS:
+        return true;
+    case FANTASY_GUIDE_UNLOCK_BESTIARY_SEEN:
+        for (word = 0; word < FANTASY_BESTIARY_WORDS; ++word)
+            if (game->bestiary_seen[word] != 0u) return true;
+        return false;
+    case FANTASY_GUIDE_UNLOCK_BESTIARY_SCANNED:
+        for (word = 0; word < FANTASY_BESTIARY_WORDS; ++word)
+            if (game->bestiary_scanned[word] != 0u) return true;
+        return false;
+    case FANTASY_GUIDE_UNLOCK_STORY_FLAG:
+        return story_flag_index_is_set(game, tutorial->flag);
+    default:
+        return false;
+    }
+}
+
+const char *game_field_guide_page_name(int page)
+{
+    static const char *const names[GAME_FIELD_GUIDE_PAGE_COUNT] = {
+        "LEADS", "HISTORY", "BESTIARY", "TUTORIALS"
+    };
+    return page >= 0 && page < GAME_FIELD_GUIDE_PAGE_COUNT ?
+           names[page] : "FIELD GUIDE";
+}
+
+int game_field_guide_entry_count(
+    const game_state *game, game_field_guide_page page)
+{
+    int count = 0;
+    int index;
+    if (!game || page < GAME_FIELD_GUIDE_LEADS ||
+        page >= GAME_FIELD_GUIDE_PAGE_COUNT)
+        return 0;
+    if (page == GAME_FIELD_GUIDE_LEADS ||
+        page == GAME_FIELD_GUIDE_HISTORY) {
+        for (index = 0; index < FANTASY_FIELD_GUIDE_LEAD_COUNT; ++index) {
+            const fantasy_field_guide_lead_data *lead =
+                &FANTASY_FIELD_GUIDE_LEADS[index];
+            if ((page == GAME_FIELD_GUIDE_LEADS &&
+                 field_guide_lead_ready(game, lead)) ||
+                (page == GAME_FIELD_GUIDE_HISTORY &&
+                 field_guide_lead_complete(game, lead)))
+                count++;
+        }
+    } else if (page == GAME_FIELD_GUIDE_BESTIARY) {
+        for (index = 0; index < FANTASY_ENEMY_CATALOG_COUNT; ++index)
+            if (field_guide_enemy_seen(game, index)) count++;
+    } else {
+        for (index = 0; index < FANTASY_FIELD_GUIDE_TUTORIAL_COUNT;
+             ++index)
+            if (field_guide_tutorial_unlocked(
+                    game, &FANTASY_FIELD_GUIDE_TUTORIALS[index]))
+                count++;
+    }
+    return count;
+}
+
+static int field_guide_source_index(
+    const game_state *game, game_field_guide_page page, int visible_index)
+{
+    int index;
+    if (visible_index < 0) return -1;
+    if (page == GAME_FIELD_GUIDE_HISTORY) {
+        for (index = FANTASY_FIELD_GUIDE_LEAD_COUNT - 1;
+             index >= 0; --index)
+            if (field_guide_lead_complete(
+                    game, &FANTASY_FIELD_GUIDE_LEADS[index]) &&
+                visible_index-- == 0)
+                return index;
+        return -1;
+    }
+    if (page == GAME_FIELD_GUIDE_LEADS) {
+        for (index = 0; index < FANTASY_FIELD_GUIDE_LEAD_COUNT; ++index)
+            if (field_guide_lead_ready(
+                    game, &FANTASY_FIELD_GUIDE_LEADS[index]) &&
+                visible_index-- == 0)
+                return index;
+        return -1;
+    }
+    if (page == GAME_FIELD_GUIDE_BESTIARY) {
+        for (index = 0; index < FANTASY_ENEMY_CATALOG_COUNT; ++index)
+            if (field_guide_enemy_seen(game, index) &&
+                visible_index-- == 0)
+                return index;
+        return -1;
+    }
+    if (page == GAME_FIELD_GUIDE_TUTORIALS)
+        for (index = 0; index < FANTASY_FIELD_GUIDE_TUTORIAL_COUNT;
+             ++index)
+            if (field_guide_tutorial_unlocked(
+                    game, &FANTASY_FIELD_GUIDE_TUTORIALS[index]) &&
+                visible_index-- == 0)
+                return index;
+    return -1;
+}
+
+static void field_guide_append_affinity(
+    char *text, size_t text_size, const char *label, uint32_t mask)
+{
+    fantasy_element element;
+    size_t used;
+    bool first = true;
+    if (!text || text_size == 0u || !label || mask == 0u) return;
+    used = strlen(text);
+    if (used >= text_size) return;
+    (void)snprintf(text + used, text_size - used, " | %s:", label);
+    for (element = FANTASY_ELEMENT_FIRE;
+         element < FANTASY_ELEMENT_COUNT;
+         element = (fantasy_element)(element + 1)) {
+        if ((mask & FANTASY_ELEMENT_BIT(element)) == 0u) continue;
+        used = strlen(text);
+        if (used >= text_size) return;
+        (void)snprintf(
+            text + used, text_size - used, "%s%s",
+            first ? "" : "/", game_element_name(element));
+        first = false;
+    }
+}
+
+bool game_field_guide_entry_at(
+    const game_state *game, game_field_guide_page page, int visible_index,
+    game_field_guide_view *view)
+{
+    int source;
+    if (!view) return false;
+    memset(view, 0, sizeof *view);
+    source = field_guide_source_index(game, page, visible_index);
+    if (source < 0) return false;
+    view->source_index = source;
+    if (page == GAME_FIELD_GUIDE_LEADS ||
+        page == GAME_FIELD_GUIDE_HISTORY) {
+        const fantasy_field_guide_lead_data *lead =
+            &FANTASY_FIELD_GUIDE_LEADS[source];
+        (void)snprintf(
+            view->status, sizeof view->status, "%s",
+            page == GAME_FIELD_GUIDE_HISTORY ? "COMPLETE" :
+            (lead->critical ? "CRITICAL" : "OPTIONAL"));
+        (void)snprintf(
+            view->title, sizeof view->title, "%s", lead->title);
+        (void)snprintf(
+            view->location, sizeof view->location, "%s", lead->location);
+        (void)snprintf(
+            view->detail, sizeof view->detail, "%s", lead->summary);
+        view->progress =
+            field_guide_mask_progress(game, lead->completes);
+        view->progress_total =
+            field_guide_mask_total(lead->completes);
+        view->revealed = 1;
+        return true;
+    }
+    if (page == GAME_FIELD_GUIDE_BESTIARY) {
+        const fantasy_enemy_data *enemy = &FANTASY_ENEMY_CATALOG[source];
+        bool scanned = game_enemy_scanned(game, source);
+        (void)snprintf(
+            view->status, sizeof view->status,
+            "%s", scanned ? "SCANNED" : "SEEN");
+        (void)snprintf(
+            view->title, sizeof view->title, "%s", enemy->name);
+        if (!scanned) {
+            (void)snprintf(
+                view->detail, sizeof view->detail,
+                "Scan this foe in battle to reveal stats and affinities.");
+            return true;
+        }
+        (void)snprintf(
+            view->detail, sizeof view->detail,
+            "LV %d  HP %d  ATK %d  DEF %d  MDEF %d",
+            enemy->level, enemy->hp, enemy->attack,
+            enemy->defense, enemy->magic_defense);
+        field_guide_append_affinity(
+            view->detail, sizeof view->detail, "WEAK",
+            enemy->weak_elements);
+        field_guide_append_affinity(
+            view->detail, sizeof view->detail, "RESIST",
+            enemy->resist_elements);
+        field_guide_append_affinity(
+            view->detail, sizeof view->detail, "IMMUNE",
+            enemy->immune_elements);
+        field_guide_append_affinity(
+            view->detail, sizeof view->detail, "ABSORB",
+            enemy->absorb_elements);
+        view->revealed = 1;
+        return true;
+    }
+    if (page == GAME_FIELD_GUIDE_TUTORIALS) {
+        const fantasy_field_guide_tutorial_data *tutorial =
+            &FANTASY_FIELD_GUIDE_TUTORIALS[source];
+        (void)snprintf(
+            view->status, sizeof view->status, "DISCOVERED");
+        (void)snprintf(
+            view->title, sizeof view->title, "%s", tutorial->title);
+        (void)snprintf(
+            view->detail, sizeof view->detail, "%s", tutorial->text);
+        view->revealed = 1;
+        return true;
+    }
+    return false;
+}
+
+game_event game_open_field_guide(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_FIELD_GUIDE;
+    game->input_system_cursor = 0;
+    game->field_guide_page = GAME_FIELD_GUIDE_LEADS;
+    game->field_guide_cursor = 0;
+    set_message(game, "Field Guide opened.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_field_guide(game_state *game)
+{
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_FIELD_GUIDE)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+    game->input_system_cursor = 5;
+    game->field_guide_page = GAME_FIELD_GUIDE_LEADS;
+    game->field_guide_cursor = 0;
+    set_message(game, "Returned to the system menu.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_field_guide(game_state *game, int dx, int dy)
+{
+    int count;
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_FIELD_GUIDE ||
+        (dx == 0 && dy == 0))
+        return GAME_EVENT_NONE;
+    if (dx != 0) {
+        game->field_guide_page += dx < 0 ? -1 : 1;
+        if (game->field_guide_page < GAME_FIELD_GUIDE_LEADS)
+            game->field_guide_page = GAME_FIELD_GUIDE_PAGE_COUNT - 1;
+        game->field_guide_page %= GAME_FIELD_GUIDE_PAGE_COUNT;
+        game->field_guide_cursor = 0;
+    }
+    count = game_field_guide_entry_count(
+        game, (game_field_guide_page)game->field_guide_page);
+    if (dy != 0 && count > 0) {
+        game->field_guide_cursor += dy < 0 ? -1 : 1;
+        if (game->field_guide_cursor < 0)
+            game->field_guide_cursor = count - 1;
+        game->field_guide_cursor %= count;
+    } else if (count == 0) {
+        game->field_guide_cursor = 0;
+    }
+    (void)snprintf(
+        game->message, sizeof game->message, "Field Guide: %s.",
+        game_field_guide_page_name(game->field_guide_page));
+    return GAME_EVENT_CONFIRM;
 }
 
 void game_battle_setting_label(
@@ -13630,9 +13948,13 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
          game->input_system_open < GAME_INPUT_OVERLAY_NONE ||
          game->input_system_open >
-             GAME_INPUT_OVERLAY_SAVE_BROWSER ||
+             GAME_INPUT_OVERLAY_FIELD_GUIDE ||
          game->input_system_cursor < 0 ||
          game->input_system_cursor >= GAME_SETTING_COUNT ||
+         game->field_guide_page < GAME_FIELD_GUIDE_LEADS ||
+         game->field_guide_page >= GAME_FIELD_GUIDE_PAGE_COUNT ||
+         game->field_guide_cursor < 0 ||
+         game->field_guide_cursor >= FANTASY_ENEMY_CATALOG_COUNT ||
          game->save_browser_load < 0 ||
          game->save_browser_load > 1 ||
          game->save_entry_cursor < 0 ||
@@ -13681,6 +14003,19 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            (!game->save_browser_load &&
             game->save_entry_cursor >=
                 GAME_MANUAL_SAVE_SLOT_COUNT))) ||
+         (game->input_system_open ==
+              GAME_INPUT_OVERLAY_FIELD_GUIDE &&
+          (game->mode != GAME_MODE_WORLD ||
+           game->input_system_cursor != 0 ||
+           (game_field_guide_entry_count(
+                game,
+                (game_field_guide_page)game->field_guide_page) == 0 ?
+                game->field_guide_cursor != 0 :
+                game->field_guide_cursor >=
+                    game_field_guide_entry_count(
+                        game,
+                        (game_field_guide_page)
+                            game->field_guide_page)))) ||
          (game->input_system_open !=
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
           game->input_system_open !=
@@ -26674,6 +27009,360 @@ bool game_campaign_route_selftest(
         return fail_test(
             error, error_size,
             "Phase 6 route reports are not deterministic");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void field_guide_report_field(
+    uint8_t report[GAME_FIELD_GUIDE_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    if (!report || !offset ||
+        *offset + 4u > GAME_FIELD_GUIDE_REPORT_BYTES)
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_field_guide_assign_mask(
+    game_state *game,
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int index;
+    for (index = 0; index < FANTASY_STORY_FLAG_COUNT; ++index)
+        if ((mask[index / 32] &
+             (UINT32_C(1) << (unsigned int)(index % 32))) != 0u &&
+            !story_flag_assign(game, index, true))
+            return false;
+    return true;
+}
+
+static int test_field_guide_source_count(
+    const game_state *game, game_field_guide_page page,
+    int first_source, int past_source)
+{
+    game_field_guide_view view;
+    int count = game_field_guide_entry_count(game, page);
+    int matching = 0;
+    int index;
+    for (index = 0; index < count; ++index)
+        if (game_field_guide_entry_at(game, page, index, &view) &&
+            view.source_index >= first_source &&
+            view.source_index < past_source)
+            matching++;
+    return matching;
+}
+
+static bool test_field_guide_fixture(
+    uint8_t report[GAME_FIELD_GUIDE_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    static const char *const covenant_flags[3] = {
+        "covenant.lumen", "covenant.archive", "covenant.bracken"
+    };
+    game_state game;
+    game_field_guide_view view;
+    uint8_t before[GAME_SAVE_BYTES];
+    uint8_t after[GAME_SAVE_BYTES];
+    uint32_t seen_detail_crc;
+    uint32_t scanned_detail_crc;
+    uint32_t navigation_mask = 0u;
+    size_t offset = 0u;
+    int after_ione_leads;
+    int after_ione_history;
+    int branch_ready;
+    int branch_remaining;
+    int atlas_ready;
+    int seen_tutorials;
+    int scanned_tutorials;
+    int mechanic_tutorials;
+    int postgame_history;
+    int postgame_critical;
+    int index;
+
+    if (!report ||
+        GAME_FIELD_GUIDE_PAGE_COUNT != 4 ||
+        FANTASY_FIELD_GUIDE_LEAD_COUNT != 45 ||
+        FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT != 32 ||
+        FANTASY_FIELD_GUIDE_TUTORIAL_COUNT != 12 ||
+        FANTASY_ENEMY_CATALOG_COUNT != 100)
+        return fail_test(
+            error, error_size,
+            "Field Guide authored capacities drifted");
+
+    game_init(&game);
+    if (game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_LEADS) != 1 ||
+        game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_HISTORY) != 0 ||
+        game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_BESTIARY) != 0 ||
+        game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_TUTORIALS) != 3 ||
+        !game_field_guide_entry_at(
+            &game, GAME_FIELD_GUIDE_LEADS, 0, &view) ||
+        view.source_index != 0 ||
+        strcmp(view.status, "CRITICAL") != 0 ||
+        game_field_guide_entry_at(
+            &game, GAME_FIELD_GUIDE_BESTIARY, 0, &view))
+        return fail_test(
+            error, error_size,
+            "Field Guide starting state does not explain the first lead");
+
+    if (!story_flag_assign(
+            &game, game_story_flag_find("story.ione-call"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide first-lead fixture could not advance");
+    after_ione_leads = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_LEADS);
+    after_ione_history = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_HISTORY);
+    if (after_ione_leads != 2 || after_ione_history != 1 ||
+        test_field_guide_source_count(
+            &game, GAME_FIELD_GUIDE_LEADS, 1, 4) != 2)
+        return fail_test(
+            error, error_size,
+            "Field Guide did not expose simultaneous early leads");
+
+    game_init(&game);
+    if (!story_flag_assign(
+            &game,
+            game_story_flag_find("story.manyroad-briefing"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide scenario fixture could not advance");
+    branch_ready = test_field_guide_source_count(
+        &game, GAME_FIELD_GUIDE_LEADS, 21, 24);
+    if (branch_ready != 3 ||
+        !story_flag_assign(
+            &game,
+            game_story_flag_find("scenario.rootward-complete"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide did not expose three independent civic roads");
+    branch_remaining = test_field_guide_source_count(
+        &game, GAME_FIELD_GUIDE_LEADS, 21, 24);
+    if (branch_remaining != 2)
+        return fail_test(
+            error, error_size,
+            "Field Guide forced a linear civic-road order");
+
+    game_init(&game);
+    if (!story_flag_assign(
+            &game,
+            game_story_flag_find("story.pale-orchard-reunion"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide covenant fixture could not advance");
+    for (index = 0; index < 3; ++index)
+        if (!story_flag_assign(
+                &game, game_story_flag_find(covenant_flags[index]), true))
+            return fail_test(
+                error, error_size,
+                "Field Guide covenant progress fixture failed");
+    {
+        int count = game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_LEADS);
+        bool found = false;
+        for (index = 0; index < count; ++index)
+            if (game_field_guide_entry_at(
+                    &game, GAME_FIELD_GUIDE_LEADS, index, &view) &&
+                view.source_index == 25) {
+                found = true;
+                break;
+            }
+        if (!found || view.progress != 3 || view.progress_total != 6)
+            return fail_test(
+                error, error_size,
+                "Field Guide covenant progress is not actionable");
+    }
+
+    game_init(&game);
+    if (!story_flag_assign(
+            &game,
+            game_story_flag_find("story.last-atlas-open"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide Atlas fixture could not advance");
+    atlas_ready = test_field_guide_source_count(
+        &game, GAME_FIELD_GUIDE_LEADS, 27, 30);
+    if (atlas_ready != 3)
+        return fail_test(
+            error, error_size,
+            "Field Guide did not preserve Atlas mechanism order freedom");
+
+    game_init(&game);
+    game.bestiary_seen[0] |= UINT32_C(1) << 4u;
+    if (game_field_guide_entry_count(
+            &game, GAME_FIELD_GUIDE_BESTIARY) != 1 ||
+        !game_field_guide_entry_at(
+            &game, GAME_FIELD_GUIDE_BESTIARY, 0, &view) ||
+        view.source_index != 4 ||
+        view.revealed != 0 ||
+        strcmp(view.status, "SEEN") != 0 ||
+        strstr(view.detail, "HP ") != NULL ||
+        strstr(view.detail, "WEAK") != NULL)
+        return fail_test(
+            error, error_size,
+            "Field Guide revealed unscanned bestiary details");
+    seen_detail_crc = kilixstate_crc32(
+        (const uint8_t *)view.detail, strlen(view.detail));
+    seen_tutorials = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_TUTORIALS);
+    game.bestiary_scanned[0] |= UINT32_C(1) << 4u;
+    if (!game_field_guide_entry_at(
+            &game, GAME_FIELD_GUIDE_BESTIARY, 0, &view) ||
+        view.revealed != 1 ||
+        strcmp(view.status, "SCANNED") != 0 ||
+        strstr(view.detail, "HP ") == NULL)
+        return fail_test(
+            error, error_size,
+            "Field Guide did not reveal scanned bestiary details");
+    scanned_detail_crc = kilixstate_crc32(
+        (const uint8_t *)view.detail, strlen(view.detail));
+    scanned_tutorials = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_TUTORIALS);
+    if (!story_flag_assign(
+            &game, game_story_flag_find("story.sen-lesson"), true))
+        return fail_test(
+            error, error_size,
+            "Field Guide tutorial fixture could not advance");
+    mechanic_tutorials = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_TUTORIALS);
+    if (seen_tutorials != 4 || scanned_tutorials != 5 ||
+        mechanic_tutorials != 6 ||
+        seen_detail_crc == scanned_detail_crc)
+        return fail_test(
+            error, error_size,
+            "Field Guide tutorial discovery gates drifted");
+
+    game_init(&game);
+    if (game_save_encode(&game, before) != GAME_SAVE_BYTES ||
+        game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_field_guide(&game) != GAME_EVENT_MENU)
+        return fail_test(
+            error, error_size,
+            "Field Guide overlay fixture could not open");
+    navigation_mask |= UINT32_C(1);
+    if (game_move_field_guide(&game, -1, 0) != GAME_EVENT_CONFIRM ||
+        game.field_guide_page != GAME_FIELD_GUIDE_TUTORIALS ||
+        game_move_field_guide(&game, 0, 1) != GAME_EVENT_CONFIRM ||
+        game.field_guide_cursor != 1)
+        return fail_test(
+            error, error_size,
+            "Field Guide overlay navigation did not wrap");
+    navigation_mask |= UINT32_C(2);
+    if (game_close_field_guide(&game) != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SYSTEM ||
+        game.input_system_cursor != 5 ||
+        game_close_system_menu(&game) != GAME_EVENT_MENU ||
+        game_save_encode(&game, after) != GAME_SAVE_BYTES ||
+        memcmp(before, after, sizeof before) != 0 ||
+        !game_validate(&game, error, error_size))
+        return fail_test(
+            error, error_size,
+            "Field Guide transient overlay mutated durable state");
+    navigation_mask |= UINT32_C(4);
+
+    game_init(&game);
+    for (index = 0;
+         index < FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT; ++index)
+        if (!test_field_guide_assign_mask(
+                &game, FANTASY_FIELD_GUIDE_LEADS[index].completes))
+            return fail_test(
+                error, error_size,
+                "Field Guide completion fixture could not advance");
+    postgame_history = game_field_guide_entry_count(
+        &game, GAME_FIELD_GUIDE_HISTORY);
+    postgame_critical = test_field_guide_source_count(
+        &game, GAME_FIELD_GUIDE_LEADS, 0,
+        FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT);
+    if (postgame_history !=
+            FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT ||
+        postgame_critical != 0)
+        return fail_test(
+            error, error_size,
+            "Field Guide left a completed route without closure");
+
+    memset(report, 0, GAME_FIELD_GUIDE_REPORT_BYTES);
+    field_guide_report_field(report, &offset, UINT32_C(0x46474431));
+    field_guide_report_field(report, &offset, UINT32_C(1));
+    field_guide_report_field(
+        report, &offset, GAME_FIELD_GUIDE_PAGE_COUNT);
+    field_guide_report_field(
+        report, &offset, FANTASY_FIELD_GUIDE_LEAD_COUNT);
+    field_guide_report_field(
+        report, &offset, FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT);
+    field_guide_report_field(
+        report, &offset, FANTASY_FIELD_GUIDE_TUTORIAL_COUNT);
+    field_guide_report_field(
+        report, &offset, FANTASY_ENEMY_CATALOG_COUNT);
+    field_guide_report_field(report, &offset, UINT32_C(1));
+    field_guide_report_field(report, &offset, UINT32_C(0));
+    field_guide_report_field(report, &offset, UINT32_C(3));
+    field_guide_report_field(report, &offset, UINT32_C(0));
+    field_guide_report_field(report, &offset, UINT32_C(0));
+    field_guide_report_field(
+        report, &offset, (uint32_t)after_ione_leads);
+    field_guide_report_field(
+        report, &offset, (uint32_t)after_ione_history);
+    field_guide_report_field(report, &offset, (uint32_t)branch_ready);
+    field_guide_report_field(
+        report, &offset, (uint32_t)branch_remaining);
+    field_guide_report_field(
+        report, &offset, UINT32_C(3) | (UINT32_C(6) << 16u));
+    field_guide_report_field(report, &offset, (uint32_t)atlas_ready);
+    field_guide_report_field(report, &offset, UINT32_C(1));
+    field_guide_report_field(report, &offset, seen_detail_crc);
+    field_guide_report_field(report, &offset, scanned_detail_crc);
+    field_guide_report_field(report, &offset, (uint32_t)seen_tutorials);
+    field_guide_report_field(
+        report, &offset, (uint32_t)scanned_tutorials);
+    field_guide_report_field(
+        report, &offset, (uint32_t)mechanic_tutorials);
+    field_guide_report_field(report, &offset, navigation_mask);
+    field_guide_report_field(
+        report, &offset, kilixstate_crc32(before, sizeof before));
+    field_guide_report_field(
+        report, &offset, kilixstate_crc32(after, sizeof after));
+    field_guide_report_field(
+        report, &offset, (uint32_t)postgame_history);
+    field_guide_report_field(
+        report, &offset, (uint32_t)postgame_critical);
+    field_guide_report_field(
+        report, &offset,
+        (uint32_t)FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT |
+        ((uint32_t)(
+            FANTASY_FIELD_GUIDE_LEAD_COUNT -
+            FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT) << 16u));
+    field_guide_report_field(
+        report, &offset,
+        (uint32_t)GAME_INPUT_OVERLAY_FIELD_GUIDE |
+        ((uint32_t)GAME_SYSTEM_MENU_COUNT << 8u));
+    field_guide_report_field(
+        report, &offset, GAME_FIELD_GUIDE_REPORT_BYTES);
+    if (offset != GAME_FIELD_GUIDE_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "Field Guide deterministic report length drifted");
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_field_guide_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[GAME_FIELD_GUIDE_REPORT_BYTES];
+    uint8_t second[GAME_FIELD_GUIDE_REPORT_BYTES];
+    if (!test_field_guide_fixture(first, error, error_size) ||
+        !test_field_guide_fixture(second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "Field Guide deterministic audits diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

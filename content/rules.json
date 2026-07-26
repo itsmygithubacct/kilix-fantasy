@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 30,
-  "updated_at": "2026-07-25",
+  "contract_version": 31,
+  "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
     "gauge_max": 65535,
@@ -1056,6 +1056,53 @@
     "persistence": "byte-stable-save-v12",
     "audit": {
       "runtime_mode": "campaign-route-test",
+      "report_bytes": 128
+    }
+  },
+  "field_guide": {
+    "pages": [
+      "leads",
+      "history",
+      "bestiary",
+      "tutorials"
+    ],
+    "lead_count": 45,
+    "critical_lead_count": 32,
+    "optional_lead_count": 13,
+    "tutorial_count": 12,
+    "lead_visibility": "all-ready-requires-and-incomplete-completion-mask",
+    "history_visibility": "completed-authored-route-records",
+    "nonlinear_groups": [
+      [
+        "lead.reed-skiff",
+        "lead.pell-warning"
+      ],
+      [
+        "lead.rootward-consent",
+        "lead.tideward-witness",
+        "lead.skyward-revision"
+      ],
+      [
+        "lead.atlas-needle",
+        "lead.atlas-measure",
+        "lead.atlas-seal"
+      ]
+    ],
+    "bestiary_visibility": {
+      "unseen": "hidden",
+      "seen": "name-only",
+      "scanned": "stats-and-affinities"
+    },
+    "tutorial_unlocks": [
+      "always",
+      "bestiary-seen",
+      "bestiary-scanned",
+      "story-flag"
+    ],
+    "transient_overlay": "not-serialized",
+    "controller_navigation": "dpad-pages-and-entries",
+    "audit": {
+      "runtime_mode": "field-guide-test",
       "report_bytes": 128
     }
   },
@@ -2243,6 +2290,67 @@
         "event.interior-bellweather-clapper-loft",
         "event.interior-emberstep-cooling-gallery",
         "event.interior-atlas-authority-leaf-cell"
+      ],
+      "lead": [
+        "lead.ione-call",
+        "lead.reed-skiff",
+        "lead.sen-lesson",
+        "lead.pell-warning",
+        "lead.rue-notation",
+        "lead.formation-ledger",
+        "lead.rootglass-sentinel",
+        "lead.oru-sigils",
+        "lead.verse-resonance",
+        "lead.crowned-wyrm",
+        "lead.lantern-cut-rescue",
+        "lead.reedmaze-weir",
+        "lead.drowned-registry",
+        "lead.blackwake-lighthouse",
+        "lead.blank-ink",
+        "lead.census-of-rain",
+        "lead.missing-names",
+        "lead.route-crisis",
+        "lead.overprint-decision",
+        "lead.overprint-awakening",
+        "lead.manyroad-briefing",
+        "lead.rootward-consent",
+        "lead.tideward-witness",
+        "lead.skyward-revision",
+        "lead.pale-orchard-reunion",
+        "lead.six-covenants",
+        "lead.last-atlas-opening",
+        "lead.atlas-needle",
+        "lead.atlas-measure",
+        "lead.atlas-seal",
+        "lead.cairn-refusal",
+        "lead.last-atlas-confrontation",
+        "lead.relay-conclave",
+        "lead.lantern-barge",
+        "lead.rootstrider",
+        "lead.relay-second-party",
+        "lead.manyroad-crossing",
+        "lead.open-margin-trial",
+        "lead.rootglass-relay",
+        "lead.open-ledger",
+        "lead.seedvault-guard",
+        "lead.gale-vigil",
+        "lead.glassfin-shoals",
+        "lead.character-stories",
+        "lead.ten-covenant-federation"
+      ],
+      "tutorial": [
+        "tutorial.exploration",
+        "tutorial.system",
+        "tutorial.party-information",
+        "tutorial.atb",
+        "tutorial.scan",
+        "tutorial.magic-learning",
+        "tutorial.formation",
+        "tutorial.vehicles",
+        "tutorial.scenario-parties",
+        "tutorial.world-change",
+        "tutorial.air-travel",
+        "tutorial.optional-clues"
       ],
       "story_flag": [
         "story.ione-call",
