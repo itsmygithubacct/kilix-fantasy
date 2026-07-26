@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "4d95628c"
+EXPECTED_CRC = "f6cfb83d"
 
 
 class WorldTransformTests(unittest.TestCase):

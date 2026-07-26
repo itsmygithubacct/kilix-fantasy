@@ -157,6 +157,19 @@ class CampaignCompilerTests(unittest.TestCase):
             "encounter template 0 optional path is invalid",
         )
 
+    def test_combat_catalog_capacities_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"].extend(
+            deepcopy(campaign["enemies"][-1])
+            for _ in range(COMPILER.MAX_ENEMY_RECORDS + 1 - len(campaign["enemies"]))
+        )
+        self.rejected(campaign, "enemy catalog exceeds 128 records")
+        campaign = deepcopy(self.campaign)
+        campaign["encounter_regions"][0]["encounters"] = [0] * (
+            COMPILER.MAX_REGION_ENCOUNTERS + 1
+        )
+        self.rejected(campaign, "encounter region 0 values are invalid")
+
     def test_generated_header_contains_encounter_template_catalog(self) -> None:
         cinematic_ids = COMPILER.load_cinematic_ids(
             ROOT / "assets" / "graphics" / "cinematics" / "index.json"
@@ -164,7 +177,7 @@ class CampaignCompilerTests(unittest.TestCase):
         loaded = COMPILER.load_campaign(self.source, cinematic_ids)
         header = COMPILER.render_header(loaded, self.source)
         self.assertIn("#define FANTASY_ENCOUNTER_TEMPLATE_COUNT 1", header)
-        self.assertIn("#define FANTASY_ENEMY_CATALOG_COUNT 34", header)
+        self.assertIn("#define FANTASY_ENEMY_CATALOG_COUNT 100", header)
         self.assertIn("FANTASY_ENCOUNTER_TEMPLATES", header)
         self.assertIn("encounter.glassfin-shoals", header)
 

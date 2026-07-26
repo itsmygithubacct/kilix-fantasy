@@ -38,7 +38,7 @@ The version-11 schema requires:
 - bounded event dialogue, explicit requirement/reward flags, and valid
   transition destinations or boss references, with the matching map symbol at
   each event anchor or an adjacent tile;
-- enemy definitions with an explicit packaged atlas row, level, physical and
+- up to 128 enemy definitions with an explicit packaged atlas row, level, physical and
   magical defenses, all elemental affinities, condition immunities, reaction
   traits, AI patterns, and rewards;
 - one-to-three-enemy encounters with explicit normal, preemptive, back,
@@ -46,6 +46,7 @@ The version-11 schema requires:
   scripted objective, escape policy, an optional one-to-four participant cap,
   optional configured item/quantity rewards, and optional suppression of all
   ordinary battle rewards for reusable challenges;
+- encounter regions with at most eight reachable formation choices; and
 - finite event programs with atomic, balance-checked wager operations,
   skip-safe durable postconditions, and bounded inspection of inventory,
   party ownership, roster lifecycle, stable boss completion, world variant,
@@ -65,7 +66,9 @@ corpus CRC `90b01ac3`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
-bindings.
+bindings. The scale audit additionally rejects enemy records that appear in no
+encounter and formation records that are not reachable from a region or
+authored event.
 Generated headers are written to a same-directory temporary file and atomically
 replaced only after validation and durable flushes succeed.
 

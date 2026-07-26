@@ -298,8 +298,8 @@ static int enemy_ai_test(void)
     }
     (void)printf(
         "PASS enemy-ai game=%s patterns=5 weighted=3 features=9 "
-        "catalog=34 soak=stable hash=%08x\n",
-        GAME_PROFILE.id, hash);
+        "catalog=%d soak=stable hash=%08x\n",
+        GAME_PROFILE.id, game_enemy_catalog_count(), hash);
     return EXIT_SUCCESS;
 }
 
@@ -1377,9 +1377,9 @@ static int encounter_kit_test(void)
     }
     (void)printf(
         "PASS encounter-kit game=%s templates=1 roles=5 formations=5 "
-        "boss=resumable optional=independent enemy-mappings=34 "
+        "boss=resumable optional=independent enemy-mappings=%d "
         "persistence=v11 hash=%08x\n",
-        GAME_PROFILE.id, hash);
+        GAME_PROFILE.id, game_enemy_catalog_count(), hash);
     return EXIT_SUCCESS;
 }
 

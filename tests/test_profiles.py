@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 528)
+        self.assertEqual(report["stable_ids"], 707)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 18)
+        self.assertEqual(report["contract_version"], 19)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -289,6 +289,18 @@ class ProfileContractTests(unittest.TestCase):
         rules["encounter_kits"]["enemy_graphics"] = "catalog-index"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "enemy graphics policy"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["encounter_kits"]["enemy_catalog_capacity"] = 64
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "enemy catalog capacity"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["encounter_kits"]["region_formation_capacity"] = 4
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "region formation capacity"
         ):
             self.validate(rules=rules)
         campaign = deepcopy(self.campaign)

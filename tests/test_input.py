@@ -10,8 +10,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 CONTROLS = ROOT / "controls.cfg"
-EXPECTED_ACTION_CRC = "9ba1f859"
-EXPECTED_PROMPT_CRC = "4b63112d"
+EXPECTED_ACTION_CRC = "4cd07379"
+EXPECTED_PROMPT_CRC = "04d0d5c3"
 
 
 class InputTests(unittest.TestCase):

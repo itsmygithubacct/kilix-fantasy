@@ -55,8 +55,8 @@ COLLECTION_COUNTS = {
     "gear": 24,
     "item": 4,
     "zone": 17,
-    "enemy": 34,
-    "formation": 47,
+    "enemy": 100,
+    "formation": 160,
     "vehicle": 4,
     "destination": 4,
     "world": 3,
@@ -705,8 +705,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 18,
-            "rules contract version must be 18")
+    require(document["contract_version"] == 19,
+            "rules contract version must be 19")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1638,7 +1638,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "roles", "formation_coverage", "required_bindings",
             "optional_path", "enemy_graphics",
-            "minimum_authored_templates", "persistence", "audit",
+            "minimum_authored_templates", "enemy_catalog_capacity",
+            "region_formation_capacity", "persistence", "audit",
         },
         "encounter kit contract",
     )
@@ -1671,6 +1672,44 @@ def validate_rules(data: Any, campaign: Any | None = None,
         encounter_kits["minimum_authored_templates"] == 1,
         "encounter kit authored-template minimum differs",
     )
+    require(
+        encounter_kits["enemy_catalog_capacity"] == 128,
+        "encounter kit enemy catalog capacity differs",
+    )
+    require(
+        encounter_kits["region_formation_capacity"] == 8,
+        "encounter kit region formation capacity differs",
+    )
+    if header_text is not None:
+        enemy_capacity = parse_define(
+            header_text,
+            "FANTASY_ENEMY_CATALOG_CAPACITY",
+            r"([0-9]+)",
+        )
+        region_capacity = parse_define(
+            header_text,
+            "FANTASY_REGION_ENCOUNTER_CAPACITY",
+            r"([0-9]+)",
+        )
+        bestiary_words = parse_define(
+            header_text,
+            "FANTASY_BESTIARY_WORDS",
+            r"([0-9]+)",
+        )
+        require(
+            enemy_capacity ==
+            encounter_kits["enemy_catalog_capacity"],
+            "runtime enemy catalog capacity differs",
+        )
+        require(
+            region_capacity ==
+            encounter_kits["region_formation_capacity"],
+            "runtime region formation capacity differs",
+        )
+        require(
+            bestiary_words * 32 >= enemy_capacity,
+            "runtime bestiary cannot represent the enemy catalog",
+        )
     require(
         encounter_kits["persistence"] ==
         "save-v11-mid-battle-event-continuation",
@@ -1706,6 +1745,21 @@ def validate_rules(data: Any, campaign: Any | None = None,
             isinstance(campaign_scripts, list) and
             isinstance(campaign_enemies, list),
             "campaign encounter kit records are absent",
+        )
+        require(
+            len(campaign_enemies) <=
+            encounter_kits["enemy_catalog_capacity"],
+            "campaign exceeds the enemy catalog capacity",
+        )
+        require(
+            all(
+                isinstance(region, dict) and
+                isinstance(region.get("encounters"), list) and
+                len(region["encounters"]) <=
+                    encounter_kits["region_formation_capacity"]
+                for region in campaign_regions
+            ),
+            "campaign exceeds the region formation capacity",
         )
         require(
             len(templates) >=
@@ -1787,7 +1841,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 isinstance(region, dict) and
                 region.get("zone") == zone and
                 template.get("world") in region.get("worlds", []) and
-                region.get("encounters") == [
+                region.get("encounters", [])[
+                    :len(ENCOUNTER_KIT_ROLES) - 1
+                ] == [
                     role_encounters[role]
                     for role in ENCOUNTER_KIT_ROLES[:-1]
                 ],

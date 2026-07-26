@@ -37,8 +37,8 @@ traversable postgame. Broader content-scale production remains in progress.
   checkpoint, and the surrounding encounter region. The route remains
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
-  resumable battle, version-11 continuation, role coverage, and all 34 explicit
-  packaged enemy-atlas mappings at CRC `e297de62`.
+  resumable battle, version-11 continuation, role coverage, and all 100 explicit
+  packaged enemy-atlas mappings at CRC `b419c1c4`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -54,7 +54,7 @@ traversable postgame. Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `4d95628c`; current and version-10 saves retain the transformed world,
+  at CRC `f6cfb83d`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -85,7 +85,7 @@ traversable postgame. Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `70b3b25e`, alongside
+  and scripted-outcome save/resume behavior at CRC `faa82528`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -214,8 +214,8 @@ traversable postgame. Broader content-scale production remains in progress.
   coordinate target lanes, while multipart bosses coordinate parts across
   phase, transformation, add, counter, and scripted-event behavior.
   `--enemy-ai-test` reaches all nine feature families, all weighted branches,
-  and four bounded actions for every one of the 34 catalog enemies at CRC
-  `d5e515ab`. `--cadence-test` replays
+  and four bounded actions for every one of the 100 catalog enemies at CRC
+  `abaa5620`. `--cadence-test` replays
   eight recorded actions through 300 render/pause/message/presentation
   combinations at CRC `697eefa5`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
@@ -233,7 +233,7 @@ traversable postgame. Broader content-scale production remains in progress.
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
 - An original graphics pack with party animation, nine illustrated enemy
-  families explicitly mapped across all 34 catalog enemies, deterministic
+  families explicitly mapped across all 100 catalog enemies, deterministic
   missing-asset fallbacks, thirty-two
   environment tiles, items/spells/statuses, portraits, interface components,
   four encounter backdrops, and eleven illustrated story scenes.
@@ -309,11 +309,14 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-  portable packages. The rules manifest freezes 528 stable IDs, including
+  portable packages. The rules manifest freezes 707 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, scripts, authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
+The current audit meets 9 of 17 primary targets, including 100 classified enemy
+records and 160 formations; every enemy appears in combat and every formation
+is reachable from a region or authored event.
 `make test-scale` reports current progress without treating incomplete scale as
 a release failure; the dashboard is also validated inside portable packages.
 The release-blocking

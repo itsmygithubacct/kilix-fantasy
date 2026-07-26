@@ -3097,7 +3097,73 @@
     {"name": "Neral Quoin", "sprite": 8, "level": 30, "hp": 1480, "attack": 52, "defense": 39, "magic_defense": 42, "element": "none", "weakness": "none", "resists": ["holy", "shadow", "earth"], "immune": ["water"], "absorbs": ["lightning"], "status_immunities": ["poison", "silence", "blind", "sleep", "confusion", "berserk", "charm", "slow", "stop", "doom"], "traits": ["transform", "final-action"], "ai": 4, "xp": 520, "gil": 0, "magic_points": 60},
     {"name": "Shoal Lantern", "sprite": 3, "level": 20, "hp": 330, "attack": 24, "defense": 12, "magic_defense": 20, "element": "water", "weakness": "lightning", "resists": ["wind"], "immune": [], "absorbs": ["water"], "status_immunities": ["silence", "sleep"], "traits": [], "ai": 1, "xp": 110, "gil": 95, "magic_points": 10},
     {"name": "Tideglass Grazer", "sprite": 4, "level": 21, "hp": 480, "attack": 31, "defense": 22, "magic_defense": 12, "element": "water", "weakness": "lightning", "resists": ["earth"], "immune": ["ice"], "absorbs": ["water"], "status_immunities": ["poison", "blind"], "traits": ["counter"], "ai": 3, "xp": 140, "gil": 125, "magic_points": 12},
-    {"name": "Bellray Heart", "sprite": 7, "level": 23, "hp": 980, "attack": 38, "defense": 24, "magic_defense": 23, "element": "water", "weakness": "lightning", "resists": ["wind"], "immune": ["ice"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "slow", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 330, "gil": 280, "magic_points": 24}
+    {"name": "Bellray Heart", "sprite": 7, "level": 23, "hp": 980, "attack": 38, "defense": 24, "magic_defense": 23, "element": "water", "weakness": "lightning", "resists": ["wind"], "immune": ["ice"], "absorbs": ["water"], "status_immunities": ["poison", "sleep", "confusion", "charm", "slow", "stop", "doom"], "traits": ["transform", "spawn-add"], "ai": 4, "xp": 330, "gil": 280, "magic_points": 24},
+    {"name": "Reedshield Beetle", "sprite": 0, "level": 3, "hp": 135, "attack": 12, "defense": 7, "magic_defense": 10, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 0, "xp": 42, "gil": 35, "magic_points": 6},
+    {"name": "Margin Jackal", "sprite": 1, "level": 4, "hp": 173, "attack": 14, "defense": 10, "magic_defense": 9, "element": "earth", "weakness": "wind", "resists": [], "immune": ["earth"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 1, "xp": 54, "gil": 45, "magic_points": 8},
+    {"name": "Rainthread Moth", "sprite": 2, "level": 5, "hp": 211, "attack": 16, "defense": 9, "magic_defense": 12, "element": "earth", "weakness": "wind", "resists": [], "immune": [], "absorbs": ["earth"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 2, "xp": 66, "gil": 55, "magic_points": 10},
+    {"name": "Cairnback Tortoise", "sprite": 3, "level": 3, "hp": 189, "attack": 15, "defense": 9, "magic_defense": 8, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 3, "xp": 54, "gil": 44, "magic_points": 6},
+    {"name": "Rootglass Lurker", "sprite": 4, "level": 6, "hp": 195, "attack": 15, "defense": 10, "magic_defense": 13, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 2, "xp": 66, "gil": 56, "magic_points": 9},
+    {"name": "Prism Burrower", "sprite": 5, "level": 7, "hp": 233, "attack": 17, "defense": 13, "magic_defense": 12, "element": "earth", "weakness": "wind", "resists": [], "immune": ["earth"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 3, "xp": 78, "gil": 66, "magic_points": 11},
+    {"name": "Hollow Bellcap", "sprite": 6, "level": 8, "hp": 271, "attack": 19, "defense": 12, "magic_defense": 15, "element": "earth", "weakness": "wind", "resists": [], "immune": [], "absorbs": ["earth"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 4, "xp": 90, "gil": 76, "magic_points": 13},
+    {"name": "Relay Scarab", "sprite": 7, "level": 6, "hp": 249, "attack": 18, "defense": 12, "magic_defense": 11, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 0, "xp": 78, "gil": 65, "magic_points": 9},
+    {"name": "Archive Quillwing", "sprite": 6, "level": 9, "hp": 255, "attack": 18, "defense": 13, "magic_defense": 16, "element": "wind", "weakness": "earth", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 3, "xp": 90, "gil": 77, "magic_points": 12},
+    {"name": "Margin Gloss", "sprite": 7, "level": 10, "hp": 293, "attack": 20, "defense": 16, "magic_defense": 15, "element": "wind", "weakness": "earth", "resists": [], "immune": ["wind"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 4, "xp": 102, "gil": 87, "magic_points": 14},
+    {"name": "Sealed Index", "sprite": 8, "level": 11, "hp": 331, "attack": 22, "defense": 15, "magic_defense": 18, "element": "wind", "weakness": "earth", "resists": [], "immune": [], "absorbs": ["wind"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 0, "xp": 114, "gil": 97, "magic_points": 16},
+    {"name": "Inkglass Sentinel", "sprite": 0, "level": 9, "hp": 309, "attack": 21, "defense": 15, "magic_defense": 14, "element": "wind", "weakness": "earth", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 1, "xp": 102, "gil": 86, "magic_points": 12},
+    {"name": "Crater Ashkite", "sprite": 8, "level": 13, "hp": 335, "attack": 22, "defense": 17, "magic_defense": 20, "element": "fire", "weakness": "ice", "resists": ["fire"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 4, "xp": 122, "gil": 105, "magic_points": 16},
+    {"name": "Crown Shardling", "sprite": 0, "level": 14, "hp": 373, "attack": 24, "defense": 20, "magic_defense": 19, "element": "fire", "weakness": "ice", "resists": [], "immune": ["fire"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 0, "xp": 134, "gil": 115, "magic_points": 18},
+    {"name": "Basalt Choir", "sprite": 1, "level": 15, "hp": 411, "attack": 26, "defense": 19, "magic_defense": 22, "element": "fire", "weakness": "ice", "resists": [], "immune": [], "absorbs": ["fire"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 146, "gil": 125, "magic_points": 20},
+    {"name": "Uncrowned Scale", "sprite": 2, "level": 13, "hp": 389, "attack": 25, "defense": 19, "magic_defense": 18, "element": "fire", "weakness": "ice", "resists": ["fire"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 2, "xp": 134, "gil": 114, "magic_points": 16},
+    {"name": "Lantern Gnawer", "sprite": 1, "level": 11, "hp": 295, "attack": 20, "defense": 15, "magic_defense": 18, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 0, "xp": 106, "gil": 91, "magic_points": 14},
+    {"name": "Survey Snare", "sprite": 2, "level": 12, "hp": 333, "attack": 22, "defense": 18, "magic_defense": 17, "element": "shadow", "weakness": "holy", "resists": [], "immune": ["shadow"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 1, "xp": 118, "gil": 101, "magic_points": 16},
+    {"name": "Cutbank Rook", "sprite": 3, "level": 13, "hp": 371, "attack": 24, "defense": 17, "magic_defense": 20, "element": "shadow", "weakness": "holy", "resists": [], "immune": [], "absorbs": ["shadow"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 2, "xp": 130, "gil": 111, "magic_points": 18},
+    {"name": "Milestone Mimic", "sprite": 4, "level": 11, "hp": 349, "attack": 23, "defense": 17, "magic_defense": 16, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 3, "xp": 118, "gil": 100, "magic_points": 14},
+    {"name": "Reedmaze Skater", "sprite": 3, "level": 12, "hp": 315, "attack": 21, "defense": 16, "magic_defense": 19, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 1, "xp": 114, "gil": 98, "magic_points": 15},
+    {"name": "Lockjaw Newt", "sprite": 4, "level": 13, "hp": 353, "attack": 23, "defense": 19, "magic_defense": 18, "element": "water", "weakness": "lightning", "resists": [], "immune": ["water"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 2, "xp": 126, "gil": 108, "magic_points": 17},
+    {"name": "Sluice Heron", "sprite": 5, "level": 14, "hp": 391, "attack": 25, "defense": 18, "magic_defense": 21, "element": "water", "weakness": "lightning", "resists": [], "immune": [], "absorbs": ["water"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 3, "xp": 138, "gil": 118, "magic_points": 19},
+    {"name": "Weir Shellback", "sprite": 6, "level": 12, "hp": 369, "attack": 24, "defense": 18, "magic_defense": 17, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 4, "xp": 126, "gil": 107, "magic_points": 15},
+    {"name": "Registry Scribefish", "sprite": 5, "level": 14, "hp": 355, "attack": 23, "defense": 18, "magic_defense": 21, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 2, "xp": 130, "gil": 112, "magic_points": 17},
+    {"name": "Saltname Wisp", "sprite": 6, "level": 15, "hp": 393, "attack": 25, "defense": 21, "magic_defense": 20, "element": "water", "weakness": "lightning", "resists": [], "immune": ["water"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 3, "xp": 142, "gil": 122, "magic_points": 19},
+    {"name": "Tide Ledger", "sprite": 7, "level": 16, "hp": 431, "attack": 27, "defense": 20, "magic_defense": 23, "element": "water", "weakness": "lightning", "resists": [], "immune": [], "absorbs": ["water"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 4, "xp": 154, "gil": 132, "magic_points": 21},
+    {"name": "Drowned Bailiff", "sprite": 8, "level": 14, "hp": 409, "attack": 26, "defense": 20, "magic_defense": 19, "element": "water", "weakness": "lightning", "resists": ["water"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 0, "xp": 142, "gil": 121, "magic_points": 17},
+    {"name": "Beacon Moth", "sprite": 7, "level": 15, "hp": 375, "attack": 24, "defense": 19, "magic_defense": 22, "element": "lightning", "weakness": "water", "resists": ["lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 3, "xp": 138, "gil": 119, "magic_points": 18},
+    {"name": "Fogline Eel", "sprite": 8, "level": 16, "hp": 413, "attack": 26, "defense": 22, "magic_defense": 21, "element": "lightning", "weakness": "water", "resists": [], "immune": ["lightning"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 4, "xp": 150, "gil": 129, "magic_points": 20},
+    {"name": "Lantern Barnacle", "sprite": 0, "level": 17, "hp": 451, "attack": 28, "defense": 21, "magic_defense": 24, "element": "lightning", "weakness": "water", "resists": [], "immune": [], "absorbs": ["lightning"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 0, "xp": 162, "gil": 139, "magic_points": 22},
+    {"name": "Sounding Wraith", "sprite": 1, "level": 15, "hp": 429, "attack": 27, "defense": 21, "magic_defense": 20, "element": "lightning", "weakness": "water", "resists": ["lightning"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 1, "xp": 150, "gil": 128, "magic_points": 18},
+    {"name": "Census Tick", "sprite": 0, "level": 16, "hp": 395, "attack": 25, "defense": 20, "magic_defense": 23, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 4, "xp": 146, "gil": 126, "magic_points": 19},
+    {"name": "Margin Clerk", "sprite": 1, "level": 17, "hp": 433, "attack": 27, "defense": 23, "magic_defense": 22, "element": "holy", "weakness": "shadow", "resists": [], "immune": ["holy"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 0, "xp": 158, "gil": 136, "magic_points": 21},
+    {"name": "Rainmark Jelly", "sprite": 2, "level": 18, "hp": 471, "attack": 29, "defense": 22, "magic_defense": 25, "element": "holy", "weakness": "shadow", "resists": [], "immune": [], "absorbs": ["holy"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 170, "gil": 146, "magic_points": 23},
+    {"name": "Ordinance Hound", "sprite": 3, "level": 16, "hp": 449, "attack": 28, "defense": 22, "magic_defense": 21, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 2, "xp": 158, "gil": 135, "magic_points": 19},
+    {"name": "Mosswake Sporeling", "sprite": 2, "level": 17, "hp": 415, "attack": 26, "defense": 21, "magic_defense": 24, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 0, "xp": 154, "gil": 133, "magic_points": 20},
+    {"name": "Rootpath Stag", "sprite": 3, "level": 18, "hp": 453, "attack": 28, "defense": 24, "magic_defense": 23, "element": "earth", "weakness": "wind", "resists": [], "immune": ["earth"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 1, "xp": 166, "gil": 143, "magic_points": 22},
+    {"name": "Migration Tick", "sprite": 4, "level": 19, "hp": 491, "attack": 30, "defense": 23, "magic_defense": 26, "element": "earth", "weakness": "wind", "resists": [], "immune": [], "absorbs": ["earth"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 2, "xp": 178, "gil": 153, "magic_points": 24},
+    {"name": "Burrow Lantern", "sprite": 5, "level": 17, "hp": 469, "attack": 29, "defense": 23, "magic_defense": 22, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 3, "xp": 166, "gil": 142, "magic_points": 20},
+    {"name": "Consent Briar", "sprite": 4, "level": 18, "hp": 435, "attack": 27, "defense": 22, "magic_defense": 25, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 1, "xp": 162, "gil": 140, "magic_points": 21},
+    {"name": "Shared-Trail Boar", "sprite": 5, "level": 19, "hp": 473, "attack": 29, "defense": 25, "magic_defense": 24, "element": "earth", "weakness": "wind", "resists": [], "immune": ["earth"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 2, "xp": 174, "gil": 150, "magic_points": 23},
+    {"name": "Rootvote Wisp", "sprite": 6, "level": 20, "hp": 511, "attack": 31, "defense": 24, "magic_defense": 27, "element": "earth", "weakness": "wind", "resists": [], "immune": [], "absorbs": ["earth"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 3, "xp": 186, "gil": 160, "magic_points": 25},
+    {"name": "Canopy Witness", "sprite": 7, "level": 18, "hp": 489, "attack": 30, "defense": 24, "magic_defense": 23, "element": "earth", "weakness": "wind", "resists": ["earth"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 4, "xp": 174, "gil": 149, "magic_points": 21},
+    {"name": "Orrery Skyray", "sprite": 6, "level": 19, "hp": 455, "attack": 28, "defense": 23, "magic_defense": 26, "element": "wind", "weakness": "earth", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 2, "xp": 170, "gil": 147, "magic_points": 22},
+    {"name": "Forecast Kite", "sprite": 7, "level": 20, "hp": 493, "attack": 30, "defense": 26, "magic_defense": 25, "element": "wind", "weakness": "earth", "resists": [], "immune": ["wind"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 3, "xp": 182, "gil": 157, "magic_points": 24},
+    {"name": "Meridian Gearling", "sprite": 8, "level": 21, "hp": 531, "attack": 32, "defense": 25, "magic_defense": 28, "element": "wind", "weakness": "earth", "resists": [], "immune": [], "absorbs": ["wind"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 4, "xp": 194, "gil": 167, "magic_points": 26},
+    {"name": "Starline Moth", "sprite": 0, "level": 19, "hp": 509, "attack": 31, "defense": 25, "magic_defense": 24, "element": "wind", "weakness": "earth", "resists": ["wind"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 0, "xp": 182, "gil": 156, "magic_points": 22},
+    {"name": "Graftglass Doe", "sprite": 8, "level": 20, "hp": 475, "attack": 29, "defense": 24, "magic_defense": 27, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 3, "xp": 178, "gil": 154, "magic_points": 23},
+    {"name": "Covenant Crow", "sprite": 0, "level": 21, "hp": 513, "attack": 31, "defense": 27, "magic_defense": 26, "element": "holy", "weakness": "shadow", "resists": [], "immune": ["holy"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 4, "xp": 190, "gil": 164, "magic_points": 25},
+    {"name": "Second-Bloom Wisp", "sprite": 1, "level": 22, "hp": 551, "attack": 33, "defense": 26, "magic_defense": 29, "element": "holy", "weakness": "shadow", "resists": [], "immune": [], "absorbs": ["holy"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 0, "xp": 202, "gil": 174, "magic_points": 27},
+    {"name": "Memory Husk", "sprite": 2, "level": 20, "hp": 529, "attack": 32, "defense": 26, "magic_defense": 25, "element": "holy", "weakness": "shadow", "resists": ["holy"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 1, "xp": 190, "gil": 163, "magic_points": 23},
+    {"name": "Atlas Needleling", "sprite": 1, "level": 22, "hp": 515, "attack": 31, "defense": 26, "magic_defense": 29, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 4, "xp": 194, "gil": 168, "magic_points": 25},
+    {"name": "Measure Shade", "sprite": 2, "level": 23, "hp": 553, "attack": 33, "defense": 29, "magic_defense": 28, "element": "shadow", "weakness": "holy", "resists": [], "immune": ["shadow"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 0, "xp": 206, "gil": 178, "magic_points": 27},
+    {"name": "Sealbound Hand", "sprite": 3, "level": 24, "hp": 591, "attack": 35, "defense": 28, "magic_defense": 31, "element": "shadow", "weakness": "holy", "resists": [], "immune": [], "absorbs": ["shadow"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 1, "xp": 218, "gil": 188, "magic_points": 29},
+    {"name": "Margin Authority", "sprite": 4, "level": 22, "hp": 569, "attack": 34, "defense": 28, "magic_defense": 27, "element": "shadow", "weakness": "holy", "resists": ["shadow"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 2, "xp": 206, "gil": 177, "magic_points": 25},
+    {"name": "Bellweather Clapper", "sprite": 3, "level": 21, "hp": 495, "attack": 30, "defense": 25, "magic_defense": 28, "element": "lightning", "weakness": "water", "resists": ["lightning"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 0, "xp": 186, "gil": 161, "magic_points": 24},
+    {"name": "Brassshift Hound", "sprite": 4, "level": 22, "hp": 533, "attack": 32, "defense": 28, "magic_defense": 27, "element": "lightning", "weakness": "water", "resists": [], "immune": ["lightning"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 1, "xp": 198, "gil": 171, "magic_points": 26},
+    {"name": "Noon Gear", "sprite": 5, "level": 23, "hp": 571, "attack": 34, "defense": 27, "magic_defense": 30, "element": "lightning", "weakness": "water", "resists": [], "immune": [], "absorbs": ["lightning"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 2, "xp": 210, "gil": 181, "magic_points": 28},
+    {"name": "Foundry Echo", "sprite": 6, "level": 21, "hp": 549, "attack": 33, "defense": 27, "magic_defense": 26, "element": "lightning", "weakness": "water", "resists": ["lightning"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 3, "xp": 198, "gil": 170, "magic_points": 24},
+    {"name": "Emberstep Cinderling", "sprite": 5, "level": 22, "hp": 515, "attack": 31, "defense": 26, "magic_defense": 29, "element": "fire", "weakness": "ice", "resists": ["fire"], "immune": [], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter"], "ai": 1, "xp": 194, "gil": 168, "magic_points": 25},
+    {"name": "Kiln Salamander", "sprite": 6, "level": 23, "hp": 553, "attack": 33, "defense": 29, "magic_defense": 28, "element": "fire", "weakness": "ice", "resists": [], "immune": ["fire"], "absorbs": [], "status_immunities": ["blind", "sleep"], "traits": [], "ai": 2, "xp": 206, "gil": 178, "magic_points": 27},
+    {"name": "Aqueduct Coil", "sprite": 7, "level": 24, "hp": 591, "attack": 35, "defense": 28, "magic_defense": 31, "element": "fire", "weakness": "ice", "resists": [], "immune": [], "absorbs": ["fire"], "status_immunities": ["silence", "confusion"], "traits": ["final-action"], "ai": 3, "xp": 218, "gil": 188, "magic_points": 29},
+    {"name": "Ashwing Rook", "sprite": 8, "level": 22, "hp": 569, "attack": 34, "defense": 28, "magic_defense": 27, "element": "fire", "weakness": "ice", "resists": ["fire"], "immune": [], "absorbs": [], "status_immunities": ["slow", "stop"], "traits": ["transform"], "ai": 4, "xp": 206, "gil": 177, "magic_points": 25},
+    {"name": "Cinder Census", "sprite": 0, "level": 23, "hp": 607, "attack": 36, "defense": 27, "magic_defense": 30, "element": "fire", "weakness": "ice", "resists": [], "immune": ["fire"], "absorbs": [], "status_immunities": ["poison"], "traits": ["counter", "final-action"], "ai": 0, "xp": 218, "gil": 187, "magic_points": 27},
+    {"name": "Cooling Glassworm", "sprite": 1, "level": 24, "hp": 645, "attack": 38, "defense": 30, "magic_defense": 29, "element": "fire", "weakness": "ice", "resists": [], "immune": [], "absorbs": ["fire"], "status_immunities": ["blind", "sleep"], "traits": ["transform"], "ai": 1, "xp": 230, "gil": 197, "magic_points": 29}
   ],
   "encounters": [
     {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [0, 1], "reward_item": 0, "reward_quantity": 1},
@@ -3146,215 +3212,313 @@
     {"zone": 2, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [5, 4], "reward_item": 1, "reward_quantity": 1},
     {"zone": 8, "boss": 0, "formation": "pincer", "objective": {"kind": "survive", "value": 5, "target": -1}, "escape": "normal", "enemies": [31, 32]},
     {"zone": 8, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [31, 32, 15]},
-    {"zone": 8, "boss": 1, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [33, 32, 15]}
+    {"zone": 8, "boss": 1, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [33, 32, 15]},
+    {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [34, 35]},
+    {"zone": 0, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [35]},
+    {"zone": 0, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [36, 34]},
+    {"zone": 0, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [37, 34, 35]},
+    {"zone": 0, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [35, 36]},
+    {"zone": 0, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [36]},
+    {"zone": 0, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [37, 35]},
+    {"zone": 0, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [34, 35, 36]},
+    {"zone": 0, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [36, 37]},
+    {"zone": 0, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [37]},
+    {"zone": 0, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [34, 36]},
+    {"zone": 0, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [35, 36, 37]},
+    {"zone": 2, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [41, 38]},
+    {"zone": 2, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [38]},
+    {"zone": 2, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [39, 41]},
+    {"zone": 2, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [40, 41, 38]},
+    {"zone": 2, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [38, 39]},
+    {"zone": 2, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [39]},
+    {"zone": 2, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [40, 38]},
+    {"zone": 2, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [41, 38, 39]},
+    {"zone": 2, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [39, 40]},
+    {"zone": 2, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [40]},
+    {"zone": 2, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [41, 39]},
+    {"zone": 2, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [38, 39, 40]},
+    {"zone": 3, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [44, 45]},
+    {"zone": 3, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [45]},
+    {"zone": 3, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [42, 44]},
+    {"zone": 3, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [43, 44, 45]},
+    {"zone": 3, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [44, 45]},
+    {"zone": 4, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [49, 46]},
+    {"zone": 4, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [46]},
+    {"zone": 4, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [47, 49]},
+    {"zone": 4, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [48, 49, 46]},
+    {"zone": 4, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [49, 46]},
+    {"zone": 4, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [46, 47]},
+    {"zone": 4, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [47]},
+    {"zone": 4, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [48, 46]},
+    {"zone": 4, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [49, 46, 47]},
+    {"zone": 4, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [46, 47]},
+    {"zone": 4, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [47, 48]},
+    {"zone": 4, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [48]},
+    {"zone": 4, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [49, 47]},
+    {"zone": 4, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [46, 47, 48]},
+    {"zone": 4, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [47, 48]},
+    {"zone": 5, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [52, 53]},
+    {"zone": 5, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [53]},
+    {"zone": 5, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [50, 52]},
+    {"zone": 5, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [53, 50]},
+    {"zone": 5, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [50]},
+    {"zone": 5, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [51, 53]},
+    {"zone": 5, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [50, 51]},
+    {"zone": 5, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [51]},
+    {"zone": 5, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [52, 50]},
+    {"zone": 6, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [55, 56]},
+    {"zone": 6, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [56]},
+    {"zone": 6, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [57, 55]},
+    {"zone": 6, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [56, 57]},
+    {"zone": 6, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [57]},
+    {"zone": 6, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [54, 56]},
+    {"zone": 6, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [57, 54]},
+    {"zone": 6, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [54]},
+    {"zone": 6, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [55, 57]},
+    {"zone": 7, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [58, 59]},
+    {"zone": 7, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [59]},
+    {"zone": 7, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [60, 58]},
+    {"zone": 7, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [59, 60]},
+    {"zone": 7, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [60]},
+    {"zone": 7, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [61, 59]},
+    {"zone": 7, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [60, 61]},
+    {"zone": 7, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [61]},
+    {"zone": 7, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [58, 60]},
+    {"zone": 8, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [65, 62]},
+    {"zone": 8, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [62]},
+    {"zone": 8, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [63, 65]},
+    {"zone": 8, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [62, 63]},
+    {"zone": 8, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [63]},
+    {"zone": 8, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [64, 62]},
+    {"zone": 8, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [63, 64]},
+    {"zone": 9, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [68, 69]},
+    {"zone": 9, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [69]},
+    {"zone": 9, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [66, 68]},
+    {"zone": 9, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [69, 66]},
+    {"zone": 9, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [66]},
+    {"zone": 9, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [67, 69]},
+    {"zone": 9, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [66, 67]},
+    {"zone": 9, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [67]},
+    {"zone": 9, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [68, 66]},
+    {"zone": 10, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [71, 72]},
+    {"zone": 10, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [70, 72]},
+    {"zone": 10, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [73, 71]},
+    {"zone": 11, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [76, 77]},
+    {"zone": 11, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [77]},
+    {"zone": 11, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [74, 76]},
+    {"zone": 11, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [75, 76, 77]},
+    {"zone": 12, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [81, 78]},
+    {"zone": 12, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [78, 80]},
+    {"zone": 12, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [79, 81]},
+    {"zone": 13, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [82, 83]},
+    {"zone": 13, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [83]},
+    {"zone": 13, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [84, 82]},
+    {"zone": 13, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [85, 82, 83]},
+    {"zone": 14, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [87, 88]},
+    {"zone": 14, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [88]},
+    {"zone": 14, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [89, 87]},
+    {"zone": 14, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [86, 87, 88]},
+    {"zone": 15, "boss": 0, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [92, 93]},
+    {"zone": 15, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [93]},
+    {"zone": 15, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [90, 92]},
+    {"zone": 15, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [91, 92, 93]},
+    {"zone": 16, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [95, 96]},
+    {"zone": 16, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [96]},
+    {"zone": 16, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [97, 99]},
+    {"zone": 16, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [98, 99, 94]}
   ],
   "encounter_regions": [
     {
       "id": "region.verdant-crowned", "zone": 0,
       "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
       "step_min": 16, "step_max": 20, "terrain": "earth",
-      "backdrop": 0, "encounters": [0, 1]
+      "backdrop": 0, "encounters": [0, 1, 47, 48, 49, 50]
     },
     {
       "id": "region.verdant-overprint", "zone": 0,
-      "worlds": ["world.overprint"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.overprint"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 8, "step_max": 13, "terrain": "wind",
-      "backdrop": 2, "encounters": [0, 1]
+      "backdrop": 2, "encounters": [0, 1, 51, 52, 53, 54]
     },
     {
       "id": "region.verdant-manyroad", "zone": 0,
-      "worlds": ["world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 12, "step_max": 18, "terrain": "holy",
-      "backdrop": 3, "encounters": [0, 1]
+      "backdrop": 3, "encounters": [0, 1, 55, 56, 57, 58]
     },
     {
       "id": "region.rootglass-crowned", "zone": 2,
       "worlds": ["world.crowned"], "terrains": ["land"],
       "step_min": 9, "step_max": 12, "terrain": "ice",
-      "backdrop": 1, "encounters": [2, 3]
+      "backdrop": 1, "encounters": [2, 3, 59, 60, 61, 62]
     },
     {
       "id": "region.rootglass-overprint", "zone": 2,
       "worlds": ["world.overprint"], "terrains": ["land", "mountain"],
       "step_min": 6, "step_max": 10, "terrain": "shadow",
-      "backdrop": 2, "encounters": [2, 3]
+      "backdrop": 2, "encounters": [2, 3, 63, 64, 65, 66]
     },
     {
       "id": "region.rootglass-manyroad", "zone": 2,
       "worlds": ["world.manyroad"], "terrains": ["land", "mountain"],
       "step_min": 8, "step_max": 14, "terrain": "holy",
-      "backdrop": 3, "encounters": [2, 3]
+      "backdrop": 3, "encounters": [2, 3, 67, 68, 69, 70]
     },
     {
       "id": "region.archive-overprint", "zone": 3,
       "worlds": ["world.overprint"], "terrains": ["land", "mountain"],
       "step_min": 10, "step_max": 14, "terrain": "lightning",
-      "backdrop": 2, "encounters": [4]
+      "backdrop": 2, "encounters": [4, 71, 72, 73, 74, 75]
     },
     {
       "id": "region.crater-crowned", "zone": 4,
       "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
       "step_min": 8, "step_max": 10, "terrain": "fire",
-      "backdrop": 1, "encounters": [6]
+      "backdrop": 1, "encounters": [6, 76, 77, 78, 79, 80]
     },
     {
       "id": "region.crater-overprint", "zone": 4,
-      "worlds": ["world.overprint"],
-      "terrains": ["land", "deep", "mountain"],
+      "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
       "step_min": 6, "step_max": 9, "terrain": "shadow",
-      "backdrop": 2, "encounters": [6]
+      "backdrop": 2, "encounters": [6, 81, 82, 83, 84, 85]
     },
     {
       "id": "region.crater-manyroad", "zone": 4,
-      "worlds": ["world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 15, "terrain": "holy",
-      "backdrop": 3, "encounters": [6]
+      "backdrop": 3, "encounters": [6, 86, 87, 88, 89, 90]
     },
     {
       "id": "region.lantern-crowned", "zone": 5,
       "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
       "step_min": 10, "step_max": 15, "terrain": "wind",
-      "backdrop": 0, "encounters": [9, 10]
+      "backdrop": 0, "encounters": [9, 10, 91, 92, 93]
     },
     {
       "id": "region.lantern-overprint", "zone": 5,
       "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
       "step_min": 7, "step_max": 11, "terrain": "shadow",
-      "backdrop": 2, "encounters": [9, 10]
+      "backdrop": 2, "encounters": [9, 10, 94, 95, 96]
     },
     {
       "id": "region.lantern-manyroad", "zone": 5,
-      "worlds": ["world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 11, "step_max": 16, "terrain": "holy",
-      "backdrop": 3, "encounters": [9, 10]
+      "backdrop": 3, "encounters": [9, 10, 97, 98, 99]
     },
     {
       "id": "region.bracken-crowned", "zone": 6,
       "worlds": ["world.crowned"], "terrains": ["land", "shallow"],
       "step_min": 9, "step_max": 14, "terrain": "water",
-      "backdrop": 0, "encounters": [11, 12]
+      "backdrop": 0, "encounters": [11, 12, 100, 101, 102]
     },
     {
       "id": "region.bracken-overprint", "zone": 6,
-      "worlds": ["world.overprint"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.overprint"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 6, "step_max": 10, "terrain": "shadow",
-      "backdrop": 2, "encounters": [11, 12]
+      "backdrop": 2, "encounters": [11, 12, 103, 104, 105]
     },
     {
       "id": "region.bracken-manyroad", "zone": 6,
-      "worlds": ["world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 15, "terrain": "earth",
-      "backdrop": 3, "encounters": [11, 12]
+      "backdrop": 3, "encounters": [11, 12, 106, 107, 108]
     },
     {
       "id": "region.registry-crowned", "zone": 7,
       "worlds": ["world.crowned"], "terrains": ["land"],
       "step_min": 8, "step_max": 12, "terrain": "shadow",
-      "backdrop": 1, "encounters": [14, 15]
+      "backdrop": 1, "encounters": [14, 15, 109, 110, 111]
     },
     {
       "id": "region.registry-overprint", "zone": 7,
       "worlds": ["world.overprint"], "terrains": ["land", "deep"],
       "step_min": 6, "step_max": 9, "terrain": "water",
-      "backdrop": 2, "encounters": [14, 15]
+      "backdrop": 2, "encounters": [14, 15, 112, 113, 114]
     },
     {
       "id": "region.registry-manyroad", "zone": 7,
       "worlds": ["world.manyroad"], "terrains": ["land", "shallow"],
       "step_min": 9, "step_max": 14, "terrain": "holy",
-      "backdrop": 3, "encounters": [14, 15]
+      "backdrop": 3, "encounters": [14, 15, 115, 116, 117]
     },
     {
       "id": "region.blackwake-crowned", "zone": 8,
       "worlds": ["world.crowned"], "terrains": ["land", "shallow", "deep"],
       "step_min": 9, "step_max": 13, "terrain": "fire",
-      "backdrop": 1, "encounters": [17, 18]
+      "backdrop": 1, "encounters": [17, 18, 118, 119, 120]
     },
     {
       "id": "region.blackwake-overprint", "zone": 8,
       "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
       "step_min": 6, "step_max": 10, "terrain": "shadow",
-      "backdrop": 2, "encounters": [17, 18]
+      "backdrop": 2, "encounters": [17, 18, 121, 122, 123]
     },
     {
       "id": "region.blackwake-manyroad", "zone": 8,
-      "worlds": ["world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 16, "terrain": "water",
-      "backdrop": 3, "encounters": [17, 18, 44, 45]
+      "backdrop": 3, "encounters": [17, 18, 44, 45, 124]
     },
     {
       "id": "region.meridian-crowned", "zone": 9,
       "worlds": ["world.crowned"], "terrains": ["land"],
       "step_min": 12, "step_max": 18, "terrain": "lightning",
-      "backdrop": 0, "encounters": [20, 21]
+      "backdrop": 0, "encounters": [20, 21, 125, 126, 127]
     },
     {
       "id": "region.meridian-overprint", "zone": 9,
       "worlds": ["world.overprint"], "terrains": ["land", "deep", "mountain"],
       "step_min": 7, "step_max": 11, "terrain": "shadow",
-      "backdrop": 2, "encounters": [20, 21]
+      "backdrop": 2, "encounters": [20, 21, 128, 129, 130]
     },
     {
       "id": "region.meridian-manyroad", "zone": 9,
       "worlds": ["world.manyroad"], "terrains": ["land", "shallow", "mountain"],
       "step_min": 11, "step_max": 17, "terrain": "holy",
-      "backdrop": 3, "encounters": [20, 21]
+      "backdrop": 3, "encounters": [20, 21, 131, 132, 133]
     },
     {
       "id": "region.mosswake-routes", "zone": 10,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 16, "terrain": "water",
-      "backdrop": 3, "encounters": [24, 25]
+      "backdrop": 3, "encounters": [24, 25, 134, 135, 136]
     },
     {
       "id": "region.parliament-root", "zone": 11,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "mountain"],
       "step_min": 9, "step_max": 15, "terrain": "earth",
-      "backdrop": 3, "encounters": [27]
+      "backdrop": 3, "encounters": [27, 137, 138, 139, 140]
     },
     {
       "id": "region.orrery-reach", "zone": 12,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "deep", "mountain"],
       "step_min": 9, "step_max": 14, "terrain": "wind",
-      "backdrop": 3, "encounters": [29, 30]
+      "backdrop": 3, "encounters": [29, 30, 141, 142, 143]
     },
     {
       "id": "region.pale-orchard", "zone": 13,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 12, "step_max": 18, "terrain": "holy",
-      "backdrop": 3, "encounters": [32]
+      "backdrop": 3, "encounters": [32, 144, 145, 146, 147]
     },
     {
       "id": "region.last-atlas", "zone": 14,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 8, "step_max": 12, "terrain": "shadow",
-      "backdrop": 3, "encounters": [33]
+      "backdrop": 3, "encounters": [33, 148, 149, 150, 151]
     },
     {
       "id": "region.bellweather-routes", "zone": 15,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "deep", "mountain"],
       "step_min": 11, "step_max": 17, "terrain": "wind",
-      "backdrop": 3, "encounters": [34]
+      "backdrop": 3, "encounters": [34, 152, 153, 154, 155]
     },
     {
       "id": "region.emberstep-routes", "zone": 16,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
-      "terrains": ["land", "shallow", "deep", "mountain"],
+      "worlds": ["world.crowned", "world.overprint", "world.manyroad"], "terrains": ["land", "shallow", "deep", "mountain"],
       "step_min": 10, "step_max": 16, "terrain": "fire",
-      "backdrop": 3, "encounters": [35]
+      "backdrop": 3, "encounters": [35, 156, 157, 158, 159]
     }
   ],
   "services": [

@@ -28533,7 +28533,7 @@ static bool test_encounter_kit_fixture(
     ];
     if (
         region->zone != encounter_template->zone ||
-        region->encounter_count !=
+        region->encounter_count <
             FANTASY_ENCOUNTER_TEMPLATE_ROLE_COUNT - 1
     )
         return fail_test(

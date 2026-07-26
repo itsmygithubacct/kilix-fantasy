@@ -43,15 +43,15 @@ class ContentScaleTests(unittest.TestCase):
 
     def test_checked_in_dashboard_matches_authored_content(self) -> None:
         report = self.validate()
-        self.assertEqual((report["met"], report["total"]), (7, 17))
+        self.assertEqual((report["met"], report["total"]), (9, 17))
         self.assertEqual(
             (report["subtargets_met"], report["subtargets_total"]), (2, 3)
         )
         self.assertEqual(report["metrics"]["major_hubs"], 10)
         self.assertEqual(report["metrics"]["major_sites"], 24)
         self.assertEqual(report["metrics"]["minor_interiors"], 15)
-        self.assertEqual(report["metrics"]["enemy_records"], 34)
-        self.assertEqual(report["metrics"]["encounter_formations"], 47)
+        self.assertEqual(report["metrics"]["enemy_records"], 100)
+        self.assertEqual(report["metrics"]["encounter_formations"], 160)
         self.assertEqual(report["metrics"]["optional_sequences"], 14)
         self.assertEqual(report["submetrics"]["boss_setpieces"], 17)
 
@@ -72,6 +72,25 @@ class ContentScaleTests(unittest.TestCase):
             VALIDATOR.ScaleError, "classify every enemy exactly once"
         ):
             self.validate(dashboard=dashboard)
+
+    def test_catalog_records_cannot_inflate_unreachable_counts(self) -> None:
+        dashboard = deepcopy(self.dashboard)
+        campaign = deepcopy(self.campaign)
+        campaign["enemies"].append(deepcopy(campaign["enemies"][-1]))
+        campaign["enemies"][-1]["name"] = "Unplaced Ledger Beast"
+        dashboard["classifications"]["enemy_families"][-1][
+            "members"
+        ].append("Unplaced Ledger Beast")
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "must all appear in authored encounters"
+        ):
+            self.validate(dashboard=dashboard, campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"].append(deepcopy(campaign["encounters"][-1]))
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "must all be reachable"
+        ):
+            self.validate(campaign=campaign)
 
     def test_classifications_must_bind_to_campaign(self) -> None:
         dashboard = deepcopy(self.dashboard)

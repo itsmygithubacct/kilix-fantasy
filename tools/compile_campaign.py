@@ -22,7 +22,8 @@ MAX_SPELLS = 24
 MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
 MAX_SHOP_SLOTS = 24
-MAX_REGION_ENCOUNTERS = 4
+MAX_ENEMY_RECORDS = 128
+MAX_REGION_ENCOUNTERS = 8
 MAX_EVENT_RECORDS = 255
 MAX_EVENT_INSTRUCTIONS = 1024
 MAX_STORY_FLAGS = 96
@@ -1399,6 +1400,8 @@ def load_campaign(
     enemies = data.get("enemies")
     if not isinstance(enemies, list) or not enemies:
         fail("at least one enemy is required")
+    if len(enemies) > MAX_ENEMY_RECORDS:
+        fail(f"enemy catalog exceeds {MAX_ENEMY_RECORDS} records")
     for index, enemy in enumerate(enemies):
         if not isinstance(enemy, dict):
             fail(f"enemy {index} must be an object")
@@ -2754,7 +2757,7 @@ def load_campaign(
             region is None
             or region["zone"] != zone
             or world not in region["worlds"]
-            or region["encounters"] != [
+            or region["encounters"][:len(ENCOUNTER_TEMPLATE_ROLES) - 1] != [
                 roles[role]
                 for role in ENCOUNTER_TEMPLATE_ROLES[:-1]
             ]

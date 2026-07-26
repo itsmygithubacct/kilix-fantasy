@@ -79,11 +79,11 @@ in one committed resolution. The profile contract test separately rejects any
 reordering of the public twelve-stage resolution list.
 
 `test_enemy_ai.py` runs the enemy readiness and script soak twice against CRC
-`d5e515ab`. It compares party/enemy integer clock rates across every time
+`abaa5620`. It compares party/enemy integer clock rates across every time
 status and battle speed, covers every weighted branch in all five patterns,
 and exercises conditions, phases, counters, pincer/side/multipart
 coordination, scripted events, transformation, and spawned adds. It also
-completes four validated actions for every one of the 34 catalog enemies
+completes four validated actions for every one of the 100 catalog enemies
 without an illegal action or stuck gauge.
 
 `test_battle_rewards.py` runs the reward and defeat matrix twice against CRC
@@ -167,7 +167,7 @@ variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `4d95628c`. It visits and walks all 51 world/zone variants, freezes
+CRC `f6cfb83d`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -192,10 +192,10 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-11 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`e297de62`. Its 128-byte report freezes all five encounter roles and formation
+`b419c1c4`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
-checkpoint recovery, and all 34 explicit packaged enemy-atlas mappings.
+checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
@@ -246,7 +246,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `70b3b25e`. The in-process fixture rejects an underfunded Open
+against CRC `faa82528`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,
@@ -273,7 +273,7 @@ world shift, and ending, and require identical durable story state where routes
 converge plus exactly one eligible ending.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
-eleven cinematic PNGs, checks semantic edge cells and all 34 enemy mappings,
+eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,
 and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,

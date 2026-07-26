@@ -184,6 +184,8 @@ def validate_dashboard(
     services = campaign.get("services")
     worlds = campaign.get("world_states")
     interactions = campaign.get("map_interactions")
+    regions = campaign.get("encounter_regions")
+    scripts = campaign.get("scripts")
     for label, collection in (
         ("zones", zones),
         ("events", events),
@@ -198,6 +200,8 @@ def validate_dashboard(
         ("services", services),
         ("world states", worlds),
         ("map interactions", interactions),
+        ("encounter regions", regions),
+        ("scripts", scripts),
     ):
         require(isinstance(collection, list), f"campaign {label} must be an array")
 
@@ -304,6 +308,52 @@ def validate_dashboard(
         sorted(classified_enemies) == sorted(enemy_names)
         and len(classified_enemies) == len(set(classified_enemies)),
         "enemy families must classify every enemy exactly once",
+    )
+    referenced_enemies = {
+        enemy
+        for encounter in encounters
+        if isinstance(encounter, dict)
+        for enemy in encounter.get("enemies", [])
+        if isinstance(enemy, int) and not isinstance(enemy, bool)
+    }
+    require(
+        referenced_enemies == set(range(len(enemies))),
+        "enemy records must all appear in authored encounters",
+    )
+    reachable_encounters = {
+        encounter
+        for region in regions
+        if isinstance(region, dict)
+        for encounter in region.get("encounters", [])
+        if isinstance(encounter, int) and not isinstance(encounter, bool)
+    }
+    reachable_encounters.update(
+        event["arg"]
+        for event in events
+        if (
+            isinstance(event, dict)
+            and event.get("kind") == "boss"
+            and isinstance(event.get("arg"), int)
+            and not isinstance(event["arg"], bool)
+        )
+    )
+    reachable_encounters.update(
+        instruction["args"][0]
+        for script in scripts
+        if isinstance(script, dict)
+        for instruction in script.get("program", [])
+        if (
+            isinstance(instruction, dict)
+            and instruction.get("op") == "battle"
+            and isinstance(instruction.get("args"), list)
+            and instruction["args"]
+            and isinstance(instruction["args"][0], int)
+            and not isinstance(instruction["args"][0], bool)
+        )
+    )
+    require(
+        reachable_encounters == set(range(len(encounters))),
+        "encounter formations must all be reachable from regions or events",
     )
 
     permanent = [

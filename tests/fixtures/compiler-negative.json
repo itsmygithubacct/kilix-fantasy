@@ -549,7 +549,7 @@
       "document": "campaign",
       "coverage": "relation:formation-enemy",
       "path": ["encounters", 0, "enemies", 0],
-      "value": 99,
+      "value": 100,
       "error": "encounter 0 references an unknown enemy"
     },
     {
@@ -613,7 +613,7 @@
       "document": "campaign",
       "coverage": "relation:script-formation",
       "path": ["scripts", 4, "program", 1, "args", 0],
-      "value": 99,
+      "value": 160,
       "error": "script 4 program instruction 1 contract is invalid"
     },
     {
