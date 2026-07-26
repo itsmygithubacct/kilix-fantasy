@@ -411,7 +411,9 @@ rejection, semantic trigger parity, localized text completeness, derivative
 integrity, exact production targets, anti-inflation bindings, the one-byte
 event-continuation boundary, and atomic deterministic generation. The release gate also rejects
 checksum tampering and traversal entries, builds the archive twice
-byte-for-byte, and runs its version, simulation, campaign, audio,
+byte-for-byte, compiles a discriminating executable in two differently named
+build roots and requires identical stripped release archives, rejects leaked
+build-root metadata, and runs its version, simulation, campaign, audio,
 graphics-decoder, and all render-golden checks from an extracted package
 root, including the semantic input/device matrix, packaged remap validation,
 and telemetry privacy fixture.

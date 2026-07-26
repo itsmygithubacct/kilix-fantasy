@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
+import subprocess
 import tempfile
 import zipfile
 
@@ -34,6 +36,40 @@ def add_bytes(archive: zipfile.ZipFile, name: str, data: bytes,
     archive.writestr(info, data)
 
 
+def canonical_release_binary(path: Path, strip_tool: str) -> bytes:
+    command = shlex.split(strip_tool)
+    if not command:
+        raise SystemExit("release strip tool must not be empty")
+    with tempfile.TemporaryDirectory(prefix="kilix-release-binary-") as directory:
+        output = Path(directory) / "kilix-fantasy"
+        try:
+            completed = subprocess.run(
+                [
+                    *command,
+                    "--strip-all",
+                    "--remove-section=.note.gnu.build-id",
+                    "-o",
+                    str(output),
+                    str(path),
+                ],
+                check=False,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise SystemExit(f"release strip tool failed: {exc}") from exc
+        if completed.returncode != 0:
+            detail = completed.stderr.strip() or "unknown strip failure"
+            raise SystemExit(f"release strip tool failed: {detail}")
+        if not output.is_file():
+            raise SystemExit("release strip tool did not produce a binary")
+        data = output.read_bytes()
+    if not data:
+        raise SystemExit("release strip tool produced an empty binary")
+    return data
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True, type=Path)
@@ -43,6 +79,11 @@ def main() -> int:
     parser.add_argument("--scale", required=True, type=Path)
     parser.add_argument("--release-policy", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--strip-tool",
+        default=os.environ.get("STRIP", "strip"),
+        help="tool used to remove non-runtime ELF metadata",
+    )
     args = parser.parse_args()
     try:
         policy = load_policy(args.release_policy)
@@ -51,7 +92,9 @@ def main() -> int:
         raise SystemExit(f"release policy validation failed: {exc}") from exc
     graphics_sources = policy["source"]["declared_media"]["graphics_sources"]
     files = {
-        "kilix-fantasy": args.binary.read_bytes(),
+        "kilix-fantasy": canonical_release_binary(
+            args.binary, args.strip_tool
+        ),
         "content/campaign.json": args.campaign.read_bytes(),
         "content/profiles.json": args.profiles.read_bytes(),
         "content/rules.json": args.rules.read_bytes(),

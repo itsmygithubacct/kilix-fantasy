@@ -535,8 +535,8 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 37
-extracted-package simulations. The clean-release rejection matrix rebuilds
+checksum/traversal rejection, build-root-independent byte-reproducible
+packaging, and 38 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
 rejected after ordinary checksums pass.
