@@ -120,6 +120,12 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["services"][2]["buy_percent"] = 201
         self.rejected(campaign, "service 2 shop range is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["services"][19]["shop_start"] = 25
+        self.rejected(
+            campaign,
+            "shop services must partition every listing exactly once",
+        )
 
     def test_generated_header_contains_town_service_catalog(self) -> None:
         cinematic_ids = COMPILER.load_cinematic_ids(
@@ -128,7 +134,8 @@ class CampaignCompilerTests(unittest.TestCase):
         loaded = COMPILER.load_campaign(self.source, cinematic_ids)
         header = COMPILER.render_header(loaded, self.source)
         self.assertIn("#define FANTASY_TOWN_TEMPLATE_COUNT 1", header)
-        self.assertIn("#define FANTASY_SERVICE_COUNT 19", header)
+        self.assertIn("#define FANTASY_SERVICE_COUNT 41", header)
+        self.assertIn("#define FANTASY_SHOP_COUNT 90", header)
         self.assertIn("FANTASY_TOWN_TEMPLATES", header)
         self.assertIn("town.lumen-crowned", header)
 

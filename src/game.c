@@ -27958,10 +27958,20 @@ bool game_dungeon_kit_selftest(
     return true;
 }
 
+enum {
+    TEST_TOWN_SERVICE_REPORT_BYTES = 144
+};
+
 static void test_town_service_report_field(
-    uint8_t report[128], size_t *offset, uint32_t value)
+    uint8_t report[TEST_TOWN_SERVICE_REPORT_BYTES],
+    size_t *offset,
+    uint32_t value)
 {
-    if (!report || !offset || *offset + 4u > 128u) return;
+    if (
+        !report || !offset ||
+        *offset + 4u > TEST_TOWN_SERVICE_REPORT_BYTES
+    )
+        return;
     put_u32(report + *offset, value);
     *offset += 4u;
 }
@@ -27984,8 +27994,175 @@ static int test_shop_gear_slot(const game_state *game, int gear)
     return -1;
 }
 
+static bool test_regional_shop_network(
+    uint32_t audit[4], char *error, size_t error_size)
+{
+    static const int hub_zones[10] = {
+        1, 3, 6, 8, 9, 10, 12, 13, 15, 16
+    };
+    bool listing_seen[FANTASY_SHOP_COUNT] = {false};
+    uint8_t service_events[FANTASY_SERVICE_COUNT] = {0};
+    uint32_t hub_world_coverage = 0u;
+    uint32_t range_digest = UINT32_C(2166136261);
+    uint32_t listing_digest = UINT32_C(2166136261);
+    int shop_event_count = 0;
+    int shop_service_count = 0;
+    int listing_count = 0;
+    int event_index;
+    int service_index;
+    int listing_index;
+
+    if (!audit)
+        return fail_test(
+            error, error_size, "regional shop audit output is absent");
+    for (event_index = 0;
+         event_index < FANTASY_EVENT_COUNT; ++event_index) {
+        const fantasy_event_data *event = &FANTASY_EVENTS[event_index];
+        const fantasy_service_data *service;
+        uint32_t world_mask;
+        int hub_index = -1;
+        int world;
+        int index;
+        if (event->kind != FANTASY_EVENT_SHOP) continue;
+        world_mask = event->world_mask;
+        if (
+            event->arg < 0 || event->arg >= FANTASY_SERVICE_COUNT ||
+            world_mask == 0u ||
+            (world_mask & (world_mask - UINT32_C(1))) != 0u ||
+            (world_mask & ~UINT32_C(0x7)) != 0u
+        )
+            return fail_test(
+                error, error_size,
+                "regional shop event binding is invalid");
+        for (index = 0; index < 10; ++index)
+            if (event->zone == hub_zones[index]) {
+                hub_index = index;
+                break;
+            }
+        if (hub_index < 0)
+            return fail_test(
+                error, error_size,
+                "regional shop event is outside the hub network");
+        world =
+            world_mask == UINT32_C(1) ? FANTASY_WORLD_CROWNED :
+            (world_mask == UINT32_C(2) ?
+                FANTASY_WORLD_OVERPRINT : FANTASY_WORLD_MANYROAD);
+        index = hub_index * FANTASY_WORLD_STATE_COUNT + world;
+        if (
+            (hub_world_coverage &
+             (UINT32_C(1) << (unsigned int)index)) != 0u
+        )
+            return fail_test(
+                error, error_size,
+                "regional shop hub-world binding is duplicated");
+        hub_world_coverage |=
+            UINT32_C(1) << (unsigned int)index;
+        service = &FANTASY_SERVICES[event->arg];
+        if (
+            service->kind != FANTASY_SERVICE_SHOP ||
+            service->world_mask != world_mask ||
+            service_events[event->arg] != 0u
+        )
+            return fail_test(
+                error, error_size,
+                "regional shop service event is inconsistent");
+        service_events[event->arg] = 1u;
+        shop_event_count++;
+    }
+    for (service_index = 0;
+         service_index < FANTASY_SERVICE_COUNT; ++service_index) {
+        const fantasy_service_data *service =
+            &FANTASY_SERVICES[service_index];
+        if (service->kind != FANTASY_SERVICE_SHOP) {
+            if (service_events[service_index] != 0u)
+                return fail_test(
+                    error, error_size,
+                    "non-shop service received a shop event");
+            continue;
+        }
+        if (
+            service_events[service_index] != 1u ||
+            service->shop_start < 0 ||
+            service->shop_count <= 0 ||
+            service->shop_start >
+                FANTASY_SHOP_COUNT - service->shop_count
+        )
+            return fail_test(
+                error, error_size,
+                "regional shop inventory range is invalid");
+        shop_service_count++;
+        range_digest =
+            (range_digest ^ (uint32_t)service_index) *
+            UINT32_C(16777619);
+        range_digest =
+            (range_digest ^ (uint32_t)service->shop_start) *
+            UINT32_C(16777619);
+        range_digest =
+            (range_digest ^ (uint32_t)service->shop_count) *
+            UINT32_C(16777619);
+        range_digest =
+            (range_digest ^ service->world_mask) *
+            UINT32_C(16777619);
+        for (listing_index = service->shop_start;
+             listing_index <
+                 service->shop_start + service->shop_count;
+             ++listing_index) {
+            if (listing_seen[listing_index])
+                return fail_test(
+                    error, error_size,
+                    "regional shop inventories overlap");
+            listing_seen[listing_index] = true;
+            listing_count++;
+        }
+    }
+    for (listing_index = 0;
+         listing_index < FANTASY_SHOP_COUNT; ++listing_index) {
+        const fantasy_shop_data *listing = &FANTASY_SHOP[listing_index];
+        if (!listing_seen[listing_index])
+            return fail_test(
+                error, error_size,
+                "regional shop inventory partition is incomplete");
+        listing_digest =
+            (listing_digest ^
+             kilixstate_crc32(
+                 (const uint8_t *)listing->name,
+                 strlen(listing->name))) *
+            UINT32_C(16777619);
+        listing_digest =
+            (listing_digest ^ (uint32_t)listing->item) *
+            UINT32_C(16777619);
+        listing_digest =
+            (listing_digest ^ (uint32_t)listing->price) *
+            UINT32_C(16777619);
+        listing_digest =
+            (listing_digest ^ (uint32_t)listing->gear) *
+            UINT32_C(16777619);
+    }
+    if (
+        FANTASY_SERVICE_COUNT != 41 ||
+        FANTASY_SHOP_COUNT != 90 ||
+        shop_service_count != 30 ||
+        shop_event_count != 30 ||
+        listing_count != FANTASY_SHOP_COUNT ||
+        hub_world_coverage != UINT32_C(0x3fffffff)
+    )
+        return fail_test(
+            error, error_size,
+            "regional shop network coverage drifted");
+    audit[0] = hub_world_coverage;
+    audit[1] =
+        (uint32_t)shop_service_count |
+        ((uint32_t)shop_event_count << 8u) |
+        ((uint32_t)listing_count << 16u);
+    audit[2] = range_digest;
+    audit[3] = listing_digest;
+    return true;
+}
+
 static bool test_town_service_fixture(
-    uint8_t report[128], char *error, size_t error_size)
+    uint8_t report[TEST_TOWN_SERVICE_REPORT_BYTES],
+    char *error,
+    size_t error_size)
 {
     static const fantasy_service_kind expected_service_kinds[
         FANTASY_TOWN_SERVICE_ROLE_COUNT
@@ -28027,6 +28204,7 @@ static bool test_town_service_fixture(
     uint32_t preview_vector;
     uint32_t service_vector;
     uint32_t persistence_vector;
+    uint32_t regional_shop_audit[4];
     int formation_flag;
     int item_slot;
     int gear_slot;
@@ -28046,11 +28224,15 @@ static bool test_town_service_fixture(
     if (
         FANTASY_TOWN_TEMPLATE_COUNT != 1 ||
         FANTASY_TOWN_SERVICE_ROLE_COUNT != 5 ||
-        FANTASY_SERVICE_COUNT != 19
+        FANTASY_SERVICE_COUNT != 41 ||
+        FANTASY_SHOP_COUNT != 90
     )
         return fail_test(
             error, error_size,
-            "town template, role, or service count drifted");
+            "town template, role, service, or shop count drifted");
+    if (!test_regional_shop_network(
+            regional_shop_audit, error, error_size))
+        return false;
     town = &FANTASY_TOWN_TEMPLATES[0];
     if (
         strcmp(town->id, "town.lumen-crowned") != 0 ||
@@ -28550,7 +28732,10 @@ static bool test_town_service_fixture(
         report, &report_offset,
         (uint32_t)services.checkpoint_zone |
         ((uint32_t)services.checkpoint_world << 16u));
-    if (report_offset != 128u)
+    for (index = 0; index < 4; ++index)
+        test_town_service_report_field(
+            report, &report_offset, regional_shop_audit[index]);
+    if (report_offset != TEST_TOWN_SERVICE_REPORT_BYTES)
         return fail_test(
             error, error_size, "town service report length drifted");
     return true;
@@ -28559,8 +28744,8 @@ static bool test_town_service_fixture(
 bool game_town_service_selftest(
     uint32_t *hash, char *error, size_t error_size)
 {
-    uint8_t first[128] = {0};
-    uint8_t second[128] = {0};
+    uint8_t first[TEST_TOWN_SERVICE_REPORT_BYTES] = {0};
+    uint8_t second[TEST_TOWN_SERVICE_REPORT_BYTES] = {0};
     if (
         !test_town_service_fixture(
             first, error, error_size) ||

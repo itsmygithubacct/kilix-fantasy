@@ -21,7 +21,7 @@ MAX_GEAR = 24
 MAX_SPELLS = 24
 MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
-MAX_SHOP_SLOTS = 24
+MAX_SHOP_SLOTS = 96
 MAX_ENEMY_RECORDS = 128
 MAX_REGION_ENCOUNTERS = 8
 MAX_EVENT_RECORDS = 255
@@ -30,7 +30,7 @@ MAX_STORY_FLAGS = 96
 MAX_ZONES = 32
 WORLD_STATE_COUNT = 3
 VEHICLE_COUNT = 4
-SERVICE_COUNT_LIMIT = 24
+SERVICE_COUNT_LIMIT = 48
 MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
 MAX_COMMAND_KIT = 3
@@ -1708,6 +1708,8 @@ def load_campaign(
     ):
         fail(f"services must contain 1..{SERVICE_COUNT_LIMIT} entries")
     service_ids: set[str] = set()
+    shop_ranges: set[tuple[int, int]] = set()
+    covered_shop_slots: list[int] = []
     for index, service in enumerate(services):
         if not isinstance(service, dict) or set(service) != {
             "id", "name", "kind", "cost", "shop_start",
@@ -1756,6 +1758,19 @@ def load_campaign(
                 or not 1 <= service["sell_percent"] <= 100
             ):
                 fail(f"service {index} shop range is invalid")
+            shop_range = (
+                service["shop_start"],
+                service["shop_count"],
+            )
+            if shop_range in shop_ranges:
+                fail("shop service ranges must be unique")
+            shop_ranges.add(shop_range)
+            covered_shop_slots.extend(
+                range(
+                    service["shop_start"],
+                    service["shop_start"] + service["shop_count"],
+                )
+            )
         elif (
             service["shop_start"] != -1
             or service["shop_count"] != 0
@@ -1764,6 +1779,8 @@ def load_campaign(
         ):
             fail(f"service {index} non-shop range is invalid")
         service_ids.add(service_id)
+    if sorted(covered_shop_slots) != list(range(len(shop))):
+        fail("shop services must partition every listing exactly once")
     if set(service["kind"] for service in services) != set(SERVICE_KINDS):
         fail("services must exercise every retained service kind")
 

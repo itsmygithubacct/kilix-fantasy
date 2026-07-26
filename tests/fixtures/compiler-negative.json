@@ -63,6 +63,7 @@
     "region-world",
     "region-formation",
     "service-shop",
+    "service-shop-partition",
     "service-world",
     "script-story-flag",
     "script-formation",
@@ -594,8 +595,16 @@
       "document": "campaign",
       "coverage": "relation:service-shop",
       "path": ["services", 0, "shop_start"],
-      "value": 24,
+      "value": 90,
       "error": "service 0 shop range is invalid"
+    },
+    {
+      "id": "negative.relation.service-shop-partition",
+      "document": "campaign",
+      "coverage": "relation:service-shop-partition",
+      "path": ["services", 19, "shop_start"],
+      "value": 25,
+      "error": "shop services must partition every listing exactly once"
     },
     {
       "id": "negative.relation.service-world",

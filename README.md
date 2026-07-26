@@ -14,8 +14,9 @@ Broader content-scale production remains in progress.
 - Seventeen authored overworld, town, dungeon, and interior zones each have
   Crowned, Overprint, and Manyroad variants. Collision, gated exits, 32
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
-  puzzles, 19 services, waystones, dialogue, and scripted battles all come
-  from campaign data.
+  puzzles, 41 services, waystones, dialogue, and scripted battles all come
+  from campaign data. Thirty regional shop inventories cover all ten hubs in
+  every world variant and uniquely partition 90 authored listings.
 - The Rootglass Relay is the first reusable dungeon template: eight authored
   interaction roles bind a treasure, unprompted secret, switch, gated door,
   nonlethal floor hazard, one-way relay, prerequisite puzzle, and reusable
@@ -30,8 +31,10 @@ Broader content-scale production remains in progress.
   owned quantities, capacity and affordability checks, and an exact
   first-compatible-member equipment preview. Sales accept ordinary items and
   unequipped shop gear only; equipped gear and protected records never enter
-  the listing. `--town-service-test` freezes the 128-byte transaction,
-  progression, recovery, and save-v11 cursor audit at CRC `000437c9`.
+  the listing. The regional network requires exactly one world-matched shop
+  event per hub and variant, with no overlapping or unreachable inventory
+  ranges. `--town-service-test` freezes the 144-byte transaction, network,
+  progression, recovery, and save-v11 cursor audit at CRC `af7fd318`.
 - Glassfin Shoals is the first reusable encounter template. Its five roles bind
   patrol, advantage, hazard, crossfire, and boss encounters to all five
   formation families, a prerequisite clue, an optional scripted boss, a
@@ -39,7 +42,7 @@ Broader content-scale production remains in progress.
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
   resumable battle, version-11 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `9bbc4f2f`.
+  packaged enemy-atlas mappings at CRC `61f4350f`.
 - Every permanent hero has an optional Manyroad character story. Each of the
   twelve scenes is anchored near a visible story marker, opens after the Pale
   Orchard reunion and any relevant recruitment, offers two authored responses
@@ -50,7 +53,7 @@ Broader content-scale production remains in progress.
   `--character-story-test` freezes discoverability, prerequisite rejection,
   both choices, skip equivalence, replay idempotence, all twelve art
   lock/unlock and battle paths, and version-11 choice and art continuation at
-  CRC `daf076e6`.
+  CRC `b65ab685`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -66,7 +69,7 @@ Broader content-scale production remains in progress.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `f6cfb83d`; current and version-10 saves retain the transformed world,
+  at CRC `55c3baba`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -78,7 +81,8 @@ Broader content-scale production remains in progress.
   completion, world variant, and objective progress into four local variables;
   story flags and local values provide the two direct branch families.
   `--event-state-test` freezes all eight condition families, six inspection
-  kinds, 30 operations, and exact version-11 continuation. Programs are limited to 32 steps
+  kinds, 30 operations, and exact version-11 continuation at CRC `d1adc600`.
+  Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
 - Rootward, Tideward, and Skyward can be completed in different orders with
@@ -97,7 +101,7 @@ Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `f3ba8555`, alongside
+  and scripted-outcome save/resume behavior at CRC `e299fed0`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -321,16 +325,17 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 767 stable IDs, including
+portable packages. The rules manifest freezes 809 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
-The current audit meets 11 of 17 primary targets, including 53 spells and
-signature arts, 100 classified enemy records, 160 formations, and 26 optional
-sequences; every enemy appears in combat, every formation is reachable from a
-region or authored event, and all twelve permanent heroes have a bound
+The current audit meets 12 of 17 primary targets, including 30 shop
+inventories, 53 spells and signature arts, 100 classified enemy records, 160
+formations, and 26 optional sequences; every enemy appears in combat, every
+formation is reachable from a region or authored event, every regional shop
+range is reachable and disjoint, and all twelve permanent heroes have a bound
 character story and secondary art.
 `make test-scale` reports current progress without treating incomplete scale as
 a release failure; the dashboard is also validated inside portable packages.
@@ -393,8 +398,8 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 126-case compiler rejection corpus covering
-all 32 authored record families, 78 cross-record relations, and 16 spell
+the 127-case compiler rejection corpus covering
+all 32 authored record families, 79 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller

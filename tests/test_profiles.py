@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 767)
+        self.assertEqual(report["stable_ids"], 809)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 21)
+        self.assertEqual(report["contract_version"], 22)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -275,6 +275,28 @@ class ProfileContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "town service role binding"
+        ):
+            self.validate(campaign=campaign)
+        rules = deepcopy(self.rules)
+        rules["town_services"]["regional_shop_inventories"] = 29
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "regional shop inventory count"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["services"][19]["shop_start"] = 25
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "regional shop listing partition"
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        manyroad_shop = next(
+            event for event in campaign["events"]
+            if event["id"] == "event.manyroad-travel-shop"
+        )
+        manyroad_shop["zone"] = 3
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "regional shop hub-world coverage"
         ):
             self.validate(campaign=campaign)
 

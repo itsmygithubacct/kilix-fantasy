@@ -2135,17 +2135,17 @@
         {
           "world": "world.crowned", "name": "Pale Orchard",
           "encounter_region": "region.pale-orchard", "music": 1, "backdrop": 0,
-          "rows": ["####################", "#>.................#", "#..~~~~.....~~~~...#", "#..~..~.....~..~...#", "#..~..~.P...~.P....#", "#..~~~~.....~~~~...#", "#..................#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..~~~~.....~~~~...#", "#..~..~.....~..~...#", "#..~..~.P...~.P....#", "#..~~~~.....~~~~...#", "#..................#", "#...N.........C....#", "#.......N..........#", "#...S.V....!.......#", "#.................>#", "####################"]
         },
         {
           "world": "world.overprint", "name": "Orchard Between Routes",
           "encounter_region": "region.pale-orchard", "music": 6, "backdrop": 2,
-          "rows": ["####################", "#>.................#", "#..====.....~~~~...#", "#..=..=..^^.~..~...#", "#..=..=.P...~.P....#", "#..====.....~~~~...#", "#........%.........#", "#...N.........C....#", "#.......N..........#", "#.....V....!.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..====.....~~~~...#", "#..=..=..^^.~..~...#", "#..=..=.P...~.P....#", "#..====.....~~~~...#", "#........%.........#", "#...N.........C....#", "#.......N..........#", "#...S.V....!.......#", "#.................>#", "####################"]
         },
         {
           "world": "world.manyroad", "name": "Pale Orchard Assembly",
           "encounter_region": "region.pale-orchard", "music": 7, "backdrop": 3,
-          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.P....#", "#..~~==.....==~~...#", "#........+.........#", "#...N.........C....#", "#.......N..........#", "#.....V....P.......#", "#.................>#", "####################"]
+          "rows": ["####################", "#>.................#", "#..~~==.....==~~...#", "#..~..=..^^.=..~...#", "#..~..=.P...=.P....#", "#..~~==.....==~~...#", "#........+.........#", "#...N.........C....#", "#.......N..........#", "#...S.V....P.......#", "#.................>#", "####################"]
         }
       ]
     },
@@ -3341,7 +3341,7 @@
 
     {"id": "event.overprint-awakening", "zone": 9, "x": 17, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "world.overprint-active", "requires": ["story.overprint-decision"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.overprint-awakening", "lines": ["The witnessed Census Engine begins an authored world transition.", "", ""]},
     {"id": "event.relay-conclave", "zone": 0, "x": 3, "y": 2, "kind": "script", "worlds": ["world.overprint"], "arg": 0, "flag": "scenario.relay-conclave", "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.three-party-relay", "lines": ["Three parties divide the relay without dividing personal state.", "", ""]},
-    {"id": "event.overprint-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.overprint", "world.manyroad"], "arg": 2, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The route exchange serves both transformed worlds.", "", ""]},
+    {"id": "event.overprint-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.overprint"], "arg": 19, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Lumen's anchor market prices every salvage route separately.", "", ""]},
     {"id": "event.overprint-inn", "zone": 1, "x": 13, "y": 4, "kind": "save_point", "worlds": ["world.overprint", "world.manyroad"], "arg": 1, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The shared inn restores every separated roster record.", "", ""]},
     {"id": "event.lantern-barge-mooring", "zone": 8, "x": 12, "y": 6, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 1, "flag": "capability.lantern-barge", "requires": ["scenario.relay-conclave"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Lantern Barge opens deep-water lanes.", "", ""]},
     {"id": "event.rootstrider-grove", "zone": 0, "x": 3, "y": 9, "kind": "vehicle", "worlds": ["world.overprint"], "arg": 2, "flag": "capability.rootstrider", "requires": ["scenario.relay-conclave"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Rootstrider crosses land and high root without encounters.", "", ""]},
@@ -3389,7 +3389,7 @@
     {"id": "event.meridian-records-desk", "zone": 9, "x": 10, "y": 2, "kind": "service", "worlds": ["world.crowned"], "arg": 9, "flag": null, "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The public desk compares the Census against the recovered names.", "", ""]},
     {"id": "event.census-of-rain", "zone": 9, "x": 5, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.census-of-rain", "requires": ["story.open-margin-complete"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.census-of-rain", "lines": ["Ione calls the Census of Rain into public session.", "", ""]},
     {"id": "event.missing-names", "zone": 9, "x": 14, "y": 4, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.missing-names-disclosed", "requires": ["story.census-of-rain"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.missing-names", "lines": ["Ilex traces the omitted households into one deliberate route.", "", ""]},
-    {"id": "event.meridian-chandler", "zone": 9, "x": 4, "y": 6, "kind": "shop", "worlds": ["world.crowned"], "arg": 8, "flag": null, "requires": ["story.census-of-rain"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Commons chandler honors Sable's open account.", "", ""]},
+    {"id": "event.meridian-chandler", "zone": 9, "x": 4, "y": 6, "kind": "shop", "worlds": ["world.crowned"], "arg": 21, "flag": null, "requires": ["story.census-of-rain"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The charter market publishes its stock and every regional surcharge.", "", ""]},
     {"id": "event.meridian-clinic", "zone": 9, "x": 14, "y": 6, "kind": "save_point", "worlds": ["world.crowned"], "arg": 10, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Meridian clinic restores the roster and records a checkpoint.", "", ""]},
     {"id": "event.meridian-route-crisis", "zone": 9, "x": 5, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "guest.neral-quoin-active", "requires": ["story.missing-names-disclosed"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.meridian-route-crisis", "lines": ["The Census Engine turns every omission into a collapsing street.", "", ""]},
     {"id": "event.overprint-decision", "zone": 9, "x": 9, "y": 8, "kind": "script", "worlds": ["world.crowned"], "arg": 0, "flag": "story.overprint-decision", "requires": ["guest.neral-quoin-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.overprint-decision", "lines": ["Quoin waits beside the brass print key.", "", ""]},
@@ -3471,7 +3471,27 @@
     {"id": "event.character-kiva-landing-room", "zone": 12, "x": 10, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-kiva-landing-room", "requires": ["story.pale-orchard-reunion", "recruit.kiva"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-kiva-landing-room", "lines": ["Kiva decides whether a named berth can remain a place of freedom.", "", ""]},
     {"id": "event.character-rue-error-bars", "zone": 9, "x": 15, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-rue-error-bars", "requires": ["story.pale-orchard-reunion", "recruit.rue"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-rue-error-bars", "lines": ["Rue is asked to replace an honest range with one reassuring route number.", "", ""]},
     {"id": "event.character-ione-open-archive", "zone": 13, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-ione-open-archive", "requires": ["story.pale-orchard-reunion", "recruit.ione"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-ione-open-archive", "lines": ["Ione opens the corrections she once sealed against another Wandering.", "", ""]},
-    {"id": "event.character-edda-second-harbor", "zone": 8, "x": 12, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-edda-second-harbor", "requires": ["story.pale-orchard-reunion", "recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-edda-second-harbor", "lines": ["Edda names a repaired harbor without pretending it restores the dead.", "", ""]}
+    {"id": "event.character-edda-second-harbor", "zone": 8, "x": 12, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-edda-second-harbor", "requires": ["story.pale-orchard-reunion", "recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-edda-second-harbor", "lines": ["Edda names a repaired harbor without pretending it restores the dead.", "", ""]},
+    {"id": "event.manyroad-travel-shop", "zone": 1, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.manyroad"], "arg": 20, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Lumen's common stall lists goods under one shared road covenant.", "", ""]},
+    {"id": "event.archive-fallen-exchange", "zone": 3, "x": 13, "y": 8, "kind": "shop", "worlds": ["world.overprint"], "arg": 22, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The fallen exchange labels every recovered object by its uncertain route.", "", ""]},
+    {"id": "event.archive-starling-desk", "zone": 3, "x": 13, "y": 8, "kind": "shop", "worlds": ["world.manyroad"], "arg": 23, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Starling desk trades field supplies beside the open flight register.", "", ""]},
+    {"id": "event.bracken-flood-barter", "zone": 6, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.overprint"], "arg": 24, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Flood barter keeps medicine moving while every old price marker drifts.", "", ""]},
+    {"id": "event.bracken-shared-pier", "zone": 6, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.manyroad"], "arg": 25, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The shared pier posts crossing stock under Bracken's revised flood terms.", "", ""]},
+    {"id": "event.sable-drift-chandler", "zone": 8, "x": 4, "y": 8, "kind": "shop", "worlds": ["world.overprint"], "arg": 26, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The drift chandler sells what the moving quay can safely keep aboard.", "", ""]},
+    {"id": "event.sable-common-lantern", "zone": 8, "x": 4, "y": 8, "kind": "shop", "worlds": ["world.manyroad"], "arg": 27, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The common lantern counter names both maker and harbor for every article.", "", ""]},
+    {"id": "event.meridian-rain-bazaar", "zone": 9, "x": 4, "y": 6, "kind": "shop", "worlds": ["world.overprint"], "arg": 28, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The rain bazaar revises its prices with the Commons' public water gauge.", "", ""]},
+    {"id": "event.meridian-open-counter", "zone": 9, "x": 4, "y": 6, "kind": "shop", "worlds": ["world.manyroad"], "arg": 29, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The open counter publishes cost, source, and margin on the same slate.", "", ""]},
+    {"id": "event.mosswake-root-counter", "zone": 10, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.crowned"], "arg": 30, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The root counter provisions crews before the old Parliament crossing.", "", ""]},
+    {"id": "event.mosswake-tide-barter", "zone": 10, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.overprint"], "arg": 31, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Tide barter follows the waterline instead of a vanished cadastral road.", "", ""]},
+    {"id": "event.orrery-crown-forecast", "zone": 12, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.crowned"], "arg": 32, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Crown forecast counter prices equipment against the official season.", "", ""]},
+    {"id": "event.orrery-broken-forecast", "zone": 12, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.overprint"], "arg": 33, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The broken forecast desk marks uncertainty directly on every price tag.", "", ""]},
+    {"id": "event.orchard-crown-press", "zone": 13, "x": 4, "y": 9, "kind": "shop", "worlds": ["world.crowned"], "arg": 34, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Crown press table sells archival fittings under sealed authority.", "", ""]},
+    {"id": "event.orchard-margin-table", "zone": 13, "x": 4, "y": 9, "kind": "shop", "worlds": ["world.overprint"], "arg": 35, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The margin table serves travelers whose former markets no longer align.", "", ""]},
+    {"id": "event.orchard-common-table", "zone": 13, "x": 4, "y": 9, "kind": "shop", "worlds": ["world.manyroad"], "arg": 36, "flag": null, "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The assembly table pools supplies without concealing their communities.", "", ""]},
+    {"id": "event.bellweather-crown-ward", "zone": 15, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.crowned"], "arg": 37, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Crown ward chest provisions alarms under the old command charter.", "", ""]},
+    {"id": "event.bellweather-quiet-ward", "zone": 15, "x": 5, "y": 4, "kind": "shop", "worlds": ["world.overprint"], "arg": 38, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The quiet ward counter keeps emergency stock after the tower falls silent.", "", ""]},
+    {"id": "event.emberstep-crown-kiln", "zone": 16, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.crowned"], "arg": 39, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The Crown kiln certifies each tool before it enters the royal road stock.", "", ""]},
+    {"id": "event.emberstep-ash-kiln", "zone": 16, "x": 4, "y": 7, "kind": "shop", "worlds": ["world.overprint"], "arg": 40, "flag": null, "requires": ["world.overprint-active"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The ash kiln prices repairs by named labor instead of inherited title.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "sprite": 0, "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},
@@ -3951,7 +3971,7 @@
     {
       "id": "service.route-exchange", "name": "Route Exchange",
       "kind": "shop", "cost": 0, "shop_start": 4, "shop_count": 4,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "worlds": ["world.crowned"],
       "requires": [], "forbids": [],
       "buy_percent": 110, "sell_percent": 55,
       "message": "Equipment salvaged from both world histories."
@@ -3983,7 +4003,7 @@
     {
       "id": "service.bracken-supply", "name": "Bracken Supply",
       "kind": "shop", "cost": 0, "shop_start": 8, "shop_count": 4,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "worlds": ["world.crowned"],
       "requires": [], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Flood medicine and defensive gear for the Reedmaze crossings."
@@ -3999,7 +4019,7 @@
     {
       "id": "service.sable-chandler", "name": "Sable Chandler",
       "kind": "shop", "cost": 0, "shop_start": 12, "shop_count": 4,
-      "worlds": ["world.crowned", "world.overprint", "world.manyroad"],
+      "worlds": ["world.crowned"],
       "requires": [], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Harbor relics and storm gear tested along the Open Margin."
@@ -4024,7 +4044,7 @@
       "id": "service.mosswake-supply", "name": "Mosswake Supply Mat",
       "kind": "shop", "cost": 0, "shop_start": 16, "shop_count": 2,
       "worlds": ["world.manyroad"],
-      "requires": [], "forbids": [],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Portable flood medicine and witness-marked tide gear."
     },
@@ -4032,7 +4052,7 @@
       "id": "service.orrery-supply", "name": "Orrery Weather Desk",
       "kind": "shop", "cost": 0, "shop_start": 18, "shop_count": 2,
       "worlds": ["world.manyroad"],
-      "requires": [], "forbids": [],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Forecast supplies revised after every storm."
     },
@@ -4040,7 +4060,7 @@
       "id": "service.bellweather-supply", "name": "Bellweather Ward Chest",
       "kind": "shop", "cost": 0, "shop_start": 20, "shop_count": 2,
       "worlds": ["world.manyroad"],
-      "requires": [], "forbids": [],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Emergency provisions whose authority expires with the alarm."
     },
@@ -4048,7 +4068,7 @@
       "id": "service.emberstep-supply", "name": "Emberstep Open Kiln",
       "kind": "shop", "cost": 0, "shop_start": 22, "shop_count": 2,
       "worlds": ["world.manyroad"],
-      "requires": [], "forbids": [],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
       "buy_percent": 100, "sell_percent": 50,
       "message": "Kiln-tested road gear with its makers named."
     },
@@ -4083,6 +4103,182 @@
       "requires": [], "forbids": [],
       "buy_percent": 100, "sell_percent": 0,
       "message": "The waystone restores the roster and records the village checkpoint."
+    },
+    {
+      "id": "service.lumen-anchor-market", "name": "Lumen Anchor Market",
+      "kind": "shop", "cost": 0, "shop_start": 24, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 115, "sell_percent": 50,
+      "message": "Anchored salvage priced by the route on which it was recovered."
+    },
+    {
+      "id": "service.lumen-common-stall", "name": "Lumen Common Stall",
+      "kind": "shop", "cost": 0, "shop_start": 27, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 95, "sell_percent": 60,
+      "message": "Shared-road stock with source, labor, and resale margin published."
+    },
+    {
+      "id": "service.meridian-charter-market", "name": "Charter Market",
+      "kind": "shop", "cost": 0, "shop_start": 30, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 105, "sell_percent": 55,
+      "message": "Meridian charter stock priced under the public rain census."
+    },
+    {
+      "id": "service.archive-fallen-exchange", "name": "Fallen Exchange",
+      "kind": "shop", "cost": 0, "shop_start": 33, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 120, "sell_percent": 45,
+      "message": "Recovered archive goods labeled by provenance and uncertain route."
+    },
+    {
+      "id": "service.archive-starling-desk", "name": "Starling Desk",
+      "kind": "shop", "cost": 0, "shop_start": 36, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 90, "sell_percent": 60,
+      "message": "Flight-ready supplies beside the archive's open landing register."
+    },
+    {
+      "id": "service.bracken-flood-barter", "name": "Flood Barter",
+      "kind": "shop", "cost": 0, "shop_start": 39, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 105, "sell_percent": 50,
+      "message": "Medicine and crossing gear traded against the current waterline."
+    },
+    {
+      "id": "service.bracken-shared-pier", "name": "Shared Pier",
+      "kind": "shop", "cost": 0, "shop_start": 42, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 95, "sell_percent": 60,
+      "message": "Bracken's revised pier inventory under the shared flood covenant."
+    },
+    {
+      "id": "service.sable-drift-chandler", "name": "Drift Chandler",
+      "kind": "shop", "cost": 0, "shop_start": 45, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 115, "sell_percent": 50,
+      "message": "Compact harbor stock selected for a quay that will not stay still."
+    },
+    {
+      "id": "service.sable-common-lantern", "name": "Common Lantern",
+      "kind": "shop", "cost": 0, "shop_start": 48, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 100, "sell_percent": 60,
+      "message": "Named makers and harbors accompany every lantern-counter article."
+    },
+    {
+      "id": "service.meridian-rain-bazaar", "name": "Rain Bazaar",
+      "kind": "shop", "cost": 0, "shop_start": 51, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 110, "sell_percent": 50,
+      "message": "Prices revised beside Meridian's public rainfall gauge."
+    },
+    {
+      "id": "service.meridian-open-counter", "name": "Open Counter",
+      "kind": "shop", "cost": 0, "shop_start": 54, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 90, "sell_percent": 65,
+      "message": "Cost, source, labor, and margin share one public slate."
+    },
+    {
+      "id": "service.mosswake-root-counter", "name": "Root Counter",
+      "kind": "shop", "cost": 0, "shop_start": 57, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
+      "message": "Crossing supplies issued beneath the old Parliament charter."
+    },
+    {
+      "id": "service.mosswake-tide-barter", "name": "Tide Barter",
+      "kind": "shop", "cost": 0, "shop_start": 60, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 105, "sell_percent": 50,
+      "message": "Mosswake stock follows the living waterline rather than a lost road."
+    },
+    {
+      "id": "service.orrery-crown-forecast", "name": "Crown Forecast",
+      "kind": "shop", "cost": 0, "shop_start": 63, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
+      "message": "Official seasonal equipment from the Crown weather ledger."
+    },
+    {
+      "id": "service.orrery-broken-forecast", "name": "Broken Forecast",
+      "kind": "shop", "cost": 0, "shop_start": 66, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 115, "sell_percent": 45,
+      "message": "Every tag publishes the range of uncertainty in its price."
+    },
+    {
+      "id": "service.orchard-crown-press", "name": "Crown Press Table",
+      "kind": "shop", "cost": 0, "shop_start": 69, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
+      "message": "Archival fittings sold under the sealed Crown press authority."
+    },
+    {
+      "id": "service.orchard-margin-table", "name": "Margin Table",
+      "kind": "shop", "cost": 0, "shop_start": 72, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 110, "sell_percent": 50,
+      "message": "Travel stock for communities whose former markets no longer align."
+    },
+    {
+      "id": "service.orchard-common-table", "name": "Common Table",
+      "kind": "shop", "cost": 0, "shop_start": 75, "shop_count": 3,
+      "worlds": ["world.manyroad"],
+      "requires": ["story.pale-orchard-reunion"], "forbids": [],
+      "buy_percent": 85, "sell_percent": 65,
+      "message": "Pooled assembly supplies with every contributing community named."
+    },
+    {
+      "id": "service.bellweather-crown-ward", "name": "Crown Ward",
+      "kind": "shop", "cost": 0, "shop_start": 78, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
+      "message": "Alarm provisions governed by the old tower command charter."
+    },
+    {
+      "id": "service.bellweather-quiet-ward", "name": "Quiet Ward",
+      "kind": "shop", "cost": 0, "shop_start": 81, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 110, "sell_percent": 50,
+      "message": "Emergency stock maintained after the tower's authority falls silent."
+    },
+    {
+      "id": "service.emberstep-crown-kiln", "name": "Crown Kiln",
+      "kind": "shop", "cost": 0, "shop_start": 84, "shop_count": 3,
+      "worlds": ["world.crowned"],
+      "requires": [], "forbids": [],
+      "buy_percent": 100, "sell_percent": 50,
+      "message": "Road tools certified by the royal kiln inspection."
+    },
+    {
+      "id": "service.emberstep-ash-kiln", "name": "Ash Kiln",
+      "kind": "shop", "cost": 0, "shop_start": 87, "shop_count": 3,
+      "worlds": ["world.overprint"],
+      "requires": ["world.overprint-active"], "forbids": [],
+      "buy_percent": 120, "sell_percent": 45,
+      "message": "Repair stock priced by named labor instead of inherited title."
     }
   ],
   "shop": [
@@ -4109,6 +4305,72 @@
     {"name": "Phoenix Feather", "item": 3, "price": 70, "gear": -1},
     {"name": "Hush Bell", "item": -1, "price": 245, "gear": 20},
     {"name": "Potion", "item": 0, "price": 24, "gear": -1},
-    {"name": "Ember Lens", "item": -1, "price": 240, "gear": 17}
+    {"name": "Ember Lens", "item": -1, "price": 240, "gear": 17},
+    {"name": "Potion", "item": 0, "price": 20, "gear": -1},
+    {"name": "Reed Buckler", "item": -1, "price": 95, "gear": 9},
+    {"name": "Sentinel Knot", "item": -1, "price": 160, "gear": 18},
+    {"name": "Ether", "item": 1, "price": 36, "gear": -1},
+    {"name": "Leather Mail", "item": -1, "price": 85, "gear": 6},
+    {"name": "Chorus Loop", "item": -1, "price": 175, "gear": 22},
+    {"name": "Antidote", "item": 2, "price": 28, "gear": -1},
+    {"name": "Yew Rod", "item": -1, "price": 92, "gear": 2},
+    {"name": "Scribe Hood", "item": -1, "price": 115, "gear": 11},
+    {"name": "Ether", "item": 1, "price": 42, "gear": -1},
+    {"name": "Ash Staff", "item": -1, "price": 88, "gear": 1},
+    {"name": "Null Compass", "item": -1, "price": 210, "gear": 23},
+    {"name": "Phoenix Feather", "item": 3, "price": 65, "gear": -1},
+    {"name": "Sage Crook", "item": -1, "price": 170, "gear": 5},
+    {"name": "Chorus Loop", "item": -1, "price": 205, "gear": 22},
+    {"name": "Potion", "item": 0, "price": 22, "gear": -1},
+    {"name": "Reed Buckler", "item": -1, "price": 110, "gear": 9},
+    {"name": "Tide Seal", "item": -1, "price": 215, "gear": 19},
+    {"name": "Antidote", "item": 2, "price": 32, "gear": -1},
+    {"name": "Steel Rondel", "item": -1, "price": 130, "gear": 3},
+    {"name": "Wayfarer Thread", "item": -1, "price": 225, "gear": 21},
+    {"name": "Phoenix Feather", "item": 3, "price": 66, "gear": -1},
+    {"name": "Leather Mail", "item": -1, "price": 95, "gear": 6},
+    {"name": "Hush Bell", "item": -1, "price": 230, "gear": 20},
+    {"name": "Ether", "item": 1, "price": 40, "gear": -1},
+    {"name": "Mirror Buckler", "item": -1, "price": 155, "gear": 10},
+    {"name": "Sentinel Knot", "item": -1, "price": 220, "gear": 18},
+    {"name": "Antidote", "item": 2, "price": 34, "gear": -1},
+    {"name": "Yew Rod", "item": -1, "price": 120, "gear": 2},
+    {"name": "Courier Mantle", "item": -1, "price": 195, "gear": 14},
+    {"name": "Potion", "item": 0, "price": 26, "gear": -1},
+    {"name": "Ember Rod", "item": -1, "price": 165, "gear": 4},
+    {"name": "Twinleaf Sigil", "item": -1, "price": 210, "gear": 15},
+    {"name": "Potion", "item": 0, "price": 19, "gear": -1},
+    {"name": "Bronze Blade", "item": -1, "price": 70, "gear": 0},
+    {"name": "Rootglass Coat", "item": -1, "price": 175, "gear": 13},
+    {"name": "Ether", "item": 1, "price": 43, "gear": -1},
+    {"name": "Sage Crook", "item": -1, "price": 185, "gear": 5},
+    {"name": "Tide Seal", "item": -1, "price": 240, "gear": 19},
+    {"name": "Ether", "item": 1, "price": 35, "gear": -1},
+    {"name": "Storm Circlet", "item": -1, "price": 235, "gear": 12},
+    {"name": "Ember Lens", "item": -1, "price": 250, "gear": 17},
+    {"name": "Antidote", "item": 2, "price": 36, "gear": -1},
+    {"name": "Ash Staff", "item": -1, "price": 105, "gear": 1},
+    {"name": "Null Compass", "item": -1, "price": 255, "gear": 23},
+    {"name": "Phoenix Feather", "item": 3, "price": 60, "gear": -1},
+    {"name": "Scribe Hood", "item": -1, "price": 145, "gear": 11},
+    {"name": "Chorus Loop", "item": -1, "price": 230, "gear": 22},
+    {"name": "Potion", "item": 0, "price": 28, "gear": -1},
+    {"name": "Prism Mail", "item": -1, "price": 180, "gear": 7},
+    {"name": "Greatroad Clasp", "item": -1, "price": 260, "gear": 16},
+    {"name": "Ether", "item": 1, "price": 46, "gear": -1},
+    {"name": "Rootglass Coat", "item": -1, "price": 220, "gear": 13},
+    {"name": "Wayfarer Thread", "item": -1, "price": 255, "gear": 21},
+    {"name": "Antidote", "item": 2, "price": 29, "gear": -1},
+    {"name": "Bronze Blade", "item": -1, "price": 90, "gear": 0},
+    {"name": "Ward Charm", "item": -1, "price": 130, "gear": 8},
+    {"name": "Phoenix Feather", "item": 3, "price": 72, "gear": -1},
+    {"name": "Mirror Buckler", "item": -1, "price": 175, "gear": 10},
+    {"name": "Hush Bell", "item": -1, "price": 275, "gear": 20},
+    {"name": "Potion", "item": 0, "price": 23, "gear": -1},
+    {"name": "Ember Rod", "item": -1, "price": 155, "gear": 4},
+    {"name": "Ember Lens", "item": -1, "price": 245, "gear": 17},
+    {"name": "Ether", "item": 1, "price": 48, "gear": -1},
+    {"name": "Prism Mail", "item": -1, "price": 205, "gear": 7},
+    {"name": "Null Compass", "item": -1, "price": 290, "gear": 23}
   ]
 }

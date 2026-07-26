@@ -28,6 +28,9 @@ The version-11 schema requires:
   and reusable recovery shortcut;
 - town templates that bind one ordered shop, inn, information, formation, and
   waystone role to authored events and services;
+- a regional shop network with one world-matched inventory in every
+  ten-hub/world pairing, unique non-overlapping service ranges, and complete
+  coverage of all 90 authored listings;
 - encounter templates that bind patrol, advantage, hazard, crossfire, and boss
   roles to all five formation families, one region, a prerequisite clue,
   resumable scripted boss, checkpoint, durable completion flag, convergent
@@ -55,7 +58,7 @@ The version-11 schema requires:
   skip-safe durable postconditions, and bounded inspection of inventory,
   party ownership, roster lifecycle, stable boss completion, world variant,
   and objective progress into four local variables; and
-- one-to-twenty-four shop entries granting exactly one in-range item stack or gear
+- one-to-ninety-six shop entries granting exactly one in-range item stack or gear
   unlock.
 
 Run `make test-content` after editing. The campaign compiler resolves every
@@ -64,9 +67,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon, town, or encounter templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 32 authored record families, 78
-cross-record relations, and all 16 spell fields. Its 126 exact messages produce
-corpus CRC `9cf8c2ae`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 32 authored record families, 79
+cross-record relations, and all 16 spell fields. Its 127 exact messages produce
+corpus CRC `1a19a534`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add

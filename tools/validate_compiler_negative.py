@@ -91,6 +91,7 @@ RELATION_CATEGORIES = (
     "region-world",
     "region-formation",
     "service-shop",
+    "service-shop-partition",
     "service-world",
     "script-story-flag",
     "script-formation",

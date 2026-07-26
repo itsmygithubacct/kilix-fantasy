@@ -1354,8 +1354,9 @@ static int town_service_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS town-service game=%s templates=1 roles=5 services=19 "
-        "trade=buy-sell preview=exact persistence=v11 hash=%08x\n",
+        "PASS town-service game=%s templates=1 roles=5 services=41 "
+        "shops=30 listings=90 trade=buy-sell preview=exact "
+        "persistence=v11 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }

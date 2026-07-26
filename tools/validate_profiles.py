@@ -61,10 +61,10 @@ COLLECTION_COUNTS = {
     "destination": 4,
     "world": 3,
     "region": 32,
-    "service": 19,
+    "service": 41,
     "sidequest": 12,
     "script": 43,
-    "event": 148,
+    "event": 168,
     "story_flag": 90,
 }
 LEGACY_BINDINGS = {
@@ -309,6 +309,18 @@ DUNGEON_REQUIRED_BINDINGS = [
 ]
 TOWN_SERVICE_ROLES = [
     "shop", "inn", "information", "formation", "checkpoint",
+]
+REGIONAL_SHOP_HUB_ZONES = [
+    "zone.lumen-village",
+    "zone.sky-archive",
+    "zone.bracken-ferry",
+    "zone.blackwake-lighthouse",
+    "zone.meridian-commons",
+    "zone.mosswake-burrows",
+    "zone.orrery-reach",
+    "zone.pale-orchard",
+    "zone.bellweather",
+    "zone.emberstep",
 ]
 ENCOUNTER_KIT_ROLES = [
     "patrol", "advantage", "hazard", "crossfire", "boss",
@@ -718,8 +730,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 21,
-            "rules contract version must be 21")
+    require(document["contract_version"] == 22,
+            "rules contract version must be 22")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1494,7 +1506,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "roles", "minimum_authored_templates", "availability",
             "transactions", "protected_goods", "price_rounding",
-            "equipment_preview", "persistence", "audit",
+            "equipment_preview", "regional_shop_inventories",
+            "regional_shop_listings", "hub_world_coverage",
+            "listing_partition", "hub_zones", "persistence", "audit",
         },
         "town service contract",
     )
@@ -1531,20 +1545,43 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "town equipment preview policy differs",
     )
     require(
+        town_services["regional_shop_inventories"] == 30,
+        "regional shop inventory count differs",
+    )
+    require(
+        town_services["regional_shop_listings"] == 90,
+        "regional shop listing count differs",
+    )
+    require(
+        town_services["hub_world_coverage"] ==
+        "one-reachable-shop-per-hub-world",
+        "regional shop hub-world coverage differs",
+    )
+    require(
+        town_services["listing_partition"] ==
+        "unique-nonoverlapping-complete",
+        "regional shop listing partition differs",
+    )
+    require_exact_list(
+        town_services["hub_zones"], REGIONAL_SHOP_HUB_ZONES,
+        "regional shop hub zones",
+    )
+    require(
         town_services["persistence"] ==
         "save-v11-shop-mode-and-cursor",
         "town service persistence differs",
     )
     town_audit = require_keys(
         town_services["audit"],
-        {"runtime_mode", "report_bytes", "role_count"},
+        {"runtime_mode", "report_bytes", "role_count", "shop_count"},
         "town service audit",
     )
     require(
         town_audit == {
             "runtime_mode": "town-service-test",
-            "report_bytes": 128,
+            "report_bytes": 144,
             "role_count": 5,
+            "shop_count": 30,
         },
         "town service audit differs",
     )
@@ -1553,11 +1590,13 @@ def validate_rules(data: Any, campaign: Any | None = None,
         campaign_events = campaign.get("events")
         campaign_services = campaign.get("services")
         campaign_zones = campaign.get("zones")
+        campaign_shop = campaign.get("shop")
         require(
             isinstance(templates, list) and
             isinstance(campaign_events, list) and
             isinstance(campaign_services, list) and
-            isinstance(campaign_zones, list),
+            isinstance(campaign_zones, list) and
+            isinstance(campaign_shop, list),
             "campaign town service records are absent",
         )
         require(
@@ -1593,6 +1632,95 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 if isinstance(service, dict)
             ),
             "campaign lacks an authored regional price modifier",
+        )
+        shop_services = [
+            (index, service)
+            for index, service in enumerate(campaign_services)
+            if isinstance(service, dict) and service.get("kind") == "shop"
+        ]
+        shop_events = [
+            event
+            for event in campaign_events
+            if isinstance(event, dict) and event.get("kind") == "shop"
+        ]
+        require(
+            len(shop_services) ==
+            town_services["regional_shop_inventories"] and
+            len(campaign_shop) ==
+            town_services["regional_shop_listings"],
+            "campaign regional shop scale differs",
+        )
+        shop_service_indexes = {index for index, _ in shop_services}
+        shop_event_service_indexes = [
+            event.get("arg") for event in shop_events
+        ]
+        require(
+            all(
+                isinstance(service_index, int) and
+                not isinstance(service_index, bool)
+                for service_index in shop_event_service_indexes
+            ) and
+            sorted(shop_event_service_indexes) ==
+            sorted(shop_service_indexes),
+            "campaign regional shop event bindings differ",
+        )
+        shop_ranges: list[tuple[int, int]] = []
+        listing_coverage: list[int] = []
+        hub_world_coverage: set[tuple[str, str]] = set()
+        for service_index, service in shop_services:
+            start = service.get("shop_start")
+            count = service.get("shop_count")
+            service_worlds = service.get("worlds")
+            bound_events = [
+                event for event in shop_events
+                if event.get("arg") == service_index
+            ]
+            require(
+                isinstance(start, int) and not isinstance(start, bool) and
+                isinstance(count, int) and not isinstance(count, bool) and
+                count > 0 and 0 <= start <= len(campaign_shop) - count and
+                isinstance(service_worlds, list) and
+                len(service_worlds) == 1 and len(bound_events) == 1,
+                "campaign regional shop range or binding differs",
+            )
+            event = bound_events[0]
+            event_worlds = event.get("worlds")
+            zone_index = event.get("zone")
+            require(
+                event_worlds == service_worlds and
+                isinstance(zone_index, int) and
+                not isinstance(zone_index, bool) and
+                0 <= zone_index < len(campaign_zones),
+                "campaign regional shop world binding differs",
+            )
+            zone = campaign_zones[zone_index]
+            require(
+                isinstance(zone, dict),
+                "campaign regional shop hub binding differs",
+            )
+            zone_id = "zone." + zone.get("id", "")
+            require(
+                zone_id in REGIONAL_SHOP_HUB_ZONES,
+                "campaign regional shop hub binding differs",
+            )
+            shop_ranges.append((start, count))
+            listing_coverage.extend(range(start, start + count))
+            hub_world_coverage.add((zone_id, event_worlds[0]))
+        require(
+            len(shop_ranges) == len(set(shop_ranges)) and
+            sorted(listing_coverage) == list(range(len(campaign_shop))),
+            "campaign regional shop listing partition differs",
+        )
+        expected_hub_world_coverage = {
+            (zone_id, world)
+            for zone_id in REGIONAL_SHOP_HUB_ZONES
+            for world in (
+                "world.crowned", "world.overprint", "world.manyroad"
+            )
+        }
+        require(
+            hub_world_coverage == expected_hub_world_coverage,
+            "campaign regional shop hub-world coverage differs",
         )
         for service in campaign_services:
             require(
@@ -1642,7 +1770,10 @@ def validate_rules(data: Any, campaign: Any | None = None,
         require(
             "game_town_service_selftest" in source_text and
             "game_shop_sell" in source_text and
-            "game_shop_listing_preview" in source_text,
+            "game_shop_listing_preview" in source_text and
+            "test_regional_shop_network" in source_text and
+            "FANTASY_SERVICE_COUNT != 41" in source_text and
+            "FANTASY_SHOP_COUNT != 90" in source_text,
             "town service runtime audit or transaction path is absent",
         )
 

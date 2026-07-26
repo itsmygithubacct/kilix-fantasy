@@ -189,6 +189,7 @@ def validate_dashboard(
     commands = campaign.get("commands")
     summons = campaign.get("summons")
     services = campaign.get("services")
+    shop = campaign.get("shop")
     worlds = campaign.get("world_states")
     interactions = campaign.get("map_interactions")
     regions = campaign.get("encounter_regions")
@@ -206,6 +207,7 @@ def validate_dashboard(
         ("commands", commands),
         ("summons", summons),
         ("services", services),
+        ("shop listings", shop),
         ("world states", worlds),
         ("map interactions", interactions),
         ("encounter regions", regions),
@@ -451,6 +453,91 @@ def validate_dashboard(
         "encounter formations must all be reachable from regions or events",
     )
 
+    shop_services = [
+        (index, service)
+        for index, service in enumerate(services)
+        if isinstance(service, dict) and service.get("kind") == "shop"
+    ]
+    shop_events = [
+        event
+        for event in events
+        if isinstance(event, dict) and event.get("kind") == "shop"
+    ]
+    shop_event_services = [
+        event.get("arg") for event in shop_events
+    ]
+    require(
+        all(
+            isinstance(service_index, int)
+            and not isinstance(service_index, bool)
+            for service_index in shop_event_services
+        )
+        and
+        sorted(shop_event_services) ==
+        sorted(index for index, _ in shop_services),
+        "each shop inventory must have exactly one reachable event",
+    )
+    covered_shop_slots: list[int] = []
+    shop_ranges: set[tuple[int, int]] = set()
+    for _, service in shop_services:
+        start = service.get("shop_start")
+        count = service.get("shop_count")
+        require(
+            isinstance(start, int)
+            and not isinstance(start, bool)
+            and isinstance(count, int)
+            and not isinstance(count, bool)
+            and start >= 0
+            and count > 0
+            and start + count <= len(shop),
+            "shop inventory range is invalid",
+        )
+        shop_range = (start, count)
+        require(
+            shop_range not in shop_ranges,
+            "shop inventory ranges must be unique",
+        )
+        shop_ranges.add(shop_range)
+        covered_shop_slots.extend(range(start, start + count))
+    require(
+        sorted(covered_shop_slots) == list(range(len(shop))),
+        "shop inventories must partition every listing exactly once",
+    )
+    service_by_index = dict(shop_services)
+    require(
+        all(
+            isinstance(event.get("worlds"), list)
+            and len(event["worlds"]) == 1
+            and service_by_index[event["arg"]].get("worlds") ==
+                event["worlds"]
+            for event in shop_events
+        ),
+        "shop events must bind one matching world inventory",
+    )
+    world_ids = [
+        world.get("id")
+        for world in worlds
+        if isinstance(world, dict)
+    ]
+    hub_zone_ids = {entry["zone"] for entry in hubs}
+    shop_coverage = {
+        (zones[event["zone"]]["id"], event["worlds"][0])
+        for event in shop_events
+        if (
+            isinstance(event.get("zone"), int)
+            and not isinstance(event["zone"], bool)
+            and 0 <= event["zone"] < len(zones)
+        )
+    }
+    require(
+        {
+            (zone_id, world_id)
+            for zone_id in hub_zone_ids
+            for world_id in world_ids
+        }.issubset(shop_coverage),
+        "shop network must cover every hub in every world",
+    )
+
     permanent = [
         member for member in roster
         if isinstance(member, dict) and member.get("role") == "permanent"
@@ -480,10 +567,7 @@ def validate_dashboard(
         "goods": len(item_ids),
         "spells_arts": len(spells) + len(commands),
         "summons_mentors": len(summons),
-        "shop_inventories": sum(
-            1 for service in services
-            if isinstance(service, dict) and service.get("kind") == "shop"
-        ),
+        "shop_inventories": len(shop_services),
         "optional_sequences": len(optional),
         "character_stories": len(character_stories),
     }

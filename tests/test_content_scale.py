@@ -43,7 +43,7 @@ class ContentScaleTests(unittest.TestCase):
 
     def test_checked_in_dashboard_matches_authored_content(self) -> None:
         report = self.validate()
-        self.assertEqual((report["met"], report["total"]), (11, 17))
+        self.assertEqual((report["met"], report["total"]), (12, 17))
         self.assertEqual(
             (report["subtargets_met"], report["subtargets_total"]), (2, 3)
         )
@@ -55,6 +55,7 @@ class ContentScaleTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["optional_sequences"], 26)
         self.assertEqual(report["metrics"]["character_stories"], 12)
         self.assertEqual(report["metrics"]["spells_arts"], 53)
+        self.assertEqual(report["metrics"]["shop_inventories"], 30)
         self.assertEqual(report["submetrics"]["boss_setpieces"], 17)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
@@ -145,6 +146,27 @@ class ContentScaleTests(unittest.TestCase):
             VALIDATOR.ScaleError, "complete two-command permanent kits"
         ):
             self.validate(dashboard=dashboard)
+
+    def test_shop_network_partitions_listings_and_covers_every_hub_world(
+        self,
+    ) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["services"][19]["shop_start"] = 25
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError,
+            "partition every listing exactly once",
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        manyroad_shop = next(
+            event for event in campaign["events"]
+            if event["id"] == "event.manyroad-travel-shop"
+        )
+        manyroad_shop["zone"] = 3
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "cover every hub in every world"
+        ):
+            self.validate(campaign=campaign)
 
 
 if __name__ == "__main__":

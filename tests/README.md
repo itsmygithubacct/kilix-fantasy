@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 126-case malformed-content corpus at
-CRC `9cf8c2ae`. Every one of 32 campaign/cinematic record families, 78
+`test_compiler_negative.py` freezes the 127-case malformed-content corpus at
+CRC `1a19a534`. Every one of 32 campaign/cinematic record families, 79
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -161,13 +161,13 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `6b508119`. It freezes all eight condition families, six inspection
+against CRC `d1adc600`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `f6cfb83d`. It visits and walks all 51 world/zone variants, freezes
+CRC `55c3baba`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -184,7 +184,9 @@ separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`000437c9`. Its 128-byte report binds all five authored roles, rejects the
+`af7fd318`. Its 144-byte report binds all five authored roles, all 30
+world-specific inventories, the complete ten-hub/three-world coverage matrix,
+and all 90 uniquely partitioned listings. It rejects the
 formation desk before its semantic flag, freezes BUY/SELL rounding in two
 regions, and checks affordability, stack capacity, protected-record
 exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
@@ -192,13 +194,13 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-11 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`9bbc4f2f`. Its 128-byte report freezes all five encounter roles and formation
+`61f4350f`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `daf076e6`. Its 64-byte report covers all twelve member, event,
+against CRC `b65ab685`. Its 64-byte report covers all twelve member, event,
 completion, and secondary-art bindings; exact-position discoverability;
 prerequisite rejection; pre-completion art rejection; both response branches;
 full/skip convergence; completed-scene idempotence; post-completion battle
@@ -237,7 +239,7 @@ camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 136 events, eight map interactions, four authored air
+world/zone variants, 168 events, eight map interactions, four authored air
 destinations, one air-accessible optional event, 32 encounter regions, every
 recovery route, all three ending eligibility paths, and postgame reachability
 from authored data; its negative cases reject a stranded traversal role,
@@ -254,7 +256,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `f3ba8555`. The in-process fixture rejects an underfunded Open
+against CRC `e299fed0`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,
