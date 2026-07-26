@@ -915,15 +915,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "party_information",
             "loadout_management", "settings", "audio_state",
             "campaign_routes", "field_guide",
-            "world_transformation", "performance",
+            "world_transformation", "performance", "production",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 35,
-            "rules contract version must be 35")
+    require(document["contract_version"] == 36,
+            "rules contract version must be 36")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -3838,6 +3838,136 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 r"UINT64_C\(([0-9]+)\)",
             ) == budgets["total_audit_ns"],
             "performance runtime constants differ",
+        )
+
+    production = require_keys(
+        document["production"],
+        {
+            "runtime_mode", "report_bytes", "writable_paths",
+            "diagnostic_log", "crash_recovery", "soak", "platform",
+            "qualification", "audit",
+        },
+        "production contract",
+    )
+    require(
+        production["runtime_mode"] == "production-test" and
+        production["report_bytes"] == 128,
+        "production runtime audit differs",
+    )
+    require(
+        production["writable_paths"] == {
+            "resolution": ["xdg-data-home", "home-local-share"],
+            "directory_mode": "0700",
+            "file_mode": "0600",
+            "reject": ["relative-root", "symlink-component"],
+            "install_tree": "read-only",
+        },
+        "production writable-path contract differs",
+    )
+    require(
+        production["diagnostic_log"] == {
+            "schema_version": 1,
+            "filename": "session.log",
+            "capacity_bytes": 16384,
+            "format": "ordered-event-status-lines",
+            "rotation": "reset-with-marker",
+            "timestamps": False,
+            "free_text": False,
+            "paths": False,
+            "identity_fields": False,
+        },
+        "production diagnostic-log contract differs",
+    )
+    require_exact_list(
+        production["crash_recovery"],
+        [
+            "abrupt-process-termination",
+            "durable-current-save",
+            "current-autosave-corruption",
+            "recovery-fallback",
+            "autosave-healing",
+        ],
+        "production crash-recovery steps",
+    )
+    require(
+        production["soak"] == {
+            "smoke_runtime_mode": "soak-test",
+            "qualification_runtime_mode": "soak-qualification-test",
+            "report_bytes": 128,
+            "fixed_step_hz": 60,
+            "ticks_per_logical_hour": 216000,
+            "qualification_logical_hours": 24,
+            "qualification_ticks": 5184000,
+            "campaign_replays_per_hour": 1,
+            "save_checkpoints_per_hour": 1,
+            "wall_runner": "tools/run_soak.py",
+            "wall_qualification_seconds": 86400,
+        },
+        "production soak contract differs",
+    )
+    require(
+        production["platform"] == {
+            "declared_target": "linux-x86_64",
+            "package_root": "read-only",
+            "user_data_root": "writable",
+            "keyboard_walk": "automated",
+            "controller_walk": "automated-synthetic",
+            "physical_device_evidence_required": True,
+        },
+        "production platform contract differs",
+    )
+    require(
+        production["qualification"] == {
+            "wall_report_required": True,
+            "physical_device_report_required": True,
+            "checked_in_results": False,
+        },
+        "production external qualification contract differs",
+    )
+    require(
+        production["audit"] == {
+            "golden": "crc32",
+            "fresh_install_layouts": 2,
+            "path_rejections": 2,
+            "package_runtime_modes": 2,
+        },
+        "production audit matrix differs",
+    )
+    require(
+        production["soak"]["fixed_step_hz"] ==
+        document["clock"]["fixed_step_hz"] and
+        production["soak"]["qualification_ticks"] ==
+        production["soak"]["ticks_per_logical_hour"] *
+        production["soak"]["qualification_logical_hours"],
+        "production soak timing differs from the fixed clock",
+    )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "GAME_PRODUCTION_REPORT_BYTES",
+                r"([0-9]+)u",
+            ) == production["report_bytes"] and
+            parse_define(
+                header_text, "GAME_RUNTIME_LOG_SCHEMA_VERSION",
+                r"([0-9]+)u",
+            ) == production["diagnostic_log"]["schema_version"] and
+            parse_define(
+                header_text, "GAME_RUNTIME_LOG_CAPACITY",
+                r"([0-9]+)u",
+            ) == production["diagnostic_log"]["capacity_bytes"] and
+            parse_define(
+                header_text, "GAME_SOAK_REPORT_BYTES",
+                r"([0-9]+)u",
+            ) == production["soak"]["report_bytes"] and
+            parse_define(
+                header_text, "GAME_SOAK_TICKS_PER_HOUR",
+                r"([0-9]+)u",
+            ) == production["soak"]["ticks_per_logical_hour"] and
+            parse_define(
+                header_text, "GAME_SOAK_QUALIFICATION_HOURS",
+                r"([0-9]+)u",
+            ) == production["soak"]["qualification_logical_hours"],
+            "production runtime constants differ",
         )
 
     stable = require_keys(

@@ -1,6 +1,7 @@
 #include "game.h"
 #include "input.h"
 #include "localization.h"
+#include "production.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -9,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -1668,6 +1670,384 @@ failed:
     return EXIT_FAILURE;
 }
 
+static bool production_path(
+    char *path, size_t path_size, const char *root, const char *suffix)
+{
+    int length;
+    if (!path || path_size == 0u || !root || !suffix) return false;
+    length = snprintf(path, path_size, "%s/%s", root, suffix);
+    return length >= 0 && (size_t)length < path_size;
+}
+
+static bool production_path_mode(
+    const char *path, mode_t mode, bool directory)
+{
+    struct stat status;
+    if (!path || stat(path, &status) != 0) return false;
+    return (directory ? S_ISDIR(status.st_mode) : S_ISREG(status.st_mode)) &&
+           (status.st_mode & (mode_t)0777) == mode;
+}
+
+static uint32_t production_log_lines(const char *bytes, size_t byte_count)
+{
+    uint32_t lines = 0u;
+    size_t index;
+    if (!bytes) return 0u;
+    for (index = 0u; index < byte_count; ++index)
+        if (bytes[index] == '\n') lines++;
+    return lines > 0u ? lines - 1u : 0u;
+}
+
+static bool production_little_endian(void)
+{
+    const uint16_t value = UINT16_C(1);
+    uint8_t bytes[sizeof value];
+    (void)memcpy(bytes, &value, sizeof bytes);
+    return bytes[0] == UINT8_C(1);
+}
+
+static int production_test(const char *base_directory)
+{
+    game_save_system xdg_system = {0};
+    game_save_system home_system = {0};
+    game_runtime_log xdg_log = {0};
+    game_runtime_log home_log = {0};
+    game_state autosave_a;
+    game_state autosave_b;
+    game_state crash_commit;
+    game_state loaded;
+    uint8_t report[GAME_PRODUCTION_REPORT_BYTES] = {0};
+    uint32_t fields[GAME_PRODUCTION_REPORT_BYTES / 4u] = {0};
+    char home[KILIXSTATE_PATH_CAPACITY];
+    char app_directory[KILIXSTATE_PATH_CAPACITY];
+    char autosave_path[KILIXSTATE_PATH_CAPACITY];
+    char recovery_path[KILIXSTATE_PATH_CAPACITY];
+    char log_path[KILIXSTATE_PATH_CAPACITY];
+    char actual_directory[KILIXSTATE_PATH_CAPACITY];
+    char link_directory[KILIXSTATE_PATH_CAPACITY];
+    char log_bytes[GAME_RUNTIME_LOG_CAPACITY + 1u];
+    size_t log_size = 0u;
+    uint32_t crash_log_crc = 0u;
+    uint32_t rotated_log_crc = 0u;
+    uint32_t rotated_log_lines = 0u;
+    const char *failure = NULL;
+    pid_t child;
+    pid_t waited;
+    int child_status = 0;
+    int index;
+    uint32_t hash;
+
+    if (!base_directory || base_directory[0] != '/' ||
+        !production_path(
+            home, sizeof home, base_directory, "home") ||
+        !production_path(
+            app_directory, sizeof app_directory,
+            base_directory, GAME_PROFILE.id) ||
+        !production_path(
+            actual_directory, sizeof actual_directory,
+            base_directory, "actual") ||
+        !production_path(
+            link_directory, sizeof link_directory,
+            base_directory, "linked")) {
+        (void)fprintf(
+            stderr, "FAIL production: absolute test root is required\n");
+        return EXIT_FAILURE;
+    }
+    if (setenv("XDG_DATA_HOME", base_directory, 1) != 0 ||
+        setenv("HOME", home, 1) != 0 ||
+        !game_save_system_init(&xdg_system, NULL) ||
+        !game_runtime_log_init(&xdg_log, NULL)) {
+        failure = "fresh XDG initialization failed";
+        goto failed;
+    }
+    if (!game_save_system_remove_all(&xdg_system) ||
+        !game_runtime_log_remove(&xdg_log)) {
+        failure = "fresh XDG cleanup failed";
+        goto failed;
+    }
+    game_init(&autosave_a);
+    autosave_a.gil = 111;
+    autosave_a.tick = UINT32_C(3600);
+    game_init(&autosave_b);
+    autosave_b.gil = 222;
+    autosave_b.tick = UINT32_C(7200);
+    game_init(&crash_commit);
+    crash_commit.gil = 333;
+    crash_commit.tick = UINT32_C(10800);
+    if (!game_runtime_log_record(
+            &xdg_log, GAME_RUNTIME_LOG_STARTUP, GAME_RUNTIME_LOG_OK) ||
+        game_save_system_autosave(
+            &xdg_system, &autosave_a) != KILIXSTATE_OK ||
+        game_save_system_autosave(
+            &xdg_system, &autosave_b) != KILIXSTATE_OK ||
+        !game_runtime_log_record(
+            &xdg_log, GAME_RUNTIME_LOG_STORAGE, GAME_RUNTIME_LOG_OK) ||
+        kilixstate_store_path(
+            &xdg_system.entries[GAME_SAVE_ENTRY_AUTOSAVE],
+            autosave_path, sizeof autosave_path) != KILIXSTATE_OK ||
+        kilixstate_store_path(
+            &xdg_system.entries[GAME_SAVE_ENTRY_RECOVERY],
+            recovery_path, sizeof recovery_path) != KILIXSTATE_OK ||
+        kilixstate_store_path(
+            &xdg_log.store, log_path, sizeof log_path) != KILIXSTATE_OK ||
+        !production_path_mode(
+            app_directory, (mode_t)0700, true) ||
+        !production_path_mode(
+            autosave_path, (mode_t)0600, false) ||
+        !production_path_mode(
+            recovery_path, (mode_t)0600, false) ||
+        !production_path_mode(log_path, (mode_t)0600, false)) {
+        failure = "private XDG path or permissions diverged";
+        goto failed;
+    }
+
+    child = fork();
+    if (child < 0) {
+        failure = "crash child could not start";
+        goto failed;
+    }
+    if (child == 0) {
+        game_save_system child_system;
+        game_runtime_log child_log;
+        bool success =
+            game_save_system_init(&child_system, NULL) &&
+            game_runtime_log_init(&child_log, NULL) &&
+            game_runtime_log_record(
+                &child_log, GAME_RUNTIME_LOG_STARTUP,
+                GAME_RUNTIME_LOG_OK) &&
+            game_save_system_autosave(
+                &child_system, &crash_commit) == KILIXSTATE_OK &&
+            game_runtime_log_record(
+                &child_log, GAME_RUNTIME_LOG_STORAGE,
+                GAME_RUNTIME_LOG_OK);
+        if (!success) _exit(2);
+        game_runtime_log_close(&child_log);
+        game_save_system_close(&child_system);
+        (void)kill(getpid(), SIGKILL);
+        _exit(3);
+    }
+    do {
+        waited = waitpid(child, &child_status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited != child || !WIFSIGNALED(child_status) ||
+        WTERMSIG(child_status) != SIGKILL) {
+        failure = "crash child did not terminate abruptly";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &xdg_system, GAME_SAVE_ENTRY_AUTOSAVE,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != crash_commit.gil ||
+        !corrupt_save_entry(
+            &xdg_system, GAME_SAVE_ENTRY_AUTOSAVE)) {
+        failure = "crash commit was not durable";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_startup_load(
+            &xdg_system, &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_b.gil ||
+        !game_runtime_log_record(
+            &xdg_log, GAME_RUNTIME_LOG_RECOVERY,
+            GAME_RUNTIME_LOG_RECOVERED) ||
+        !game_runtime_log_snapshot(
+            &xdg_log, log_bytes, sizeof log_bytes, &log_size) ||
+        strstr(log_bytes, "startup ok\n") == NULL ||
+        strstr(log_bytes, "storage ok\n") == NULL ||
+        strstr(log_bytes, "recovery recovered\n") == NULL ||
+        strstr(log_bytes, base_directory) != NULL) {
+        failure = "crash recovery or privacy-safe log diverged";
+        goto failed;
+    }
+    crash_log_crc = kilixstate_crc32(log_bytes, log_size);
+
+    for (index = 0; index < 900; ++index)
+        if (!game_runtime_log_record(
+                &xdg_log, GAME_RUNTIME_LOG_TERMINAL,
+                GAME_RUNTIME_LOG_OK)) {
+            failure = "bounded log append failed";
+            goto failed;
+        }
+    if (!game_runtime_log_snapshot(
+            &xdg_log, log_bytes, sizeof log_bytes, &log_size) ||
+        log_size > GAME_RUNTIME_LOG_CAPACITY ||
+        strstr(log_bytes, "log-rotate ok\n") == NULL ||
+        strstr(log_bytes, base_directory) != NULL) {
+        failure = "bounded log rotation or privacy diverged";
+        goto failed;
+    }
+    rotated_log_crc = kilixstate_crc32(log_bytes, log_size);
+    rotated_log_lines = production_log_lines(log_bytes, log_size);
+
+    game_runtime_log_close(&xdg_log);
+    game_save_system_close(&xdg_system);
+    if (unsetenv("XDG_DATA_HOME") != 0 ||
+        setenv("HOME", home, 1) != 0 ||
+        !game_save_system_init(&home_system, NULL) ||
+        !game_runtime_log_init(&home_log, NULL) ||
+        !game_save_system_remove_all(&home_system) ||
+        !game_runtime_log_remove(&home_log) ||
+        game_save_system_autosave(
+            &home_system, &autosave_a) != KILIXSTATE_OK ||
+        !game_runtime_log_record(
+            &home_log, GAME_RUNTIME_LOG_STARTUP,
+            GAME_RUNTIME_LOG_OK) ||
+        kilixstate_store_path(
+            &home_system.entries[GAME_SAVE_ENTRY_AUTOSAVE],
+            autosave_path, sizeof autosave_path) != KILIXSTATE_OK ||
+        kilixstate_store_path(
+            &home_log.store, log_path, sizeof log_path) != KILIXSTATE_OK ||
+        !production_path_mode(
+            home_system.entries[
+                GAME_SAVE_ENTRY_AUTOSAVE].directory_path,
+            (mode_t)0700, true) ||
+        !production_path_mode(
+            autosave_path, (mode_t)0600, false) ||
+        !production_path_mode(log_path, (mode_t)0600, false)) {
+        failure = "HOME fallback path or permissions diverged";
+        goto failed;
+    }
+    (void)game_save_system_remove_all(&home_system);
+    (void)game_runtime_log_remove(&home_log);
+    game_runtime_log_close(&home_log);
+    game_save_system_close(&home_system);
+
+    if (setenv("XDG_DATA_HOME", "relative/not-accepted", 1) != 0) {
+        failure = "relative-path rejection setup failed";
+        goto failed;
+    } else {
+        game_save_system rejected_system = {0};
+        game_runtime_log rejected_log = {0};
+        if (game_save_system_init(&rejected_system, NULL) ||
+            game_runtime_log_init(&rejected_log, NULL)) {
+            game_runtime_log_close(&rejected_log);
+            game_save_system_close(&rejected_system);
+            failure = "relative writable path was accepted";
+            goto failed;
+        }
+    }
+
+    (void)unlink(link_directory);
+    if ((mkdir(actual_directory, 0700) != 0 && errno != EEXIST) ||
+        symlink(actual_directory, link_directory) != 0 ||
+        setenv("XDG_DATA_HOME", link_directory, 1) != 0) {
+        failure = "symlink-path rejection setup failed";
+        goto failed;
+    } else {
+        game_save_system rejected_system = {0};
+        game_runtime_log rejected_log = {0};
+        if (game_save_system_init(&rejected_system, NULL) ||
+            game_runtime_log_init(&rejected_log, NULL)) {
+            game_runtime_log_close(&rejected_log);
+            game_save_system_close(&rejected_system);
+            failure = "symlink writable path was accepted";
+            goto failed;
+        }
+    }
+    (void)unlink(link_directory);
+    (void)rmdir(actual_directory);
+
+    fields[0] = UINT32_C(0x50524f44);
+    fields[1] = GAME_RUNTIME_LOG_SCHEMA_VERSION;
+    fields[2] = GAME_SAVE_ENTRY_COUNT;
+    fields[3] = GAME_SAVE_BYTES;
+    fields[4] = UINT32_C(0700);
+    fields[5] = UINT32_C(0600);
+    fields[6] = GAME_RUNTIME_LOG_CAPACITY;
+    fields[7] = (uint32_t)log_size;
+    fields[8] = (uint32_t)SIGKILL;
+    fields[9] = (uint32_t)crash_commit.gil;
+    fields[10] = (uint32_t)autosave_b.gil;
+    fields[11] = crash_log_crc;
+    fields[12] = rotated_log_crc;
+    fields[13] = rotated_log_lines;
+    fields[14] = UINT32_C(1);
+    fields[15] = UINT32_C(1);
+    fields[16] = UINT32_C(1);
+    fields[17] = UINT32_C(1);
+    fields[18] = (uint32_t)(sizeof(void *) * CHAR_BIT);
+    fields[19] = production_little_endian() ? UINT32_C(1) : UINT32_C(0);
+    fields[20] = GAME_SOAK_TICKS_PER_HOUR;
+    fields[21] = GAME_SOAK_QUALIFICATION_HOURS;
+    fields[22] = GAME_SOAK_QUALIFICATION_TICKS;
+    fields[23] = GAME_RUNTIME_LOG_EVENT_COUNT;
+    fields[24] = GAME_RUNTIME_LOG_STATUS_COUNT;
+    fields[25] = kilixstate_crc32(
+        GAME_PROFILE.id, strlen(GAME_PROFILE.id));
+    fields[26] = UINT32_C(60);
+    fields[27] = UINT32_C(2);
+    fields[28] = UINT32_C(4);
+    fields[29] = UINT32_C(1);
+    fields[30] = UINT32_C(0x58444731);
+    fields[31] = UINT32_C(0x484f4d45);
+    for (index = 0; index < (int)(sizeof fields / sizeof fields[0]);
+         ++index)
+        store_hash(report + (size_t)index * 4u, fields[index]);
+    hash = kilixstate_crc32(report, sizeof report);
+    if (hash != GAME_EXPECTED_PRODUCTION_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL production hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_PRODUCTION_CRC, hash);
+        goto failed_without_message;
+    }
+    (void)printf(
+        "PASS production game=%s paths=xdg-home-private "
+        "logs=bounded-%u crash=sigkill-recovery "
+        "platform=%u-bit-le package=read-only-ready hash=%08x\n",
+        GAME_PROFILE.id, GAME_RUNTIME_LOG_CAPACITY,
+        (unsigned int)(sizeof(void *) * CHAR_BIT), hash);
+    return EXIT_SUCCESS;
+
+failed:
+    if (failure)
+        (void)fprintf(stderr, "FAIL production: %s\n", failure);
+failed_without_message:
+    if (xdg_system.ready)
+        (void)game_save_system_remove_all(&xdg_system);
+    if (xdg_log.ready) (void)game_runtime_log_remove(&xdg_log);
+    if (home_system.ready)
+        (void)game_save_system_remove_all(&home_system);
+    if (home_log.ready) (void)game_runtime_log_remove(&home_log);
+    game_runtime_log_close(&xdg_log);
+    game_runtime_log_close(&home_log);
+    game_save_system_close(&xdg_system);
+    game_save_system_close(&home_system);
+    (void)unlink(link_directory);
+    (void)rmdir(actual_directory);
+    return EXIT_FAILURE;
+}
+
+static int soak_test(
+    unsigned int hours, uint32_t expected_hash, const char *kind)
+{
+    game_soak_result result = {0};
+    char error[160];
+    if (!game_soak_selftest(hours, &result, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL soak: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (result.hash != expected_hash) {
+        (void)fprintf(
+            stderr,
+            "FAIL soak hash expected=%08x actual=%08x hours=%u\n",
+            expected_hash, result.hash, hours);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS soak game=%s kind=%s logical-hours=%u ticks=%u "
+        "encounters=%u victories=%u defeats=%u commands=%u campaigns=%u "
+        "battle-ticks=%llu "
+        "checkpoints=%u hash=%08x\n",
+        GAME_PROFILE.id, kind, result.hours, result.ticks,
+        result.encounters, result.victories, result.defeats,
+        result.commands, result.campaigns,
+        (unsigned long long)result.battle_ticks,
+        result.checkpoints, result.hash);
+    return EXIT_SUCCESS;
+}
+
 static int graphics_test(void)
 {
     ki_td_soft_renderer renderer = {0};
@@ -2502,6 +2882,7 @@ static int run_interactive(const char *telemetry_path,
     kilix_game_clock clock;
     kilix_game_signal_scope signals = {0};
     game_save_system save_system;
+    game_runtime_log runtime_log = {0};
     ki_td_soft_renderer renderer = {0};
     game_audio audio;
     game_graphics graphics = {0};
@@ -2509,15 +2890,28 @@ static int run_interactive(const char *telemetry_path,
     game_state game;
     char input_error[160];
     bool save_system_ready;
+    bool runtime_log_ready;
+    bool signal_requested;
     bool failed = false;
     int width;
     int height;
     int64_t next_frame;
 
     game_init(&game);
+    runtime_log_ready = game_runtime_log_init(&runtime_log, NULL);
+    if (runtime_log_ready)
+        (void)game_runtime_log_record(
+            &runtime_log, GAME_RUNTIME_LOG_STARTUP,
+            GAME_RUNTIME_LOG_OK);
     if (!game_input_init(&input)) {
         (void)fprintf(stderr, "%s: default controls overflow\n",
                       GAME_PROFILE.id);
+        if (runtime_log_ready) {
+            (void)game_runtime_log_record(
+                &runtime_log, GAME_RUNTIME_LOG_SHUTDOWN,
+                GAME_RUNTIME_LOG_ERROR);
+            game_runtime_log_close(&runtime_log);
+        }
         return EXIT_FAILURE;
     }
     if (!game_input_load_config(
@@ -2525,9 +2919,20 @@ static int run_interactive(const char *telemetry_path,
             controls_required, input_error, sizeof input_error)) {
         (void)fprintf(stderr, "%s: %s\n", GAME_PROFILE.id, input_error);
         game_input_shutdown(&input);
+        if (runtime_log_ready) {
+            (void)game_runtime_log_record(
+                &runtime_log, GAME_RUNTIME_LOG_SHUTDOWN,
+                GAME_RUNTIME_LOG_ERROR);
+            game_runtime_log_close(&runtime_log);
+        }
         return EXIT_FAILURE;
     }
     save_system_ready = game_save_system_init(&save_system, NULL);
+    if (runtime_log_ready)
+        (void)game_runtime_log_record(
+            &runtime_log, GAME_RUNTIME_LOG_STORAGE,
+            save_system_ready ? GAME_RUNTIME_LOG_OK :
+            GAME_RUNTIME_LOG_UNAVAILABLE);
     if (save_system_ready)
         (void)game_save_system_startup_load(&save_system, &game);
     else
@@ -2551,8 +2956,18 @@ static int run_interactive(const char *telemetry_path,
         game_graphics_shutdown(&graphics);
         if (save_system_ready) game_save_system_close(&save_system);
         game_input_shutdown(&input);
+        if (runtime_log_ready) {
+            (void)game_runtime_log_record(
+                &runtime_log, GAME_RUNTIME_LOG_TERMINAL,
+                GAME_RUNTIME_LOG_ERROR);
+            game_runtime_log_close(&runtime_log);
+        }
         return EXIT_FAILURE;
     }
+    if (runtime_log_ready)
+        (void)game_runtime_log_record(
+            &runtime_log, GAME_RUNTIME_LOG_TERMINAL,
+            GAME_RUNTIME_LOG_OK);
     if (!kilix_game_signals_install(&signals)) {
         (void)fprintf(stderr, "%s: signal scope failed\n", GAME_PROFILE.id);
         kittyts_stop(&terminal_session);
@@ -2560,6 +2975,12 @@ static int run_interactive(const char *telemetry_path,
         game_graphics_shutdown(&graphics);
         if (save_system_ready) game_save_system_close(&save_system);
         game_input_shutdown(&input);
+        if (runtime_log_ready) {
+            (void)game_runtime_log_record(
+                &runtime_log, GAME_RUNTIME_LOG_SHUTDOWN,
+                GAME_RUNTIME_LOG_ERROR);
+            game_runtime_log_close(&runtime_log);
+        }
         return EXIT_FAILURE;
     }
     width = kittyts_width(&terminal_session);
@@ -2678,12 +3099,21 @@ static int run_interactive(const char *telemetry_path,
         }
     }
     kittyts_stop(&terminal_session);
+    signal_requested = kilix_game_signals_requested(&signals);
     kilix_game_signals_restore(&signals);
     ki_td_soft_renderer_destroy(&renderer);
     game_audio_shutdown(&audio);
     game_graphics_shutdown(&graphics);
     if (save_system_ready) game_save_system_close(&save_system);
     game_input_shutdown(&input);
+    if (runtime_log_ready) {
+        (void)game_runtime_log_record(
+            &runtime_log, GAME_RUNTIME_LOG_SHUTDOWN,
+            signal_requested ?
+            GAME_RUNTIME_LOG_SIGNAL :
+            (failed ? GAME_RUNTIME_LOG_ERROR : GAME_RUNTIME_LOG_OK));
+        game_runtime_log_close(&runtime_log);
+    }
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
@@ -2708,6 +3138,8 @@ static void usage(const char *program)
         "--encounter-kit-test | --boss-catalog-test | "
         "--character-story-test | "
         "--air-travel-test | --localization-test | --performance-test | "
+        "--production-test DIR | --soak-test | "
+        "--soak-qualification-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--localization-render-test FILE | "
@@ -2788,6 +3220,17 @@ int main(int argc, char **argv)
         return localization_test();
     if (argc == 2 && strcmp(argv[1], "--performance-test") == 0)
         return performance_test();
+    if (argc == 3 && strcmp(argv[1], "--production-test") == 0)
+        return production_test(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "--soak-test") == 0)
+        return soak_test(
+            1u, GAME_EXPECTED_SOAK_SMOKE_CRC, "smoke");
+    if (argc == 2 &&
+        strcmp(argv[1], "--soak-qualification-test") == 0)
+        return soak_test(
+            GAME_SOAK_QUALIFICATION_HOURS,
+            GAME_EXPECTED_SOAK_QUALIFICATION_CRC,
+            "qualification");
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)
         return party_information_test();
     if (argc == 2 && strcmp(argv[1], "--loadout-safety-test") == 0)

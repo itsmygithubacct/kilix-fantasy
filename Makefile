@@ -44,7 +44,7 @@ BIN := kilix-fantasy
 RELEASE_VERSION := 0.8.0
 SRC := src/main.c src/input.c src/game.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c src/telemetry.c src/localization.c \
-	src/performance.c
+	src/performance.c src/production.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
@@ -89,7 +89,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
-build/%.o: src/%.c src/game.h src/input.h src/localization.h \
+build/%.o: src/%.c src/game.h src/input.h src/localization.h src/production.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
@@ -163,6 +163,10 @@ test-headless: $(BIN) | build
 	./$(BIN) --air-travel-test
 	./$(BIN) --localization-test
 	./$(BIN) --performance-test
+	mkdir -p build/production-test
+	./$(BIN) --production-test \
+		"$(abspath build/production-test)"
+	./$(BIN) --soak-test
 	./$(BIN) --party-information-test
 	./$(BIN) --loadout-safety-test
 	./$(BIN) --input-test

@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1271)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 35)
+        self.assertEqual(report["contract_version"], 36)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -122,6 +122,20 @@ class ProfileContractTests(unittest.TestCase):
         rules["performance"]["budgets"]["graphics_bytes"] += 1
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "performance budgets"
+        ):
+            self.validate(rules=rules)
+
+    def test_production_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["production"]["diagnostic_log"]["capacity_bytes"] += 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "production diagnostic-log"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["production"]["soak"]["wall_qualification_seconds"] -= 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "production soak"
         ):
             self.validate(rules=rules)
 

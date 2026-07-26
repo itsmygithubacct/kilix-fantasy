@@ -34,6 +34,14 @@ preview metadata, autosave rotation, corruption fallback and healing, legacy
 migration, and preservation under simulated exhausted storage. Its 128-byte
 report is frozen at CRC `3eeace86`.
 
+The same private application directory contains a raw `session.log`. It is
+not save state and is never loaded into gameplay. The file is capped at
+16 KiB, replaces itself atomically when updated, and rotates with an explicit
+marker. Records contain only a sequence number plus fixed event and status
+names—no timestamps, free text, file paths, or identity fields. Startup,
+storage availability, terminal initialization, recovery, and shutdown are the
+only recorded event families.
+
 ## Payload versions
 
 - Version 12 (`KFTN`, 8192 bytes) stores a 4441-byte field sequence and

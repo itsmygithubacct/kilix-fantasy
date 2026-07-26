@@ -364,6 +364,16 @@ goldens and the frame/state digests pass in a deterministic 128-byte report at
 CRC `83abadbb`, while decoded graphics, initialization, single-frame, and
 whole-audit ceilings remain release blocking.
 
+`test_production.py` runs the fresh-install and abrupt-process audit against a
+new temporary user-data root. It freezes XDG and HOME resolution, 0700/0600
+permissions, relative/symlink rejection, bounded privacy-safe log rotation,
+durable crash-state recovery, and current-autosave healing at CRC `b54abe1e`.
+It also runs the one-logical-hour campaign/battle worker at CRC `f1ddf7f5`
+and verifies that the wall-clock runner writes an atomic, checksum-bound
+partial report without claiming full qualification. The extracted-package
+suite repeats the production and soak modes after making the install tree
+read-only.
+
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,
 and renders world,
@@ -382,6 +392,7 @@ completion claims, safe evidence, Active/Wait and battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
 contracts, the comprehensive game-settings matrix, the party-information and
 loadout-management audits, the maximum-load performance schedule and budgets,
+the fresh-install/log/crash contract and soak duration,
 stable
 namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,

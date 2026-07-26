@@ -342,6 +342,17 @@ All primary content-scale targets and secondary scale goals are met.
   hero motion use 46,869,312 of the 52,428,800-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- The production-readiness audit creates both supported fresh user-data
+  layouts, enforces private directory/file modes, rejects unsafe roots,
+  records a bounded path-free `session.log`, and recovers after a separately
+  terminated process plus current-autosave corruption. The extracted-package
+  suite repeats it with a read-only install tree and independent writable
+  user data. `--soak-test` combines a complete campaign replay with one
+  logical hour of sustained battle simulation and a canonical save
+  checkpoint at CRC `f1ddf7f5`; the larger 24-campaign/24-logical-hour audit
+  passes at CRC `aae6635d`. Literal wall-clock and physical-device
+  qualification remain explicit in
+  [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 - An original graphics pack with party animation, nine illustrated enemy
   families explicitly mapped across all 100 catalog enemies, deterministic
   missing-asset fallbacks, thirty-two
@@ -457,7 +468,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 241
+must account for every media hash. `make test-release-clean` scans all 246
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 154 archive entries, 120 shipped media files, and fourteen
@@ -516,13 +527,15 @@ the complete party-information catalog and render audit, the 1,997-string
 localization compiler and four-domain runtime/render stress audits,
 the seven-actor/64-effect maximum-load renderer, four supported render-rate
 schedule, fourteen-scene golden, resource ceilings, and timing budgets,
+fresh XDG/HOME layouts, private writable paths, bounded diagnostic logging,
+abrupt-process recovery, and one-hour campaign/battle soak smoke,
 the 132-case compiler rejection corpus covering
 all 34 authored record families, 82 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 35
+checksum/traversal rejection, byte-reproducible packaging, and 37
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
@@ -546,6 +559,10 @@ pseudolocale value in each of the four text domains.
 The performance renderer additionally freezes 225 scheduled low-resource
 frames and fourteen maximum-load, overworld, event, and cinematic scenes while
 checking byte-identical fixed-step state and runtime resource/time ceilings.
+The production suite also runs from a read-only extracted install, writing
+only beneath a fresh user-data root. The separate qualification command runs
+24 campaign replays and 5,184,000 battle/world ticks; the wall-clock runner
+and release-device checklist remain candidate-specific evidence.
 Packages include approved
 640x360 and 320x180
 cinematic derivatives and the validated scale dashboard while omitting the

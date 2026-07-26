@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 35,
+  "contract_version": 36,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -1275,6 +1275,67 @@
       "render_state_access": "read-only",
       "rate_comparison": "canonical-save",
       "scene_count": 14
+    }
+  },
+  "production": {
+    "runtime_mode": "production-test",
+    "report_bytes": 128,
+    "writable_paths": {
+      "resolution": ["xdg-data-home", "home-local-share"],
+      "directory_mode": "0700",
+      "file_mode": "0600",
+      "reject": ["relative-root", "symlink-component"],
+      "install_tree": "read-only"
+    },
+    "diagnostic_log": {
+      "schema_version": 1,
+      "filename": "session.log",
+      "capacity_bytes": 16384,
+      "format": "ordered-event-status-lines",
+      "rotation": "reset-with-marker",
+      "timestamps": false,
+      "free_text": false,
+      "paths": false,
+      "identity_fields": false
+    },
+    "crash_recovery": [
+      "abrupt-process-termination",
+      "durable-current-save",
+      "current-autosave-corruption",
+      "recovery-fallback",
+      "autosave-healing"
+    ],
+    "soak": {
+      "smoke_runtime_mode": "soak-test",
+      "qualification_runtime_mode": "soak-qualification-test",
+      "report_bytes": 128,
+      "fixed_step_hz": 60,
+      "ticks_per_logical_hour": 216000,
+      "qualification_logical_hours": 24,
+      "qualification_ticks": 5184000,
+      "campaign_replays_per_hour": 1,
+      "save_checkpoints_per_hour": 1,
+      "wall_runner": "tools/run_soak.py",
+      "wall_qualification_seconds": 86400
+    },
+    "platform": {
+      "declared_target": "linux-x86_64",
+      "package_root": "read-only",
+      "user_data_root": "writable",
+      "keyboard_walk": "automated",
+      "controller_walk": "automated-synthetic",
+      "physical_device_evidence_required": true
+    },
+    "qualification": {
+      "wall_report_required": true,
+      "physical_device_report_required": true,
+      "checked_in_results": false
+    },
+    "audit": {
+      "golden": "crc32",
+      "fresh_install_layouts": 2,
+      "path_rejections": 2,
+      "package_runtime_modes": 2
     }
   },
   "stable_ids": {
