@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "551e43c1"
+EXPECTED_CRC = "2228ad40"
 
 
 class PartyInformationTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class PartyInformationTests(unittest.TestCase):
             first,
             "PASS party-information game=kilix-fantasy pages=6 lines=8 "
             "gear=168 spells=32 summons=18 commands=29 sorts=4 filters=3 "
-            "pseudo=bounded persistence=v12 "
+            "pseudo=complete-wrap persistence=v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

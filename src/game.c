@@ -1,4 +1,5 @@
 #include "game.h"
+#include "localization.h"
 
 #include "generated_campaign.h"
 
@@ -34592,40 +34593,6 @@ static void party_information_report_field(
     *offset += 4u;
 }
 
-static void party_information_pseudo_expand(
-    const char *source, char *text, size_t text_size)
-{
-    size_t offset = 0u;
-    const unsigned char *input =
-        (const unsigned char *)(source ? source : "");
-    if (!text || text_size == 0u) return;
-    if (text_size < 3u) {
-        text[0] = '\0';
-        return;
-    }
-    text[offset++] = '[';
-    while (*input != '\0' && offset + 1u < text_size - 1u) {
-        unsigned char glyph = *input++;
-        bool vowel =
-            glyph == (unsigned char)'A' ||
-            glyph == (unsigned char)'E' ||
-            glyph == (unsigned char)'I' ||
-            glyph == (unsigned char)'O' ||
-            glyph == (unsigned char)'U' ||
-            glyph == (unsigned char)'a' ||
-            glyph == (unsigned char)'e' ||
-            glyph == (unsigned char)'i' ||
-            glyph == (unsigned char)'o' ||
-            glyph == (unsigned char)'u';
-        text[offset++] =
-            glyph >= 32u && glyph <= 126u ? (char)glyph : '?';
-        if (vowel && offset + 1u < text_size - 1u)
-            text[offset++] = '~';
-    }
-    text[offset++] = ']';
-    text[offset] = '\0';
-}
-
 static bool test_party_information_fixture(
     uint8_t report[GAME_PARTY_INFORMATION_REPORT_BYTES],
     char *error, size_t error_size)
@@ -35093,27 +35060,46 @@ static bool test_party_information_fixture(
             error, error_size,
             "permanently learned ability source was not represented");
     for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell) {
-        static const size_t layout_budget = 48u;
-        char pseudo[48];
+        char pseudo[256];
+        char wrapped[GAME_LOCALIZATION_MAX_LINES]
+                    [GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+        size_t columns;
+        size_t lines;
         size_t glyph;
-        party_information_pseudo_expand(
-            FANTASY_SPELLS[spell].name, pseudo, sizeof pseudo);
-        if (pseudo[0] != '[' ||
-            pseudo[strlen(pseudo) - 1u] != ']' ||
-            strlen(pseudo) >= layout_budget)
+        bool complete = false;
+        if (!game_localization_layout(
+                GAME_LOCALIZATION_ABILITY, &columns, &lines) ||
+            !game_localization_pseudo(
+                FANTASY_SPELLS[spell].name,
+                pseudo, sizeof pseudo) ||
+            game_localization_wrap(
+                pseudo, columns, lines, wrapped, &complete) == 0u ||
+            !complete)
             return fail_test(
                 error, error_size,
-                "pseudo-expanded ability name exceeded its layout budget");
+                "pseudo-expanded ability name was clipped");
+        if (pseudo[0] != '[' ||
+            pseudo[strlen(pseudo) - 1u] != ']')
+            return fail_test(
+                error, error_size,
+                "pseudo-expanded ability name marker drifted");
         pseudo_hash = party_information_mix_text(pseudo_hash, pseudo);
-        party_information_pseudo_expand(
-            FANTASY_SPELLS[spell].description,
-            pseudo, sizeof pseudo);
-        if (pseudo[0] != '[' ||
-            pseudo[strlen(pseudo) - 1u] != ']' ||
-            strlen(pseudo) >= layout_budget)
+        complete = false;
+        (void)memset(wrapped, 0, sizeof wrapped);
+        if (!game_localization_pseudo(
+                FANTASY_SPELLS[spell].description,
+                pseudo, sizeof pseudo) ||
+            game_localization_wrap(
+                pseudo, columns, lines, wrapped, &complete) == 0u ||
+            !complete)
             return fail_test(
                 error, error_size,
-                "pseudo-expanded ability detail exceeded its layout budget");
+                "pseudo-expanded ability detail was clipped");
+        if (pseudo[0] != '[' ||
+            pseudo[strlen(pseudo) - 1u] != ']')
+            return fail_test(
+                error, error_size,
+                "pseudo-expanded ability detail marker drifted");
         for (glyph = 0u; pseudo[glyph] != '\0'; ++glyph)
             if ((unsigned char)pseudo[glyph] < 32u ||
                 (unsigned char)pseudo[glyph] > 126u)

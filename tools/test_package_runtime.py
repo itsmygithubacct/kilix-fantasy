@@ -61,6 +61,7 @@ def main() -> int:
             ("--boss-catalog-test",),
             ("--character-story-test",),
             ("--air-travel-test",),
+            ("--localization-test",),
             ("--party-information-test",),
             ("--loadout-safety-test",),
             ("--input-test",),
@@ -70,6 +71,10 @@ def main() -> int:
             ("--audio-state-test",),
             ("--graphics-test",),
             ("--render-test", str(root / "runtime-render.ppm")),
+            (
+                "--localization-render-test",
+                str(root / "runtime-localization.ppm"),
+            ),
             (
                 "--cinematic-render-test",
                 str(root / "runtime-cinematic.ppm"),
@@ -82,8 +87,8 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=33 controls=1 telemetry=1 "
-        "audio=2 graphics=1 render=2"
+        "PASS package runtime version=1 simulation=34 controls=1 telemetry=1 "
+        "audio=2 graphics=1 render=3"
     )
     return 0
 

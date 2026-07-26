@@ -43,7 +43,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 BIN := kilix-fantasy
 RELEASE_VERSION := 0.8.0
 SRC := src/main.c src/input.c src/game.c src/render.c src/audio.c src/graphics.c \
-	src/cinematics.c src/profile.c src/telemetry.c
+	src/cinematics.c src/profile.c src/telemetry.c src/localization.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
@@ -63,6 +63,9 @@ CINEMATIC_LOCALE := content/locales/en-US/cinematics.json
 CINEMATIC_DERIVATIVES := assets/graphics/cinematics/derivatives.json
 CINEMATIC_COMPILER := tools/compile_cinematics.py
 CINEMATIC_HEADER := build/generated_cinematics.h
+LOCALIZATION_LOCALE := content/locales/en-US/game.json
+LOCALIZATION_COMPILER := tools/compile_localization.py
+LOCALIZATION_HEADER := build/generated_localization.h
 RELEASE_DIR := dist
 
 AUDIO_PROVIDER := rpg
@@ -85,7 +88,8 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
-build/%.o: src/%.c src/game.h src/input.h $(KILIX_TD_PUBLIC_HEADERS) \
+build/%.o: src/%.c src/game.h src/input.h src/localization.h \
+	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
 	$(KILIX_STORY_ROOT)/include/kilix_story.h \
@@ -95,16 +99,25 @@ build/%.o: src/%.c src/game.h src/input.h $(KILIX_TD_PUBLIC_HEADERS) \
 
 build/game.o: $(CAMPAIGN_HEADER)
 build/cinematics.o: $(CINEMATIC_HEADER)
+build/localization.o: $(LOCALIZATION_HEADER)
 
 $(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) \
-		$(CINEMATIC_INDEX) | build
+		$(CINEMATIC_INDEX) $(RULES_MANIFEST) $(LOCALIZATION_LOCALE) \
+		$(LOCALIZATION_COMPILER) | build
 	$(PYTHON) $(CAMPAIGN_COMPILER) \
-		--cinematic-index $(CINEMATIC_INDEX) $(CAMPAIGN_SOURCE) $@
+		--cinematic-index $(CINEMATIC_INDEX) \
+		--rules $(RULES_MANIFEST) --locale $(LOCALIZATION_LOCALE) \
+		$(CAMPAIGN_SOURCE) $@
 
 $(CINEMATIC_HEADER): $(CINEMATIC_INDEX) $(CINEMATIC_LOCALE) \
 		$(CINEMATIC_DERIVATIVES) $(CINEMATIC_COMPILER) | build
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) $@
+
+$(LOCALIZATION_HEADER): $(CAMPAIGN_SOURCE) $(RULES_MANIFEST) \
+		$(LOCALIZATION_LOCALE) $(LOCALIZATION_COMPILER) | build
+	$(PYTHON) $(LOCALIZATION_COMPILER) $(CAMPAIGN_SOURCE) \
+		$(RULES_MANIFEST) $(LOCALIZATION_LOCALE) $@
 
 build:
 	mkdir -p $@
@@ -147,12 +160,14 @@ test-headless: $(BIN) | build
 	./$(BIN) --boss-catalog-test
 	./$(BIN) --character-story-test
 	./$(BIN) --air-travel-test
+	./$(BIN) --localization-test
 	./$(BIN) --party-information-test
 	./$(BIN) --loadout-safety-test
 	./$(BIN) --input-test
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json
 	./$(BIN) --render-test build/skeleton.ppm
+	./$(BIN) --localization-render-test build/localization.ppm
 	./$(BIN) --cinematic-render-test build/cinematic.ppm
 	mkdir -p build/state-test
 	./$(BIN) --save-test "$(abspath build/state-test)"
@@ -163,9 +178,13 @@ test-headless: $(BIN) | build
 
 test-content: test-profiles test-world-graph test-scale test-compiler-negative
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only \
-		--cinematic-index $(CINEMATIC_INDEX) $(CAMPAIGN_SOURCE)
+		--cinematic-index $(CINEMATIC_INDEX) \
+		--rules $(RULES_MANIFEST) --locale $(LOCALIZATION_LOCALE) \
+		$(CAMPAIGN_SOURCE)
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
+	$(PYTHON) $(LOCALIZATION_COMPILER) $(CAMPAIGN_SOURCE) \
+		$(RULES_MANIFEST) $(LOCALIZATION_LOCALE) --check-only
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-catalog packaging/kilix-content.json $(BIN)

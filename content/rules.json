@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 33,
+  "contract_version": 34,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -445,8 +445,8 @@
       "pseudo_layout": {
         "mode": "ascii-expanded",
         "column_budget": 47,
-        "overflow": "bounded-truncation",
-        "audit": "party-information-test"
+        "overflow": "wrapped-complete",
+        "audit": "localization-test"
       }
     }
   },

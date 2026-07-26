@@ -169,12 +169,13 @@ active/reserve/scenario-party switching, semantic input, and byte-identical
 version-12 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `551e43c1`. Its 96-byte report freezes source-explained stats and XP to next level,
+CRC `2228ad40`. Its 96-byte report freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
 four ability orders, three exact filter semantics, visible-row focus, the
-explicit empty state, compact source codes, bounded ASCII pseudo-expansion,
+explicit empty state, compact source codes, complete wrapped ASCII
+pseudolocale expansion,
 legacy discovered/catalog defaults, and byte-identical version-12 browser
 cursor persistence. The
 catalog walk covers all 168 gear records, 32 spells, 18 summons, 29 signatures,
@@ -344,6 +345,14 @@ It freezes four controller-accessible pages, all 45 authored lead bindings,
 early and late non-linear branches, six-covenant progress, completed-route
 history, hidden unseen bestiary records, scan-gated details, discovered
 tutorials, transient save behavior, and a no-stale-critical-lead postgame.
+
+`test_localization.py` validates exact coverage for 1,997 stable runtime
+strings across dialogue, battle, equipment, and ability domains. Its negative
+cases reject missing or unknown IDs, source drift, unsupported glyphs,
+placeholder mismatch, insufficient plural coverage, and pseudolocale overflow.
+The runtime audit freezes catalog lookup, formatting, complete wrapping, and
+buffer-boundary behavior at CRC `b6324cb7`; a separate four-frame raster audit
+renders each domain's longest expanded value at CRC `b2230841`.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,

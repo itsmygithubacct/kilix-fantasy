@@ -1,5 +1,6 @@
 #include "game.h"
 #include "input.h"
+#include "localization.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -1252,6 +1253,47 @@ static void store_hash(uint8_t bytes[4], uint32_t value)
     bytes[3] = (uint8_t)(value >> 24);
 }
 
+static int localization_render_test(const char *path)
+{
+    ki_td_soft_renderer renderer = {0};
+    uint8_t frame_hashes[GAME_LOCALIZATION_DOMAIN_COUNT * 4u] = {0};
+    uint32_t hash;
+    int domain;
+    if (!path || !ki_td_soft_renderer_init(&renderer, 640, 480))
+        return EXIT_FAILURE;
+    for (domain = 0;
+         domain < GAME_LOCALIZATION_DOMAIN_COUNT; ++domain) {
+        uint32_t frame_hash;
+        if (!game_render_localization_stress(
+                &renderer, (game_localization_domain)domain)) {
+            ki_td_soft_renderer_destroy(&renderer);
+            return EXIT_FAILURE;
+        }
+        frame_hash = kilixstate_crc32(
+            renderer.rgba, renderer.rgba_size);
+        store_hash(frame_hashes + (size_t)domain * 4u, frame_hash);
+    }
+    hash = kilixstate_crc32(frame_hashes, sizeof frame_hashes);
+    if (!sr_write_ppm(ki_td_soft_canvas(&renderer), path)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_LOCALIZATION_RENDER_EXPECTED_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL localization-render hash expected=%08x actual=%08x\n",
+            GAME_LOCALIZATION_RENDER_EXPECTED_CRC, hash);
+        ki_td_soft_renderer_destroy(&renderer);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS localization-render game=%s size=%dx%d domains=4 "
+        "pseudo=longest-complete hash=%08x file=%s\n",
+        GAME_PROFILE.id, renderer.width, renderer.height, hash, path);
+    ki_td_soft_renderer_destroy(&renderer);
+    return EXIT_SUCCESS;
+}
+
 static bool append_report_word(
     uint8_t *report, size_t capacity, size_t *offset, uint32_t value)
 {
@@ -2324,6 +2366,30 @@ static int air_travel_test(void)
     return EXIT_SUCCESS;
 }
 
+static int localization_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_localization_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL localization: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_LOCALIZATION_EXPECTED_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL localization hash expected=%08x actual=%08x\n",
+            GAME_LOCALIZATION_EXPECTED_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS localization game=%s locale=en-US domains=4 "
+        "templates=4 plurals=2 glyphs=ascii pseudo=complete "
+        "overflow=reject hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int party_information_test(void)
 {
     char error[160];
@@ -2344,7 +2410,7 @@ static int party_information_test(void)
     (void)printf(
         "PASS party-information game=%s pages=6 lines=8 "
         "gear=168 spells=%d summons=18 commands=29 sorts=4 filters=3 "
-        "pseudo=bounded persistence=v12 hash=%08x\n",
+        "pseudo=complete-wrap persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, FANTASY_SPELL_COUNT, hash);
     return EXIT_SUCCESS;
 }
@@ -2612,9 +2678,10 @@ static void usage(const char *program)
         "--dungeon-kit-test | --town-service-test | "
         "--encounter-kit-test | --boss-catalog-test | "
         "--character-story-test | "
-        "--air-travel-test | "
+        "--air-travel-test | --localization-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
+        "--localization-render-test FILE | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
@@ -2688,6 +2755,8 @@ int main(int argc, char **argv)
         return character_story_test();
     if (argc == 2 && strcmp(argv[1], "--air-travel-test") == 0)
         return air_travel_test();
+    if (argc == 2 && strcmp(argv[1], "--localization-test") == 0)
+        return localization_test();
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)
         return party_information_test();
     if (argc == 2 && strcmp(argv[1], "--loadout-safety-test") == 0)
@@ -2700,6 +2769,9 @@ int main(int argc, char **argv)
         return controls_check(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--localization-render-test") == 0)
+        return localization_render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-render-test") == 0)
         return cinematic_render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--telemetry-test") == 0)

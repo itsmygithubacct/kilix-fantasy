@@ -7,6 +7,7 @@
 #include "kilix_top_down.h"
 #include "kilix_world.h"
 #include "kilix_world_top_down.h"
+#include "localization.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -109,7 +110,7 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x7bb649a4)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x6754dd55)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x80a0543f)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
@@ -140,7 +141,7 @@
 #define GAME_EXPECTED_BOSS_CATALOG_CRC UINT32_C(0x28e8147a)
 #define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0x2d16c908)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x551e43c1)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x2228ad40)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0x835da8b9)
@@ -2285,5 +2286,7 @@ bool game_graphics_selftest(size_t *loaded_resources);
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics);
+bool game_render_localization_stress(
+    ki_td_soft_renderer *renderer, game_localization_domain domain);
 
 #endif

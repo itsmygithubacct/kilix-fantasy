@@ -230,9 +230,21 @@ All primary content-scale targets and secondary scale goals are met.
   spell-only and page cursors decode as discovered/catalog while retaining
   their strategy, page, and spell.
   `--party-information-test` audits all 168 gear records, 32 spells, 18
-  summons, 29 signature commands, four orders, three filters, bounded
-  pseudo-expanded layout, and version-12 cursor continuation in a
-  deterministic 96-byte report at CRC `551e43c1`.
+  summons, 29 signature commands, four orders, three filters, complete
+  wrapped pseudolocale layout, and version-12 cursor continuation in a
+  deterministic 96-byte report at CRC `2228ad40`.
+- Runtime localization separates 1,997 stable authored strings into dialogue
+  (1,211), battle (260), equipment (336), and ability (190) domains, alongside
+  the 103 localized cinematic strings. The campaign compiler overlays the
+  validated `en-US` catalog before generating runtime data. Exact ID coverage,
+  printable-ASCII glyph support, named variables, singular/plural forms, and
+  complete vowel-expanded pseudolocale wrapping are build contracts. Dialogue,
+  battle, equipment, and ability layouts respectively reserve 38x5, 47x3,
+  38x3, and 47x3 characters and reject overflow instead of silently clipping.
+  `--localization-test` freezes the 96-byte catalog and formatter report at
+  CRC `b6324cb7`; `--localization-render-test` draws the longest expanded
+  string in every domain through the raster text path and freezes the combined
+  four-frame result at CRC `b2230841`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -435,15 +447,15 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 232
+must account for every media hash. `make test-release-clean` scans all 238
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
-policy over all 153 archive entries, 120 shipped media files, and fourteen
+policy over all 154 archive entries, 120 shipped media files, and fourteen
 shipped licenses.
-The game-local campaign and cinematic compilers validate their schemas,
-cross-references, localized copy, derivative checksums, and trigger links,
-then emit deterministic headers under `build/`; generated output is never
-checked in.
+The game-local campaign, cinematic, and localization compilers validate their
+schemas, cross-references, localized copy, stable string coverage, layout
+budgets, derivative checksums, and trigger links, then emit deterministic
+headers under `build/`; generated output is never checked in.
 `kilix-content` remains responsible only for immutable distribution metadata,
 not game logic or campaign schemas.
 
@@ -490,14 +502,15 @@ battle reward/eligibility/defeat coverage, protected-goods lifecycle checks,
 row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
-the complete party-information catalog and render audit,
+the complete party-information catalog and render audit, the 1,997-string
+localization compiler and four-domain runtime/render stress audits,
 the 132-case compiler rejection corpus covering
 all 34 authored record families, 82 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 33
+checksum/traversal rejection, byte-reproducible packaging, and 34
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
@@ -515,7 +528,10 @@ formation, cinematic, Chronicle, Protected Ledger, Field Guide, save previews,
 air routes, authored event,
 scripted cinematic, transformed world, two authored spell animations,
 high-contrast, and two missing-asset fallbacks, and enforces aggregate and
-standalone cinematic, loadout, and inventory goldens. Packages include approved
+standalone cinematic, loadout, and inventory goldens.
+The dedicated localization renderer additionally freezes the longest complete
+pseudolocale value in each of the four text domains.
+Packages include approved
 640x360 and 320x180
 cinematic derivatives and the validated scale dashboard while omitting the
 larger source masters.

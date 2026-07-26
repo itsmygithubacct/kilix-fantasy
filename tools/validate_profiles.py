@@ -909,8 +909,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 33,
-            "rules contract version must be 33")
+    require(document["contract_version"] == 34,
+            "rules contract version must be 34")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1303,8 +1303,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
         ability_pseudo == {
             "mode": "ascii-expanded",
             "column_budget": 47,
-            "overflow": "bounded-truncation",
-            "audit": "party-information-test",
+            "overflow": "wrapped-complete",
+            "audit": "localization-test",
         },
         "ability browser pseudo layout differs",
     )
@@ -1334,7 +1334,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         require(
             "game_menu_cycle_ability_sort(" in source_text and
             "game_menu_cycle_ability_filter(" in source_text and
-            "party_information_pseudo_expand(" in source_text,
+            "game_localization_pseudo(" in source_text,
             "ability browser runtime or layout audit is absent",
         )
     if campaign is not None:

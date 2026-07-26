@@ -70,6 +70,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             "assets/graphics/cinematics/index.json",
             "assets/graphics/cinematics/derivatives.json",
             "content/locales/en-US/cinematics.json",
+            "content/locales/en-US/game.json",
             "release-manifest.json",
             "SHA256SUMS",
         }
@@ -256,6 +257,9 @@ def verify(archive_path: Path) -> tuple[int, int]:
             cinematic_locale = json.loads(
                 archive.read("content/locales/en-US/cinematics.json")
             )
+            game_locale = json.loads(
+                archive.read("content/locales/en-US/game.json")
+            )
         except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             fail(f"invalid cinematic metadata: {exc}")
         if (
@@ -285,6 +289,26 @@ def verify(archive_path: Path) -> tuple[int, int]:
             or not isinstance(cinematic_locale.get("strings"), dict)
         ):
             fail("cinematic locale identity mismatch")
+        if (
+            not isinstance(game_locale, dict)
+            or game_locale.get("schema_version") != 1
+            or game_locale.get("game") != "kilix-fantasy"
+            or game_locale.get("locale") != "en-US"
+            or game_locale.get("glyphs") != "ascii-printable-32-126"
+            or not isinstance(game_locale.get("strings"), dict)
+            or len(game_locale["strings"]) != 1997
+            or not isinstance(game_locale.get("templates"), list)
+            or len(game_locale["templates"]) != 4
+            or any(
+                not isinstance(identifier, str)
+                or not isinstance(value, str)
+                or not value
+                or any(ord(character) < 32 or ord(character) > 126
+                       for character in value)
+                for identifier, value in game_locale["strings"].items()
+            )
+        ):
+            fail("runtime locale identity or glyph contract mismatch")
         indexed_scenes = cinematic_index.get("scenes")
         derivative_scenes = derivatives.get("scenes")
         if (

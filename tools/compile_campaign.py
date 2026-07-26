@@ -3379,7 +3379,9 @@ def load_campaign(
     return data
 
 
-def render_header(data: dict, source: Path) -> str:
+def render_header(
+    data: dict, source: Path, locale_sha256: str | None = None
+) -> str:
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     zone_indexes = {
         zone["id"]: index for index, zone in enumerate(data["zones"])
@@ -3521,6 +3523,12 @@ def render_header(data: dict, source: Path) -> str:
         "static const fantasy_signature_command_data "
         "FANTASY_SIGNATURE_COMMANDS[FANTASY_SIGNATURE_COMMAND_COUNT] = {",
     ]
+    if locale_sha256 is not None:
+        lines.insert(
+            4,
+            "#define FANTASY_CAMPAIGN_LOCALE_SHA256 "
+            f"{c_string(locale_sha256)}",
+        )
     for command in data["commands"]:
         flag_expression = " | ".join(
             COMMAND_FLAGS[flag] for flag in command["flags"]
@@ -4197,19 +4205,40 @@ def write_atomic(path: Path, contents: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cinematic-index", type=Path, required=True)
+    parser.add_argument("--rules", type=Path)
+    parser.add_argument("--locale", type=Path)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", nargs="?", type=Path)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
+    if (args.rules is None) != (args.locale is None):
+        parser.error("--rules and --locale must be provided together")
     cinematic_ids = load_cinematic_ids(args.cinematic_index)
     data = load_campaign(args.source, cinematic_ids)
+    locale_sha256 = None
+    if args.locale is not None and args.rules is not None:
+        from compile_localization import (
+            apply_localized_strings,
+            load_localization,
+            load_object,
+        )
+        localization = load_localization(
+            args.source, args.rules, args.locale
+        )
+        apply_localized_strings(
+            data,
+            load_object(args.rules, "rules"),
+            localization["records"],
+        )
+        locale_sha256 = localization["locale_sha256"]
     if args.check_only:
         print(f"PASS campaign id={data['campaign_id']} zones={len(data['zones'])} "
-              f"events={len(data['events'])} encounters={len(data['encounters'])}")
+              f"events={len(data['events'])} encounters={len(data['encounters'])}"
+              f"{' locale=en-US' if locale_sha256 is not None else ''}")
         return 0
     if args.output is None:
         parser.error("output is required unless --check-only is used")
-    output = render_header(data, args.source)
+    output = render_header(data, args.source, locale_sha256)
     write_atomic(args.output, output)
     print(f"COMPILED campaign {args.source} -> {args.output}")
     return 0

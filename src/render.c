@@ -1,4 +1,5 @@
 #include "game.h"
+#include "localization.h"
 
 #include "kilix_ui.h"
 
@@ -1631,22 +1632,6 @@ static void draw_air_destinations(
         GAME_PROFILE.wall, 1);
 }
 
-static void split_dialogue(const char *message, char first[32], char second[32])
-{
-    size_t length = strlen(message);
-    size_t split = length < 25u ? length : 25u;
-    size_t next;
-    if (split < length) {
-        size_t cursor = split;
-        while (cursor > 12u && message[cursor] != ' ') cursor--;
-        if (cursor > 12u) split = cursor;
-    }
-    (void)snprintf(first, 32u, "%.*s", (int)split, message);
-    next = split;
-    while (next < length && message[next] == ' ') next++;
-    (void)snprintf(second, 32u, "%.25s", message + next);
-}
-
 static void draw_dialogue(ki_td_soft_renderer *renderer,
                           const ki_td_view *view,
                           const game_state *game,
@@ -1654,9 +1639,12 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
 {
     static const int party_portraits[FANTASY_PARTY_COUNT] = {0, 2, 1, 3};
     char header[40];
-    char first[32];
-    char second[32];
-    const char *lines[2];
+    char wrapped[GAME_LOCALIZATION_MAX_LINES]
+                [GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+    const char *lines[GAME_LOCALIZATION_MAX_LINES] = {0};
+    size_t line_count;
+    size_t line;
+    bool complete = false;
     ki_td_rgba8 portrait_image = {0};
     kilix_ui_style style =
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
@@ -1664,26 +1652,38 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
                    party_portraits[(game->dialogue_event > 0 ?
                                     game->dialogue_event - 1 : 0) %
                                    FANTASY_PARTY_COUNT];
-    if (game->event_script >= 0)
-        (void)snprintf(header, sizeof header,
-                       "AUTHORED SCENE // STEP %d", game->event_pc);
-    else
+    if (game->event_script >= 0) {
+        if (!game_localization_format(
+                "dialogue.scene-step", game->event_pc,
+                NULL, 0u, header, sizeof header))
+            (void)snprintf(
+                header, sizeof header,
+                "AUTHORED SCENE // STEP %d", game->event_pc);
+    } else {
         (void)snprintf(header, sizeof header, "CHRONICLE %d/3",
                        game->dialogue_line + 1);
-    split_dialogue(game->message, first, second);
-    lines[0] = first;
-    lines[1] = second;
+    }
+    line_count = game_localization_wrap(
+        game->message, 38u, GAME_LOCALIZATION_MAX_LINES,
+        wrapped, &complete);
+    if (!complete || line_count == 0u) {
+        (void)snprintf(
+            wrapped[0], sizeof wrapped[0], "%.38s", game->message);
+        line_count = 1u;
+    }
+    for (line = 0u; line < line_count; ++line)
+        lines[line] = wrapped[line];
     (void)game_graphics_cell(graphics, GAME_ATLAS_PORTRAITS, portrait,
                              game->dialogue_line > 0 ? 1 : 0,
                              &portrait_image);
     style.panel_color = present_color(game, GAME_PROFILE.panel,
                                       UINT32_C(0x142d4f));
     style.padding = 4;
-    style.row_height = 14;
+    style.row_height = 12;
     kilix_ui_draw_dialogue(
-        renderer, view, (ki_td_rect){25, 103, 270, 60}, &style, NULL,
+        renderer, view, (ki_td_rect){8, 54, 304, 110}, &style, NULL,
         ki_td_rgba8_is_valid(&portrait_image) ? &portrait_image : NULL,
-        header, lines, second[0] != '\0' ? 2u : 1u,
+        header, lines, line_count,
         game->prompt_device == GAME_PROMPT_CONTROLLER ?
         "A CONTINUE  B SKIP" : "ENTER CONTINUE  ESC SKIP");
 }
@@ -1757,34 +1757,14 @@ static void draw_event_wait(ki_td_soft_renderer *renderer,
         GAME_PROFILE.wall, 1);
 }
 
-static size_t wrap_text(const char *text, char lines[][40],
+static size_t wrap_text(
+                        const char *text,
+                        char lines[][GAME_LOCALIZATION_LINE_BYTES],
                         size_t capacity, size_t width)
 {
-    size_t count = 0u;
-    size_t cursor = 0u;
-    size_t length;
-    if (!text || !lines || capacity == 0u || width == 0u || width >= 40u)
-        return 0u;
-    length = strlen(text);
-    while (cursor < length && count < capacity) {
-        size_t remaining;
-        size_t take;
-        while (cursor < length && text[cursor] == ' ') cursor++;
-        if (cursor >= length) break;
-        remaining = length - cursor;
-        take = remaining < width ? remaining : width;
-        if (take < remaining) {
-            size_t split = take;
-            while (split > width / 2u && text[cursor + split] != ' ')
-                split--;
-            if (split > width / 2u) take = split;
-        }
-        (void)snprintf(lines[count], 40u, "%.*s", (int)take, text + cursor);
-        cursor += take;
-        while (cursor < length && text[cursor] == ' ') cursor++;
-        count++;
-    }
-    return count;
+    bool complete = false;
+    return game_localization_wrap(
+        text, width, capacity, lines, &complete);
 }
 
 static void draw_field_guide(
@@ -1800,7 +1780,7 @@ static void draw_field_guide(
         (game_field_guide_page)game->field_guide_page;
     game_field_guide_view entry;
     char line[56];
-    char lines[5][40] = {{0}};
+    char lines[5][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
     size_t line_count;
     int count = game_field_guide_entry_count(game, page);
     int start = game->field_guide_cursor - 3;
@@ -1906,7 +1886,7 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char title[48];
     char header[48];
-    char lines[4][40] = {{0}};
+    char lines[4][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
     size_t line_count;
     size_t index;
     bool have_image =
@@ -1984,7 +1964,7 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
         game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
     sr_canvas *canvas = ki_td_soft_canvas(renderer);
     char label[64];
-    char lines[4][40] = {{0}};
+    char lines[4][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
     size_t line_count;
     size_t index;
     uint32_t accent =
@@ -2051,7 +2031,7 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
     int selected =
         count > 0 ? game_inventory_item_at(game, game->menu_index) : -1;
     char label[80];
-    char lines[3][40] = {{0}};
+    char lines[3][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
     size_t line_count;
     size_t line;
     int row;
@@ -2127,7 +2107,7 @@ static void draw_protected_ledger(ki_td_soft_renderer *renderer,
         game_protected_record_description(kind, game->menu_slot) :
         "This protected record has not been discovered.";
     char label[72];
-    char lines[3][40] = {{0}};
+    char lines[3][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
     size_t line_count;
     size_t line_index;
     int index;
@@ -2214,6 +2194,94 @@ bool game_fit_view(const game_state *game, int framebuffer_width,
             spec.fit_bounds.height = constrained_height;
     }
     return ki_td_view_fit(view, &spec);
+}
+
+bool game_render_localization_stress(
+    ki_td_soft_renderer *renderer, game_localization_domain domain)
+{
+    static const char *const domain_names[
+        GAME_LOCALIZATION_DOMAIN_COUNT] = {
+        "DIALOGUE", "BATTLE", "EQUIPMENT", "ABILITY"
+    };
+    game_state game;
+    ki_td_view view;
+    sr_canvas *canvas;
+    kilix_ui_style style;
+    char id[128];
+    char pseudo[256];
+    char label[96];
+    char wrapped[GAME_LOCALIZATION_MAX_LINES]
+                [GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+    char id_lines[3][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+    size_t columns;
+    size_t lines;
+    size_t line_count;
+    size_t id_line_count;
+    size_t index;
+    bool complete = false;
+    bool id_complete = false;
+    if (
+        !renderer ||
+        !game_localization_layout(domain, &columns, &lines) ||
+        !game_localization_stress_sample(
+            domain, id, sizeof id, pseudo, sizeof pseudo)
+    )
+        return false;
+    game_init(&game);
+    game.accessibility_mode = 1;
+    if (!game_fit_view(
+            &game, ki_td_soft_width(renderer),
+            ki_td_soft_height(renderer), &view))
+        return false;
+    line_count = game_localization_wrap(
+        pseudo, columns, lines, wrapped, &complete);
+    id_line_count = game_localization_wrap(
+        id, 47u, 3u, id_lines, &id_complete);
+    if (
+        !complete || line_count == 0u ||
+        !id_complete || id_line_count == 0u
+    )
+        return false;
+    style = game_ui_style(
+        &game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    style.panel_alpha = 0.995f;
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    kilix_ui_draw_panel(
+        renderer, &view, (ki_td_rect){8, 8, 304, 224},
+        &style, NULL);
+    canvas = ki_td_soft_canvas(renderer);
+    (void)snprintf(
+        label, sizeof label, "PSEUDO LAYOUT // %s",
+        domain_names[domain]);
+    text_at(
+        canvas, &view, 18.0f, 17.0f, label,
+        GAME_PROFILE.accent, 1);
+    (void)snprintf(
+        label, sizeof label, "%zu COLUMNS x %zu LINES // COMPLETE",
+        columns, lines);
+    text_at(
+        canvas, &view, 18.0f, 32.0f, label,
+        GAME_PROFILE.wall, 1);
+    for (index = 0u; index < line_count; ++index)
+        text_at(
+            canvas, &view, 18.0f,
+            52.0f + (float)index * 16.0f,
+            wrapped[index], GAME_PROFILE.text, 1);
+    text_at(
+        canvas, &view, 18.0f, 145.0f,
+        "STABLE STRING ID", GAME_PROFILE.accent, 1);
+    for (index = 0u; index < id_line_count; ++index)
+        text_at(
+            canvas, &view, 18.0f,
+            161.0f + (float)index * 13.0f,
+            id_lines[index], GAME_PROFILE.text, 1);
+    (void)snprintf(
+        label, sizeof label, "GLYPHS ASCII 32-126 // %zu BYTES",
+        strlen(pseudo));
+    text_at(
+        canvas, &view, 18.0f, 213.0f, label,
+        GAME_PROFILE.wall, 1);
+    return ki_td_soft_pack_rgba(renderer) != NULL;
 }
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
@@ -2314,7 +2382,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     (void)snprintf(message, sizeof message, "%.119s", game->message);
     if (game->mode != GAME_MODE_ENCOUNTER &&
         strncmp(message, "Victory:", 8u) == 0) {
-        char lines[3][40] = {{0}};
+        char lines[3][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
         size_t line_count = wrap_text(message, lines, 3u, 38u);
         size_t line;
         for (line = 0u; line < line_count; ++line)
