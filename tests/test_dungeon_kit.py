@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "b04952ef"
+EXPECTED_CRC = "5f107341"
 
 
 class DungeonKitTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class DungeonKitTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS dungeon-kit game=kilix-fantasy templates=1 "
-            "interactions=8 boss=resumable "
+            "template-interactions=8 interior-routes=160 boss=resumable "
             "recovery=checkpoint-shortcut "
             f"hash={EXPECTED_CRC}\n",
         )

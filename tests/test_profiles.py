@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 1029)
+        self.assertEqual(report["stable_ids"], 1195)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 23)
+        self.assertEqual(report["contract_version"], 24)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)

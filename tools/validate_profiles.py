@@ -54,7 +54,7 @@ COLLECTION_COUNTS = {
     "summon": 18,
     "gear": 168,
     "item": 80,
-    "zone": 17,
+    "zone": 97,
     "enemy": 100,
     "formation": 160,
     "vehicle": 4,
@@ -64,8 +64,8 @@ COLLECTION_COUNTS = {
     "service": 41,
     "sidequest": 12,
     "script": 43,
-    "event": 168,
-    "story_flag": 90,
+    "event": 248,
+    "story_flag": 96,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -753,8 +753,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 23,
-            "rules contract version must be 23")
+    require(document["contract_version"] == 24,
+            "rules contract version must be 24")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1798,8 +1798,10 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 not isinstance(service_index, bool)
                 for service_index in shop_event_service_indexes
             ) and
-            sorted(shop_event_service_indexes) ==
-            sorted(shop_service_indexes),
+            Counter(shop_event_service_indexes) == {
+                service_index: 2
+                for service_index in shop_service_indexes
+            },
             "campaign regional shop event bindings differ",
         )
         shop_ranges: list[tuple[int, int]] = []
@@ -1818,10 +1820,40 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 isinstance(count, int) and not isinstance(count, bool) and
                 count > 0 and 0 <= start <= len(campaign_shop) - count and
                 isinstance(service_worlds, list) and
-                len(service_worlds) == 1 and len(bound_events) == 1,
+                len(service_worlds) == 1 and len(bound_events) == 2,
                 "campaign regional shop range or binding differs",
             )
-            event = bound_events[0]
+            hub_events = [
+                event for event in bound_events
+                if (
+                    isinstance(event.get("zone"), int)
+                    and not isinstance(event["zone"], bool)
+                    and 0 <= event["zone"] < len(campaign_zones)
+                    and (
+                        "zone." +
+                        campaign_zones[event["zone"]].get("id", "")
+                    ) in REGIONAL_SHOP_HUB_ZONES
+                )
+            ]
+            interior_events = [
+                event for event in bound_events
+                if (
+                    isinstance(event.get("zone"), int)
+                    and not isinstance(event["zone"], bool)
+                    and 0 <= event["zone"] < len(campaign_zones)
+                    and campaign_zones[event["zone"]].get("kind") ==
+                        "minor-interior"
+                )
+            ]
+            require(
+                len(hub_events) == 1 and len(interior_events) == 1
+                and all(
+                    event.get("worlds") == service_worlds
+                    for event in bound_events
+                ),
+                "campaign regional shop hub/interior binding differs",
+            )
+            event = hub_events[0]
             event_worlds = event.get("worlds")
             zone_index = event.get("zone")
             require(
@@ -2799,7 +2831,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "world transformation domains",
     )
     require(
-        transformation["zone_variant_count"] == 51,
+        transformation["zone_variant_count"] == 291,
         "world transformation variant count differs",
     )
     require_exact_list(
@@ -2834,7 +2866,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "campaign world states differ from the transformation contract",
         )
         require(
-            isinstance(zones, list) and len(zones) == 17 and
+            isinstance(zones, list) and len(zones) == 97 and
             sum(
                 len(zone.get("variants", []))
                 for zone in zones if isinstance(zone, dict)

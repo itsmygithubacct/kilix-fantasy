@@ -7,23 +7,27 @@ the Sky Archive, and the multipart Crowned Wyrm, then through the Open Margin
 and Census of Rain into three Manyroad scenarios, ten settlement covenants,
 the Last Atlas confrontation, three eligibility-based endings, a traversable
 postgame, and twelve optional character stories spanning the permanent roster.
-Broader content-scale production remains in progress.
+All primary content-scale targets are met; broader boss coverage remains in
+progress.
 
 ## Implemented campaign and RPG systems
 
-- Seventeen authored overworld, town, dungeon, and interior zones each have
-  Crowned, Overprint, and Manyroad variants. Collision, gated exits, 32
-  encounter regions, treasures, hazards, doors, shortcuts, landing markers,
-  puzzles, 41 services, waystones, dialogue, and scripted battles all come
-  from campaign data. Thirty regional shop inventories cover all ten hubs in
-  every world variant and uniquely partition 239 authored listings.
+- Seventeen authored overworld, town, dungeon, and major interior zones plus
+  80 physical minor interiors produce 97 zones and 291 Crowned, Overprint,
+  and Manyroad variants. Collision, gated exits, 32 encounter regions,
+  treasures, hazards, doors, shortcuts, landing markers, puzzles, 41 services,
+  waystones, dialogue, and scripted battles all come from campaign data.
+  The minor interiors provide 30 shops, 11 service and recovery rooms, six
+  treasure rooms, and 33 story rooms, each with a unique map, content anchor,
+  and paired entrance and exit. Thirty regional shop inventories cover all ten
+  hubs in every world variant and uniquely partition 239 authored listings.
 - The Rootglass Relay is the first reusable dungeon template: eight authored
   interaction roles bind a treasure, unprompted secret, switch, gated door,
   nonlethal floor hazard, one-way relay, prerequisite puzzle, and reusable
   return shortcut to an encounter region, scripted boss, checkpoint, and
   recovery route. Step and action semantics, persistence, collision changes,
   safe relocation, and save/load continuation are data-driven.
-  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `b04952ef`.
+  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `5f107341`.
 - Lumen Crowned is the first reusable town template. Its five ordered roles
   bind a shop, paid inn, information board, progression-gated formation desk,
   and free waystone to authored map events and service records. Shops expose
@@ -32,9 +36,10 @@ Broader content-scale production remains in progress.
   first-compatible-member equipment preview. Sales accept ordinary items and
   unequipped shop gear only; equipped gear and protected records never enter
   the listing. The regional network requires exactly one world-matched shop
-  event per hub and variant, with no overlapping or unreachable inventory
-  ranges. `--town-service-test` freezes the 144-byte transaction, network,
-  progression, recovery, and save-v12 cursor audit at CRC `8c14fcfe`.
+  event per hub and variant plus one physical interior counter for every shop
+  service, with no overlapping or unreachable inventory ranges.
+  `--town-service-test` freezes the 144-byte transaction, network, progression,
+  recovery, and save-v12 cursor audit at CRC `a6d572ee`.
 - Glassfin Shoals is the first reusable encounter template. Its five roles bind
   patrol, advantage, hazard, crossfire, and boss encounters to all five
   formation families, a prerequisite clue, an optional scripted boss, a
@@ -42,7 +47,7 @@ Broader content-scale production remains in progress.
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
   resumable battle, version-12 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `7a557d25`.
+  packaged enemy-atlas mappings at CRC `025c263b`.
 - Every permanent hero has an optional Manyroad character story. Each of the
   twelve scenes is anchored near a visible story marker, opens after the Pale
   Orchard reunion and any relevant recruitment, offers two authored responses
@@ -53,7 +58,7 @@ Broader content-scale production remains in progress.
   `--character-story-test` freezes discoverability, prerequisite rejection,
   both choices, skip equivalence, replay idempotence, all twelve art
   lock/unlock and battle paths, and version-12 choice and art continuation at
-  CRC `e0abb9c2`.
+  CRC `46ece5e1`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -67,9 +72,9 @@ Broader content-scale production remains in progress.
   version-12 persistence in a deterministic 64-byte replay at CRC `c4ea9074`.
 - Every world/zone variant selects its authored topology, settlement name,
   encounter region, service set, backdrop, and one of eight original
-  procedural music loops. `--world-transform-test` walks all 51 variants,
+  procedural music loops. `--world-transform-test` walks all 291 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `59646448`; current and version-10 saves retain the transformed world,
+  at CRC `715ce42e`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -81,7 +86,7 @@ Broader content-scale production remains in progress.
   completion, world variant, and objective progress into four local variables;
   story flags and local values provide the two direct branch families.
   `--event-state-test` freezes all eight condition families, six inspection
-  kinds, 30 operations, and exact version-12 continuation at CRC `4f1df225`.
+  kinds, 30 operations, and exact version-12 continuation at CRC `8410fd87`.
   Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
@@ -101,7 +106,7 @@ Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `e299fed0`, alongside
+  and scripted-outcome save/resume behavior at CRC `dee2a4dc`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -342,26 +347,27 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,029 stable IDs, including
+portable packages. The rules manifest freezes 1,195 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
-The current audit meets 16 of 17 primary targets, including 48 weapons, 72
+The current audit meets all 17 primary targets, including 80 physical minor
+interiors, 48 weapons, 72
 defensive gear records, 48 relics, 80 goods, 30 shop inventories, 53 spells
 and signature arts, 100 classified enemy records, 160 formations, and 26
 optional sequences; every enemy appears in combat, every
 formation is reachable from a region or authored event, every regional shop
 range is reachable and disjoint, and all twelve permanent heroes have a bound
 character story and secondary art.
-`make test-scale` reports current progress without treating incomplete scale as
-a release failure; the dashboard is also validated inside portable packages.
+`make test-scale` reports exact target and subtarget progress; the dashboard is
+also validated inside portable packages.
 The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 227
+must account for every media hash. `make test-release-clean` scans all 228
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -407,7 +413,8 @@ make package
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
 the 95-requirement profile report, the data-derived pre/post world solver and
-51-variant runtime transformation/migration matrix,
+291-variant runtime transformation/migration matrix plus the 80-map,
+240-variant minor-interior traversal and continuation audit,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
 save fixtures, enforced render/state goldens, strict Clang, ASan/UBSan,
 schema-negative tests, deterministic five-family special-sequence replay,
@@ -422,8 +429,8 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and
-extracted-package smoke tests. The clean-release rejection matrix rebuilds
+checksum/traversal rejection, byte-reproducible packaging, and 27
+extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
 rejected after ordinary checksums pass.

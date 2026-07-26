@@ -67,22 +67,647 @@
       {"id": "site.meridian-covenant", "zone": "meridian-commons", "event": "event.covenant-meridian"}
     ],
     "interiors": [
-      {"id": "interior.rootglass-relay-antechamber", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-one-way"},
-      {"id": "interior.rootglass-north-switch-gallery", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-north-switch"},
-      {"id": "interior.rootglass-relay-cache-alcove", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-cache"},
-      {"id": "interior.rootglass-glass-door-landing", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-door"},
-      {"id": "interior.rootglass-splinter-run", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-hazard"},
-      {"id": "interior.rootglass-whisper-niche", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-whisper"},
-      {"id": "interior.rootglass-answer-plate", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-puzzle"},
-      {"id": "interior.rootglass-waystone-chamber", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-waystone"},
-      {"id": "interior.rootglass-warden-vault", "zone": "rootglass-hollow", "anchor": "event.rootglass-relay-warden"},
-      {"id": "interior.rootglass-return-fold", "zone": "rootglass-hollow", "anchor": "interaction.rootglass-relay-shortcut"},
-      {"id": "interior.lumen-mallow-and-steel", "zone": "lumen-village", "anchor": "event.lumen-travel-shop"},
-      {"id": "interior.lumen-hearth-room", "zone": "lumen-village", "anchor": "event.lumen-inn"},
-      {"id": "interior.lumen-route-board", "zone": "lumen-village", "anchor": "event.lumen-route-board"},
-      {"id": "interior.lumen-formation-desk", "zone": "lumen-village", "anchor": "event.lumen-formation"},
-      {"id": "interior.lumen-waystone-alcove", "zone": "lumen-village", "anchor": "event.lumen-waystone"}
-    ],
+        {
+          "id": "interior.rootglass-relay-antechamber",
+          "zone": "minor-rootglass-relay-antechamber",
+          "anchor": "event.interior-rootglass-relay-antechamber",
+          "entrance": "interaction.enter-minor-rootglass-relay-antechamber",
+          "exit": "interaction.leave-minor-rootglass-relay-antechamber",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-north-switch-gallery",
+          "zone": "minor-rootglass-north-switch-gallery",
+          "anchor": "event.interior-rootglass-north-switch-gallery",
+          "entrance": "interaction.enter-minor-rootglass-north-switch-gallery",
+          "exit": "interaction.leave-minor-rootglass-north-switch-gallery",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-relay-cache-alcove",
+          "zone": "minor-rootglass-relay-cache-alcove",
+          "anchor": "event.interior-rootglass-relay-cache-alcove",
+          "entrance": "interaction.enter-minor-rootglass-relay-cache-alcove",
+          "exit": "interaction.leave-minor-rootglass-relay-cache-alcove",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.rootglass-glass-door-landing",
+          "zone": "minor-rootglass-glass-door-landing",
+          "anchor": "event.interior-rootglass-glass-door-landing",
+          "entrance": "interaction.enter-minor-rootglass-glass-door-landing",
+          "exit": "interaction.leave-minor-rootglass-glass-door-landing",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-splinter-run",
+          "zone": "minor-rootglass-splinter-run",
+          "anchor": "event.interior-rootglass-splinter-run",
+          "entrance": "interaction.enter-minor-rootglass-splinter-run",
+          "exit": "interaction.leave-minor-rootglass-splinter-run",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-whisper-niche",
+          "zone": "minor-rootglass-whisper-niche",
+          "anchor": "event.interior-rootglass-whisper-niche",
+          "entrance": "interaction.enter-minor-rootglass-whisper-niche",
+          "exit": "interaction.leave-minor-rootglass-whisper-niche",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-answer-plate",
+          "zone": "minor-rootglass-answer-plate",
+          "anchor": "event.interior-rootglass-answer-plate",
+          "entrance": "interaction.enter-minor-rootglass-answer-plate",
+          "exit": "interaction.leave-minor-rootglass-answer-plate",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-waystone-chamber",
+          "zone": "minor-rootglass-waystone-chamber",
+          "anchor": "event.interior-rootglass-waystone-chamber",
+          "entrance": "interaction.enter-minor-rootglass-waystone-chamber",
+          "exit": "interaction.leave-minor-rootglass-waystone-chamber",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-warden-vault",
+          "zone": "minor-rootglass-warden-vault",
+          "anchor": "event.interior-rootglass-warden-vault",
+          "entrance": "interaction.enter-minor-rootglass-warden-vault",
+          "exit": "interaction.leave-minor-rootglass-warden-vault",
+          "role": "story"
+        },
+        {
+          "id": "interior.rootglass-return-fold",
+          "zone": "minor-rootglass-return-fold",
+          "anchor": "event.interior-rootglass-return-fold",
+          "entrance": "interaction.enter-minor-rootglass-return-fold",
+          "exit": "interaction.leave-minor-rootglass-return-fold",
+          "role": "story"
+        },
+        {
+          "id": "interior.lumen-mallow-and-steel",
+          "zone": "minor-lumen-mallow-and-steel",
+          "anchor": "event.interior-lumen-mallow-and-steel",
+          "entrance": "interaction.enter-minor-lumen-mallow-and-steel",
+          "exit": "interaction.leave-minor-lumen-mallow-and-steel",
+          "role": "shop"
+        },
+        {
+          "id": "interior.lumen-hearth-room",
+          "zone": "minor-lumen-hearth-room",
+          "anchor": "event.interior-lumen-hearth-room",
+          "entrance": "interaction.enter-minor-lumen-hearth-room",
+          "exit": "interaction.leave-minor-lumen-hearth-room",
+          "role": "service"
+        },
+        {
+          "id": "interior.lumen-route-board",
+          "zone": "minor-lumen-route-board",
+          "anchor": "event.interior-lumen-route-board",
+          "entrance": "interaction.enter-minor-lumen-route-board",
+          "exit": "interaction.leave-minor-lumen-route-board",
+          "role": "service"
+        },
+        {
+          "id": "interior.lumen-formation-desk",
+          "zone": "minor-lumen-formation-desk",
+          "anchor": "event.interior-lumen-formation-desk",
+          "entrance": "interaction.enter-minor-lumen-formation-desk",
+          "exit": "interaction.leave-minor-lumen-formation-desk",
+          "role": "service"
+        },
+        {
+          "id": "interior.lumen-waystone-alcove",
+          "zone": "minor-lumen-waystone-alcove",
+          "anchor": "event.interior-lumen-waystone-alcove",
+          "entrance": "interaction.enter-minor-lumen-waystone-alcove",
+          "exit": "interaction.leave-minor-lumen-waystone-alcove",
+          "role": "service"
+        },
+        {
+          "id": "interior.route-exchange",
+          "zone": "minor-route-exchange",
+          "anchor": "event.interior-route-exchange",
+          "entrance": "interaction.enter-minor-route-exchange",
+          "exit": "interaction.leave-minor-route-exchange",
+          "role": "shop"
+        },
+        {
+          "id": "interior.archive-information",
+          "zone": "minor-archive-information",
+          "anchor": "event.interior-archive-information",
+          "entrance": "interaction.enter-minor-archive-information",
+          "exit": "interaction.leave-minor-archive-information",
+          "role": "service"
+        },
+        {
+          "id": "interior.relay-formation",
+          "zone": "minor-relay-formation",
+          "anchor": "event.interior-relay-formation",
+          "entrance": "interaction.enter-minor-relay-formation",
+          "exit": "interaction.leave-minor-relay-formation",
+          "role": "service"
+        },
+        {
+          "id": "interior.waystone",
+          "zone": "minor-waystone",
+          "anchor": "event.interior-waystone",
+          "entrance": "interaction.enter-minor-waystone",
+          "exit": "interaction.leave-minor-waystone",
+          "role": "service"
+        },
+        {
+          "id": "interior.bracken-supply",
+          "zone": "minor-bracken-supply",
+          "anchor": "event.interior-bracken-supply",
+          "entrance": "interaction.enter-minor-bracken-supply",
+          "exit": "interaction.leave-minor-bracken-supply",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bracken-rest",
+          "zone": "minor-bracken-rest",
+          "anchor": "event.interior-bracken-rest",
+          "entrance": "interaction.enter-minor-bracken-rest",
+          "exit": "interaction.leave-minor-bracken-rest",
+          "role": "service"
+        },
+        {
+          "id": "interior.sable-chandler",
+          "zone": "minor-sable-chandler",
+          "anchor": "event.interior-sable-chandler",
+          "entrance": "interaction.enter-minor-sable-chandler",
+          "exit": "interaction.leave-minor-sable-chandler",
+          "role": "shop"
+        },
+        {
+          "id": "interior.meridian-records",
+          "zone": "minor-meridian-records",
+          "anchor": "event.interior-meridian-records",
+          "entrance": "interaction.enter-minor-meridian-records",
+          "exit": "interaction.leave-minor-meridian-records",
+          "role": "service"
+        },
+        {
+          "id": "interior.meridian-clinic",
+          "zone": "minor-meridian-clinic",
+          "anchor": "event.interior-meridian-clinic",
+          "entrance": "interaction.enter-minor-meridian-clinic",
+          "exit": "interaction.leave-minor-meridian-clinic",
+          "role": "service"
+        },
+        {
+          "id": "interior.mosswake-supply",
+          "zone": "minor-mosswake-supply",
+          "anchor": "event.interior-mosswake-supply",
+          "entrance": "interaction.enter-minor-mosswake-supply",
+          "exit": "interaction.leave-minor-mosswake-supply",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orrery-supply",
+          "zone": "minor-orrery-supply",
+          "anchor": "event.interior-orrery-supply",
+          "entrance": "interaction.enter-minor-orrery-supply",
+          "exit": "interaction.leave-minor-orrery-supply",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bellweather-supply",
+          "zone": "minor-bellweather-supply",
+          "anchor": "event.interior-bellweather-supply",
+          "entrance": "interaction.enter-minor-bellweather-supply",
+          "exit": "interaction.leave-minor-bellweather-supply",
+          "role": "shop"
+        },
+        {
+          "id": "interior.emberstep-supply",
+          "zone": "minor-emberstep-supply",
+          "anchor": "event.interior-emberstep-supply",
+          "entrance": "interaction.enter-minor-emberstep-supply",
+          "exit": "interaction.leave-minor-emberstep-supply",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orchard-recovery",
+          "zone": "minor-orchard-recovery",
+          "anchor": "event.interior-orchard-recovery",
+          "entrance": "interaction.enter-minor-orchard-recovery",
+          "exit": "interaction.leave-minor-orchard-recovery",
+          "role": "service"
+        },
+        {
+          "id": "interior.lumen-anchor-market",
+          "zone": "minor-lumen-anchor-market",
+          "anchor": "event.interior-lumen-anchor-market",
+          "entrance": "interaction.enter-minor-lumen-anchor-market",
+          "exit": "interaction.leave-minor-lumen-anchor-market",
+          "role": "shop"
+        },
+        {
+          "id": "interior.lumen-common-stall",
+          "zone": "minor-lumen-common-stall",
+          "anchor": "event.interior-lumen-common-stall",
+          "entrance": "interaction.enter-minor-lumen-common-stall",
+          "exit": "interaction.leave-minor-lumen-common-stall",
+          "role": "shop"
+        },
+        {
+          "id": "interior.meridian-charter-market",
+          "zone": "minor-meridian-charter-market",
+          "anchor": "event.interior-meridian-charter-market",
+          "entrance": "interaction.enter-minor-meridian-charter-market",
+          "exit": "interaction.leave-minor-meridian-charter-market",
+          "role": "shop"
+        },
+        {
+          "id": "interior.archive-fallen-exchange",
+          "zone": "minor-archive-fallen-exchange",
+          "anchor": "event.interior-archive-fallen-exchange",
+          "entrance": "interaction.enter-minor-archive-fallen-exchange",
+          "exit": "interaction.leave-minor-archive-fallen-exchange",
+          "role": "shop"
+        },
+        {
+          "id": "interior.archive-starling-desk",
+          "zone": "minor-archive-starling-desk",
+          "anchor": "event.interior-archive-starling-desk",
+          "entrance": "interaction.enter-minor-archive-starling-desk",
+          "exit": "interaction.leave-minor-archive-starling-desk",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bracken-flood-barter",
+          "zone": "minor-bracken-flood-barter",
+          "anchor": "event.interior-bracken-flood-barter",
+          "entrance": "interaction.enter-minor-bracken-flood-barter",
+          "exit": "interaction.leave-minor-bracken-flood-barter",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bracken-shared-pier",
+          "zone": "minor-bracken-shared-pier",
+          "anchor": "event.interior-bracken-shared-pier",
+          "entrance": "interaction.enter-minor-bracken-shared-pier",
+          "exit": "interaction.leave-minor-bracken-shared-pier",
+          "role": "shop"
+        },
+        {
+          "id": "interior.sable-drift-chandler",
+          "zone": "minor-sable-drift-chandler",
+          "anchor": "event.interior-sable-drift-chandler",
+          "entrance": "interaction.enter-minor-sable-drift-chandler",
+          "exit": "interaction.leave-minor-sable-drift-chandler",
+          "role": "shop"
+        },
+        {
+          "id": "interior.sable-common-lantern",
+          "zone": "minor-sable-common-lantern",
+          "anchor": "event.interior-sable-common-lantern",
+          "entrance": "interaction.enter-minor-sable-common-lantern",
+          "exit": "interaction.leave-minor-sable-common-lantern",
+          "role": "shop"
+        },
+        {
+          "id": "interior.meridian-rain-bazaar",
+          "zone": "minor-meridian-rain-bazaar",
+          "anchor": "event.interior-meridian-rain-bazaar",
+          "entrance": "interaction.enter-minor-meridian-rain-bazaar",
+          "exit": "interaction.leave-minor-meridian-rain-bazaar",
+          "role": "shop"
+        },
+        {
+          "id": "interior.meridian-open-counter",
+          "zone": "minor-meridian-open-counter",
+          "anchor": "event.interior-meridian-open-counter",
+          "entrance": "interaction.enter-minor-meridian-open-counter",
+          "exit": "interaction.leave-minor-meridian-open-counter",
+          "role": "shop"
+        },
+        {
+          "id": "interior.mosswake-root-counter",
+          "zone": "minor-mosswake-root-counter",
+          "anchor": "event.interior-mosswake-root-counter",
+          "entrance": "interaction.enter-minor-mosswake-root-counter",
+          "exit": "interaction.leave-minor-mosswake-root-counter",
+          "role": "shop"
+        },
+        {
+          "id": "interior.mosswake-tide-barter",
+          "zone": "minor-mosswake-tide-barter",
+          "anchor": "event.interior-mosswake-tide-barter",
+          "entrance": "interaction.enter-minor-mosswake-tide-barter",
+          "exit": "interaction.leave-minor-mosswake-tide-barter",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orrery-crown-forecast",
+          "zone": "minor-orrery-crown-forecast",
+          "anchor": "event.interior-orrery-crown-forecast",
+          "entrance": "interaction.enter-minor-orrery-crown-forecast",
+          "exit": "interaction.leave-minor-orrery-crown-forecast",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orrery-broken-forecast",
+          "zone": "minor-orrery-broken-forecast",
+          "anchor": "event.interior-orrery-broken-forecast",
+          "entrance": "interaction.enter-minor-orrery-broken-forecast",
+          "exit": "interaction.leave-minor-orrery-broken-forecast",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orchard-crown-press",
+          "zone": "minor-orchard-crown-press",
+          "anchor": "event.interior-orchard-crown-press",
+          "entrance": "interaction.enter-minor-orchard-crown-press",
+          "exit": "interaction.leave-minor-orchard-crown-press",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orchard-margin-table",
+          "zone": "minor-orchard-margin-table",
+          "anchor": "event.interior-orchard-margin-table",
+          "entrance": "interaction.enter-minor-orchard-margin-table",
+          "exit": "interaction.leave-minor-orchard-margin-table",
+          "role": "shop"
+        },
+        {
+          "id": "interior.orchard-common-table",
+          "zone": "minor-orchard-common-table",
+          "anchor": "event.interior-orchard-common-table",
+          "entrance": "interaction.enter-minor-orchard-common-table",
+          "exit": "interaction.leave-minor-orchard-common-table",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bellweather-crown-ward",
+          "zone": "minor-bellweather-crown-ward",
+          "anchor": "event.interior-bellweather-crown-ward",
+          "entrance": "interaction.enter-minor-bellweather-crown-ward",
+          "exit": "interaction.leave-minor-bellweather-crown-ward",
+          "role": "shop"
+        },
+        {
+          "id": "interior.bellweather-quiet-ward",
+          "zone": "minor-bellweather-quiet-ward",
+          "anchor": "event.interior-bellweather-quiet-ward",
+          "entrance": "interaction.enter-minor-bellweather-quiet-ward",
+          "exit": "interaction.leave-minor-bellweather-quiet-ward",
+          "role": "shop"
+        },
+        {
+          "id": "interior.emberstep-crown-kiln",
+          "zone": "minor-emberstep-crown-kiln",
+          "anchor": "event.interior-emberstep-crown-kiln",
+          "entrance": "interaction.enter-minor-emberstep-crown-kiln",
+          "exit": "interaction.leave-minor-emberstep-crown-kiln",
+          "role": "shop"
+        },
+        {
+          "id": "interior.emberstep-ash-kiln",
+          "zone": "minor-emberstep-ash-kiln",
+          "anchor": "event.interior-emberstep-ash-kiln",
+          "entrance": "interaction.enter-minor-emberstep-ash-kiln",
+          "exit": "interaction.leave-minor-emberstep-ash-kiln",
+          "role": "shop"
+        },
+        {
+          "id": "interior.archive-sealed-index-vault",
+          "zone": "minor-archive-sealed-index-vault",
+          "anchor": "event.interior-archive-sealed-index-vault",
+          "entrance": "interaction.enter-minor-archive-sealed-index-vault",
+          "exit": "interaction.leave-minor-archive-sealed-index-vault",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.crater-crown-shard-vault",
+          "zone": "minor-crater-crown-shard-vault",
+          "anchor": "event.interior-crater-crown-shard-vault",
+          "entrance": "interaction.enter-minor-crater-crown-shard-vault",
+          "exit": "interaction.leave-minor-crater-crown-shard-vault",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.registry-bailiff-vault",
+          "zone": "minor-registry-bailiff-vault",
+          "anchor": "event.interior-registry-bailiff-vault",
+          "entrance": "interaction.enter-minor-registry-bailiff-vault",
+          "exit": "interaction.leave-minor-registry-bailiff-vault",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.mosswake-seedvault-annex",
+          "zone": "minor-mosswake-seedvault-annex",
+          "anchor": "event.interior-mosswake-seedvault-annex",
+          "entrance": "interaction.enter-minor-mosswake-seedvault-annex",
+          "exit": "interaction.leave-minor-mosswake-seedvault-annex",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.atlas-margin-vault",
+          "zone": "minor-atlas-margin-vault",
+          "anchor": "event.interior-atlas-margin-vault",
+          "entrance": "interaction.enter-minor-atlas-margin-vault",
+          "exit": "interaction.leave-minor-atlas-margin-vault",
+          "role": "treasure"
+        },
+        {
+          "id": "interior.verdant-skiff-shed",
+          "zone": "minor-verdant-skiff-shed",
+          "anchor": "event.interior-verdant-skiff-shed",
+          "entrance": "interaction.enter-minor-verdant-skiff-shed",
+          "exit": "interaction.leave-minor-verdant-skiff-shed",
+          "role": "story"
+        },
+        {
+          "id": "interior.verdant-survey-tent",
+          "zone": "minor-verdant-survey-tent",
+          "anchor": "event.interior-verdant-survey-tent",
+          "entrance": "interaction.enter-minor-verdant-survey-tent",
+          "exit": "interaction.leave-minor-verdant-survey-tent",
+          "role": "story"
+        },
+        {
+          "id": "interior.lumen-lantern-loft",
+          "zone": "minor-lumen-lantern-loft",
+          "anchor": "event.interior-lumen-lantern-loft",
+          "entrance": "interaction.enter-minor-lumen-lantern-loft",
+          "exit": "interaction.leave-minor-lumen-lantern-loft",
+          "role": "story"
+        },
+        {
+          "id": "interior.lumen-glassmender-room",
+          "zone": "minor-lumen-glassmender-room",
+          "anchor": "event.interior-lumen-glassmender-room",
+          "entrance": "interaction.enter-minor-lumen-glassmender-room",
+          "exit": "interaction.leave-minor-lumen-glassmender-room",
+          "role": "story"
+        },
+        {
+          "id": "interior.archive-marginalia-room",
+          "zone": "minor-archive-marginalia-room",
+          "anchor": "event.interior-archive-marginalia-room",
+          "entrance": "interaction.enter-minor-archive-marginalia-room",
+          "exit": "interaction.leave-minor-archive-marginalia-room",
+          "role": "story"
+        },
+        {
+          "id": "interior.archive-windwell-landing",
+          "zone": "minor-archive-windwell-landing",
+          "anchor": "event.interior-archive-windwell-landing",
+          "entrance": "interaction.enter-minor-archive-windwell-landing",
+          "exit": "interaction.leave-minor-archive-windwell-landing",
+          "role": "story"
+        },
+        {
+          "id": "interior.crater-ash-hospice",
+          "zone": "minor-crater-ash-hospice",
+          "anchor": "event.interior-crater-ash-hospice",
+          "entrance": "interaction.enter-minor-crater-ash-hospice",
+          "exit": "interaction.leave-minor-crater-ash-hospice",
+          "role": "story"
+        },
+        {
+          "id": "interior.crater-basalt-lift-house",
+          "zone": "minor-crater-basalt-lift-house",
+          "anchor": "event.interior-crater-basalt-lift-house",
+          "entrance": "interaction.enter-minor-crater-basalt-lift-house",
+          "exit": "interaction.leave-minor-crater-basalt-lift-house",
+          "role": "story"
+        },
+        {
+          "id": "interior.lantern-cut-wayleave-shelter",
+          "zone": "minor-lantern-cut-wayleave-shelter",
+          "anchor": "event.interior-lantern-cut-wayleave-shelter",
+          "entrance": "interaction.enter-minor-lantern-cut-wayleave-shelter",
+          "exit": "interaction.leave-minor-lantern-cut-wayleave-shelter",
+          "role": "story"
+        },
+        {
+          "id": "interior.bracken-lockkeeper-house",
+          "zone": "minor-bracken-lockkeeper-house",
+          "anchor": "event.interior-bracken-lockkeeper-house",
+          "entrance": "interaction.enter-minor-bracken-lockkeeper-house",
+          "exit": "interaction.leave-minor-bracken-lockkeeper-house",
+          "role": "story"
+        },
+        {
+          "id": "interior.bracken-reed-clinic",
+          "zone": "minor-bracken-reed-clinic",
+          "anchor": "event.interior-bracken-reed-clinic",
+          "entrance": "interaction.enter-minor-bracken-reed-clinic",
+          "exit": "interaction.leave-minor-bracken-reed-clinic",
+          "role": "story"
+        },
+        {
+          "id": "interior.registry-name-drying-room",
+          "zone": "minor-registry-name-drying-room",
+          "anchor": "event.interior-registry-name-drying-room",
+          "entrance": "interaction.enter-minor-registry-name-drying-room",
+          "exit": "interaction.leave-minor-registry-name-drying-room",
+          "role": "story"
+        },
+        {
+          "id": "interior.registry-salt-stack",
+          "zone": "minor-registry-salt-stack",
+          "anchor": "event.interior-registry-salt-stack",
+          "entrance": "interaction.enter-minor-registry-salt-stack",
+          "exit": "interaction.leave-minor-registry-salt-stack",
+          "role": "story"
+        },
+        {
+          "id": "interior.blackwake-fog-bell-loft",
+          "zone": "minor-blackwake-fog-bell-loft",
+          "anchor": "event.interior-blackwake-fog-bell-loft",
+          "entrance": "interaction.enter-minor-blackwake-fog-bell-loft",
+          "exit": "interaction.leave-minor-blackwake-fog-bell-loft",
+          "role": "story"
+        },
+        {
+          "id": "interior.blackwake-tide-chart-room",
+          "zone": "minor-blackwake-tide-chart-room",
+          "anchor": "event.interior-blackwake-tide-chart-room",
+          "entrance": "interaction.enter-minor-blackwake-tide-chart-room",
+          "exit": "interaction.leave-minor-blackwake-tide-chart-room",
+          "role": "story"
+        },
+        {
+          "id": "interior.meridian-revision-court",
+          "zone": "minor-meridian-revision-court",
+          "anchor": "event.interior-meridian-revision-court",
+          "entrance": "interaction.enter-minor-meridian-revision-court",
+          "exit": "interaction.leave-minor-meridian-revision-court",
+          "role": "story"
+        },
+        {
+          "id": "interior.meridian-rain-kitchen",
+          "zone": "minor-meridian-rain-kitchen",
+          "anchor": "event.interior-meridian-rain-kitchen",
+          "entrance": "interaction.enter-minor-meridian-rain-kitchen",
+          "exit": "interaction.leave-minor-meridian-rain-kitchen",
+          "role": "story"
+        },
+        {
+          "id": "interior.mosswake-migration-map-room",
+          "zone": "minor-mosswake-migration-map-room",
+          "anchor": "event.interior-mosswake-migration-map-room",
+          "entrance": "interaction.enter-minor-mosswake-migration-map-room",
+          "exit": "interaction.leave-minor-mosswake-migration-map-room",
+          "role": "story"
+        },
+        {
+          "id": "interior.parliament-witness-canopy",
+          "zone": "minor-parliament-witness-canopy",
+          "anchor": "event.interior-parliament-witness-canopy",
+          "entrance": "interaction.enter-minor-parliament-witness-canopy",
+          "exit": "interaction.leave-minor-parliament-witness-canopy",
+          "role": "story"
+        },
+        {
+          "id": "interior.orrery-starline-gallery",
+          "zone": "minor-orrery-starline-gallery",
+          "anchor": "event.interior-orrery-starline-gallery",
+          "entrance": "interaction.enter-minor-orrery-starline-gallery",
+          "exit": "interaction.leave-minor-orrery-starline-gallery",
+          "role": "story"
+        },
+        {
+          "id": "interior.orchard-graft-house",
+          "zone": "minor-orchard-graft-house",
+          "anchor": "event.interior-orchard-graft-house",
+          "entrance": "interaction.enter-minor-orchard-graft-house",
+          "exit": "interaction.leave-minor-orchard-graft-house",
+          "role": "story"
+        },
+        {
+          "id": "interior.bellweather-clapper-loft",
+          "zone": "minor-bellweather-clapper-loft",
+          "anchor": "event.interior-bellweather-clapper-loft",
+          "entrance": "interaction.enter-minor-bellweather-clapper-loft",
+          "exit": "interaction.leave-minor-bellweather-clapper-loft",
+          "role": "story"
+        },
+        {
+          "id": "interior.emberstep-cooling-gallery",
+          "zone": "minor-emberstep-cooling-gallery",
+          "anchor": "event.interior-emberstep-cooling-gallery",
+          "entrance": "interaction.enter-minor-emberstep-cooling-gallery",
+          "exit": "interaction.leave-minor-emberstep-cooling-gallery",
+          "role": "story"
+        },
+        {
+          "id": "interior.atlas-authority-leaf-cell",
+          "zone": "minor-atlas-authority-leaf-cell",
+          "anchor": "event.interior-atlas-authority-leaf-cell",
+          "entrance": "interaction.enter-minor-atlas-authority-leaf-cell",
+          "exit": "interaction.leave-minor-atlas-authority-leaf-cell",
+          "role": "story"
+        }
+      ],
     "enemy_families": [
       {"id": "family.slime-knight", "members": ["Slime Knight"], "role": "durable opening physical"},
       {"id": "family.cave-moth", "members": ["Cave Moth"], "role": "aerial elemental caster"},

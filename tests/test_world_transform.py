@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "59646448"
+EXPECTED_CRC = "715ce42e"
 
 
 class WorldTransformTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class WorldTransformTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS world-transform game=kilix-fantasy states=3 "
-            "variants=51 domains=6 retention=8 migrations=v9-v12 "
+            "variants=291 domains=6 retention=8 migrations=v9-v12 "
             f"music=8 hash={EXPECTED_CRC}\n",
         )
 

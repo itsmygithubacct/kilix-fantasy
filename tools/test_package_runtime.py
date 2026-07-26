@@ -46,6 +46,7 @@ def main() -> int:
             ("--magic-contract-test",),
             ("--event-state-test",),
             ("--world-transform-test",),
+            ("--interior-test",),
             ("--dungeon-kit-test",),
             ("--town-service-test",),
             ("--encounter-kit-test",),

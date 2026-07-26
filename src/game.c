@@ -26984,13 +26984,18 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_validate(&restored, NULL, 0u))
         return fail_test(error, error_size,
                          "version-9 world migration failed");
-    (void)game_save_encode(&game, payload);
-    put_u32(
-        payload + test_v12_save_offset(4087u),
-        UINT32_C(0x80000000));
-    if (game_save_decode(&restored, payload, sizeof payload))
-        return fail_test(error, error_size,
-                         "unused semantic story flag accepted");
+    if (FANTASY_STORY_FLAG_COUNT % 32 != 0) {
+        uint32_t unused_flag =
+            UINT32_C(1) <<
+            (unsigned int)(FANTASY_STORY_FLAG_COUNT % 32);
+        (void)game_save_encode(&game, payload);
+        put_u32(
+            payload + test_v12_save_offset(4087u),
+            unused_flag);
+        if (game_save_decode(&restored, payload, sizeof payload))
+            return fail_test(error, error_size,
+                             "unused semantic story flag accepted");
+    }
     (void)game_save_encode(&game, payload);
     put_u32(
         payload + test_v12_save_offset(298u),
@@ -27746,6 +27751,478 @@ bool game_world_transform_selftest(
         return fail_test(
             error, error_size,
             "world transformation report field count is incomplete");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+enum {
+    TEST_INTERIOR_REPORT_BYTES = 96,
+    TEST_INTERIOR_RECORD_FIELDS = 16
+};
+
+static void test_interior_report_field(
+    uint8_t report[TEST_INTERIOR_REPORT_BYTES],
+    size_t *offset,
+    uint32_t value)
+{
+    if (
+        !report || !offset ||
+        *offset + 4u > TEST_INTERIOR_REPORT_BYTES
+    )
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static char test_interior_event_marker(fantasy_event_kind kind)
+{
+    switch (kind) {
+    case FANTASY_EVENT_DIALOGUE:
+    case FANTASY_EVENT_CUTSCENE:
+    case FANTASY_EVENT_SERVICE:
+        return 'N';
+    case FANTASY_EVENT_SHOP:
+        return 'S';
+    case FANTASY_EVENT_SAVE_POINT:
+        return 'C';
+    case FANTASY_EVENT_CHEST:
+        return '!';
+    default:
+        return '\0';
+    }
+}
+
+static int test_first_world_in_mask(uint32_t world_mask)
+{
+    int world;
+    for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world)
+        if (
+            (world_mask &
+             (UINT32_C(1) << (unsigned int)world)) != 0u
+        )
+            return world;
+    return -1;
+}
+
+bool game_interior_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t report[TEST_INTERIOR_REPORT_BYTES] = {0};
+    uint8_t records[
+        FANTASY_MINOR_INTERIOR_COUNT *
+        TEST_INTERIOR_RECORD_FIELDS * 4u
+    ] = {0};
+    uint8_t payload[GAME_SAVE_BYTES];
+    game_state game;
+    game_state restored;
+    size_t report_offset = 0u;
+    size_t record_offset = 0u;
+    uint32_t all_worlds =
+        (UINT32_C(1) << FANTASY_WORLD_STATE_COUNT) - UINT32_C(1);
+    uint32_t route_cases = 0u;
+    uint32_t role_counts[4] = {0u, 0u, 0u, 0u};
+    uint32_t representative_vector = 0u;
+    uint32_t treasure_payload_crc = 0u;
+    int first_story = -1;
+    int first_shop = -1;
+    int first_service = -1;
+    int first_treasure = -1;
+    int interior_count = 0;
+    int zone;
+
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone) {
+        const fantasy_zone_data *interior = &FANTASY_ZONES[zone];
+        const fantasy_map_interaction_data *entrance = NULL;
+        const fantasy_map_interaction_data *exit_route = NULL;
+        const fantasy_event_data *content = NULL;
+        char expected_event_id[160];
+        char expected_entrance_id[176];
+        char expected_exit_id[176];
+        char names[FANTASY_WORLD_STATE_COUNT * 64] = {0};
+        uint32_t topology[FANTASY_WORLD_STATE_COUNT] = {0u, 0u, 0u};
+        int entrance_index = -1;
+        int exit_index = -1;
+        int content_index = -1;
+        int interaction;
+        int event;
+        int world;
+
+        if (strcmp(interior->kind, "minor-interior") != 0)
+            continue;
+        if (interior_count >= FANTASY_MINOR_INTERIOR_COUNT)
+            return fail_test(
+                error, error_size,
+                "minor-interior zone count exceeds its generated contract"
+            );
+        if (strncmp(interior->id, "minor-", 6u) != 0)
+            return fail_test(
+                error, error_size,
+                "minor-interior zone identity lacks its stable prefix"
+            );
+        (void)snprintf(
+            expected_event_id, sizeof expected_event_id,
+            "event.interior-%s", interior->id + 6);
+        (void)snprintf(
+            expected_entrance_id, sizeof expected_entrance_id,
+            "interaction.enter-%s", interior->id);
+        (void)snprintf(
+            expected_exit_id, sizeof expected_exit_id,
+            "interaction.leave-%s", interior->id);
+
+        for (
+            interaction = 0;
+            interaction < FANTASY_MAP_INTERACTION_COUNT;
+            ++interaction
+        ) {
+            const fantasy_map_interaction_data *candidate =
+                &FANTASY_MAP_INTERACTIONS[interaction];
+            if (
+                candidate->next_zone == zone &&
+                strcmp(candidate->id, expected_entrance_id) == 0
+            ) {
+                if (entrance != NULL)
+                    return fail_test(
+                        error, error_size,
+                        "minor interior has duplicate entrances"
+                    );
+                entrance = candidate;
+                entrance_index = interaction;
+            }
+            if (
+                candidate->zone == zone &&
+                strcmp(candidate->id, expected_exit_id) == 0
+            ) {
+                if (exit_route != NULL)
+                    return fail_test(
+                        error, error_size,
+                        "minor interior has duplicate exits"
+                    );
+                exit_route = candidate;
+                exit_index = interaction;
+            }
+        }
+        for (event = 0; event < FANTASY_EVENT_COUNT; ++event) {
+            const fantasy_event_data *candidate = &FANTASY_EVENTS[event];
+            if (
+                candidate->zone == zone &&
+                strcmp(candidate->id, expected_event_id) == 0
+            ) {
+                if (content != NULL)
+                    return fail_test(
+                        error, error_size,
+                        "minor interior has duplicate content events"
+                    );
+                content = candidate;
+                content_index = event;
+            }
+        }
+        if (
+            !entrance || !exit_route || !content ||
+            entrance->kind != FANTASY_MAP_INTERACTION_ONE_WAY ||
+            exit_route->kind != FANTASY_MAP_INTERACTION_ONE_WAY ||
+            entrance->world_mask != all_worlds ||
+            exit_route->world_mask != all_worlds ||
+            entrance->zone == zone ||
+            exit_route->next_zone != entrance->zone ||
+            entrance->next_x != 2 || entrance->next_y != 1 ||
+            exit_route->x != 1 || exit_route->y != 1
+        )
+            return fail_test(
+                error, error_size,
+                "minor-interior entrance, exit, or content binding differs"
+            );
+
+        switch (content->kind) {
+        case FANTASY_EVENT_SHOP:
+            role_counts[0]++;
+            if (first_shop < 0) first_shop = content_index;
+            break;
+        case FANTASY_EVENT_SAVE_POINT:
+        case FANTASY_EVENT_SERVICE:
+            role_counts[1]++;
+            if (first_service < 0) first_service = content_index;
+            break;
+        case FANTASY_EVENT_CHEST:
+            role_counts[2]++;
+            if (first_treasure < 0) first_treasure = content_index;
+            break;
+        case FANTASY_EVENT_DIALOGUE:
+            role_counts[3]++;
+            if (first_story < 0) first_story = content_index;
+            break;
+        default:
+            return fail_test(
+                error, error_size,
+                "minor interior uses an unsupported content-event role"
+            );
+        }
+        if (
+            test_interior_event_marker(content->kind) == '\0' ||
+            content->x < 0 || content->x >= GAME_WORLD_COLUMNS ||
+            content->y < 0 || content->y >= GAME_WORLD_ROWS
+        )
+            return fail_test(
+                error, error_size,
+                "minor-interior content marker is invalid"
+            );
+
+        for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+            uint8_t rows[GAME_WORLD_ROWS * GAME_WORLD_COLUMNS];
+            size_t row_offset = 0u;
+            int y;
+            int move_x;
+            int move_y;
+            const fantasy_zone_variant_data *variant =
+                &interior->variants[world];
+            if (
+                variant->encounter_region != -1 ||
+                variant->rows[exit_route->y][exit_route->x] != '>' ||
+                variant->rows[content->y][content->x] !=
+                    test_interior_event_marker(content->kind)
+            )
+                return fail_test(
+                    error, error_size,
+                    "minor-interior variant marker or encounter binding differs"
+                );
+            for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+                (void)memcpy(
+                    rows + row_offset, variant->rows[y],
+                    GAME_WORLD_COLUMNS);
+                row_offset += GAME_WORLD_COLUMNS;
+            }
+            topology[world] = kilixstate_crc32(rows, sizeof rows);
+            (void)snprintf(
+                names + (size_t)world * 64u, 64u, "%s",
+                variant->name);
+
+            game_init(&game);
+            move_x = entrance->x - exit_route->next_x;
+            move_y = entrance->y - exit_route->next_y;
+            if (
+                (move_x < 0 ? -move_x : move_x) +
+                    (move_y < 0 ? -move_y : move_y) != 1 ||
+                !game_set_world_state(
+                    &game, (fantasy_world_state)world,
+                    entrance->zone,
+                    exit_route->next_x, exit_route->next_y) ||
+                game_move(&game, move_x, move_y) != GAME_EVENT_CONFIRM ||
+                game.zone != zone ||
+                game.player_x != entrance->next_x ||
+                game.player_y != entrance->next_y ||
+                game_move(&game, -1, 0) != GAME_EVENT_CONFIRM ||
+                game.zone != entrance->zone ||
+                game.player_x != exit_route->next_x ||
+                game.player_y != exit_route->next_y ||
+                !game_validate(&game, NULL, 0u)
+            )
+                return fail_test(
+                    error, error_size,
+                    "minor-interior three-world route replay failed"
+                );
+            route_cases++;
+        }
+
+        if (
+            record_offset +
+                TEST_INTERIOR_RECORD_FIELDS * 4u >
+            sizeof records
+        )
+            return fail_test(
+                error, error_size,
+                "minor-interior binding report overflowed"
+            );
+#define TEST_INTERIOR_RECORD(value) do { \
+    put_u32(records + record_offset, (uint32_t)(value)); \
+    record_offset += 4u; \
+} while (0)
+        TEST_INTERIOR_RECORD(zone);
+        TEST_INTERIOR_RECORD(entrance_index);
+        TEST_INTERIOR_RECORD(exit_index);
+        TEST_INTERIOR_RECORD(content_index);
+        TEST_INTERIOR_RECORD(content->kind);
+        TEST_INTERIOR_RECORD(entrance->zone);
+        TEST_INTERIOR_RECORD(
+            (uint32_t)entrance->x |
+            ((uint32_t)entrance->y << 8u));
+        TEST_INTERIOR_RECORD(
+            (uint32_t)entrance->next_x |
+            ((uint32_t)entrance->next_y << 8u));
+        TEST_INTERIOR_RECORD(
+            (uint32_t)exit_route->next_x |
+            ((uint32_t)exit_route->next_y << 8u));
+        TEST_INTERIOR_RECORD(entrance->world_mask);
+        TEST_INTERIOR_RECORD(kilixstate_crc32(
+            (const uint8_t *)interior->id,
+            strlen(interior->id)));
+        TEST_INTERIOR_RECORD(kilixstate_crc32(
+            (const uint8_t *)names, sizeof names));
+        TEST_INTERIOR_RECORD(topology[0]);
+        TEST_INTERIOR_RECORD(topology[1]);
+        TEST_INTERIOR_RECORD(topology[2]);
+        TEST_INTERIOR_RECORD(
+            (uint32_t)(unsigned char)
+                test_interior_event_marker(content->kind) |
+            ((uint32_t)content->world_mask << 8u));
+#undef TEST_INTERIOR_RECORD
+        interior_count++;
+    }
+
+    if (
+        interior_count != FANTASY_MINOR_INTERIOR_COUNT ||
+        record_offset != sizeof records ||
+        role_counts[0] != 30u ||
+        role_counts[1] != 11u ||
+        role_counts[2] != 6u ||
+        role_counts[3] != 33u ||
+        route_cases !=
+            (uint32_t)FANTASY_MINOR_INTERIOR_COUNT *
+            (uint32_t)FANTASY_WORLD_STATE_COUNT ||
+        first_story < 0 || first_shop < 0 ||
+        first_service < 0 || first_treasure < 0
+    )
+        return fail_test(
+            error, error_size,
+            "minor-interior catalog or role coverage differs"
+        );
+
+    {
+        const int representatives[3] = {
+            first_story, first_shop, first_service
+        };
+        int representative;
+        for (representative = 0; representative < 3; ++representative) {
+            const fantasy_event_data *event =
+                &FANTASY_EVENTS[representatives[representative]];
+            int world = test_first_world_in_mask(event->world_mask);
+            game_event result;
+            game_init(&game);
+            game.gil = 9999;
+            if (
+                world < 0 ||
+                !game_set_world_state(
+                    &game, (fantasy_world_state)world,
+                    event->zone, event->x, event->y)
+            )
+                return fail_test(
+                    error, error_size,
+                    "minor-interior representative setup failed"
+                );
+            result = game_action(&game);
+            if (
+                result == GAME_EVENT_ERROR ||
+                (
+                    representative == 0 &&
+                    game.mode != GAME_MODE_DIALOGUE
+                ) ||
+                (
+                    representative == 1 &&
+                    game.mode != GAME_MODE_SHOP
+                )
+            )
+                return fail_test(
+                    error, error_size,
+                    "minor-interior representative action failed"
+                );
+            representative_vector |=
+                (uint32_t)result <<
+                (unsigned int)(representative * 8);
+        }
+    }
+
+    {
+        const fantasy_event_data *treasure =
+            &FANTASY_EVENTS[first_treasure];
+        int world = test_first_world_in_mask(treasure->world_mask);
+        int before;
+        game_init(&game);
+        if (
+            world < 0 ||
+            treasure->flag < 0 ||
+            treasure->arg < 0 ||
+            treasure->arg >= FANTASY_INVENTORY_COUNT ||
+            !game_set_world_state(
+                &game, (fantasy_world_state)world,
+                treasure->zone, treasure->x, treasure->y)
+        )
+            return fail_test(
+                error, error_size,
+                "minor-interior treasure setup failed"
+            );
+        before = game.inventory[treasure->arg];
+        if (
+            game_action(&game) != GAME_EVENT_QUEST ||
+            game.inventory[treasure->arg] != before + 1 ||
+            !story_flag_index_is_set(&game, treasure->flag) ||
+            game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+            !game_save_decode(&restored, payload, sizeof payload) ||
+            restored.zone != treasure->zone ||
+            restored.inventory[treasure->arg] != before + 1 ||
+            !story_flag_index_is_set(&restored, treasure->flag)
+        )
+            return fail_test(
+                error, error_size,
+                "minor-interior treasure continuation failed"
+            );
+        treasure_payload_crc =
+            kilixstate_crc32(payload, sizeof payload);
+    }
+
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(0x494e5431));
+    test_interior_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_MINOR_INTERIOR_COUNT |
+        ((uint32_t)FANTASY_WORLD_STATE_COUNT << 16u));
+    test_interior_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ZONE_COUNT |
+        ((uint32_t)FANTASY_EVENT_COUNT << 16u));
+    test_interior_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_MAP_INTERACTION_COUNT);
+    test_interior_report_field(report, &report_offset, role_counts[0]);
+    test_interior_report_field(report, &report_offset, role_counts[1]);
+    test_interior_report_field(report, &report_offset, role_counts[2]);
+    test_interior_report_field(report, &report_offset, role_counts[3]);
+    test_interior_report_field(report, &report_offset, route_cases);
+    test_interior_report_field(
+        report, &report_offset,
+        kilixstate_crc32(records, sizeof records));
+    test_interior_report_field(
+        report, &report_offset, representative_vector);
+    test_interior_report_field(
+        report, &report_offset, treasure_payload_crc);
+    test_interior_report_field(
+        report, &report_offset, (uint32_t)first_story);
+    test_interior_report_field(
+        report, &report_offset, (uint32_t)first_shop);
+    test_interior_report_field(
+        report, &report_offset, (uint32_t)first_service);
+    test_interior_report_field(
+        report, &report_offset, (uint32_t)first_treasure);
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(30));
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(11));
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(6));
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(33));
+    test_interior_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_MINOR_INTERIOR_COUNT * 3u);
+    test_interior_report_field(
+        report, &report_offset, all_worlds);
+    test_interior_report_field(
+        report, &report_offset, UINT32_C(1));
+    test_interior_report_field(
+        report, &report_offset, (uint32_t)GAME_SAVE_VERSION);
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "minor-interior report field count is incomplete"
+        );
     if (hash) *hash = kilixstate_crc32(report, sizeof report);
     if (error && error_size > 0u) error[0] = '\0';
     return true;
@@ -28517,7 +28994,7 @@ static bool test_dungeon_kit_fixture(
 
     if (
         FANTASY_DUNGEON_TEMPLATE_COUNT != 1 ||
-        FANTASY_MAP_INTERACTION_COUNT !=
+        FANTASY_MAP_INTERACTION_COUNT <
             FANTASY_MAP_INTERACTION_KIND_COUNT
     )
         return fail_test(
@@ -28942,7 +29419,8 @@ static bool test_regional_shop_network(
         1, 3, 6, 8, 9, 10, 12, 13, 15, 16
     };
     bool listing_seen[FANTASY_SHOP_COUNT] = {false};
-    uint8_t service_events[FANTASY_SERVICE_COUNT] = {0};
+    uint8_t hub_service_events[FANTASY_SERVICE_COUNT] = {0};
+    uint8_t interior_service_events[FANTASY_SERVICE_COUNT] = {0};
     uint32_t hub_world_coverage = 0u;
     uint32_t range_digest = UINT32_C(2166136261);
     uint32_t listing_digest = UINT32_C(2166136261);
@@ -28980,34 +29458,54 @@ static bool test_regional_shop_network(
                 hub_index = index;
                 break;
             }
-        if (hub_index < 0)
-            return fail_test(
-                error, error_size,
-                "regional shop event is outside the hub network");
-        world =
-            world_mask == UINT32_C(1) ? FANTASY_WORLD_CROWNED :
-            (world_mask == UINT32_C(2) ?
-                FANTASY_WORLD_OVERPRINT : FANTASY_WORLD_MANYROAD);
-        index = hub_index * FANTASY_WORLD_STATE_COUNT + world;
-        if (
-            (hub_world_coverage &
-             (UINT32_C(1) << (unsigned int)index)) != 0u
-        )
-            return fail_test(
-                error, error_size,
-                "regional shop hub-world binding is duplicated");
-        hub_world_coverage |=
-            UINT32_C(1) << (unsigned int)index;
         service = &FANTASY_SERVICES[event->arg];
         if (
             service->kind != FANTASY_SERVICE_SHOP ||
-            service->world_mask != world_mask ||
-            service_events[event->arg] != 0u
+            service->world_mask != world_mask
         )
             return fail_test(
                 error, error_size,
                 "regional shop service event is inconsistent");
-        service_events[event->arg] = 1u;
+        if (hub_index >= 0) {
+            world =
+                world_mask == UINT32_C(1) ?
+                    FANTASY_WORLD_CROWNED :
+                (world_mask == UINT32_C(2) ?
+                    FANTASY_WORLD_OVERPRINT :
+                    FANTASY_WORLD_MANYROAD);
+            index =
+                hub_index * FANTASY_WORLD_STATE_COUNT + world;
+            if (
+                (hub_world_coverage &
+                 (UINT32_C(1) << (unsigned int)index)) != 0u
+            )
+                return fail_test(
+                    error, error_size,
+                    "regional shop hub-world binding is duplicated");
+            if (hub_service_events[event->arg] != 0u)
+                return fail_test(
+                    error, error_size,
+                    "regional shop hub event is duplicated");
+            hub_world_coverage |=
+                UINT32_C(1) << (unsigned int)index;
+            hub_service_events[event->arg] = 1u;
+        } else {
+            if (
+                event->zone < 0 ||
+                event->zone >= FANTASY_ZONE_COUNT ||
+                strcmp(
+                    FANTASY_ZONES[event->zone].kind,
+                    "minor-interior") != 0
+            )
+                return fail_test(
+                    error, error_size,
+                    "regional shop event is outside the shop network");
+            if (interior_service_events[event->arg] != 0u)
+                return fail_test(
+                    error, error_size,
+                    "regional shop interior event is duplicated");
+            interior_service_events[event->arg] = 1u;
+        }
         shop_event_count++;
     }
     for (service_index = 0;
@@ -29015,14 +29513,18 @@ static bool test_regional_shop_network(
         const fantasy_service_data *service =
             &FANTASY_SERVICES[service_index];
         if (service->kind != FANTASY_SERVICE_SHOP) {
-            if (service_events[service_index] != 0u)
+            if (
+                hub_service_events[service_index] != 0u ||
+                interior_service_events[service_index] != 0u
+            )
                 return fail_test(
                     error, error_size,
                     "non-shop service received a shop event");
             continue;
         }
         if (
-            service_events[service_index] != 1u ||
+            hub_service_events[service_index] != 1u ||
+            interior_service_events[service_index] != 1u ||
             service->shop_start < 0 ||
             service->shop_count <= 0 ||
             service->shop_start >
@@ -29083,7 +29585,7 @@ static bool test_regional_shop_network(
         FANTASY_SERVICE_COUNT != 41 ||
         FANTASY_SHOP_COUNT != 239 ||
         shop_service_count != 30 ||
-        shop_event_count != 30 ||
+        shop_event_count != 60 ||
         listing_count != FANTASY_SHOP_COUNT ||
         hub_world_coverage != UINT32_C(0x3fffffff)
     )

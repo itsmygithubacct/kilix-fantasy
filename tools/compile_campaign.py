@@ -27,7 +27,7 @@ MAX_REGION_ENCOUNTERS = 8
 MAX_EVENT_RECORDS = 255
 MAX_EVENT_INSTRUCTIONS = 1024
 MAX_STORY_FLAGS = 96
-MAX_ZONES = 32
+MAX_ZONES = 128
 WORLD_STATE_COUNT = 3
 VEHICLE_COUNT = 4
 SERVICE_COUNT_LIMIT = 48
@@ -35,7 +35,7 @@ MAX_AI_PATTERN = 4
 MAX_PARTY_GROUPS = 3
 MAX_COMMAND_KIT = 3
 MAX_COMMAND_SEQUENCE = 4
-MAX_MAP_INTERACTIONS = 64
+MAX_MAP_INTERACTIONS = 192
 MAX_DUNGEON_TEMPLATES = 16
 MAX_TOWN_TEMPLATES = 16
 MAX_ENCOUNTER_TEMPLATES = 16
@@ -1501,7 +1501,6 @@ def load_campaign(
                 interaction["arg"] != 0
                 or interaction["value"] != 0
                 or next_zone not in zone_indexes
-                or next_zone != zone_id
                 or not 0 <= next_x < WIDTH
                 or not 0 <= next_y < HEIGHT
             ):
@@ -2499,6 +2498,14 @@ def load_campaign(
                 zone_entries.setdefault(event["next_zone"], set()).add(
                     (event["next_x"], event["next_y"])
                 )
+        for interaction in interactions:
+            if (
+                world in interaction["worlds"]
+                and interaction["kind"] in {"one-way", "shortcut"}
+            ):
+                zone_entries.setdefault(
+                    zone_indexes[interaction["next_zone"]], set()
+                ).add((interaction["next_x"], interaction["next_y"]))
         for script in scripts:
             for instruction in script["program"] + script["skip"]:
                 if instruction["op"] == "transition":
@@ -2540,6 +2547,7 @@ def load_campaign(
                         or world not in interaction["worlds"]
                         or interaction["kind"] not in
                             {"one-way", "shortcut"}
+                        or interaction["next_zone"] != zone["id"]
                         or (interaction["x"], interaction["y"])
                             not in reachable
                     ):
@@ -2603,6 +2611,11 @@ def load_campaign(
                 or set(interaction["requires"]) - attainable_flags
             ):
                 continue
+            if interaction["kind"] in {"one-way", "shortcut"}:
+                destination_zone = zone_indexes[interaction["next_zone"]]
+                if destination_zone not in accessible_zones:
+                    accessible_zones.add(destination_zone)
+                    changed = True
             if (
                 interaction["flag"] is not None
                 and interaction["flag"] not in attainable_flags
@@ -2949,8 +2962,56 @@ def load_campaign(
         ):
             fail(f"dungeon template {index} recovery route is invalid")
         template_ids.add(template_id)
-    if assigned_interactions != interaction_ids:
-        fail("every map interaction must belong to one dungeon template")
+    interior_zone_ids = {
+        zone["id"] for zone in zones if zone["kind"] == "minor-interior"
+    }
+    unassigned_interactions = interaction_ids - assigned_interactions
+    interior_entries: dict[str, str] = {}
+    interior_exits: dict[str, str] = {}
+    for interaction_id in unassigned_interactions:
+        interaction = interaction_by_id[interaction_id]
+        source_zone = interaction["zone"]
+        destination_zone = interaction["next_zone"]
+        if (
+            interaction["kind"] != "one-way"
+            or interaction["worlds"] != EXPECTED_WORLD_IDS
+            or interaction["requires"]
+            or interaction["forbids"]
+        ):
+            fail(
+                "non-template interactions must be unconditional "
+                "three-world interior routes"
+            )
+        if interaction_id.startswith("interaction.enter-minor-"):
+            if (
+                source_zone in interior_zone_ids
+                or destination_zone not in interior_zone_ids
+                or interaction_id !=
+                    f"interaction.enter-{destination_zone}"
+                or destination_zone in interior_entries
+            ):
+                fail("minor-interior entrance binding is invalid")
+            interior_entries[destination_zone] = source_zone
+        elif interaction_id.startswith("interaction.leave-minor-"):
+            if (
+                source_zone not in interior_zone_ids
+                or destination_zone in interior_zone_ids
+                or interaction_id != f"interaction.leave-{source_zone}"
+                or source_zone in interior_exits
+            ):
+                fail("minor-interior exit binding is invalid")
+            interior_exits[source_zone] = destination_zone
+        else:
+            fail("every non-interior map interaction needs a dungeon template")
+    if (
+        set(interior_entries) != interior_zone_ids
+        or set(interior_exits) != interior_zone_ids
+        or any(
+            interior_entries[zone_id] != interior_exits[zone_id]
+            for zone_id in interior_zone_ids
+        )
+    ):
+        fail("every minor interior needs one paired entrance and exit")
 
     town_templates = data.get("town_templates")
     if (
@@ -3236,6 +3297,8 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_SIGNATURE_COMMAND_COUNT {len(data['commands'])}",
         f"#define FANTASY_FORM_COUNT {len(data['forms'])}",
         f"#define FANTASY_ZONE_COUNT {len(data['zones'])}",
+        f"#define FANTASY_MINOR_INTERIOR_COUNT "
+        f"{sum(zone['kind'] == 'minor-interior' for zone in data['zones'])}",
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
         f"#define FANTASY_MAP_INTERACTION_COUNT "
         f"{len(data['map_interactions'])}",

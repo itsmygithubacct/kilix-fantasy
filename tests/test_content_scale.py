@@ -43,13 +43,13 @@ class ContentScaleTests(unittest.TestCase):
 
     def test_checked_in_dashboard_matches_authored_content(self) -> None:
         report = self.validate()
-        self.assertEqual((report["met"], report["total"]), (16, 17))
+        self.assertEqual((report["met"], report["total"]), (17, 17))
         self.assertEqual(
             (report["subtargets_met"], report["subtargets_total"]), (2, 3)
         )
         self.assertEqual(report["metrics"]["major_hubs"], 10)
         self.assertEqual(report["metrics"]["major_sites"], 24)
-        self.assertEqual(report["metrics"]["minor_interiors"], 15)
+        self.assertEqual(report["metrics"]["minor_interiors"], 80)
         self.assertEqual(report["metrics"]["enemy_records"], 100)
         self.assertEqual(report["metrics"]["encounter_formations"], 160)
         self.assertEqual(report["metrics"]["optional_sequences"], 26)
@@ -124,6 +124,27 @@ class ContentScaleTests(unittest.TestCase):
             VALIDATOR.ScaleError, "interior anchors must be unique"
         ):
             self.validate(dashboard=dashboard)
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["interiors"][1]["zone"] = (
+            dashboard["classifications"]["interiors"][0]["zone"]
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "interior zones must be unique"
+        ):
+            self.validate(dashboard=dashboard)
+        campaign = deepcopy(self.campaign)
+        interior_zones = [
+            zone for zone in campaign["zones"]
+            if zone["kind"] == "minor-interior"
+        ]
+        interior_zones[1]["variants"][0]["rows"] = deepcopy(
+            interior_zones[0]["variants"][0]["rows"]
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError,
+            "minor-interior layouts must be distinct",
+        ):
+            self.validate(campaign=campaign)
 
     def test_character_stories_cover_the_permanent_roster_once(self) -> None:
         dashboard = deepcopy(self.dashboard)

@@ -100,10 +100,33 @@ class CampaignCompilerTests(unittest.TestCase):
         )
         loaded = COMPILER.load_campaign(self.source, cinematic_ids)
         header = COMPILER.render_header(loaded, self.source)
-        self.assertIn("#define FANTASY_MAP_INTERACTION_COUNT 8", header)
+        self.assertIn("#define FANTASY_MAP_INTERACTION_COUNT 168", header)
+        self.assertIn("#define FANTASY_MINOR_INTERIOR_COUNT 80", header)
         self.assertIn("#define FANTASY_DUNGEON_TEMPLATE_COUNT 1", header)
         self.assertIn("FANTASY_MAP_INTERACTIONS", header)
         self.assertIn("FANTASY_DUNGEON_TEMPLATES", header)
+
+    def test_minor_interiors_have_paired_cross_zone_routes(self) -> None:
+        campaign = deepcopy(self.campaign)
+        entrance = next(
+            interaction
+            for interaction in campaign["map_interactions"]
+            if interaction["id"].startswith("interaction.enter-minor-")
+        )
+        entrance["id"] += "-mismatch"
+        self.rejected(campaign, "minor-interior entrance binding is invalid")
+        campaign = deepcopy(self.campaign)
+        exit_route = next(
+            interaction
+            for interaction in campaign["map_interactions"]
+            if interaction["id"].startswith("interaction.leave-minor-")
+        )
+        exit_route["worlds"] = ["world.crowned"]
+        self.rejected(
+            campaign,
+            "non-template interactions must be unconditional "
+            "three-world interior routes",
+        )
 
     def test_town_services_and_template_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)

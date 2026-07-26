@@ -24,20 +24,26 @@ The version-12 schema requires:
   relic slots, preserving the legacy prefix and exercising every retained
   eligibility, affinity, status, spell, command, and rule hook;
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
+  the current catalog contains 17 major zones and 80 physical minor interiors,
+  for 97 zones and 291 world/zone variants;
 - unique zone IDs and unique event positions;
 - bounded treasure, hidden, switch, door, hazard, one-way, puzzle, and
   shortcut interactions with explicit activation requirements, safe
-  same-zone destinations, persistent semantic flags, and authored map
-  anchors;
+  same-zone or paired cross-zone destinations, persistent semantic flags, and
+  authored map anchors;
+- every minor interior must have one unique three-world layout, one
+  role-matched event, and exactly one unconditional entrance/exit pair bound
+  to its host zone;
 - dungeon templates that bind exactly one interaction of every role to an
   encounter region, scripted boss, checkpoint service, boss completion flag,
   and reusable recovery shortcut;
 - town templates that bind one ordered shop, inn, information, formation, and
   waystone role to authored events and services;
 - a regional shop network with one world-matched inventory in every
-  ten-hub/world pairing, unique non-overlapping service ranges, and complete
-  coverage of all 239 authored listings, with each of the 71 commercial goods
-  and all 168 gear records listed exactly once;
+  ten-hub/world pairing, one physical interior counter per shop service,
+  unique non-overlapping service ranges, and complete coverage of all 239
+  authored listings, with each of the 71 commercial goods and all 168 gear
+  records listed exactly once;
 - encounter templates that bind patrol, advantage, hazard, crossfire, and boss
   roles to all five formation families, one region, a prerequisite clue,
   resumable scripted boss, checkpoint, durable completion flag, convergent

@@ -134,6 +134,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --magic-contract-test
 	./$(BIN) --event-state-test
 	./$(BIN) --world-transform-test
+	./$(BIN) --interior-test
 	./$(BIN) --dungeon-kit-test
 	./$(BIN) --town-service-test
 	./$(BIN) --encounter-kit-test

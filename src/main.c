@@ -489,9 +489,31 @@ static int world_transform_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS world-transform game=%s states=3 variants=51 "
+        "PASS world-transform game=%s states=3 variants=291 "
         "domains=6 retention=8 migrations=v9-v12 music=8 "
         "hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
+static int interior_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_interior_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL interior: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_INTERIOR_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL interior hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_INTERIOR_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS interior game=%s maps=80 variants=240 routes=160 "
+        "roles=30/11/6/33 persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1356,8 +1378,9 @@ static int dungeon_kit_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS dungeon-kit game=%s templates=1 interactions=8 "
-        "boss=resumable recovery=checkpoint-shortcut hash=%08x\n",
+        "PASS dungeon-kit game=%s templates=1 template-interactions=8 "
+        "interior-routes=160 boss=resumable "
+        "recovery=checkpoint-shortcut hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1733,6 +1756,7 @@ static void usage(const char *program)
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
+        "--interior-test | "
         "--dungeon-kit-test | --town-service-test | "
         "--encounter-kit-test | --character-story-test | "
         "--air-travel-test | "
@@ -1788,6 +1812,8 @@ int main(int argc, char **argv)
         return event_state_contract_test();
     if (argc == 2 && strcmp(argv[1], "--world-transform-test") == 0)
         return world_transform_test();
+    if (argc == 2 && strcmp(argv[1], "--interior-test") == 0)
+        return interior_test();
     if (argc == 2 && strcmp(argv[1], "--dungeon-kit-test") == 0)
         return dungeon_kit_test();
     if (argc == 2 && strcmp(argv[1], "--town-service-test") == 0)

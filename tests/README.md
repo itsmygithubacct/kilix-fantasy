@@ -171,21 +171,29 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `4f1df225`. It freezes all eight condition families, six inspection
+against CRC `8410fd87`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-12 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `59646448`. It visits and walks all 51 world/zone variants, freezes
+CRC `715ce42e`. It visits and walks all 291 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
 safe legacy-world default for version 9. It also binds encounter-region
 backdrops and all eight authored music scenes to the runtime.
 
+`test_interiors.py` walks the complete physical minor-interior catalog twice
+against CRC `9acf75fe`. Its 96-byte report covers all 80 maps and 240 world
+variants, all 160 paired cross-zone routes, the exact 30 shop, 11 service,
+six treasure, and 33 story role distribution, representative role execution,
+treasure idempotence, and byte-identical version-12 continuation. The campaign
+compiler and scale validator separately reject missing route pairs, duplicate
+zone bindings, duplicate layouts, mismatched roles, and unreachable anchors.
+
 `test_dungeon_kit.py` runs the Rootglass Relay audit twice against CRC
-`b04952ef`. Its 64-byte report covers all eight authored interaction kinds,
+`5f107341`. Its 64-byte report covers all eight authored interaction kinds,
 exactly-once treasure and secret rewards, hidden prompt policy, door collision,
 switch and puzzle prerequisites, nonlethal hazards, locked and active one-way
 travel, the waystone checkpoint, resumable scripted boss, reusable recovery
@@ -194,9 +202,10 @@ separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`8c14fcfe`. Its 144-byte report binds all five authored roles, all 30
-world-specific inventories, the complete ten-hub/three-world coverage matrix,
-and all 239 uniquely partitioned listings. It rejects the
+`a6d572ee`. Its 144-byte report binds all five authored roles, all 30
+world-specific inventories, their 30 physical interior counters, the complete
+ten-hub/three-world coverage matrix, and all 239 uniquely partitioned
+listings. It rejects the
 formation desk before its semantic flag, freezes BUY/SELL rounding in two
 regions, and checks affordability, stack capacity, protected-record
 exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
@@ -204,13 +213,13 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-12 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`7a557d25`. Its 128-byte report freezes all five encounter roles and formation
+`025c263b`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `e0abb9c2`. Its 64-byte report covers all twelve member, event,
+against CRC `46ece5e1`. Its 64-byte report covers all twelve member, event,
 completion, and secondary-art bindings; exact-position discoverability;
 prerequisite rejection; pre-completion art rejection; both response branches;
 full/skip convergence; completed-scene idempotence; post-completion battle
@@ -248,8 +257,8 @@ The Phase 5 fixture executes all 30 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
-all four vehicles. `test_world_graph.py` independently proves all 51
-world/zone variants, 168 events, eight map interactions, four authored air
+all four vehicles. `test_world_graph.py` independently proves all 291
+world/zone variants, 248 events, 168 map interactions, four authored air
 destinations, one air-accessible optional event, 32 encounter regions, every
 recovery route, all three ending eligibility paths, and postgame reachability
 from authored data; its negative cases reject a stranded traversal role,
@@ -266,7 +275,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `e299fed0`. The in-process fixture rejects an underfunded Open
+against CRC `dee2a4dc`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,

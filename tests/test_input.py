@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 CONTROLS = ROOT / "controls.cfg"
 EXPECTED_ACTION_CRC = "4cd07379"
-EXPECTED_PROMPT_CRC = "10ea6a84"
+EXPECTED_PROMPT_CRC = "c5aa2ed5"
 
 
 class InputTests(unittest.TestCase):

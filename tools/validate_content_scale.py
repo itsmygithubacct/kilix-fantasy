@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import date
 import json
 from pathlib import Path
@@ -38,6 +39,12 @@ SUBTARGETS = {
     "distinct_command_kits": 10,
     "boss_setpieces": 24,
     "multipart_phase_designs": 12,
+}
+INTERIOR_ROLES = {
+    "shop": 30,
+    "service": 11,
+    "treasure": 6,
+    "story": 33,
 }
 
 
@@ -155,7 +162,7 @@ def validate_dashboard(
     )
     interiors = validate_classification_entries(
         classifications["interiors"],
-        {"id", "zone", "anchor"},
+        {"id", "zone", "anchor", "entrance", "exit", "role"},
         "interior",
         "interior",
     )
@@ -263,6 +270,22 @@ def validate_dashboard(
         "interior anchors must be unique",
     )
     require(
+        len({entry["zone"] for entry in interiors}) == len(interiors),
+        "interior zones must be unique",
+    )
+    require(
+        len({entry["entrance"] for entry in interiors}) == len(interiors),
+        "interior entrances must be unique",
+    )
+    require(
+        len({entry["exit"] for entry in interiors}) == len(interiors),
+        "interior exits must be unique",
+    )
+    require(
+        Counter(entry["role"] for entry in interiors) == INTERIOR_ROLES,
+        "interior role coverage differs",
+    )
+    require(
         len({entry["event"] for entry in optional}) == len(optional),
         "optional sequence events must be unique",
     )
@@ -271,31 +294,126 @@ def validate_dashboard(
     for entry in sites:
         require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
         require(entry["event"] in event_ids, f"{entry['id']} references no event")
-    event_zones = {
-        event["id"]: zones[event["zone"]]["id"]
-        for event in events
-        if (
-            isinstance(event, dict)
-            and isinstance(event.get("zone"), int)
-            and 0 <= event["zone"] < len(zones)
-        )
+    zone_by_id = {
+        zone["id"]: zone for zone in zones if isinstance(zone, dict)
     }
-    interaction_zones = {
-        interaction["id"]: interaction.get("zone")
-        for interaction in interactions
-        if isinstance(interaction, dict)
+    event_by_id = {
+        event["id"]: event for event in events if isinstance(event, dict)
     }
-    anchor_zones = {**event_zones, **interaction_zones}
+    interaction_by_id = {
+        interaction["id"]: interaction
+        for interaction in interactions if isinstance(interaction, dict)
+    }
+    role_event_kinds = {
+        "shop": {"shop"},
+        "service": {"save_point", "service"},
+        "treasure": {"chest"},
+        "story": {"dialogue"},
+    }
+    interior_zone_ids = {
+        identifier for identifier, zone in zone_by_id.items()
+        if zone.get("kind") == "minor-interior"
+    }
+    require(
+        len(interior_zone_ids) == len(interiors),
+        "minor-interior zone catalog must match the dashboard exactly",
+    )
+    require(
+        sum(
+            1 for event in events
+            if isinstance(event, dict)
+            and isinstance(event.get("id"), str)
+            and event["id"].startswith("event.interior-")
+        ) == len(interiors),
+        "interior event catalog must match the dashboard exactly",
+    )
+    require(
+        sum(
+            1 for interaction in interactions
+            if isinstance(interaction, dict)
+            and isinstance(interaction.get("id"), str)
+            and (
+                interaction["id"].startswith("interaction.enter-minor-")
+                or interaction["id"].startswith("interaction.leave-minor-")
+            )
+        ) == len(interiors) * 2,
+        "interior route catalog must match the dashboard exactly",
+    )
+    layout_signatures: list[set[tuple[str, ...]]] = [
+        set() for _ in worlds
+    ]
     for entry in interiors:
-        require(entry["zone"] in zone_ids, f"{entry['id']} references no zone")
+        slug = entry["id"].split(".", 1)[1]
+        expected_zone = f"minor-{slug}"
+        expected_anchor = f"event.interior-{slug}"
+        expected_entrance = f"interaction.enter-{expected_zone}"
+        expected_exit = f"interaction.leave-{expected_zone}"
         require(
-            entry["anchor"] in event_ids | interaction_ids,
-            f"{entry['id']} references no event or interaction anchor",
+            entry["zone"] == expected_zone
+            and entry["anchor"] == expected_anchor
+            and entry["entrance"] == expected_entrance
+            and entry["exit"] == expected_exit,
+            f"{entry['id']} stable interior bindings differ",
+        )
+        zone = zone_by_id.get(entry["zone"])
+        anchor = event_by_id.get(entry["anchor"])
+        entrance = interaction_by_id.get(entry["entrance"])
+        exit_route = interaction_by_id.get(entry["exit"])
+        require(
+            zone is not None and zone.get("kind") == "minor-interior",
+            f"{entry['id']} references no minor-interior zone",
         )
         require(
-            anchor_zones.get(entry["anchor"]) == entry["zone"],
-            f"{entry['id']} anchor belongs to another zone",
+            anchor is not None
+            and isinstance(anchor.get("zone"), int)
+            and 0 <= anchor["zone"] < len(zones)
+            and zones[anchor["zone"]]["id"] == entry["zone"]
+            and anchor.get("kind") in role_event_kinds[entry["role"]],
+            f"{entry['id']} anchor role or zone differs",
         )
+        require(
+            entrance is not None
+            and entrance.get("kind") == "one-way"
+            and entrance.get("worlds") == [
+                "world.crowned", "world.overprint", "world.manyroad"
+            ]
+            and entrance.get("next_zone") == entry["zone"]
+            and entrance.get("zone") not in interior_zone_ids,
+            f"{entry['id']} entrance route differs",
+        )
+        require(
+            exit_route is not None
+            and exit_route.get("kind") == "one-way"
+            and exit_route.get("worlds") == [
+                "world.crowned", "world.overprint", "world.manyroad"
+            ]
+            and exit_route.get("zone") == entry["zone"]
+            and exit_route.get("next_zone") == entrance.get("zone"),
+            f"{entry['id']} exit route differs",
+        )
+        variants = zone.get("variants")
+        require(
+            isinstance(variants, list)
+            and len(variants) == len(worlds)
+            and all(
+                isinstance(variant, dict)
+                and variant.get("encounter_region") is None
+                and isinstance(variant.get("rows"), list)
+                for variant in variants
+            ),
+            f"{entry['id']} variant map contract differs",
+        )
+        for world_index, variant in enumerate(variants):
+            signature = tuple(variant["rows"])
+            require(
+                signature not in layout_signatures[world_index],
+                "minor-interior layouts must be distinct in every world",
+            )
+            layout_signatures[world_index].add(signature)
+    require(
+        interior_zone_ids == {entry["zone"] for entry in interiors},
+        "minor-interior zones must all be classified",
+    )
     for entry in optional:
         require(entry["event"] in event_ids, f"{entry['id']} references no event")
     permanent_ids = [
@@ -472,10 +590,19 @@ def validate_dashboard(
             and not isinstance(service_index, bool)
             for service_index in shop_event_services
         )
-        and
-        sorted(shop_event_services) ==
-        sorted(index for index, _ in shop_services),
-        "each shop inventory must have exactly one reachable event",
+        and Counter(shop_event_services) == {
+            index: 2 for index, _ in shop_services
+        }
+        and all(
+            sum(
+                1
+                for event in shop_events
+                if event["arg"] == service_index
+                and zones[event["zone"]]["id"] in interior_zone_ids
+            ) == 1
+            for service_index, _ in shop_services
+        ),
+        "each shop inventory needs one hub event and one interior event",
     )
     covered_shop_slots: list[int] = []
     shop_ranges: set[tuple[int, int]] = set()
