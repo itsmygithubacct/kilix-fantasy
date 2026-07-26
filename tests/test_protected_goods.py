@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "618a774e"
+EXPECTED_CRC = "74e4f6ed"
 
 
 class ProtectedGoodsTests(unittest.TestCase):

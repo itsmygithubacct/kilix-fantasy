@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (70, 13, 0),
+            (71, 12, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 809)
-        self.assertEqual(report["save_bytes"], 4096)
-        self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 22)
+        self.assertEqual(report["stable_ids"], 1029)
+        self.assertEqual(report["save_bytes"], 8192)
+        self.assertEqual(report["save_version"], 12)
+        self.assertEqual(report["contract_version"], 23)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -446,6 +446,20 @@ class ProfileContractTests(unittest.TestCase):
         ):
             self.validate(rules=rules)
 
+    def test_item_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["items"]["role_counts"]["teaching"] = 11
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "item role coverage"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["items"][45]["policy"] = "consume"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "campaign item policy coverage"
+        ):
+            self.validate(campaign=campaign)
+
     def test_event_state_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)
         rules["events"]["condition_types"].reverse()
@@ -536,7 +550,7 @@ class ProfileContractTests(unittest.TestCase):
     def test_save_manifest_must_match_runtime_constants(self) -> None:
         rules = deepcopy(self.rules)
         rules["save"]["payload_bytes"] = 2048
-        with self.assertRaisesRegex(VALIDATOR.ContractError, "4096 bytes"):
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "8192 bytes"):
             self.validate(rules=rules)
 
     def test_campaign_indices_must_retain_stable_bindings(self) -> None:

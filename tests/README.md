@@ -10,10 +10,11 @@ unknown versions, oversized formations, duplicate actor IDs, invalid boss
 phases, malformed tactical state, impossible bestiary discovery, inactive
 condition durations, foreign signature kits, malformed forms and roster
 identities, invalid log entries, and nonzero reserves. It directly migrates
-versions 3–10 and round-trips every version-11 campaign, cinematic, roster,
+versions 3–11 and round-trips every version-12 campaign, cinematic, roster,
 scenario-party, alternate-form, command, ATB, formation, objective,
 condition, bestiary, battle-log, transformed-world, vehicle, party-location,
-encounter-cadence, and authored-event subsystem in the 4 KiB envelope.
+encounter-cadence, authored-event, 80-item, and 168-gear subsystem in the
+8 KiB envelope.
 
 `test_release_clean.py` freezes the release policy and scans the complete
 candidate public source inventory at CRC `35edcb88`. Exactly 130 PNG, PPM, and
@@ -27,7 +28,8 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`088af748`. It covers all eleven runtime modes, all seven action phases, and
+`cc2f1d5b`. It covers all twelve runtime modes, including ordinary inventory,
+all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-six required domains must
 round-trip byte-identically, including nondefault roster/multi-party,
@@ -35,8 +37,16 @@ equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
 VM, story, checkpoint, settings, and settled air-travel markers; source and
 restored states then advance through the next transition in lockstep.
 
+The in-process genre test audits all 80 goods, their exact eight-role and
+three-policy distributions, 71 commercial bindings, field group recovery,
+spell-teaching eligibility, protected scripted/key behavior, consumable and
+reusable battle actions, escape cleanup, and byte-identical version-12
+save/continuation/record/replay. The input walk reaches Items from the system
+menu on both devices, and the standalone render golden includes the populated
+inventory screen.
+
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `64ea9b2e`. It freezes authored party-switch and map-transition
+against CRC `5fc05a1a`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -93,7 +103,7 @@ transformed-member eligibility; defeated-enemy-only credit; capped item
 stacks; reward suppression; and checkpoint recovery without a victory grant.
 
 `test_battle_explanations.py` runs the causal usability audit twice against
-CRC `36bd2705`. It samples invalid targets, row scaling, element weakness,
+CRC `ad0eaf4e`. It samples invalid targets, row scaling, element weakness,
 absorb healing, reflection, condition resistance and miss, observed counters,
 learning, and reward summaries through the same formatter used on screen. It
 also proves that percentage flags no longer alter the reported element
@@ -101,7 +111,7 @@ outcome and that legacy version-11 battle logs still validate, round-trip, and
 render without changing the save envelope.
 
 `test_cadence.py` runs the fixed-step cadence matrix twice against CRC
-`697eefa5`. Eight recorded actions remain identical through 300 combinations
+`028eca4a`. Eight recorded actions remain identical through 300 combinations
 of four render/animation sampling rates, five pause schedules, five message
 speeds, and three presentation modes. Manual pause, focus loss, and settings
 also freeze the complete serialized simulation state for sixteen host updates
@@ -112,11 +122,11 @@ it, and identical legal attacks plus XP, gil, item, active, reserve, and
 spell-learning rewards must survive every profile unchanged.
 
 `test_battle_settings.py` runs the five-entry settings matrix twice against
-CRC `bb699fed`. Controller input opens, navigates, adjusts, and closes the
+CRC `6636298b`. Controller input opens, navigates, adjusts, and closes the
 panel in the field and during battle; combat remains hard-paused while the
 panel is open. The matrix freezes Wait/Active mode, pause-on-ready,
 per-roster command memory, target/ability/signature-input cursor memory,
-optional double-confirm commitment, version-11 persistence, and the explicit
+optional double-confirm commitment, version-12 persistence, and the explicit
 policy that auto battle is not offered.
 
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
@@ -131,26 +141,26 @@ equip/remove/optimize transitions, fixed-order stat and affinity stacking,
 two-hand/dual-wield conflicts, command-replacing and command-adding relic
 order, reduced MP costs, encounter modifiers, spell-source removal and
 permanence, summon eligibility/invocation/learning/level growth, and exact
-version-11 continuation. Physical, magical, support, speed, condition, and
+version-12 continuation. Physical, magical, support, speed, condition, and
 hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
 `test_loadout_safety.py` runs the 96-byte management audit twice against CRC
-`c7d520ee`. It covers optimize, remove all, exact comparison, complete-loadout
+`111793df`. It covers optimize, remove all, exact comparison, complete-loadout
 swap, authored/power/guard presets, and sorting through all twelve menu
 focuses. Its 384 full-stack property cases preserve gear totals, ordinary
 goods, protected records, stable roster identity, and personal progression;
 separate fixtures prove atomic rejection, locked-guest departure release,
 active/reserve/scenario-party switching, semantic input, and byte-identical
-version-11 cursor persistence.
+version-12 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `b60ee63e`. It freezes source-explained stats and XP to next level,
+CRC `9bf792d9`. It freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
-legacy page defaults, and byte-identical version-11 cursor persistence. The
-catalog walk covers all 24 gear records, 24 spells, 18 summons, 29 signatures,
+legacy page defaults, and byte-identical version-12 cursor persistence. The
+catalog walk covers all 168 gear records, 24 spells, 18 summons, 29 signatures,
 and ten command behaviors.
 
 `test_magic_contract.py` runs the authored spell contract twice against CRC
@@ -161,13 +171,13 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `d1adc600`. It freezes all eight condition families, six inspection
+against CRC `4f1df225`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
-variables, and exact version-11 continuation of inventory, party ownership,
+variables, and exact version-12 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `55c3baba`. It visits and walks all 51 world/zone variants, freezes
+CRC `59646448`. It visits and walks all 51 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -175,58 +185,58 @@ safe legacy-world default for version 9. It also binds encounter-region
 backdrops and all eight authored music scenes to the runtime.
 
 `test_dungeon_kit.py` runs the Rootglass Relay audit twice against CRC
-`c5253be9`. Its 64-byte report covers all eight authored interaction kinds,
+`b04952ef`. Its 64-byte report covers all eight authored interaction kinds,
 exactly-once treasure and secret rewards, hidden prompt policy, door collision,
 switch and puzzle prerequisites, nonlethal hazards, locked and active one-way
 travel, the waystone checkpoint, resumable scripted boss, reusable recovery
-shortcut, and version-11 persistence. The compiler and world-graph suites
+shortcut, and version-12 persistence. The compiler and world-graph suites
 separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`af7fd318`. Its 144-byte report binds all five authored roles, all 30
+`8c14fcfe`. Its 144-byte report binds all five authored roles, all 30
 world-specific inventories, the complete ten-hub/three-world coverage matrix,
-and all 90 uniquely partitioned listings. It rejects the
+and all 239 uniquely partitioned listings. It rejects the
 formation desk before its semantic flag, freezes BUY/SELL rounding in two
 regions, and checks affordability, stack capacity, protected-record
 exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
 protection, exact equipment previews, paid recovery, information, waystone
-recovery, and byte-identical version-11 shop-mode and cursor persistence.
+recovery, and byte-identical version-12 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`61f4350f`. Its 128-byte report freezes all five encounter roles and formation
+`7a557d25`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `b65ab685`. Its 64-byte report covers all twelve member, event,
+against CRC `e0abb9c2`. Its 64-byte report covers all twelve member, event,
 completion, and secondary-art bindings; exact-position discoverability;
 prerequisite rejection; pre-completion art rejection; both response branches;
 full/skip convergence; completed-scene idempotence; post-completion battle
-execution; optional-path independence; and byte-identical version-11 choice
+execution; optional-path independence; and byte-identical version-12 choice
 and art continuation.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
-`72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
+`c4ea9074`. Its 64-byte report covers the four authored destinations, locked
 optional-route rejection, safe marked arrivals, unsafe local-landing
 rejection, free-flight cancellation, parked-craft and active-party settlement,
-and byte-identical version-11 persistence. The campaign compiler and
+and byte-identical version-12 persistence. The campaign compiler and
 world-graph suites separately prove marker, terrain, adjacency, prerequisite,
 and optional-event reachability contracts.
 
 `test_equipment_eligibility.py` runs the explicit compatibility matrix twice
-against CRC `c109320d`. It covers member and slot masks, a locked alternate
+against CRC `995dac31`. It covers member and slot masks, a locked alternate
 form, one-hand, two-hand/offhand clearing, dual-wield activation, ranged and
 unarmed styles, invalid candidates, and exact agreement between the visible
 next-choice stat preview and the gear committed on confirmation.
 
 `test_protected_goods.py` runs the protected lifecycle twice against CRC
-`618a774e`. It fills every ordinary item stack before granting the three
+`74e4f6ed`. It fills every ordinary item stack before granting the three
 principle keys and ten covenant leaves, proves duplicate grants are
 idempotent, rejects every sell and drop attempt without changing flags or
 currency, navigates the separate ledger through semantic input, and
-round-trips its ownership and cursor through the version-11 save codec.
+round-trips its ownership and cursor through the version-12 save codec.
 
 `test_row_rules.py` runs a consolidated battle-row matrix twice against CRC
 `915b6adc`. It freezes outgoing melee scaling, full-strength ranged attacks,
@@ -292,7 +302,8 @@ transformed-world states. It verifies both world and cinematic missing-asset fal
 enforces one 24-scene aggregate CRC, including all six party-information pages,
 active Fire and Blizzard animations, and the Starling Kite route panel.
 Standalone render goldens cover the high-contrast multipart boss, the Phase 4
-loadout compatibility preview, and the Crown Unbound presentation.
+loadout compatibility preview, the populated ordinary inventory, and the Crown
+Unbound presentation.
 
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,

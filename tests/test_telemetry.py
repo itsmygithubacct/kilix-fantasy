@@ -11,7 +11,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = 0x866F8E7D
+EXPECTED_CRC = 0x2CBE5CBF
 
 
 class TelemetryTests(unittest.TestCase):
@@ -72,11 +72,11 @@ class TelemetryTests(unittest.TestCase):
         )
         self.assertEqual(
             report["catalog_dimensions"],
-            {"commands": 8, "roster": 15, "gear": 24, "summons": 18},
+            {"commands": 8, "roster": 15, "gear": 168, "summons": 18},
         )
         self.assertEqual(len(report["commands"]), 8)
         self.assertEqual(len(report["builds"]["roster_encounters"]), 15)
-        self.assertEqual(len(report["builds"]["gear_encounters"]), 24)
+        self.assertEqual(len(report["builds"]["gear_encounters"]), 168)
         self.assertEqual(len(report["builds"]["summon_encounters"]), 18)
         self.assertGreaterEqual(sum(report["commands"]), 4)
         self.assertGreater(sum(report["builds"]["roster_encounters"]), 0)

@@ -52,8 +52,8 @@ COLLECTION_COUNTS = {
     "effect": 14,
     "spell": 24,
     "summon": 18,
-    "gear": 24,
-    "item": 4,
+    "gear": 168,
+    "item": 80,
     "zone": 17,
     "enemy": 100,
     "formation": 160,
@@ -228,6 +228,22 @@ SPELL_RECORD_FIELDS = [
 FIELD_SPELL_EFFECTS = [
     "heal", "revive", "remove-status", "modify-resource", "escape",
 ]
+ITEM_ROLE_COUNTS = {
+    "recovery": 16,
+    "attack": 20,
+    "cure": 12,
+    "support": 8,
+    "escape": 3,
+    "teaching": 12,
+    "scripted": 4,
+    "key": 5,
+}
+ITEM_POLICY_COUNTS = {
+    "consume": 66,
+    "reusable": 9,
+    "key": 5,
+}
+ITEM_USE_SURFACES = ["field", "battle", "scripted"]
 EVENT_CONDITION_TYPES = [
     "story-flag", "variable", "inventory", "party-owner", "roster-state",
     "boss-state", "world-state", "objective",
@@ -246,7 +262,7 @@ EVENT_OPERATION_TYPES = [
 SAVE_BOUNDARIES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
     "formation-menu", "cinematic", "chronicle", "authored-event",
-    "event-choice", "protected-ledger",
+    "event-choice", "protected-ledger", "ordinary-inventory",
 ]
 SAVE_DOMAINS = [
     "roster-state", "party-formations", "multi-party-ownership",
@@ -261,7 +277,7 @@ SAVE_DOMAINS = [
 SAVE_GAME_MODES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
     "cinematic", "chronicle", "formation-menu", "authored-event",
-    "event-choice", "protected-ledger",
+    "event-choice", "protected-ledger", "ordinary-inventory",
 ]
 SAVE_EVENT_RESUME_MODES = [
     "dialogue", "wait", "choice", "formation-service", "shop-service",
@@ -285,7 +301,7 @@ WORLD_TRANSFORM_RETAINED = [
     "equipment", "magic-learning", "story-flags", "vehicles",
     "checkpoint-world",
 ]
-WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11]
+WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11, 12]
 DUNGEON_INTERACTION_KINDS = [
     "treasure", "hidden", "switch", "door", "hazard", "one-way",
     "puzzle", "shortcut",
@@ -544,8 +560,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 11,
-            "campaign schema version must be 11")
+    require(campaign.get("schema_version") == 12,
+            "campaign schema version must be 12")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -557,6 +573,7 @@ def validate_campaign_bindings(campaign: Any,
     forms = campaign.get("forms")
     spells = campaign.get("spells")
     summons = campaign.get("summons")
+    items = campaign.get("items")
     gear = campaign.get("gear")
     worlds = campaign.get("world_states")
     vehicles = campaign.get("vehicles")
@@ -579,6 +596,7 @@ def validate_campaign_bindings(campaign: Any,
     require(isinstance(forms, list), "campaign forms must be an array")
     require(isinstance(spells, list), "campaign spells must be an array")
     require(isinstance(summons, list), "campaign summons must be an array")
+    require(isinstance(items, list), "campaign items must be an array")
     require(isinstance(gear, list), "campaign gear must be an array")
     require(isinstance(worlds, list), "campaign worlds must be an array")
     require(isinstance(vehicles, list), "campaign vehicles must be an array")
@@ -645,6 +663,10 @@ def validate_campaign_bindings(campaign: Any,
     require(
         [entry.get("id") for entry in summons] == collections["summon"],
         "stable summon IDs differ from campaign index order",
+    )
+    require(
+        [entry.get("id") for entry in items] == collections["item"],
+        "stable item IDs differ from campaign index order",
     )
     require(
         [entry.get("id") for entry in gear] == collections["gear"],
@@ -718,6 +740,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "schema_version", "game", "contract_version", "updated_at", "clock",
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
+            "items",
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
             "dungeon_interactions", "town_services", "encounter_kits",
@@ -730,8 +753,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 22,
-            "rules contract version must be 22")
+    require(document["contract_version"] == 23,
+            "rules contract version must be 23")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -892,7 +915,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "battle settings controller navigation",
     )
     require(
-        battle_settings["persistence"] == "save-v11",
+        battle_settings["persistence"] == "save-v12",
         "battle settings persistence policy differs",
     )
 
@@ -1072,6 +1095,121 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "campaign field spell effects differ from the magic contract",
         )
 
+    items_contract = require_keys(
+        document["items"],
+        {
+            "count", "role_counts", "policy_counts", "use_surfaces",
+            "stack_capacity", "commercial_count",
+            "noncommercial_reward_count", "battle_recording",
+            "persistence", "audit",
+        },
+        "item contract",
+    )
+    require(items_contract["count"] == 80,
+            "item catalog count differs")
+    require(items_contract["role_counts"] == ITEM_ROLE_COUNTS,
+            "item role coverage differs")
+    require(items_contract["policy_counts"] == ITEM_POLICY_COUNTS,
+            "item policy coverage differs")
+    require_exact_list(
+        items_contract["use_surfaces"],
+        ITEM_USE_SURFACES,
+        "item use surfaces",
+    )
+    require(items_contract["stack_capacity"] == 99,
+            "item stack capacity differs")
+    require(items_contract["commercial_count"] == 71,
+            "commercial item count differs")
+    require(items_contract["noncommercial_reward_count"] == 9,
+            "noncommercial item reward count differs")
+    require(items_contract["battle_recording"] == "stable-item-index",
+            "battle item recording policy differs")
+    require(
+        items_contract["persistence"] ==
+        "save-v12-inventory-selection-and-action",
+        "item persistence policy differs",
+    )
+    item_audit = require_keys(
+        items_contract["audit"],
+        {"runtime_mode", "render_mode"},
+        "item audit",
+    )
+    require(
+        item_audit == {
+            "runtime_mode": "selftest",
+            "render_mode": "inventory-render",
+        },
+        "item audit differs",
+    )
+    if campaign is not None:
+        campaign_items = campaign.get("items")
+        require(
+            isinstance(campaign_items, list) and
+            len(campaign_items) == items_contract["count"],
+            "campaign item catalog count differs",
+        )
+        require(
+            Counter(
+                item.get("role")
+                for item in campaign_items
+                if isinstance(item, dict)
+            ) == Counter(ITEM_ROLE_COUNTS),
+            "campaign item role coverage differs",
+        )
+        require(
+            Counter(
+                item.get("policy")
+                for item in campaign_items
+                if isinstance(item, dict)
+            ) == Counter(ITEM_POLICY_COUNTS),
+            "campaign item policy coverage differs",
+        )
+        require(
+            sorted({
+                surface
+                for item in campaign_items
+                if isinstance(item, dict)
+                for surface in item.get("uses", [])
+                if isinstance(surface, str)
+            }) == sorted(ITEM_USE_SURFACES),
+            "campaign item use surfaces differ",
+        )
+        require(
+            sum(
+                isinstance(item, dict) and item.get("price", 0) > 0
+                for item in campaign_items
+            ) == items_contract["commercial_count"],
+            "campaign commercial item count differs",
+        )
+        require(
+            sum(
+                isinstance(item, dict) and item.get("price") == 0
+                for item in campaign_items
+            ) == items_contract["noncommercial_reward_count"],
+            "campaign noncommercial item count differs",
+        )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "FANTASY_INVENTORY_COUNT", r"([0-9]+)"
+            ) == items_contract["count"],
+            "item runtime catalog capacity differs",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "game_open_inventory(",
+                    "game_use_inventory_item(",
+                    "game_battle_command_record(",
+                    "game_battle_replay(",
+                    "test_item_catalog_runtime(",
+                )
+            ),
+            "item runtime or audit is absent",
+        )
+
     events = require_keys(
         document["events"],
         {
@@ -1104,7 +1242,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "event inspection result contract differs",
     )
     require(
-        events["state_round_trip"] == "version-11-event-continuation",
+        events["state_round_trip"] == "version-12-event-continuation",
         "event state round-trip contract differs",
     )
     require_exact_list(
@@ -1211,7 +1349,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         special_sequences["save_boundary"] ==
-        "version-11-active-encounter",
+        "version-12-active-encounter",
         "special sequence save boundary differs",
     )
     require_exact_list(
@@ -1413,7 +1551,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         dungeon["state_round_trip"] ==
-        "semantic-story-flags-save-v11",
+        "semantic-story-flags-save-v12",
         "dungeon state round-trip policy differs",
     )
     dungeon_audit = require_keys(
@@ -1549,7 +1687,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "regional shop inventory count differs",
     )
     require(
-        town_services["regional_shop_listings"] == 90,
+        town_services["regional_shop_listings"] == 239,
         "regional shop listing count differs",
     )
     require(
@@ -1568,7 +1706,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         town_services["persistence"] ==
-        "save-v11-shop-mode-and-cursor",
+        "save-v12-shop-mode-and-cursor",
         "town service persistence differs",
     )
     town_audit = require_keys(
@@ -1773,7 +1911,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "game_shop_listing_preview" in source_text and
             "test_regional_shop_network" in source_text and
             "FANTASY_SERVICE_COUNT != 41" in source_text and
-            "FANTASY_SHOP_COUNT != 90" in source_text,
+            "FANTASY_SHOP_COUNT != 239" in source_text,
             "town service runtime audit or transaction path is absent",
         )
 
@@ -1856,7 +1994,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         )
     require(
         encounter_kits["persistence"] ==
-        "save-v11-mid-battle-event-continuation",
+        "save-v12-mid-battle-event-continuation",
         "encounter kit persistence differs",
     )
     encounter_audit = require_keys(
@@ -2135,7 +2273,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         character_stories["persistence"] ==
-        "save-v11-choice-and-art-continuation",
+        "save-v12-choice-and-art-continuation",
         "character story persistence differs",
     )
     story_audit = require_keys(
@@ -2326,7 +2464,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "air travel settled state domains",
     )
     require(
-        air_travel["persistence"] == "save-v11-settled-state",
+        air_travel["persistence"] == "save-v12-settled-state",
         "air travel persistence differs",
     )
     air_audit = require_keys(
@@ -2490,7 +2628,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         and party_information["legacy_cursor_policy"] ==
         "catalog-with-existing-page-and-spell" and
         party_information["persistence"] ==
-        "save-v11-menu-spell-field",
+        "save-v12-menu-spell-field",
         "party information save-compatible cursor contract differs",
     )
     party_audit = require_keys(
@@ -2502,7 +2640,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         party_audit["runtime_mode"] == "party-information-test" and
         party_audit["report_bytes"] == 64 and
         party_audit["catalog_counts"] == {
-            "gear": 24,
+            "gear": 168,
             "spells": 24,
             "summons": 18,
             "signature_commands": 29,
@@ -2590,7 +2728,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         and loadout["legacy_cursor_policy"] ==
         "catalog-with-existing-page-and-spell"
         and loadout["persistence"] ==
-        "save-v11-existing-menu-and-formation-cursors",
+        "save-v12-existing-menu-and-formation-cursors",
         "loadout save-compatible cursor contract differs",
     )
     loadout_audit = require_keys(
@@ -2828,11 +2966,11 @@ def validate_rules(data: Any, campaign: Any | None = None,
         },
         "save contract",
     )
-    require(save["version"] == 11, "current save version must be 11")
-    require(save["payload_bytes"] == 4096,
-            "current save payload must be 4096 bytes")
-    require(save["serialized_fields_bytes"] == 4091,
-            "serialized save fields must occupy 4091 bytes")
+    require(save["version"] == 12, "current save version must be 12")
+    require(save["payload_bytes"] == 8192,
+            "current save payload must be 8192 bytes")
+    require(save["serialized_fields_bytes"] == 4321,
+            "serialized save fields must occupy 4321 bytes")
     require(save["byte_order"] == "little", "save byte order must be little")
     require(save["zero_reserved_bytes"] is True,
             "reserved save bytes must be zero")
@@ -2842,7 +2980,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             {
                 "1": 40, "2": 160, "3": 512, "4": 512,
                 "5": 4096, "6": 4096, "7": 4096, "8": 4096,
-                "9": 4096, "10": 4096,
+                "9": 4096, "10": 4096, "11": 4096,
             },
             "legacy save sizes differ from the frozen contract")
     require_exact_list(save["stable_boundaries"], SAVE_BOUNDARIES,
@@ -2884,7 +3022,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "save boundary domain count differs",
     )
     require(
-        boundary_matrix["case_count"] == 19,
+        boundary_matrix["case_count"] == 20,
         "save boundary case count differs",
     )
     require(save["serialized_fields_bytes"] < save["payload_bytes"],
@@ -2957,14 +3095,14 @@ def validate_rules(data: Any, campaign: Any | None = None,
         )
         legacy_bytes = parse_define(source_text, "GAME_V5_BYTES", r"([0-9]+)u")
         fields_bytes = parse_define(
-            source_text, "GAME_V11_FIELDS_BYTES", r"([0-9]+)u"
+            source_text, "GAME_V12_FIELDS_BYTES", r"([0-9]+)u"
         )
         require(source_version == save["version"],
                 "GAME_SAVE_VERSION differs from the save contract")
         require(legacy_bytes == save["legacy_payload_bytes"]["5"],
                 "GAME_V5_BYTES differs from the save contract")
         require(fields_bytes == save["serialized_fields_bytes"],
-                "GAME_V11_FIELDS_BYTES differs from the save contract")
+                "GAME_V12_FIELDS_BYTES differs from the save contract")
     return len(all_ids)
 
 

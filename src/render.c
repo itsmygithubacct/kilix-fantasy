@@ -961,8 +961,9 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
     else
         (void)snprintf(
             label, sizeof label,
-            "1 HIT 2 %.7s 3 ITM 4 DEF 5 ROW 6 SCN 7 KIT 8 SUM",
-            game_spell_name(game->selected_spell));
+            "1 HIT 2 %.7s 3 %.7s 4 DEF 5 ROW 6 SCN 7 KIT 8 SUM",
+            game_spell_name(game->selected_spell),
+            game_item_name(game->selected_item));
     text_at(canvas, ui_view, 14.0f, 155.0f, label,
             GAME_PROFILE.text, 1);
 }
@@ -1706,6 +1707,77 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
         GAME_PROFILE.wall, 1);
 }
 
+static void draw_inventory(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view,
+                           const game_state *game,
+                           const game_graphics *graphics)
+{
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int count = game_inventory_carried_count(game);
+    int start = count > 0 ? game->menu_index / 8 * 8 : 0;
+    int selected =
+        count > 0 ? game_inventory_item_at(game, game->menu_index) : -1;
+    char label[80];
+    char lines[3][40] = {{0}};
+    size_t line_count;
+    size_t line;
+    int row;
+    uint32_t accent =
+        present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff));
+    uint32_t text_color =
+        present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
+
+    ki_td_soft_clear(renderer, GAME_PROFILE.background);
+    style.panel_alpha = game->accessibility_mode == 0 ? 0.95f : 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){8, 7, 304, 157}, &style, NULL);
+    (void)snprintf(
+        label, sizeof label, "ORDINARY INVENTORY // %d/%d CARRIED",
+        count, FANTASY_INVENTORY_COUNT);
+    text_at(canvas, view, 15.0f, 13.0f, label, accent, 1);
+    for (row = 0; row < 8 && start + row < count; ++row) {
+        int slot = start + row;
+        int item = game_inventory_item_at(game, slot);
+        (void)snprintf(
+            label, sizeof label, "%c %02d %-25.25s x%02d",
+            slot == game->menu_index ? '>' : ' ',
+            item + 1, game_item_name(item), game->inventory[item]);
+        text_at(
+            canvas, view, 17.0f, 34.0f + (float)row * 14.0f,
+            label, slot == game->menu_index ? accent : text_color, 1);
+    }
+    if (count < 1)
+        text_at(
+            canvas, view, 18.0f, 55.0f,
+            "NO ORDINARY GOODS CARRIED", GAME_PROFILE.wall, 1);
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){8, 169, 304, 64}, &style, NULL);
+    if (selected >= 0) {
+        (void)draw_atlas_cell(
+            renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
+            selected % 8, 0, 15.0f, 177.0f, 20, 20, 1.0f);
+        (void)snprintf(
+            label, sizeof label, "%.24s // TARGET %.16s",
+            game_item_name(selected),
+            game_active_party_name(game, game->menu_slot));
+        text_at(canvas, view, 40.0f, 176.0f, label, accent, 1);
+        line_count = wrap_text(
+            game_item_description(selected), lines, 2u, 34u);
+        for (line = 0u; line < line_count; ++line)
+            text_at(
+                canvas, view, 40.0f, 190.0f + (float)line * 11.0f,
+                lines[line], text_color, 1);
+    }
+    text_at(
+        canvas, view, 15.0f, 218.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "UP/DOWN ITEM  LEFT/RIGHT TARGET  A USE  B CLOSE" :
+        "UP/DOWN ITEM  LEFT/RIGHT TARGET  ENTER USE  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
+}
+
 static void draw_protected_ledger(ki_td_soft_renderer *renderer,
                                   const ki_td_view *view,
                                   const game_state *game)
@@ -1812,6 +1884,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     }
     if (game->mode == GAME_MODE_CHRONICLE) {
         draw_chronicle(renderer, &ui_view, game, graphics);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (game->mode == GAME_MODE_INVENTORY) {
+        draw_inventory(renderer, &ui_view, game, graphics);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     if (game->mode == GAME_MODE_PROTECTED_LEDGER) {

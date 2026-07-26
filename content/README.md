@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-11 schema requires:
+The version-12 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -17,6 +17,12 @@ The version-11 schema requires:
 - exactly twenty-four spells with MP cost, power, element, effect, target,
   condition, accuracy, duration, physical or magical flags, reflectability,
   field use, animation, audio, and automatic-use value;
+- exactly eighty stable goods with authored roles, consume/reusable/key
+  policies, field/battle/scripted use surfaces, target/effect data, prices,
+  and optional spell lessons; the catalog must exercise every role and policy;
+- exactly 168 stable gear records across weapon, off-hand, head, body, and
+  relic slots, preserving the legacy prefix and exercising every retained
+  eligibility, affinity, status, spell, command, and rule hook;
 - exactly 20-by-12 zone tile maps using the documented runtime tile alphabet;
 - unique zone IDs and unique event positions;
 - bounded treasure, hidden, switch, door, hazard, one-way, puzzle, and
@@ -30,7 +36,8 @@ The version-11 schema requires:
   waystone role to authored events and services;
 - a regional shop network with one world-matched inventory in every
   ten-hub/world pairing, unique non-overlapping service ranges, and complete
-  coverage of all 90 authored listings;
+  coverage of all 239 authored listings, with each of the 71 commercial goods
+  and all 168 gear records listed exactly once;
 - encounter templates that bind patrol, advantage, hazard, crossfire, and boss
   roles to all five formation families, one region, a prerequisite clue,
   resumable scripted boss, checkpoint, durable completion flag, convergent
@@ -58,7 +65,7 @@ The version-11 schema requires:
   skip-safe durable postconditions, and bounded inspection of inventory,
   party ownership, roster lifecycle, stable boss completion, world variant,
   and objective progress into four local variables; and
-- one-to-ninety-six shop entries granting exactly one in-range item stack or gear
+- one-to-256 shop entries granting exactly one in-range item stack or gear
   unlock.
 
 Run `make test-content` after editing. The campaign compiler resolves every

@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "af7fd318"
+EXPECTED_CRC = "8c14fcfe"
 
 
 class TownServiceTests(unittest.TestCase):
@@ -30,8 +30,8 @@ class TownServiceTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS town-service game=kilix-fantasy templates=1 roles=5 "
-            "services=41 shops=30 listings=90 trade=buy-sell preview=exact "
-            "persistence=v11 "
+            "services=41 shops=30 listings=239 trade=buy-sell preview=exact "
+            "persistence=v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

@@ -622,6 +622,13 @@ static game_event apply_direction(game_state *game,
             return game_shop_move(game, -1);
         return game_shop_move(game, 1);
     }
+    if (game->mode == GAME_MODE_INVENTORY)
+        return game_move_inventory(
+            game,
+            action == GAME_INPUT_LEFT ? -1 :
+            (action == GAME_INPUT_RIGHT ? 1 : 0),
+            action == GAME_INPUT_UP ? -1 :
+            (action == GAME_INPUT_DOWN ? 1 : 0));
     if (game->mode == GAME_MODE_ENCOUNTER) {
         if (controller &&
             game->input_command_cursor == FANTASY_COMMAND_UNIQUE)
@@ -662,6 +669,8 @@ static game_event apply_detail(game_state *game,
         return game_cycle_summon(game, 1);
     if (game->input_command_cursor == FANTASY_COMMAND_MAGIC)
         return game_cycle_spell(game, 1);
+    if (game->input_command_cursor == FANTASY_COMMAND_ITEM)
+        return game_cycle_item(game, 1);
     return game_cycle_target(game, 1);
 }
 
@@ -686,6 +695,8 @@ static game_event apply_confirm(game_state *game,
     (void)event;
     if (game->mode == GAME_MODE_SHOP)
         return game_shop_confirm(game);
+    if (game->mode == GAME_MODE_INVENTORY)
+        return game_use_inventory_item(game);
     if (game->mode == GAME_MODE_ENCOUNTER)
         return game_confirm_battle_command(game);
     return game_action(game);
@@ -717,13 +728,16 @@ static game_input_outcome apply_system_menu(
             outcome.request = GAME_INPUT_REQUEST_LOAD;
         } else if (selected == 3) {
             (void)game_close_system_menu(game);
-            outcome.event = game_open_protected_ledger(game);
+            outcome.event = game_open_inventory(game);
         } else if (selected == 4) {
-            outcome.event = game_toggle_accessibility(game);
+            (void)game_close_system_menu(game);
+            outcome.event = game_open_protected_ledger(game);
         } else if (selected == 5) {
+            outcome.event = game_toggle_accessibility(game);
+        } else if (selected == 6) {
             (void)game_close_system_menu(game);
             outcome.event = game_open_battle_settings(game);
-        } else if (selected == 6) {
+        } else if (selected == 7) {
             (void)game_close_system_menu(game);
             outcome.request = GAME_INPUT_REQUEST_QUIT;
         }
@@ -1051,9 +1065,38 @@ static bool input_action_walk(kittyin_device_kind device,
         return fail_input_test(
             error, error_size, "system menu save action was unreachable");
 
+    game.party[0].hp--;
     action = test_action(GAME_INPUT_CANCEL, device);
     (void)game_input_apply(&game, &action);
     action = test_action(GAME_INPUT_DOWN, device);
+    (void)game_input_apply(&game, &action);
+    (void)game_input_apply(&game, &action);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_CONFIRM, device);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.mode != GAME_MODE_INVENTORY ||
+        game.input_system_open != 0)
+        return fail_input_test(
+            error, error_size,
+            "system menu inventory route was unreachable");
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_ITEM ||
+        game.party[0].hp != game.party[0].max_hp)
+        return fail_input_test(
+            error, error_size,
+            "inventory item use did not use semantic input");
+    action = test_action(GAME_INPUT_CANCEL, device);
+    (void)game_input_apply(&game, &action);
+    if (game.mode != GAME_MODE_WORLD)
+        return fail_input_test(
+            error, error_size,
+            "inventory cancel did not return to the field");
+
+    action = test_action(GAME_INPUT_CANCEL, device);
+    (void)game_input_apply(&game, &action);
+    action = test_action(GAME_INPUT_DOWN, device);
+    (void)game_input_apply(&game, &action);
     (void)game_input_apply(&game, &action);
     (void)game_input_apply(&game, &action);
     (void)game_input_apply(&game, &action);
@@ -1537,7 +1580,7 @@ bool game_battle_settings_selftest(
             "controller could not open the system settings route");
     action = test_action(
         GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
-    for (index = 0; index < 5; ++index) {
+    for (index = 0; index < 6; ++index) {
         (void)game_input_apply(&game, &action);
         navigation_steps++;
     }

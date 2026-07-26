@@ -16,12 +16,12 @@ WIDTH = 20
 HEIGHT = 12
 MAX_ENEMIES = 3
 MAX_ACTIVE_PARTY = 4
-MAX_INVENTORY_ITEMS = 4
-MAX_GEAR = 24
+MAX_INVENTORY_ITEMS = 80
+MAX_GEAR = 168
 MAX_SPELLS = 24
 MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
-MAX_SHOP_SLOTS = 96
+MAX_SHOP_SLOTS = 256
 MAX_ENEMY_RECORDS = 128
 MAX_REGION_ENCOUNTERS = 8
 MAX_EVENT_RECORDS = 255
@@ -280,6 +280,31 @@ SPELL_EFFECTS = {
     "escape": "FANTASY_EFFECT_ESCAPE",
     "scan": "FANTASY_EFFECT_SCAN",
 }
+ITEM_EFFECTS = {
+    **SPELL_EFFECTS,
+    "none": "FANTASY_EFFECT_KIND_COUNT",
+    "modify-gauge": "FANTASY_EFFECT_MODIFY_GAUGE",
+}
+ITEM_ROLES = {
+    "recovery": "FANTASY_ITEM_ROLE_RECOVERY",
+    "attack": "FANTASY_ITEM_ROLE_ATTACK",
+    "cure": "FANTASY_ITEM_ROLE_CURE",
+    "support": "FANTASY_ITEM_ROLE_SUPPORT",
+    "escape": "FANTASY_ITEM_ROLE_ESCAPE",
+    "teaching": "FANTASY_ITEM_ROLE_TEACHING",
+    "scripted": "FANTASY_ITEM_ROLE_SCRIPTED",
+    "key": "FANTASY_ITEM_ROLE_KEY",
+}
+ITEM_POLICIES = {
+    "consume": "FANTASY_ITEM_CONSUME",
+    "reusable": "FANTASY_ITEM_REUSABLE",
+    "key": "FANTASY_ITEM_KEY",
+}
+ITEM_USES = {
+    "field": "FANTASY_ITEM_USE_FIELD",
+    "battle": "FANTASY_ITEM_USE_BATTLE",
+    "scripted": "FANTASY_ITEM_USE_SCRIPTED",
+}
 SPELL_FLAGS = {
     "physical": "FANTASY_SPELL_FLAG_PHYSICAL",
     "magical": "FANTASY_SPELL_FLAG_MAGICAL",
@@ -356,7 +381,7 @@ EXPECTED_SPELL_IDS = [
     "spell.sleep", "spell.drain", "spell.gravity", "spell.vanish",
     "spell.scan", "spell.waystep", "spell.aetherwell", "spell.regen",
 ]
-EXPECTED_GEAR_IDS = [
+EXPECTED_LEGACY_GEAR_IDS = [
     "gear.bronze-blade", "gear.ash-staff", "gear.yew-rod",
     "gear.steel-rondel", "gear.ember-rod", "gear.sage-crook",
     "gear.leather-mail", "gear.prism-mail", "gear.ward-charm",
@@ -365,6 +390,10 @@ EXPECTED_GEAR_IDS = [
     "gear.twinleaf-sigil", "gear.greatroad-clasp", "gear.ember-lens",
     "gear.sentinel-knot", "gear.tide-seal", "gear.hush-bell",
     "gear.wayfarer-thread", "gear.chorus-loop", "gear.null-compass",
+]
+EXPECTED_LEGACY_ITEM_IDS = [
+    "item.potion", "item.ether", "item.antidote",
+    "item.phoenix-feather",
 ]
 EXPECTED_SUMMON_IDS = [
     "summon.reed-at-low-water", "summon.lantern-stag",
@@ -463,6 +492,13 @@ def story_mask_initializer(
     return "{" + ", ".join(f"UINT32_C({word})" for word in words) + "}"
 
 
+def index_mask_initializer(values: list[int], word_count: int) -> str:
+    words = [0] * word_count
+    for value in values:
+        words[value // 32] |= 1 << (value % 32)
+    return "{" + ", ".join(f"UINT32_C({word})" for word in words) + "}"
+
+
 def is_integer(value: object) -> bool:
     """JSON booleans are not valid campaign integers."""
     return type(value) is int
@@ -511,8 +547,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 11:
-        fail("schema_version must be 11")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 12:
+        fail("schema_version must be 12")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -689,13 +725,138 @@ def load_campaign(
     if {spell["category"] for spell in spells} != SPELL_CATEGORIES:
         fail("spells must exercise every retained magic category")
 
+    items = data.get("items")
+    item_ids = [
+        entry.get("id") if isinstance(entry, dict) else None
+        for entry in items
+    ] if isinstance(items, list) else []
+    if (
+        not isinstance(items, list)
+        or len(items) != MAX_INVENTORY_ITEMS
+        or item_ids[:len(EXPECTED_LEGACY_ITEM_IDS)] !=
+            EXPECTED_LEGACY_ITEM_IDS
+        or any(
+            not isinstance(identifier, str)
+            or STABLE_ID.fullmatch(identifier) is None
+            or not identifier.startswith("item.")
+            for identifier in item_ids
+        )
+        or len(item_ids) != len(set(item_ids))
+    ):
+        fail(
+            "items must preserve the legacy prefix and fill the "
+            f"{MAX_INVENTORY_ITEMS}-record catalog"
+        )
+    for index, item in enumerate(items):
+        if set(item) != {
+            "id", "name", "description", "role", "policy", "uses",
+            "effect", "target", "power", "element", "status", "chance",
+            "duration", "resource", "teaches_spell", "price"
+        }:
+            fail(f"item {index} fields are invalid")
+        if (
+            not valid_text(item.get("name"), 32)
+            or not valid_text(item.get("description"), 120)
+            or item.get("role") not in ITEM_ROLES
+            or item.get("policy") not in ITEM_POLICIES
+            or item.get("effect") not in ITEM_EFFECTS
+            or item.get("target") not in COMMAND_TARGETS
+            or item.get("element") not in ELEMENTS
+            or item.get("status") not in ({"none"} | set(STATUSES))
+            or (
+                item.get("teaches_spell") is not None
+                and item.get("teaches_spell") not in spell_ids
+            )
+        ):
+            fail(f"item {index} identity or vocabulary is invalid")
+        uses = item.get("uses")
+        if (
+            not isinstance(uses, list)
+            or not uses
+            or any(
+                not isinstance(use, str) or use not in ITEM_USES
+                for use in uses
+            )
+            or len(uses) != len(set(uses))
+        ):
+            fail(f"item {index} use flags are invalid")
+        for field, minimum, maximum in (
+            ("power", 0, 10000), ("chance", 0, 65535),
+            ("duration", 0, 65535), ("resource", 0, 3),
+            ("price", 0, 100000),
+        ):
+            if (
+                not is_integer(item.get(field))
+                or not minimum <= item[field] <= maximum
+            ):
+                fail(f"item {index} field {field} is invalid")
+        role = item["role"]
+        effect = item["effect"]
+        if (
+            effect == "add-status" and item["status"] == "none"
+            or effect not in {"add-status", "remove-status"}
+                and item["status"] != "none"
+            or effect == "add-status" and item["duration"] < 1
+            or effect == "revive" and item["target"] != "dead-ally"
+            or effect == "escape" and item["target"] != "self"
+            or role == "attack" and (
+                effect != "damage"
+                or item["target"] not in {
+                    "single-enemy", "all-enemies", "row", "everyone"
+                }
+            )
+            or role == "recovery" and effect not in {
+                "heal", "revive", "modify-resource"
+            }
+            or role == "cure" and effect != "remove-status"
+            or role == "support" and effect not in {
+                "add-status", "modify-gauge"
+            }
+            or role == "escape" and effect != "escape"
+            or role == "teaching" and (
+                effect != "none"
+                or item["teaches_spell"] is None
+                or "field" not in uses
+            )
+            or role in {"scripted", "key"} and effect != "none"
+            or role in {"scripted", "key"} and "scripted" not in uses
+            or role == "key" and item["policy"] != "key"
+            or role != "key" and item["policy"] == "key"
+            or role != "teaching" and item["teaches_spell"] is not None
+            or "battle" in uses and role in {
+                "teaching", "scripted", "key"
+            }
+            or "field" in uses and role == "attack"
+            or role in {"scripted", "key"} and item["price"] != 0
+        ):
+            fail(f"item {index} behavior contract is invalid")
+    if {item["role"] for item in items} != set(ITEM_ROLES):
+        fail("items must exercise every retained item role")
+    if {item["policy"] for item in items} != set(ITEM_POLICIES):
+        fail("items must exercise every retained item policy")
+
     gear = data.get("gear")
+    gear_ids = [
+        entry.get("id") if isinstance(entry, dict) else None
+        for entry in gear
+    ] if isinstance(gear, list) else []
     if (
         not isinstance(gear, list)
-        or [entry.get("id") if isinstance(entry, dict) else None
-            for entry in gear] != EXPECTED_GEAR_IDS
+        or len(gear) != MAX_GEAR
+        or gear_ids[:len(EXPECTED_LEGACY_GEAR_IDS)] !=
+            EXPECTED_LEGACY_GEAR_IDS
+        or any(
+            not isinstance(identifier, str)
+            or STABLE_ID.fullmatch(identifier) is None
+            or not identifier.startswith("gear.")
+            for identifier in gear_ids
+        )
+        or len(gear_ids) != len(set(gear_ids))
     ):
-        fail("gear must preserve the stable gear order")
+        fail(
+            "gear must preserve the legacy prefix and fill the "
+            f"{MAX_GEAR}-record catalog"
+        )
     for index, item in enumerate(gear):
         required_gear_fields = {
             "id", "name", "description", "slot", "attack", "defense",
@@ -1021,6 +1182,13 @@ def load_campaign(
         summon for member in roster[:12] for summon in member["summons"]
     } != set(EXPECTED_SUMMON_IDS):
         fail("permanent roster must cover every summon identity")
+    if {
+        gear_index
+        for member in roster
+        if member["role"] != "noncombatant"
+        for gear_index in member["equipment"]
+    } != set(range(MAX_GEAR)):
+        fail("combat roster eligibility must cover every gear identity")
 
     forms = data.get("forms")
     if not isinstance(forms, list) or len(forms) != 1:
@@ -1685,6 +1853,8 @@ def load_campaign(
     shop = data.get("shop")
     if not isinstance(shop, list) or not 1 <= len(shop) <= MAX_SHOP_SLOTS:
         fail(f"shop must contain 1..{MAX_SHOP_SLOTS} slots")
+    shop_items: list[int] = []
+    shop_gear: list[int] = []
     for index, entry in enumerate(shop):
         if not isinstance(entry, dict):
             fail(f"shop slot {index} must be an object")
@@ -1700,6 +1870,31 @@ def load_campaign(
             fail(f"shop slot {index} reward is out of range")
         if (entry["item"] != -1) == (entry["gear"] != -1):
             fail(f"shop slot {index} must grant exactly one reward")
+        if entry["item"] >= 0:
+            if (
+                entry["name"] != items[entry["item"]]["name"]
+                or entry["price"] != items[entry["item"]]["price"]
+            ):
+                fail(f"shop slot {index} item catalog binding is invalid")
+            shop_items.append(entry["item"])
+        else:
+            if entry["name"] != gear[entry["gear"]]["name"]:
+                fail(f"shop slot {index} gear catalog binding is invalid")
+            shop_gear.append(entry["gear"])
+    priced_items = {
+        index for index, entry in enumerate(items)
+        if entry["price"] > 0
+    }
+    if (
+        set(shop_items) != priced_items
+        or len(shop_items) != len(set(shop_items))
+    ):
+        fail("shops must list every commercial item exactly once")
+    if (
+        set(shop_gear) != set(range(MAX_GEAR))
+        or len(shop_gear) != len(set(shop_gear))
+    ):
+        fail("shops must list every gear identity exactly once")
 
     services = data.get("services")
     if (
@@ -1792,6 +1987,7 @@ def load_campaign(
     represented_opcodes: set[str] = set()
     represented_state_kinds: set[str] = set()
     inspected_boss_encounters: set[int] = set()
+    scripted_item_sources = {"program": set(), "skip": set()}
     instruction_total = 0
     for script_index, script in enumerate(scripts):
         if not isinstance(script, dict) or set(script) != {
@@ -2026,6 +2222,8 @@ def load_campaign(
                     )
                 if op == "cinematic":
                     cinematic_references.add(text)
+                if op == "goods" and a == 0:
+                    scripted_item_sources[part_name].add(b)
                 if op == "inspect":
                     represented_state_kinds.add(b)
                     if b == "boss-state":
@@ -2052,6 +2250,18 @@ def load_campaign(
         fail("event scripts must exercise every retained opcode")
     if represented_state_kinds != set(EVENT_STATE_KINDS):
         fail("event scripts must exercise every state inspection kind")
+    noncommercial_items = {
+        index for index, entry in enumerate(items)
+        if entry["price"] == 0
+    }
+    if any(
+        not noncommercial_items <= scripted_item_sources[part_name]
+        for part_name in ("program", "skip")
+    ):
+        fail(
+            "noncommercial items need matching authored program "
+            "and skip sources"
+        )
     if (
         cinematic_ids is not None
         and cinematic_references != cinematic_ids
@@ -3047,6 +3257,7 @@ def render_header(data: dict, source: Path) -> str:
         f"#define FANTASY_SERVICE_COUNT {len(data['services'])}",
         f"#define FANTASY_ENEMY_CATALOG_COUNT {len(data['enemies'])}",
         f"#define FANTASY_ENCOUNTER_COUNT {len(data['encounters'])}",
+        f"#define FANTASY_ITEM_COUNT {len(data['items'])}",
         f"#define FANTASY_SHOP_COUNT {len(data['shop'])}",
         f"#define FANTASY_START_WORLD "
         f"{WORLD_STATES[data['start']['world']]}",
@@ -3062,6 +3273,8 @@ def render_header(data: dict, source: Path) -> str:
         "\"compiled roster count mismatch\");",
         f"_Static_assert(FANTASY_SPELL_COUNT == {len(data['spells'])}, "
         "\"compiled spell count mismatch\");",
+        f"_Static_assert(FANTASY_INVENTORY_COUNT == {len(data['items'])}, "
+        "\"compiled item count mismatch\");",
         f"_Static_assert(FANTASY_GEAR_COUNT == {len(data['gear'])}, "
         "\"compiled gear count mismatch\");",
         f"_Static_assert(FANTASY_SUMMON_COUNT == {len(data['summons'])}, "
@@ -3129,6 +3342,33 @@ def render_header(data: dict, source: Path) -> str:
             str(spell["chance"]), str(spell["duration"]),
             flag_expression, str(spell["animation"]), str(spell["audio"]),
             str(spell["ai_value"]),
+        ]
+        lines.append("    {" + ", ".join(values) + "},")
+    lines.extend(("};", "static const fantasy_item_data "
+                  "FANTASY_ITEMS[FANTASY_INVENTORY_COUNT] = {"))
+    for item in data["items"]:
+        use_expression = " | ".join(
+            ITEM_USES[use] for use in item["uses"]
+        ) or "UINT32_C(0)"
+        values = [
+            c_string(item["id"]), c_string(item["name"]),
+            c_string(item["description"]), ITEM_ROLES[item["role"]],
+            ITEM_POLICIES[item["policy"]], use_expression,
+            ITEM_EFFECTS[item["effect"]],
+            COMMAND_TARGETS[item["target"]], str(item["power"]),
+            ELEMENTS[item["element"]],
+            (
+                "FANTASY_STATUS_NONE"
+                if item["status"] == "none"
+                else STATUSES[item["status"]]
+            ),
+            str(item["chance"]), str(item["duration"]),
+            str(item["resource"]),
+            (
+                "-1" if item["teaches_spell"] is None
+                else str(spell_indexes[item["teaches_spell"]])
+            ),
+            str(item["price"]),
         ]
         lines.append("    {" + ", ".join(values) + "},")
     lines.extend(("};", "static const fantasy_gear_data "
@@ -3219,9 +3459,9 @@ def render_header(data: dict, source: Path) -> str:
         trait_expression = " | ".join(
             PARTY_TRAITS[trait] for trait in member["traits"]
         ) or "UINT32_C(0)"
-        equipment_expression = " | ".join(
-            f"(UINT32_C(1) << {value})" for value in member["equipment"]
-        ) or "UINT32_C(0)"
+        equipment_expression = index_mask_initializer(
+            member["equipment"], (MAX_GEAR + 31) // 32
+        )
         magic_expression = " | ".join(
             f"(UINT32_C(1) << {value})" for value in member["magic"]
         ) or "UINT32_C(0)"

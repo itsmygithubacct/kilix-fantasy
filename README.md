@@ -16,14 +16,14 @@ Broader content-scale production remains in progress.
   encounter regions, treasures, hazards, doors, shortcuts, landing markers,
   puzzles, 41 services, waystones, dialogue, and scripted battles all come
   from campaign data. Thirty regional shop inventories cover all ten hubs in
-  every world variant and uniquely partition 90 authored listings.
+  every world variant and uniquely partition 239 authored listings.
 - The Rootglass Relay is the first reusable dungeon template: eight authored
   interaction roles bind a treasure, unprompted secret, switch, gated door,
   nonlethal floor hazard, one-way relay, prerequisite puzzle, and reusable
   return shortcut to an encounter region, scripted boss, checkpoint, and
   recovery route. Step and action semantics, persistence, collision changes,
   safe relocation, and save/load continuation are data-driven.
-  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `c5253be9`.
+  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `b04952ef`.
 - Lumen Crowned is the first reusable town template. Its five ordered roles
   bind a shop, paid inn, information board, progression-gated formation desk,
   and free waystone to authored map events and service records. Shops expose
@@ -34,26 +34,26 @@ Broader content-scale production remains in progress.
   the listing. The regional network requires exactly one world-matched shop
   event per hub and variant, with no overlapping or unreachable inventory
   ranges. `--town-service-test` freezes the 144-byte transaction, network,
-  progression, recovery, and save-v11 cursor audit at CRC `af7fd318`.
+  progression, recovery, and save-v12 cursor audit at CRC `8c14fcfe`.
 - Glassfin Shoals is the first reusable encounter template. Its five roles bind
   patrol, advantage, hazard, crossfire, and boss encounters to all five
   formation families, a prerequisite clue, an optional scripted boss, a
   checkpoint, and the surrounding encounter region. The route remains
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
-  resumable battle, version-11 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `61f4350f`.
+  resumable battle, version-12 continuation, role coverage, and all 100 explicit
+  packaged enemy-atlas mappings at CRC `7a557d25`.
 - Every permanent hero has an optional Manyroad character story. Each of the
   twelve scenes is anchored near a visible story marker, opens after the Pale
   Orchard reunion and any relevant recruitment, offers two authored responses
   that converge on one durable completion state, and never gates critical
   progression. Completion unlocks a member-specific second signature art
-  without changing the version-11 save envelope. Exact-position interaction
+  without changing the semantic story-flag envelope. Exact-position interaction
   priority keeps a scene selectable beside an older marker.
   `--character-story-test` freezes discoverability, prerequisite rejection,
   both choices, skip equivalence, replay idempotence, all twelve art
-  lock/unlock and battle paths, and version-11 choice and art continuation at
-  CRC `b65ab685`.
+  lock/unlock and battle paths, and version-12 choice and art continuation at
+  CRC `e0abb9c2`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -64,12 +64,12 @@ Broader content-scale production remains in progress.
   arrival separates a safe party tile from the marked craft approach, and Gale
   Vigil provides an optional-content landing. `--air-travel-test` freezes
   route rejection, free flight, safe landing, cancellation, and settled
-  version-11 persistence in a deterministic 64-byte replay at CRC `72d7dfaa`.
+  version-12 persistence in a deterministic 64-byte replay at CRC `c4ea9074`.
 - Every world/zone variant selects its authored topology, settlement name,
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 51 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `55c3baba`; current and version-10 saves retain the transformed world,
+  at CRC `59646448`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
@@ -81,7 +81,7 @@ Broader content-scale production remains in progress.
   completion, world variant, and objective progress into four local variables;
   story flags and local values provide the two direct branch families.
   `--event-state-test` freezes all eight condition families, six inspection
-  kinds, 30 operations, and exact version-11 continuation at CRC `d1adc600`.
+  kinds, 30 operations, and exact version-12 continuation at CRC `4f1df225`.
   Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
@@ -118,8 +118,10 @@ Broader content-scale production remains in progress.
   Temporary guests can replace equipment, commands, control policy, and
   growth, while Stormwritten Mira temporarily replaces her stats, sprite,
   command kit, and equipment policy.
-- Twenty-four pieces of equipment span weapon, off-hand, head, body, and two
-  independent relic slots. Quantity-aware ownership, member eligibility,
+- One hundred sixty-eight pieces of equipment comprise 48 weapons, 16
+  off-hand defenses, 24 head pieces, 32 body pieces, and 48 relics across two
+  independent relic slots. Every record is eligible for at least four
+  combatants. Quantity-aware ownership, member eligibility,
   transactional optimize/remove-all/preset/swap operations, three deterministic
   sort orders, and fixed slot-order stacking cover physical
   and magic offense, defense, speed, hit/evasion, HP/MP, elemental behavior,
@@ -133,19 +135,30 @@ Broader content-scale production remains in progress.
   deltas before confirmation; cycling also exposes an explicit unarmed/empty
   choice. `--equipment-eligibility-test` freezes member, slot, form, one-hand,
   two-hand, dual-wield, ranged, unarmed, and preview/commit behavior at CRC
-  `c109320d`. The management strip exposes optimize, remove all, authored or
+  `995dac31`. The management strip exposes optimize, remove all, authored or
   scored presets, compatible complete-loadout swaps, and catalog/power/guard
   sorting. `--loadout-safety-test` runs 384 full-stack conservation cases plus
-  rollback, departure, formation, multi-party, semantic-input, and version-11
-  persistence checks at CRC `c7d520ee`.
+  rollback, departure, formation, multi-party, semantic-input, and version-12
+  persistence checks at CRC `111793df`.
 - The Consent, Witness, and Revision keys and ten optional settlement
-  covenant leaves live in protected semantic catalogs outside the ordinary
-  99-item stacks. Acquisition is idempotent, consumes no inventory capacity,
+  covenant leaves live in protected semantic catalogs outside ordinary stacks,
+  which are capped at 99. Acquisition is idempotent, consumes no inventory capacity,
   persists through the existing story-flag save envelope, and rejects both
   sell and drop attempts. The system menu opens a dedicated Protected Ledger
   with separate key-good and covenant tabs. `--protected-goods-test` freezes
   the full-capacity, duplicate-grant, disposition, navigation, and save/load
-  lifecycle at CRC `618a774e`.
+  lifecycle at CRC `74e4f6ed`.
+- Eighty authored goods cover recovery, attack, condition cures, support,
+  escape, spell teaching, scripted records, and key records. The catalog
+  contains 66 consumables, nine reusable tools, and five durable keys; all 71
+  commercial goods appear exactly once across the regional shop network, and
+  every reward-only good is granted by both full and skipped event paths.
+  Field and battle use share the authored target/effect contract, including
+  group healing, revival, resource restoration, status changes, elemental
+  attacks, escape, and eligibility-checked spell primers. The system menu
+  opens a dedicated item inventory with owned counts and descriptions, while
+  selected and queued battle items survive version-12 save, load, record, and
+  replay.
 - Twenty-four spells cover elemental and non-elemental damage, recovery,
   revival, condition removal, buffs and debuffs, drain, percentage damage,
   scan, travel, and resource effects. Every record authors MP cost, power,
@@ -165,12 +178,12 @@ Broader content-scale production remains in progress.
   every selected equipment effect, resolved signature-command details,
   learned and in-progress magic, and equipped-summon lessons and level
   bonuses. `G`/L3 changes pages without disturbing ally, slot, or spell
-  selection. The page cursor shares the version-11 menu-spell field with the
+  selection. The page cursor shares the retained menu-spell field with the
   equipment sort order; older spell-only cursors decode as catalog/loadout,
   while existing page cursors retain their page and spell.
-  `--party-information-test` audits all 24 gear records, 24 spells, 18
+  `--party-information-test` audits all 168 gear records, 24 spells, 18
   summons, and 29 signature commands in a deterministic 64-byte report at CRC
-  `b60ee63e`.
+  `9bf792d9`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -199,7 +212,7 @@ Broader content-scale production remains in progress.
   and unobserved reactions stay hidden. Newly written log entries use
   disjoint effect and outcome bits while active version-11 saves retain a
   readable legacy path. `--battle-explanation-test` audits all nine
-  explanation categories twice at CRC `36bd2705`.
+  explanation categories twice at CRC `ad0eaf4e`.
 - Victory credits only enemies actually defeated before the objective ends.
   Encounter data can grant capped item stacks in addition to XP, gil, and
   magic-learning points; reward-suppressed exhibitions leave all battle
@@ -233,7 +246,7 @@ Broader content-scale production remains in progress.
   and four bounded actions for every one of the 100 catalog enemies at CRC
   `abaa5620`. `--cadence-test` replays
   eight recorded actions through 300 render/pause/message/presentation
-  combinations at CRC `697eefa5`; manual pause, focus loss, and settings
+  combinations at CRC `028eca4a`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
   preserving the underlying command context. `--battle-speed-test` proves that
   all five profiles strictly order readiness pressure while leaving identical
@@ -241,10 +254,10 @@ Broader content-scale production remains in progress.
   `a6c67a69`; the Relaxed setting, manual pause, and Wait mode expose
   slow-or-stop pressure controls without altering formulas.
   `--battle-settings-test` freezes the five-entry controller-navigable
-  settings panel at CRC `bb699fed`: Wait/Active time mode, pause when an ally
+  settings panel at CRC `6636298b`: Wait/Active time mode, pause when an ally
   becomes ready, per-roster command memory, target/ability/input cursor
   memory, and optional double-confirm turn commitment all persist in
-  version-11 saves. Auto battle is intentionally not offered. Enemy turns
+  version-12 saves. Auto battle is intentionally not offered. Enemy turns
   visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
@@ -272,7 +285,9 @@ Broader content-scale production remains in progress.
   three Manyroad scenarios, Pale Orchard reunion, Last Atlas confrontation,
   and Lumen crossroads ending. Each remains absent from the Chronicle until
   its authored story hook is reached.
-- Crash-safe 4 KiB version-11 saves preserve the complete campaign, cinematic,
+- Crash-safe 8 KiB version-12 saves preserve all 80 item stacks, all 168 gear
+  quantities and six ownership words, selected and queued battle items, the
+  complete campaign, cinematic,
   fifteen-member roster, active and separated party ownership, alternate
   forms, observed arts, command continuation, ATB gauges/ready order,
   in-flight action, and timing settings together with formation, objective,
@@ -282,21 +297,22 @@ Broader content-scale production remains in progress.
   parked vehicles, independent party locations, encounter cadence, and exact
   authored-event actors/camera/choice/battle continuation while retaining
   semantic story flags and zeroed, validated expansion space. The bounded
-  dispatcher explicitly migrates version 10 and every retained version 1–9
-  format.
-  `--save-boundary-test` freezes all eleven runtime modes, all seven committed
+  dispatcher explicitly migrates version 11 and every retained version 1–10
+  format. Legacy 4 KiB saves remain readable, while the expanded catalogs
+  require version 12 for new writes.
+  `--save-boundary-test` freezes all twelve runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-six
-  required state domains at CRC `088af748`. Every case must
+  required state domains at CRC `cc2f1d5b`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `64ea9b2e`. The Census of Rain now hands its
+  last-committed recovery at CRC `5fc05a1a`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
-  in-process suite verifies every migration path through version 10.
+  in-process suite verifies every migration path through version 11.
 - Optional session telemetry is written only when the player launches with
   `--telemetry-report FILE`. The local JSON report contains bounded aggregate
   counters for ATB pressure, accepted commands, catalog-indexed party builds,
@@ -304,10 +320,11 @@ Broader content-scale production remains in progress.
   It contains no network activity, timestamps, free text, file paths, or
   identity fields, and it is neither included in saves nor enabled by default.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
-  release gate at CRC `866f8e7d`.
+  release gate at CRC `2cbe5cbf`.
 - Semantic controls provide the same field, shop, formation, loadout,
   six-page party information, cinematic, Chronicle, system-menu, air-route,
-  and ATB paths to keyboards and common controllers. Controller discovery is
+  ordinary inventory, and ATB paths to keyboards and common controllers.
+  Controller discovery is
   hot-pluggable, held directions use deterministic repeat and a configurable
   analog dead zone, and all prompts switch to the last active device. The
   packaged `controls.cfg` remaps every keyboard key, controller button, and
@@ -325,15 +342,16 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 809 stable IDs, including
+portable packages. The rules manifest freezes 1,029 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
-The current audit meets 12 of 17 primary targets, including 30 shop
-inventories, 53 spells and signature arts, 100 classified enemy records, 160
-formations, and 26 optional sequences; every enemy appears in combat, every
+The current audit meets 16 of 17 primary targets, including 48 weapons, 72
+defensive gear records, 48 relics, 80 goods, 30 shop inventories, 53 spells
+and signature arts, 100 classified enemy records, 160 formations, and 26
+optional sequences; every enemy appears in combat, every
 formation is reachable from a region or authored event, every regional shop
 range is reachable and disjoint, and all twelve permanent heroes have a bound
 character story and secondary art.
@@ -417,11 +435,12 @@ The graphics source inventory separately records all ten retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders 23 screen states including all six party-information pages,
+resources, renders 24 screen states including all six party-information pages,
 formation, cinematic, Chronicle, Protected Ledger, air routes, authored event,
 scripted cinematic, transformed world, two authored spell animations,
 high-contrast, and two missing-asset fallbacks, and enforces aggregate and
-standalone cinematic goldens. Packages include approved 640x360 and 320x180
+standalone cinematic, loadout, and inventory goldens. Packages include approved
+640x360 and 320x180
 cinematic derivatives and the validated scale dashboard while omitting the
 larger source masters.
 
@@ -445,10 +464,13 @@ View/Menu/Home, L3/R3 arrangement:
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
   applies the canonical scene skip. L3 cycles the six party-information pages
   while loadout is open. The field system menu exposes the
-  Protected Ledger, save, load, accessibility, and quit without requiring a
-  keyboard. It also opens the persistent battle-settings panel. In either
+  ordinary Items inventory, Protected Ledger, save, load, accessibility, and
+  quit without requiring a keyboard. It also opens the persistent
+  battle-settings panel. In either
   settings route, up/down selects an entry, left/right or A adjusts it, and B
-  closes it. In the Protected Ledger, left/right changes between key goods
+  closes it. In Items, up/down selects an owned good, left/right selects an
+  ally when needed, and A uses an eligible field item. In the Protected
+  Ledger, left/right changes between key goods
   and covenant leaves while up/down selects a record. In the Starling Kite
   route panel, any direction selects a landing, A confirms, and B or R3
   resumes free flight.
@@ -460,7 +482,8 @@ View/Menu/Home, L3/R3 arrangement:
   unlocked, `I` opens party equipment, `C` opens recorded illustrated scenes,
   `H` cycles
   standard/high-contrast/reduced-motion presentation, `B` starts a local
-  encounter, F5 saves, F9 loads, Escape backs out, and `Q` quits.
+  encounter, F5 saves, F9 loads, Escape opens or backs out of the system menu,
+  and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
   up/down switches among ready allies, `1` attacks, `2` casts/uses the
   selected job art, `3` uses a context-sensitive item on the selected ally,

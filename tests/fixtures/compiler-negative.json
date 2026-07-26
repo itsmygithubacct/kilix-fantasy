@@ -595,7 +595,7 @@
       "document": "campaign",
       "coverage": "relation:service-shop",
       "path": ["services", 0, "shop_start"],
-      "value": 90,
+      "value": 239,
       "error": "service 0 shop range is invalid"
     },
     {

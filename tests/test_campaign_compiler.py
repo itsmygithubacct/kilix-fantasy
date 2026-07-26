@@ -48,10 +48,10 @@ class CampaignCompilerTests(unittest.TestCase):
         second = COMPILER.render_header(loaded, self.source)
         self.assertEqual(first, second)
 
-    def test_phase_six_schema_and_catalog_order_are_frozen(self) -> None:
+    def test_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["schema_version"] = 10
-        self.rejected(campaign, "schema_version must be 11")
+        self.rejected(campaign, "schema_version must be 12")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -63,7 +63,10 @@ class CampaignCompilerTests(unittest.TestCase):
             campaign["gear"][10],
             campaign["gear"][9],
         )
-        self.rejected(campaign, "stable gear order")
+        self.rejected(campaign, "gear must preserve the legacy prefix")
+        campaign = deepcopy(self.campaign)
+        campaign["items"][0]["id"] = "item.changed"
+        self.rejected(campaign, "items must preserve the legacy prefix")
         campaign = deepcopy(self.campaign)
         campaign["summons"][0], campaign["summons"][1] = (
             campaign["summons"][1],
@@ -135,7 +138,8 @@ class CampaignCompilerTests(unittest.TestCase):
         header = COMPILER.render_header(loaded, self.source)
         self.assertIn("#define FANTASY_TOWN_TEMPLATE_COUNT 1", header)
         self.assertIn("#define FANTASY_SERVICE_COUNT 41", header)
-        self.assertIn("#define FANTASY_SHOP_COUNT 90", header)
+        self.assertIn("#define FANTASY_ITEM_COUNT 80", header)
+        self.assertIn("#define FANTASY_SHOP_COUNT 239", header)
         self.assertIn("FANTASY_TOWN_TEMPLATES", header)
         self.assertIn("town.lumen-crowned", header)
 

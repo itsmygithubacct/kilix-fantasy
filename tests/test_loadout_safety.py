@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "c7d520ee"
+EXPECTED_CRC = "111793df"
 
 
 class LoadoutSafetyTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class LoadoutSafetyTests(unittest.TestCase):
             first,
             "PASS loadout-safety game=kilix-fantasy operations=6 "
             "focuses=12 strategies=3 cases=384 inventory=conserved "
-            "rosters=active-reserve-scenario persistence=v11 "
+            "rosters=active-reserve-scenario persistence=v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

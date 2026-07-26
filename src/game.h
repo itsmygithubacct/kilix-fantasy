@@ -16,7 +16,8 @@
 #define GAME_LOGICAL_HEIGHT 240
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
-#define GAME_SAVE_BYTES 4096u
+#define GAME_SAVE_BYTES 8192u
+#define GAME_LEGACY_SAVE_BYTES 4096u
 #define GAME_AUDIO_CUE_COUNT 16u
 #define GAME_MUSIC_TRACK_COUNT 8u
 #define GAME_AUDIO_BANK_COUNT \
@@ -28,9 +29,9 @@
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
-#define GAME_TELEMETRY_REPORT_CAPACITY 8192u
+#define GAME_TELEMETRY_REPORT_CAPACITY 16384u
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
-#define GAME_SYSTEM_MENU_COUNT 7
+#define GAME_SYSTEM_MENU_COUNT 8
 #define GAME_BATTLE_SETTING_COUNT 5
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
@@ -49,14 +50,21 @@
 #define FANTASY_RUNTIME_COMMAND_CAPACITY 5
 #define FANTASY_COMMAND_SEQUENCE_CAPACITY 4
 #define FANTASY_ENEMY_COUNT 3
-#define FANTASY_INVENTORY_COUNT 4
+#define FANTASY_LEGACY_INVENTORY_COUNT 4
+#define FANTASY_INVENTORY_COUNT 80
 #define FANTASY_KEY_GOOD_COUNT 3
 #define FANTASY_COVENANT_RECORD_COUNT 10
 #define FANTASY_SPELL_COUNT 24
-#define FANTASY_GEAR_COUNT 24
+#define FANTASY_LEGACY_GEAR_COUNT 24
+#define FANTASY_GEAR_COUNT 168
+#define FANTASY_GEAR_WORD_COUNT \
+    ((FANTASY_GEAR_COUNT + 31) / 32)
 #define FANTASY_GEAR_NONE (-1)
-#define FANTASY_GEAR_MASK_ALL \
-    ((UINT32_C(1) << FANTASY_GEAR_COUNT) - UINT32_C(1))
+#define FANTASY_GEAR_FINAL_WORD_BITS \
+    (FANTASY_GEAR_COUNT - \
+     (FANTASY_GEAR_WORD_COUNT - 1) * 32)
+#define FANTASY_GEAR_FINAL_WORD_MASK \
+    ((UINT32_C(1) << FANTASY_GEAR_FINAL_WORD_BITS) - UINT32_C(1))
 #define FANTASY_SUMMON_COUNT 18
 #define FANTASY_SUMMON_SPELL_CAPACITY 4
 #define FANTASY_SPELL_PROGRESS_MAX 100
@@ -81,39 +89,40 @@
 #define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
 /* Updated by the deterministic tests after an intentional simulation change. */
-#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x3274a883)
-#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xd052ce8f)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x633c6c7f)
+#define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x548060c3)
+#define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x63ebe559)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x91450fec)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x6a61acb8)
+#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x8710de93)
-#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x381d6e4c)
+#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x2cbe5cbf)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xe299fed0)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
-#define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
+#define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x04d0d5c3)
-#define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x618a774e)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x10ea6a84)
+#define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
-#define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0xc109320d)
+#define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xabaa5620)
-#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x697eefa5)
+#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x028eca4a)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
-#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0xbb699fed)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x088af748)
-#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x64ea9b2e)
+#define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x6636298b)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xcc2f1d5b)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x5fc05a1a)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xd1adc600)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x55c3baba)
-#define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
-#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xaf7fd318)
-#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x61f4350f)
-#define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0xb65ab685)
-#define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0xb60ee63e)
-#define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x4f1df225)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x59646448)
+#define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xb04952ef)
+#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0x8c14fcfe)
+#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x7a557d25)
+#define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0xe0abb9c2)
+#define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x9bf792d9)
+#define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x111793df)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -126,7 +135,8 @@ typedef enum game_mode {
     GAME_MODE_FORMATION = 7,
     GAME_MODE_EVENT = 8,
     GAME_MODE_CHOICE = 9,
-    GAME_MODE_PROTECTED_LEDGER = 10
+    GAME_MODE_PROTECTED_LEDGER = 10,
+    GAME_MODE_INVENTORY = 11
 } game_mode;
 
 typedef enum game_prompt_device {
@@ -763,6 +773,34 @@ typedef enum fantasy_inventory_item {
     FANTASY_ITEM_PHOENIX = 3
 } fantasy_inventory_item;
 
+typedef enum fantasy_item_role {
+    FANTASY_ITEM_ROLE_RECOVERY = 0,
+    FANTASY_ITEM_ROLE_ATTACK = 1,
+    FANTASY_ITEM_ROLE_CURE = 2,
+    FANTASY_ITEM_ROLE_SUPPORT = 3,
+    FANTASY_ITEM_ROLE_ESCAPE = 4,
+    FANTASY_ITEM_ROLE_TEACHING = 5,
+    FANTASY_ITEM_ROLE_SCRIPTED = 6,
+    FANTASY_ITEM_ROLE_KEY = 7,
+    FANTASY_ITEM_ROLE_COUNT = 8
+} fantasy_item_role;
+
+typedef enum fantasy_item_policy {
+    FANTASY_ITEM_CONSUME = 0,
+    FANTASY_ITEM_REUSABLE = 1,
+    FANTASY_ITEM_KEY = 2,
+    FANTASY_ITEM_POLICY_COUNT = 3
+} fantasy_item_policy;
+
+enum {
+    FANTASY_ITEM_USE_FIELD = UINT32_C(1) << 0,
+    FANTASY_ITEM_USE_BATTLE = UINT32_C(1) << 1,
+    FANTASY_ITEM_USE_SCRIPTED = UINT32_C(1) << 2
+};
+#define FANTASY_ITEM_USE_MASK_ALL \
+    ((uint32_t)(FANTASY_ITEM_USE_FIELD | FANTASY_ITEM_USE_BATTLE | \
+                FANTASY_ITEM_USE_SCRIPTED))
+
 typedef enum fantasy_protected_record_kind {
     FANTASY_PROTECTED_KEY_GOOD = 0,
     FANTASY_PROTECTED_COVENANT = 1,
@@ -1126,6 +1164,25 @@ typedef struct fantasy_encounter_data {
     const char *on_complete_cinematic;
 } fantasy_encounter_data;
 
+typedef struct fantasy_item_data {
+    const char *id;
+    const char *name;
+    const char *description;
+    fantasy_item_role role;
+    fantasy_item_policy policy;
+    uint32_t use_flags;
+    fantasy_effect_kind effect;
+    fantasy_target_mode target_mode;
+    int power;
+    fantasy_element element;
+    fantasy_status status;
+    uint16_t chance;
+    uint16_t duration;
+    int resource;
+    int teaches_spell;
+    int price;
+} fantasy_item_data;
+
 typedef struct fantasy_shop_data {
     const char *name;
     int item;
@@ -1227,7 +1284,7 @@ typedef struct fantasy_roster_data {
     int attack;
     int magic_power;
     uint32_t traits;
-    uint32_t equipment_mask;
+    uint32_t equipment_mask[FANTASY_GEAR_WORD_COUNT];
     uint32_t magic_mask;
     uint32_t summon_mask;
     int sprite;
@@ -1384,6 +1441,7 @@ typedef struct fantasy_battle_action {
     uint32_t target_enemy_id;
     uint32_t target_party_id;
     int spell;
+    int item;
     int summon;
     int unique_command;
     int command_input;
@@ -1400,6 +1458,7 @@ typedef struct fantasy_battle_input {
     uint32_t target_enemy_id;
     uint32_t target_party_id;
     int spell;
+    int item;
     int summon;
     int unique_command;
     int command_input;
@@ -1507,7 +1566,7 @@ typedef struct game_state {
     fantasy_party_member party[FANTASY_ROSTER_COUNT];
     fantasy_enemy enemies[FANTASY_ENEMY_COUNT];
     int inventory[FANTASY_INVENTORY_COUNT];
-    uint32_t gear_owned;
+    uint32_t gear_owned[FANTASY_GEAR_WORD_COUNT];
     uint8_t gear_inventory[FANTASY_GEAR_COUNT];
     int active_member;
     int enemy_count;
@@ -1516,6 +1575,7 @@ typedef struct game_state {
     int selected_enemy;
     int selected_party;
     int selected_spell;
+    int selected_item;
     int selected_summon;
     int selected_unique;
     int command_input;
@@ -1698,6 +1758,10 @@ bool game_battle_log_text(
 bool game_battle_forecast_text(
     const game_state *game, char *text, size_t text_size);
 const char *game_item_name(int index);
+const char *game_item_description(int index);
+int game_item_price(int index);
+bool game_item_can_use(
+    const game_state *game, int item, bool in_battle, int target);
 const char *game_gear_name(int index);
 int game_protected_record_count(fantasy_protected_record_kind kind);
 const char *game_protected_record_name(
@@ -1764,6 +1828,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
 game_event game_cycle_target(game_state *game, int direction);
 game_event game_cycle_spell(game_state *game, int direction);
+game_event game_cycle_item(game_state *game, int direction);
 game_event game_cycle_summon(game_state *game, int direction);
 game_event game_cycle_unique_command(game_state *game, int direction);
 game_event game_set_command_input(game_state *game, int input);
@@ -1781,6 +1846,11 @@ game_event game_move_battle_settings(game_state *game, int direction);
 game_event game_adjust_battle_setting(game_state *game, int direction);
 game_event game_open_protected_ledger(game_state *game);
 game_event game_move_protected_ledger(game_state *game, int dx, int dy);
+game_event game_open_inventory(game_state *game);
+game_event game_move_inventory(game_state *game, int dx, int dy);
+game_event game_use_inventory_item(game_state *game);
+int game_inventory_carried_count(const game_state *game);
+int game_inventory_item_at(const game_state *game, int slot);
 game_event game_cycle_ready_actor(game_state *game, int direction);
 game_event game_toggle_atb_mode(game_state *game);
 game_event game_adjust_battle_speed(game_state *game, int direction);

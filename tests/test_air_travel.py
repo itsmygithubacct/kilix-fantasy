@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "72d7dfaa"
+EXPECTED_CRC = "c4ea9074"
 
 
 class AirTravelTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class AirTravelTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS air-travel game=kilix-fantasy destinations=4 optional=1 "
-            "landing=safe persistence=v11 free-flight=retained "
+            "landing=safe persistence=v12 free-flight=retained "
             f"hash={EXPECTED_CRC}\n",
         )
 

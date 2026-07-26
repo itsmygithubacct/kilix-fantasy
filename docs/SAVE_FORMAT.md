@@ -5,7 +5,16 @@ explicit little-endian sequence of fixed-width fields followed by zeroed
 reserve space. The machine-readable policy, stable boundaries, and reserved
 domains are defined in `content/rules.json`.
 
-- Version 11 (`KFTN`, 4096 bytes) stores the current 4091-byte field sequence
+- Version 12 (`KFTN`, 8192 bytes) stores a 4321-byte field sequence and
+  requires the remaining 3871 bytes to be zero. It expands ordinary inventory
+  persistence to 80 one-byte stack counts, equipment ownership to six words,
+  and equipment quantities to all 168 stable identities. It also records the
+  selected item and the item captured by an in-flight battle action, so field
+  inventory, battle selection, record/replay, and action continuation
+  round-trip exactly. Version-12 saves accept every runtime mode, including
+  the ordinary inventory screen. Expanded-catalog state is written only in
+  this format; older formats continue to decode through their fixed layouts.
+- Version 11 (`KFTN`, 4096 bytes) stores its original 4091-byte field sequence
   and requires the remaining 5 bytes to be zero. It appends two semantic story
   flag words to the version-10 sequence, expanding durable campaign state from
   32 to 96 ordered flags. Scripted cinematics retain their parent authored
@@ -75,6 +84,6 @@ objectives, duplicate actor IDs, inconsistent conditions, impossible bestiary
 or battle-log state, blocked positions, inconsistent boss phases, impossible
 loadouts, and nonzero reserved bytes before replacing live state. The
 validation bound for enemy arrays is established before any formation
-iteration. New fields must consume reserved version-11 space or introduce a new
+iteration. New fields must consume reserved version-12 space or introduce a new
 payload version with direct tests for every retained migration path. The
-runtime currently accepts versions 1–11 and writes only version 11.
+runtime currently accepts versions 1–12 and writes only version 12.

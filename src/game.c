@@ -8,7 +8,9 @@
 #include <string.h>
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
-#define GAME_SAVE_VERSION UINT32_C(11)
+#define GAME_SAVE_VERSION UINT32_C(12)
+#define GAME_V12_FIELDS_BYTES 4321u
+#define GAME_V11_BYTES 4096u
 #define GAME_V11_FIELDS_BYTES 4091u
 #define GAME_V10_FIELDS_BYTES 4083u
 #define GAME_V9_FIELDS_BYTES 4014u
@@ -46,10 +48,6 @@ static const uint32_t BATTLE_SPEED_DENOMINATOR[FANTASY_BATTLE_SPEED_COUNT] = {
 
 static const char *const BATTLE_SPEED_NAMES[FANTASY_BATTLE_SPEED_COUNT] = {
     "RELAXED", "SLOW", "STANDARD", "FAST", "URGENT"
-};
-
-static const char *const ITEM_NAMES[FANTASY_INVENTORY_COUNT] = {
-    "POTION", "ETHER", "ANTIDOTE", "PHOENIX FEATHER"
 };
 
 typedef struct fantasy_protected_record_data {
@@ -435,6 +433,7 @@ static void clear_battle_runtime(game_state *game)
         .target_enemy = -1,
         .target_party = -1,
         .spell = -1,
+        .item = -1,
         .summon = -1,
         .unique_command = -1,
         .phase = FANTASY_ACTION_COMPLETE
@@ -554,6 +553,39 @@ static int minimum_int(int left, int right)
 static int maximum_int(int left, int right)
 {
     return left > right ? left : right;
+}
+
+static bool gear_is_owned(const game_state *game, int gear)
+{
+    if (!game || gear < 0 || gear >= FANTASY_GEAR_COUNT)
+        return false;
+    return (
+        game->gear_owned[gear / 32] &
+        (UINT32_C(1) << (unsigned int)(gear % 32))
+    ) != 0u;
+}
+
+static void set_gear_owned(game_state *game, int gear, bool owned)
+{
+    uint32_t bit;
+    uint32_t *word;
+    if (!game || gear < 0 || gear >= FANTASY_GEAR_COUNT) return;
+    bit = UINT32_C(1) << (unsigned int)(gear % 32);
+    word = &game->gear_owned[gear / 32];
+    if (owned)
+        *word |= bit;
+    else
+        *word &= ~bit;
+}
+
+static void set_all_gear_owned(game_state *game)
+{
+    int word;
+    if (!game) return;
+    for (word = 0; word < FANTASY_GEAR_WORD_COUNT; ++word)
+        game->gear_owned[word] = UINT32_MAX;
+    game->gear_owned[FANTASY_GEAR_WORD_COUNT - 1] =
+        FANTASY_GEAR_FINAL_WORD_MASK;
 }
 
 static uint32_t enemy_learning_mask(void)
@@ -1472,8 +1504,7 @@ bool game_roster_set_condition(game_state *game, int roster_id,
              gear_slot < FANTASY_LOADOUT_SLOT_COUNT; ++gear_slot) {
             int gear = member_gear_index(member, gear_slot);
             if (gear >= 0)
-                game->gear_owned |=
-                    UINT32_C(1) << (unsigned int)gear;
+                set_gear_owned(game, gear, true);
         }
         if (member->party_owner < 0)
             member->party_owner = game->active_party_group;
@@ -2242,7 +2273,20 @@ const fantasy_battle_log_entry *game_battle_log_recent(
 
 const char *game_item_name(int index)
 {
-    return index >= 0 && index < FANTASY_INVENTORY_COUNT ? ITEM_NAMES[index] : "?";
+    return index >= 0 && index < FANTASY_INVENTORY_COUNT ?
+           FANTASY_ITEMS[index].name : "?";
+}
+
+const char *game_item_description(int index)
+{
+    return index >= 0 && index < FANTASY_INVENTORY_COUNT ?
+           FANTASY_ITEMS[index].description : "";
+}
+
+int game_item_price(int index)
+{
+    return index >= 0 && index < FANTASY_INVENTORY_COUNT ?
+           FANTASY_ITEMS[index].price : 0;
 }
 
 const char *game_gear_name(int index)
@@ -2675,15 +2719,7 @@ int game_service_shop_price(const game_state *game, int slot)
 
 static int canonical_item_price(int item)
 {
-    int index;
-    int price = 0;
-    for (index = 0; index < FANTASY_SHOP_COUNT; ++index)
-        if (
-            FANTASY_SHOP[index].item == item &&
-            (price == 0 || FANTASY_SHOP[index].price < price)
-        )
-            price = FANTASY_SHOP[index].price;
-    return price;
+    return game_item_price(item);
 }
 
 static int canonical_gear_price(int gear)
@@ -2855,8 +2891,7 @@ bool game_shop_listing_preview(
     gear = game_shop_listing_gear(game, slot);
     if (gear < 0 || gear >= FANTASY_GEAR_COUNT) return false;
     candidate_game = *game;
-    candidate_game.gear_owned |=
-        UINT32_C(1) << (unsigned int)gear;
+    set_gear_owned(&candidate_game, gear, true);
     if (
         (int)candidate_game.gear_inventory[gear] <=
             equipped_gear_count(&candidate_game, gear) &&
@@ -3742,6 +3777,26 @@ static void select_default_spell(game_state *game)
             return;
         }
     game->selected_spell = 0;
+}
+
+static void select_default_item(game_state *game)
+{
+    int item;
+    if (!game) return;
+    if (game->selected_item >= 0 &&
+        game->selected_item < FANTASY_INVENTORY_COUNT &&
+        game->inventory[game->selected_item] > 0 &&
+        (FANTASY_ITEMS[game->selected_item].use_flags &
+         FANTASY_ITEM_USE_BATTLE) != 0u)
+        return;
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        if (game->inventory[item] > 0 &&
+            (FANTASY_ITEMS[item].use_flags &
+             FANTASY_ITEM_USE_BATTLE) != 0u) {
+            game->selected_item = item;
+            return;
+        }
+    game->selected_item = FANTASY_ITEM_POTION;
 }
 
 static void recover_party(game_state *game)
@@ -5161,6 +5216,7 @@ static void apply_non_damage_target(game_state *game,
             game->boss_phase = 0;
             clear_battle_runtime(game);
             clear_standard_attack(game);
+            telemetry_increment(&game->telemetry.escapes);
             set_message(game, "An escape effect safely ends the encounter.");
         }
     } else if (effect->kind == FANTASY_EFFECT_SCAN &&
@@ -5940,7 +5996,7 @@ void game_init(game_state *game)
     game->inventory[FANTASY_ITEM_ANTIDOTE] = 1;
     game->rng = UINT32_C(0x0fa17a5e);
     game->mode = GAME_MODE_WORLD;
-    game->gear_owned = 0u;
+    (void)memset(game->gear_owned, 0, sizeof game->gear_owned);
     for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
         fantasy_party_member *member = &game->party[index];
         const fantasy_roster_data *data = &FANTASY_ROSTER_DATA[index];
@@ -5978,8 +6034,7 @@ void game_init(game_state *game)
                 game->gear_inventory[gear]++;
             if (member->condition != FANTASY_ROSTER_UNRECRUITED &&
                 member->condition != FANTASY_ROSTER_DEPARTED)
-                game->gear_owned |=
-                    UINT32_C(1) << (unsigned int)gear;
+                set_gear_owned(game, gear, true);
         }
     }
     game->active_party_group = 0;
@@ -6021,6 +6076,7 @@ void game_init(game_state *game)
     game->active_member = 0;
     game->selected_party = 0;
     game->selected_spell = FANTASY_SPELL_CRESCENT;
+    game->selected_item = FANTASY_ITEM_POTION;
     game->selected_summon = game->party[0].equipped_summon;
     game->selected_unique = 0;
     game->command_input = 0;
@@ -6106,6 +6162,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     int cursor_enemy;
     int cursor_party;
     int cursor_spell;
+    int cursor_item;
     int cursor_unique;
     int cursor_input;
     int index;
@@ -6119,6 +6176,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     cursor_enemy = game->selected_enemy;
     cursor_party = game->selected_party;
     cursor_spell = game->selected_spell;
+    cursor_item = game->selected_item;
     cursor_unique = game->selected_unique;
     cursor_input = game->command_input;
     game->party_zone[game->active_party_group] = game->zone;
@@ -6232,6 +6290,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
             game_party_member_participates(game, cursor_party) ?
             cursor_party : lowest_party_hp(game);
         game->selected_spell = cursor_spell;
+        game->selected_item = cursor_item;
         game->selected_unique =
             cursor_unique >= 0 && cursor_unique < command_count ?
             cursor_unique : 0;
@@ -6243,6 +6302,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
         game->selected_party = lowest_party_hp(game);
     }
     select_default_spell(game);
+    select_default_item(game);
     game->selected_summon =
         game->active_member >= 0 ?
         game->party[game->active_member].equipped_summon : -1;
@@ -6922,6 +6982,40 @@ game_event game_cycle_spell(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+game_event game_cycle_item(game_state *game, int direction)
+{
+    int offset;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->active_member < 0 ||
+        game->active_member >= FANTASY_PARTY_COUNT ||
+        game->party_atb[game->active_member].phase !=
+            FANTASY_ATB_SELECTING ||
+        direction == 0)
+        return GAME_EVENT_NONE;
+    for (offset = 1; offset <= FANTASY_INVENTORY_COUNT; ++offset) {
+        int item =
+            game->selected_item + (direction < 0 ? -offset : offset);
+        while (item < 0) item += FANTASY_INVENTORY_COUNT;
+        item %= FANTASY_INVENTORY_COUNT;
+        if (game->inventory[item] > 0 &&
+            (FANTASY_ITEMS[item].use_flags &
+             FANTASY_ITEM_USE_BATTLE) != 0u) {
+            game->selected_item = item;
+            game->input_turn_armed = 0;
+            game->atb_context = FANTASY_ATB_CONTEXT_ITEM_LIST;
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s x%d selected.",
+                game_item_name(item), game->inventory[item]);
+            return GAME_EVENT_CONFIRM;
+        }
+    }
+    game->input_turn_armed = 0;
+    game->atb_context = FANTASY_ATB_CONTEXT_ITEM_LIST;
+    set_message(game, "No battle-usable item is being carried.");
+    return GAME_EVENT_ERROR;
+}
+
 game_event game_cycle_summon(game_state *game, int direction)
 {
     const fantasy_party_member *member;
@@ -7025,8 +7119,8 @@ void game_set_prompt_device(game_state *game, game_prompt_device device)
 const char *game_system_menu_name(int index)
 {
     static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
-        "RESUME", "SAVE", "LOAD", "PROTECTED LEDGER",
-        "ACCESSIBILITY", "BATTLE SETTINGS", "QUIT"
+        "RESUME", "SAVE", "LOAD", "ITEMS",
+        "PROTECTED LEDGER", "ACCESSIBILITY", "BATTLE SETTINGS", "QUIT"
     };
 
     return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
@@ -7275,79 +7369,6 @@ game_event game_move_protected_ledger(game_state *game, int dx, int dy)
     return GAME_EVENT_CONFIRM;
 }
 
-static game_event use_item(game_state *game, fantasy_actor_ref source,
-                           uint32_t target_actor_id,
-                           fantasy_resolution *resolution)
-{
-    int target = party_index_for_actor_id(game, target_actor_id);
-    fantasy_party_member *member;
-    fantasy_effect effect = {
-        .target = {
-            .selection = FANTASY_SELECTION_MANUAL,
-            .side = FANTASY_TARGET_SIDE_ALLIED,
-            .row = FANTASY_TARGET_ROW_EITHER,
-            .count = 1,
-            .allow_empty = false,
-            .split_power = FANTASY_SPLIT_NONE,
-            .selected_actor_id = target_actor_id
-        },
-        .chance = UINT16_MAX
-    };
-    if (target < 0 || target >= FANTASY_PARTY_COUNT)
-        target = lowest_party_hp(game);
-    if (target < 0) return GAME_EVENT_NONE;
-    member = &game->party[target];
-    if (member->hp <= 0 && game->inventory[FANTASY_ITEM_PHOENIX] > 0) {
-        game->inventory[FANTASY_ITEM_PHOENIX]--;
-        effect.kind = FANTASY_EFFECT_REVIVE;
-        effect.target.mode = FANTASY_TARGET_DEAD_ALLY;
-        effect.target.include_ko = true;
-        effect.target.selected_actor_id = member->actor_id;
-        effect.power = 33;
-        apply_effect(game, source, &effect, resolution);
-        set_message(game, "A phoenix feather returns an ally to the formation.");
-        return GAME_EVENT_CONFIRM;
-    }
-    if (member->hp < member->max_hp && game->inventory[FANTASY_ITEM_POTION] > 0) {
-        game->inventory[FANTASY_ITEM_POTION]--;
-        effect.kind = FANTASY_EFFECT_HEAL;
-        effect.target.mode = FANTASY_TARGET_SINGLE_ALLY;
-        effect.target.selected_actor_id = member->actor_id;
-        effect.power = 40;
-        apply_effect(game, source, &effect, resolution);
-        (void)snprintf(game->message, sizeof game->message,
-                       "A potion restores %s.",
-                       game_active_party_name(game, target));
-        return GAME_EVENT_CONFIRM;
-    }
-    if (member->mp < member->max_mp && game->inventory[FANTASY_ITEM_ETHER] > 0) {
-        game->inventory[FANTASY_ITEM_ETHER]--;
-        effect.kind = FANTASY_EFFECT_MODIFY_RESOURCE;
-        effect.target.mode = FANTASY_TARGET_SINGLE_ALLY;
-        effect.target.selected_actor_id = member->actor_id;
-        effect.resource = 1;
-        effect.amount = 18;
-        apply_effect(game, source, &effect, resolution);
-        (void)snprintf(game->message, sizeof game->message,
-                       "An ether restores %s's MP.",
-                       game_active_party_name(game, target));
-        return GAME_EVENT_CONFIRM;
-    }
-    if (member->statuses != 0u &&
-        game->inventory[FANTASY_ITEM_ANTIDOTE] > 0) {
-        game->inventory[FANTASY_ITEM_ANTIDOTE]--;
-        effect.kind = FANTASY_EFFECT_REMOVE_STATUS;
-        effect.target.mode = FANTASY_TARGET_SINGLE_ALLY;
-        effect.target.selected_actor_id = member->actor_id;
-        effect.status = FANTASY_STATUS_NONE;
-        apply_effect(game, source, &effect, resolution);
-        set_message(game, "An antidote clears the selected condition.");
-        return GAME_EVENT_CONFIRM;
-    }
-    set_message(game, "No carried item can help the selected ally.");
-    return GAME_EVENT_ERROR;
-}
-
 static bool target_mode_is_allied(fantasy_target_mode mode)
 {
     return mode == FANTASY_TARGET_SELF ||
@@ -7379,6 +7400,35 @@ static fantasy_target_request spell_target_request(
             (spell->target_mode == FANTASY_TARGET_ALL_ENEMIES ||
              spell->target_mode == FANTASY_TARGET_EVERYONE ||
              spell->target_mode == FANTASY_TARGET_ROW) ?
+            FANTASY_SPLIT_SCALED_GROUP : FANTASY_SPLIT_NONE,
+        .selected_actor_id =
+            allied ? target_party_id : target_enemy_id
+    };
+}
+
+static fantasy_target_request item_target_request(
+    const fantasy_item_data *item,
+    uint32_t target_enemy_id, uint32_t target_party_id)
+{
+    bool allied = item && target_mode_is_allied(item->target_mode);
+    return (fantasy_target_request){
+        .mode = item ? item->target_mode : FANTASY_TARGET_SELF,
+        .selection = FANTASY_SELECTION_MANUAL,
+        .side = item &&
+                item->target_mode == FANTASY_TARGET_EVERYONE ?
+                FANTASY_TARGET_SIDE_EITHER :
+                (allied ? FANTASY_TARGET_SIDE_ALLIED :
+                 FANTASY_TARGET_SIDE_OPPOSING),
+        .row = FANTASY_TARGET_ROW_EITHER,
+        .count = FANTASY_TARGET_CAPACITY,
+        .include_ko =
+            item && item->target_mode == FANTASY_TARGET_DEAD_ALLY,
+        .allow_empty = false,
+        .split_power =
+            item && item->effect == FANTASY_EFFECT_DAMAGE &&
+            (item->target_mode == FANTASY_TARGET_ALL_ENEMIES ||
+             item->target_mode == FANTASY_TARGET_EVERYONE ||
+             item->target_mode == FANTASY_TARGET_ROW) ?
             FANTASY_SPLIT_SCALED_GROUP : FANTASY_SPLIT_NONE,
         .selected_actor_id =
             allied ? target_party_id : target_enemy_id
@@ -7421,6 +7471,196 @@ static bool target_request_has_candidate(
     valid = game_resolve_targets(game, source, request, &targets);
     game->rng = rng;
     return valid && targets.count > 0;
+}
+
+static bool item_useful_for_party(
+    const game_state *game, const fantasy_item_data *item, int target)
+{
+    const fantasy_party_member *member;
+    if (!game || !item || target < 0 ||
+        target >= FANTASY_PARTY_COUNT ||
+        !game_party_member_participates(game, target))
+        return false;
+    member = &game->party[target];
+    if (item->role == FANTASY_ITEM_ROLE_TEACHING)
+        return member->hp > 0 && item->teaches_spell >= 0 &&
+               item->teaches_spell < FANTASY_SPELL_COUNT &&
+               (allowed_spells(member->roster_id) &
+                (UINT32_C(1) <<
+                 (unsigned int)item->teaches_spell)) != 0u &&
+               (member->learned_spells &
+                (UINT32_C(1) <<
+                 (unsigned int)item->teaches_spell)) == 0u;
+    if (item->effect == FANTASY_EFFECT_HEAL)
+        return member->hp > 0 && member->hp < member->max_hp;
+    if (item->effect == FANTASY_EFFECT_REVIVE)
+        return member->hp <= 0;
+    if (item->effect == FANTASY_EFFECT_REMOVE_STATUS)
+        return member->hp > 0 &&
+               (item->status == FANTASY_STATUS_NONE ?
+                member->statuses != 0u :
+                has_status(member->statuses, item->status));
+    if (item->effect == FANTASY_EFFECT_MODIFY_RESOURCE)
+        return member->hp > 0 &&
+               (item->resource == 1 ?
+                member->mp < member->max_mp :
+                member->hp < member->max_hp);
+    if (item->effect == FANTASY_EFFECT_ADD_STATUS)
+        return member->hp > 0 &&
+               !has_status(member->statuses, item->status);
+    if (item->effect == FANTASY_EFFECT_MODIFY_GAUGE)
+        return member->hp > 0 &&
+               game->party_atb[target].gauge < FANTASY_ATB_GAUGE_MAX;
+    if (item->effect == FANTASY_EFFECT_ESCAPE)
+        return game->mode == GAME_MODE_ENCOUNTER &&
+               game->escape_allowed != 0;
+    return false;
+}
+
+static bool item_useful_for_enemy(
+    const game_state *game, const fantasy_item_data *item, int target)
+{
+    const fantasy_enemy *enemy;
+    if (!game || !item || game->mode != GAME_MODE_ENCOUNTER ||
+        target < 0 || target >= game->enemy_count)
+        return false;
+    enemy = &game->enemies[target];
+    if (enemy->hp <= 0) return false;
+    if (item->effect == FANTASY_EFFECT_DAMAGE)
+        return true;
+    if (item->effect == FANTASY_EFFECT_ADD_STATUS)
+        return !has_status(enemy->statuses, item->status);
+    if (item->effect == FANTASY_EFFECT_MODIFY_GAUGE)
+        return game->enemy_atb[target].gauge > 0u;
+    return false;
+}
+
+bool game_item_can_use(
+    const game_state *game, int item_index, bool in_battle, int target)
+{
+    const fantasy_item_data *item;
+    uint32_t required_use =
+        in_battle ? FANTASY_ITEM_USE_BATTLE : FANTASY_ITEM_USE_FIELD;
+    if (!game || item_index < 0 ||
+        item_index >= FANTASY_INVENTORY_COUNT ||
+        game->inventory[item_index] < 1)
+        return false;
+    item = &FANTASY_ITEMS[item_index];
+    if ((item->use_flags & required_use) == 0u ||
+        item->role == FANTASY_ITEM_ROLE_SCRIPTED ||
+        item->role == FANTASY_ITEM_ROLE_KEY ||
+        in_battle != (game->mode == GAME_MODE_ENCOUNTER))
+        return false;
+    if (item->target_mode == FANTASY_TARGET_SELF)
+        target = in_battle ? game->active_member : target;
+    if (target_mode_is_allied(item->target_mode))
+        return item_useful_for_party(game, item, target);
+    return item_useful_for_enemy(game, item, target);
+}
+
+static bool item_has_useful_target(
+    const game_state *game, int item_index, bool in_battle)
+{
+    const fantasy_item_data *item;
+    int index;
+    if (!game || item_index < 0 ||
+        item_index >= FANTASY_INVENTORY_COUNT)
+        return false;
+    item = &FANTASY_ITEMS[item_index];
+    if (item->target_mode == FANTASY_TARGET_SELF)
+        return game_item_can_use(
+            game, item_index, in_battle,
+            in_battle ? game->active_member : game->menu_slot);
+    if (item->target_mode == FANTASY_TARGET_SINGLE_ALLY ||
+        item->target_mode == FANTASY_TARGET_DEAD_ALLY)
+        return game_item_can_use(
+            game, item_index, in_battle,
+            in_battle ? game->selected_party : game->menu_slot);
+    if (item->target_mode == FANTASY_TARGET_SINGLE_ENEMY)
+        return game_item_can_use(
+            game, item_index, in_battle, game->selected_enemy);
+    if (target_mode_is_allied(item->target_mode)) {
+        for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+            if (game_item_can_use(
+                    game, item_index, in_battle, index))
+                return true;
+        return false;
+    }
+    for (index = 0; in_battle && index < game->enemy_count; ++index)
+        if (game_item_can_use(game, item_index, true, index))
+            return true;
+    if (item->target_mode == FANTASY_TARGET_EVERYONE)
+        for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+            if (item_useful_for_party(game, item, index))
+                return true;
+    return false;
+}
+
+static fantasy_effect item_effect(
+    const fantasy_item_data *item,
+    uint32_t target_enemy_id, uint32_t target_party_id)
+{
+    if (!item) return (fantasy_effect){0};
+    return (fantasy_effect){
+        .kind = item->effect,
+        .target = item_target_request(
+            item, target_enemy_id, target_party_id),
+        .power = item->power,
+        .elements = item->element == FANTASY_ELEMENT_NONE ? 0u :
+                    FANTASY_ELEMENT_BIT(item->element),
+        .status = item->status,
+        .chance = item->chance,
+        .duration_ticks = item->duration,
+        .resource = item->resource,
+        .amount =
+            item->effect == FANTASY_EFFECT_MODIFY_RESOURCE ||
+            item->effect == FANTASY_EFFECT_MODIFY_GAUGE ?
+            (item->effect == FANTASY_EFFECT_MODIFY_GAUGE &&
+             !target_mode_is_allied(item->target_mode) ?
+             -item->power : item->power) : 0,
+        .flags =
+            item->effect == FANTASY_EFFECT_DAMAGE ?
+            FANTASY_EFFECT_FLAG_PHYSICAL |
+            FANTASY_EFFECT_FLAG_ATTACK |
+            FANTASY_EFFECT_FLAG_UNREFLECTABLE :
+            FANTASY_EFFECT_FLAG_UNREFLECTABLE
+    };
+}
+
+static game_event use_item(
+    game_state *game, fantasy_actor_ref source, int item_index,
+    uint32_t target_enemy_id, uint32_t target_party_id,
+    fantasy_resolution *resolution)
+{
+    const fantasy_item_data *item;
+    fantasy_effect effect;
+    int party_target =
+        party_index_for_actor_id(game, target_party_id);
+    int enemy_target =
+        enemy_index_for_actor_id(game, target_enemy_id);
+    int useful_target;
+    if (!game || item_index < 0 ||
+        item_index >= FANTASY_INVENTORY_COUNT)
+        return GAME_EVENT_ERROR;
+    item = &FANTASY_ITEMS[item_index];
+    useful_target = target_mode_is_allied(item->target_mode) ?
+        party_target : enemy_target;
+    if (!game_item_can_use(game, item_index, true, useful_target) &&
+        !item_has_useful_target(game, item_index, true)) {
+        set_message(game, "That carried item has no useful target.");
+        return GAME_EVENT_ERROR;
+    }
+    effect = item_effect(item, target_enemy_id, target_party_id);
+    if (item->policy == FANTASY_ITEM_CONSUME)
+        game->inventory[item_index]--;
+    apply_effect(game, source, &effect, resolution);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "%s is used%s.",
+        item->name,
+        item->policy == FANTASY_ITEM_REUSABLE ? " without being consumed" :
+        "");
+    return GAME_EVENT_CONFIRM;
 }
 
 static fantasy_effect spell_effect(
@@ -7498,20 +7738,8 @@ static game_event cast_selected_spell(game_state *game, int actor_index,
 
 static bool selected_item_can_help(const game_state *game)
 {
-    int target = game->selected_party;
-    const fantasy_party_member *member;
-    if (target < 0 || target >= FANTASY_PARTY_COUNT)
-        target = lowest_party_hp(game);
-    if (target < 0) return false;
-    member = &game->party[target];
-    return (member->hp <= 0 &&
-            game->inventory[FANTASY_ITEM_PHOENIX] > 0) ||
-           (member->hp > 0 && member->hp < member->max_hp &&
-            game->inventory[FANTASY_ITEM_POTION] > 0) ||
-           (member->hp > 0 && member->mp < member->max_mp &&
-            game->inventory[FANTASY_ITEM_ETHER] > 0) ||
-           (member->hp > 0 && member->statuses != 0u &&
-           game->inventory[FANTASY_ITEM_ANTIDOTE] > 0);
+    return game &&
+           item_has_useful_target(game, game->selected_item, true);
 }
 
 static uint32_t signature_effect_flags(
@@ -8539,6 +8767,8 @@ game_event game_battle_command(game_state *game, fantasy_command command)
             game->selected_party < FANTASY_PARTY_COUNT ?
             game->party[game->selected_party].actor_id : 0u,
         .spell = game->selected_spell,
+        .item = command == FANTASY_COMMAND_ITEM ?
+                game->selected_item : -1,
         .summon = command == FANTASY_COMMAND_SUMMON ?
                   game->selected_summon : -1,
         .unique_command = unique_command,
@@ -8551,7 +8781,8 @@ game_event game_battle_command(game_state *game, fantasy_command command)
     case FANTASY_COMMAND_ATTACK: queued_name = "ATTACK"; break;
     case FANTASY_COMMAND_SKILL:
         queued_name = game_spell_name(game->selected_spell); break;
-    case FANTASY_COMMAND_ITEM: queued_name = "ITEM"; break;
+    case FANTASY_COMMAND_ITEM:
+        queued_name = game_item_name(game->selected_item); break;
     case FANTASY_COMMAND_DEFEND: queued_name = "DEFEND"; break;
     case FANTASY_COMMAND_ROW: queued_name = "ROW"; break;
     case FANTASY_COMMAND_SCAN: queued_name = "SCAN"; break;
@@ -8592,6 +8823,8 @@ game_event game_battle_command_record(game_state *game,
             game->selected_party < FANTASY_PARTY_COUNT ?
             game->party[game->selected_party].actor_id : 0u,
         .spell = game->selected_spell,
+        .item = command == FANTASY_COMMAND_ITEM ?
+                game->selected_item : -1,
         .summon = command == FANTASY_COMMAND_SUMMON ?
                   game->selected_summon : -1,
         .unique_command =
@@ -8609,6 +8842,7 @@ game_event game_battle_command_record(game_state *game,
             *record = (fantasy_battle_input){
                 .actor = -1, .command = command,
                 .target_enemy = -1, .target_party = -1, .spell = -1,
+                .item = -1,
                 .summon = -1,
                 .unique_command = -1
             };
@@ -8639,12 +8873,17 @@ static void resolve_party_action(game_state *game,
     game->selected_enemy = action->target_enemy;
     game->selected_party = action->target_party;
     game->selected_spell = action->spell;
+    if (action->item >= 0)
+        game->selected_item = action->item;
     game->selected_summon = action->summon;
     game->command_input = action->command_input;
     if (command == FANTASY_COMMAND_SKILL) {
         (void)cast_selected_spell(game, action->actor, action, &resolution);
     } else if (command == FANTASY_COMMAND_ITEM) {
-        (void)use_item(game, source, action->target_party_id, &resolution);
+        (void)use_item(
+            game, source, action->item,
+            action->target_enemy_id, action->target_party_id,
+            &resolution);
     } else if (command == FANTASY_COMMAND_DEFEND) {
         game->defend_mask |=
             UINT32_C(1) << (unsigned int)action->actor;
@@ -8811,6 +9050,7 @@ static void begin_enemy_action(game_state *game, int enemy)
         .target_enemy = -1,
         .target_party = -1,
         .spell = -1,
+        .item = -1,
         .summon = -1,
         .unique_command = -1,
         .phase = FANTASY_ACTION_SELECTED
@@ -8871,6 +9111,7 @@ static void settle_battle_action(
         .target_enemy = -1,
         .target_party = -1,
         .spell = -1,
+        .item = -1,
         .summon = -1,
         .unique_command = -1,
         .phase = outcome
@@ -9168,6 +9409,8 @@ bool game_battle_replay(game_state *game,
                 party_index_for_actor_id(game, input->target_party_id) :
                 input->target_party;
             game->selected_spell = input->spell;
+            if (input->item >= 0)
+                game->selected_item = input->item;
             game->selected_summon = input->summon;
             game->command_input = input->command_input;
             if (input->command == FANTASY_COMMAND_UNIQUE) {
@@ -9207,7 +9450,7 @@ static void grant_gear(game_state *game, int gear)
     bool acquired;
     if (!game || gear < 0 || gear >= FANTASY_GEAR_COUNT) return;
     acquired = game->gear_inventory[gear] == 0u;
-    game->gear_owned |= UINT32_C(1) << (unsigned int)gear;
+    set_gear_owned(game, gear, true);
     if (game->gear_inventory[gear] == 0u)
         game->gear_inventory[gear] = 1u;
     if (acquired)
@@ -9628,8 +9871,7 @@ static bool apply_event_operation(
                 instruction->c;
             game->gear_inventory[instruction->b] =
                 (uint8_t)minimum_int(99, quantity);
-            game->gear_owned |=
-                UINT32_C(1) << (unsigned int)instruction->b;
+            set_gear_owned(game, instruction->b, true);
             if (game->gear_inventory[instruction->b] > before)
                 telemetry_add_u32(
                     &game->telemetry.gear_acquired,
@@ -10054,6 +10296,13 @@ game_event game_action(game_state *game)
             "That protected record has not been discovered.");
         return GAME_EVENT_CONFIRM;
     }
+    if (game->mode == GAME_MODE_INVENTORY) {
+        game->mode = GAME_MODE_WORLD;
+        game->menu_index = 0;
+        game->menu_slot = 0;
+        set_message(game, "Inventory closed; exploration resumed.");
+        return GAME_EVENT_CONFIRM;
+    }
     if (game->mode == GAME_MODE_DIALOGUE)
         return game->event_script >= 0 ?
                run_event_script(game) : continue_dialogue(game);
@@ -10204,7 +10453,7 @@ game_event game_shop_buy(game_state *game, int slot)
         telemetry_increment(&game->telemetry.items_acquired);
     }
     if (entry->gear >= 0) {
-        game->gear_owned |= UINT32_C(1) << (unsigned int)entry->gear;
+        set_gear_owned(game, entry->gear, true);
         game->gear_inventory[entry->gear]++;
         telemetry_increment(&game->telemetry.gear_acquired);
     }
@@ -10252,8 +10501,7 @@ game_event game_shop_sell(game_state *game, int slot)
     } else {
         game->gear_inventory[listing.gear]--;
         if (game->gear_inventory[listing.gear] == 0u)
-            game->gear_owned &=
-                ~(UINT32_C(1) << (unsigned int)listing.gear);
+            set_gear_owned(game, listing.gear, false);
     }
     count = game_shop_listing_count(game);
     if (count < 1 || game->menu_index >= count)
@@ -10321,8 +10569,10 @@ static bool gear_compatible(const fantasy_party_member *member, int gear)
     const fantasy_roster_data *data = member_roster_data(member);
     if (!data || gear < 0 || gear >= FANTASY_GEAR_COUNT)
         return false;
-    return (data->equipment_mask &
-            (UINT32_C(1) << (unsigned int)gear)) != 0u;
+    return (
+        data->equipment_mask[gear / 32] &
+        (UINT32_C(1) << (unsigned int)(gear % 32))
+    ) != 0u;
 }
 
 static bool member_loadout_locked(const fantasy_party_member *member)
@@ -10449,12 +10699,10 @@ static bool loadout_gear_available(
     const game_state *game, int roster_id, int slot, int gear,
     int current)
 {
-    uint32_t bit;
     if (!game_gear_eligible(game, roster_id, slot, gear))
         return false;
     if (gear < 0 || gear == current) return true;
-    bit = UINT32_C(1) << (unsigned int)gear;
-    return (game->gear_owned & bit) != 0u &&
+    return gear_is_owned(game, gear) &&
            game->gear_inventory[gear] > 0u &&
            equipped_gear_count(game, gear) <
                (int)game->gear_inventory[gear];
@@ -10597,8 +10845,7 @@ bool game_equip_gear(game_state *game, int roster_id, int slot, int gear)
     if (!member || !address || member_loadout_locked(member)) return false;
     if (*address == gear) return true;
     if (gear >= 0) {
-        uint32_t bit = UINT32_C(1) << (unsigned int)gear;
-        if ((game->gear_owned & bit) == 0u ||
+        if (!gear_is_owned(game, gear) ||
             game->gear_inventory[gear] == 0u ||
             !game_gear_eligible(
                 game, roster_id, slot, gear) ||
@@ -11926,6 +12173,137 @@ static void clear_field_effect_log(game_state *game)
     (void)memset(game->battle_log, 0, sizeof game->battle_log);
 }
 
+int game_inventory_carried_count(const game_state *game)
+{
+    int count = 0;
+    int item;
+    if (!game) return 0;
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        if (game->inventory[item] > 0)
+            count++;
+    return count;
+}
+
+int game_inventory_item_at(const game_state *game, int slot)
+{
+    int item;
+    if (!game || slot < 0) return -1;
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        if (game->inventory[item] > 0 && slot-- == 0)
+            return item;
+    return -1;
+}
+
+game_event game_open_inventory(game_state *game)
+{
+    if (!game || game->mode != GAME_MODE_WORLD)
+        return GAME_EVENT_NONE;
+    game->mode = GAME_MODE_INVENTORY;
+    game->menu_index = 0;
+    game->menu_slot = 0;
+    set_message(
+        game,
+        game_inventory_carried_count(game) > 0 ?
+        "Inventory opened; up/down select, left/right target." :
+        "Inventory opened; no ordinary goods are being carried.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_inventory(game_state *game, int dx, int dy)
+{
+    int count;
+    if (!game || game->mode != GAME_MODE_INVENTORY ||
+        (dx == 0 && dy == 0))
+        return GAME_EVENT_NONE;
+    count = game_inventory_carried_count(game);
+    if (dy != 0 && count > 0) {
+        game->menu_index += dy < 0 ? -1 : 1;
+        if (game->menu_index < 0) game->menu_index = count - 1;
+        game->menu_index %= count;
+    }
+    if (dx != 0) {
+        int offset;
+        for (offset = 1; offset <= FANTASY_PARTY_COUNT; ++offset) {
+            int target =
+                game->menu_slot + (dx < 0 ? -offset : offset);
+            while (target < 0) target += FANTASY_PARTY_COUNT;
+            target %= FANTASY_PARTY_COUNT;
+            if (game_party_member_participates(game, target)) {
+                game->menu_slot = target;
+                break;
+            }
+        }
+    }
+    if (count > 0) {
+        int item = game_inventory_item_at(game, game->menu_index);
+        if (item >= 0 && item < FANTASY_INVENTORY_COUNT)
+            (void)snprintf(
+                game->message, sizeof game->message,
+                "%s x%d; target %s.",
+                game_item_name(item), game->inventory[item],
+                game_active_party_name(game, game->menu_slot));
+    }
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_use_inventory_item(game_state *game)
+{
+    const fantasy_item_data *item;
+    fantasy_actor_ref source;
+    fantasy_effect effect;
+    fantasy_resolution resolution = {0};
+    int item_index;
+    int target;
+    if (!game || game->mode != GAME_MODE_INVENTORY)
+        return GAME_EVENT_NONE;
+    item_index = game_inventory_item_at(game, game->menu_index);
+    if (item_index < 0) {
+        set_message(game, "No ordinary item is selected.");
+        return GAME_EVENT_ERROR;
+    }
+    item = &FANTASY_ITEMS[item_index];
+    target = game->menu_slot;
+    if (!item_has_useful_target(game, item_index, false)) {
+        set_message(game, "That item has no useful field target.");
+        return GAME_EVENT_ERROR;
+    }
+    if (item->role == FANTASY_ITEM_ROLE_TEACHING) {
+        game->party[target].learned_spells |=
+            UINT32_C(1) << (unsigned int)item->teaches_spell;
+        if (item->policy == FANTASY_ITEM_CONSUME)
+            game->inventory[item_index]--;
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s teaches %s to %s.",
+            item->name, game_spell_name(item->teaches_spell),
+            game_active_party_name(game, target));
+    } else {
+        source = (fantasy_actor_ref){
+            FANTASY_ACTOR_PARTY,
+            game->party[game->menu_slot].actor_id
+        };
+        effect = item_effect(
+            item, 0u, game->party[target].actor_id);
+        if (item->policy == FANTASY_ITEM_CONSUME)
+            game->inventory[item_index]--;
+        apply_effect(game, source, &effect, &resolution);
+        clear_field_effect_log(game);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s uses %s in the field.",
+            game_active_party_name(game, game->menu_slot),
+            item->name);
+    }
+    {
+        int count = game_inventory_carried_count(game);
+        if (count < 1)
+            game->menu_index = 0;
+        else if (game->menu_index >= count)
+            game->menu_index = count - 1;
+    }
+    return GAME_EVENT_ITEM;
+}
+
 game_event game_menu_cast_spell(game_state *game)
 {
     fantasy_party_member *caster;
@@ -12745,7 +13123,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             message = "unused story flag bits are not clear";
     }
     if (!message && (game->mode < GAME_MODE_WORLD ||
-                     game->mode > GAME_MODE_PROTECTED_LEDGER))
+                     game->mode > GAME_MODE_INVENTORY))
         message = "game mode is invalid";
     if (!message &&
         (game->prompt_device < GAME_PROMPT_KEYBOARD ||
@@ -12847,12 +13225,13 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     for (index = 0; !message && index < FANTASY_INVENTORY_COUNT; ++index)
         if (game->inventory[index] < 0 || game->inventory[index] > 99)
             message = "inventory count is invalid";
-    if (!message && (game->gear_owned & ~FANTASY_GEAR_MASK_ALL) != 0u)
+    if (!message &&
+        (game->gear_owned[FANTASY_GEAR_WORD_COUNT - 1] &
+         ~FANTASY_GEAR_FINAL_WORD_MASK) != 0u)
         message = "gear ownership mask is invalid";
     for (index = 0; !message && index < FANTASY_GEAR_COUNT; ++index)
         if (game->gear_inventory[index] > 99u ||
-            (((game->gear_owned &
-               (UINT32_C(1) << (unsigned int)index)) != 0u) &&
+            (gear_is_owned(game, index) &&
              game->gear_inventory[index] == 0u))
             message = "gear inventory count is invalid";
     for (index = 0; !message && index < FANTASY_ROSTER_COUNT; ++index) {
@@ -12978,8 +13357,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             else if (gear >= 0 &&
                      member->condition != FANTASY_ROSTER_UNRECRUITED &&
                      member->condition != FANTASY_ROSTER_DEPARTED &&
-                     (game->gear_owned &
-                      (UINT32_C(1) << (unsigned int)gear)) == 0u)
+                     !gear_is_owned(game, gear))
                 message = "equipped gear is not owned";
             else if (gear >= 0 &&
                      member->condition == FANTASY_ROSTER_DEPARTED)
@@ -13068,6 +13446,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                            game, game->selected_party))) ||
                      game->selected_spell < 0 ||
                      game->selected_spell >= FANTASY_SPELL_COUNT ||
+                     game->selected_item < 0 ||
+                     game->selected_item >= FANTASY_INVENTORY_COUNT ||
                      game->selected_summon < -1 ||
                      game->selected_summon >= FANTASY_SUMMON_COUNT ||
                      game->selected_unique < 0 ||
@@ -13130,6 +13510,15 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->menu_slot >= game_protected_record_count(
              (fantasy_protected_record_kind)game->menu_index)))
         message = "protected ledger cursor is invalid";
+    if (!message && game->mode == GAME_MODE_INVENTORY &&
+        (game->menu_slot < 0 ||
+         game->menu_slot >= FANTASY_PARTY_COUNT ||
+         !game_party_member_participates(game, game->menu_slot) ||
+         game->menu_index < 0 ||
+         (game_inventory_carried_count(game) > 0 ?
+          game->menu_index >= game_inventory_carried_count(game) :
+          game->menu_index != 0)))
+        message = "inventory cursor is invalid";
     if (!message && game->mode == GAME_MODE_FORMATION &&
         (game->world_flags & GAME_WORLD_FLAG_FORMATION) == 0u)
         message = "formation menu is locked";
@@ -13584,6 +13973,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
              !game_party_member_participates(
                  game, action->target_party)) ||
             action->spell < -1 || action->spell >= FANTASY_SPELL_COUNT ||
+            action->item < -1 ||
+            action->item >= FANTASY_INVENTORY_COUNT ||
             action->summon < -1 ||
             action->summon >= FANTASY_SUMMON_COUNT ||
             action->unique_command < -1 ||
@@ -13591,6 +13982,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             action->command_input < 0 || action->command_input > 3 ||
             ((action->command == FANTASY_COMMAND_UNIQUE) !=
              (action->unique_command >= 0)) ||
+            ((action->command == FANTASY_COMMAND_ITEM) !=
+             (action->item >= 0)) ||
             ((action->command == FANTASY_COMMAND_SUMMON) !=
              (action->summon >= 0)) ||
             (action->command == FANTASY_COMMAND_SUMMON &&
@@ -13660,6 +14053,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                 game->battle_action.target_enemy_id != 0u ||
                 game->battle_action.target_party_id != 0u ||
                 game->battle_action.spell != -1 ||
+                game->battle_action.item != -1 ||
                 game->battle_action.summon != -1 ||
                 game->battle_action.unique_command != -1 ||
                 game->battle_action.command_input != 0 ||
@@ -13814,19 +14208,47 @@ static bool read_signed_field(const uint8_t *payload, size_t *offset, int *value
     return true;
 }
 
+static bool legacy_catalog_state_fits(const game_state *game)
+{
+    int index;
+    if (!game) return false;
+    for (index = FANTASY_LEGACY_INVENTORY_COUNT;
+         index < FANTASY_INVENTORY_COUNT; ++index)
+        if (game->inventory[index] != 0) return false;
+    for (index = 1; index < FANTASY_GEAR_WORD_COUNT; ++index)
+        if (game->gear_owned[index] != 0u) return false;
+    for (index = FANTASY_LEGACY_GEAR_COUNT;
+         index < FANTASY_GEAR_COUNT; ++index)
+        if (game->gear_inventory[index] != 0u) return false;
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
+        const fantasy_party_member *member = &game->party[index];
+        if (member->weapon >= FANTASY_LEGACY_GEAR_COUNT ||
+            member->offhand >= FANTASY_LEGACY_GEAR_COUNT ||
+            member->head >= FANTASY_LEGACY_GEAR_COUNT ||
+            member->armor >= FANTASY_LEGACY_GEAR_COUNT ||
+            member->accessory >= FANTASY_LEGACY_GEAR_COUNT ||
+            member->relic2 >= FANTASY_LEGACY_GEAR_COUNT)
+            return false;
+    }
+    return true;
+}
+
 static size_t encode_save_version(
-    const game_state *game, uint8_t payload[GAME_SAVE_BYTES],
-    uint32_t version)
+    const game_state *game, uint8_t *payload, uint32_t version)
 {
     size_t offset = 0u;
+    size_t payload_size =
+        version >= UINT32_C(12) ? GAME_SAVE_BYTES : GAME_V11_BYTES;
     int index;
     if (!game || !payload ||
         (version != UINT32_C(8) && version != UINT32_C(9) &&
-         version != UINT32_C(10) && version != UINT32_C(11)) ||
+         version != UINT32_C(10) && version != UINT32_C(11) &&
+         version != UINT32_C(12)) ||
         game->input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        (version < UINT32_C(12) && !legacy_catalog_state_fits(game)) ||
         !game_validate(game, NULL, 0u))
         return 0u;
-    (void)memset(payload, 0, GAME_SAVE_BYTES);
+    (void)memset(payload, 0, payload_size);
     write_field(payload, &offset, GAME_SAVE_MAGIC);
     write_field(payload, &offset, version);
     write_field(payload, &offset, (uint32_t)game->player_x);
@@ -13843,11 +14265,23 @@ static size_t encode_save_version(
     write_field(payload, &offset, game->tick);
     write_field(payload, &offset, game->rng);
     write_field(payload, &offset, (uint32_t)game->mode);
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
-        write_field(payload, &offset, (uint32_t)game->inventory[index]);
-    write_field(payload, &offset, game->gear_owned);
+    if (version >= UINT32_C(12)) {
+        for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+            write_u8(
+                payload, &offset, (uint8_t)game->inventory[index]);
+        for (index = 0; index < FANTASY_GEAR_WORD_COUNT; ++index)
+            write_field(payload, &offset, game->gear_owned[index]);
+    } else {
+        for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
+            write_field(
+                payload, &offset, (uint32_t)game->inventory[index]);
+        write_field(payload, &offset, game->gear_owned[0]);
+    }
     if (version >= UINT32_C(9))
-        for (index = 0; index < FANTASY_GEAR_COUNT; ++index)
+        for (index = 0;
+             index < (version >= UINT32_C(12) ?
+                      FANTASY_GEAR_COUNT : FANTASY_LEGACY_GEAR_COUNT);
+             ++index)
             write_u8(payload, &offset, game->gear_inventory[index]);
     for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
@@ -13943,6 +14377,8 @@ static size_t encode_save_version(
     write_field(payload, &offset, (uint32_t)game->selected_enemy);
     write_field(payload, &offset, (uint32_t)game->selected_party);
     write_field(payload, &offset, (uint32_t)game->selected_spell);
+    if (version >= UINT32_C(12))
+        write_signed_u8(payload, &offset, game->selected_item);
     if (version >= UINT32_C(9))
         write_signed_field(payload, &offset, game->selected_summon);
     write_field(payload, &offset, (uint32_t)game->selected_unique);
@@ -14005,6 +14441,9 @@ static size_t encode_save_version(
     write_field(payload, &offset, game->battle_action.target_enemy_id);
     write_field(payload, &offset, game->battle_action.target_party_id);
     write_signed_field(payload, &offset, game->battle_action.spell);
+    if (version >= UINT32_C(12))
+        write_signed_u8(
+            payload, &offset, game->battle_action.item);
     if (version >= UINT32_C(9))
         write_signed_field(payload, &offset,
                            game->battle_action.summon);
@@ -14110,13 +14549,15 @@ static size_t encode_save_version(
              index < FANTASY_STORY_FLAG_WORD_COUNT - 1; ++index)
             write_field(
                 payload, &offset, game->extended_flags[index]);
-    return offset == (version >= UINT32_C(11) ?
+    return offset == (version >= UINT32_C(12) ?
+                      GAME_V12_FIELDS_BYTES :
+                      (version >= UINT32_C(11) ?
                       GAME_V11_FIELDS_BYTES :
                       (version >= UINT32_C(10) ?
                        GAME_V10_FIELDS_BYTES :
                       (version >= UINT32_C(9) ?
-                       GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES))) ?
-           GAME_SAVE_BYTES : 0u;
+                       GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES)))) ?
+           payload_size : 0u;
 }
 
 size_t game_save_encode(const game_state *game,
@@ -14375,9 +14816,11 @@ static bool decode_v3_to_v5(game_state *game, const uint8_t *payload,
     restored.rng = get_u32(payload + offset); offset += 4u;
     if (!read_int_field(payload, &offset, &mode)) return false;
     restored.mode = (game_mode)mode;
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    (void)memset(restored.inventory, 0, sizeof restored.inventory);
+    (void)memset(restored.gear_owned, 0, sizeof restored.gear_owned);
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         if (!read_int_field(payload, &offset, &restored.inventory[index])) return false;
-    restored.gear_owned = get_u32(payload + offset); offset += 4u;
+    restored.gear_owned[0] = get_u32(payload + offset); offset += 4u;
     for (index = 0; index < FANTASY_LEGACY_PARTY_COUNT; ++index) {
         fantasy_party_member *member = &restored.party[index];
         int status;
@@ -14441,7 +14884,7 @@ static bool decode_v3_to_v5(game_state *game, const uint8_t *payload,
     }
     for (reserve = offset; reserve < expected_size; ++reserve)
         if (payload[reserve] != 0u) return false;
-    restored.gear_owned |= UINT32_C(1) << 3;
+    set_gear_owned(&restored, 3, true);
     initialize_migrated_battle(&restored);
     normalize_legacy_gear_inventory(&restored);
     restored.quit = false;
@@ -14474,6 +14917,33 @@ static bool decode_v4(game_state *game, const uint8_t *payload, size_t size)
 static bool decode_v5(game_state *game, const uint8_t *payload, size_t size)
 {
     return decode_v3_to_v5(game, payload, size, UINT32_C(5));
+}
+
+static void upgrade_legacy_item_action(game_state *game)
+{
+    int target;
+    if (!game) return;
+    select_default_item(game);
+    if (!game->battle_action.active ||
+        game->battle_action.command != FANTASY_COMMAND_ITEM)
+        return;
+    target = game->battle_action.target_party;
+    if (target >= 0 && target < FANTASY_PARTY_COUNT) {
+        const fantasy_party_member *member = &game->party[target];
+        if (member->hp <= 0 &&
+            game->inventory[FANTASY_ITEM_PHOENIX] > 0)
+            game->selected_item = FANTASY_ITEM_PHOENIX;
+        else if (member->hp < member->max_hp &&
+                 game->inventory[FANTASY_ITEM_POTION] > 0)
+            game->selected_item = FANTASY_ITEM_POTION;
+        else if (member->mp < member->max_mp &&
+                 game->inventory[FANTASY_ITEM_ETHER] > 0)
+            game->selected_item = FANTASY_ITEM_ETHER;
+        else if (member->statuses != 0u &&
+                 game->inventory[FANTASY_ITEM_ANTIDOTE] > 0)
+            game->selected_item = FANTASY_ITEM_ANTIDOTE;
+    }
+    game->battle_action.item = game->selected_item;
 }
 
 static bool upgrade_v6_tactical_state(game_state *game)
@@ -14523,7 +14993,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload, size_t size)
     int mode;
     int index;
     int value;
-    if (!game || !payload || size != GAME_SAVE_BYTES ||
+    if (!game || !payload || size != GAME_V11_BYTES ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != UINT32_C(6))
         return false;
@@ -14544,10 +15014,12 @@ static bool decode_v6(game_state *game, const uint8_t *payload, size_t size)
     restored.rng = get_u32(payload + offset); offset += 4u;
     if (!read_int_field(payload, &offset, &mode)) return false;
     restored.mode = (game_mode)mode;
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    (void)memset(restored.inventory, 0, sizeof restored.inventory);
+    (void)memset(restored.gear_owned, 0, sizeof restored.gear_owned);
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         if (!read_int_field(payload, &offset, &restored.inventory[index]))
             return false;
-    restored.gear_owned = get_u32(payload + offset); offset += 4u;
+    restored.gear_owned[0] = get_u32(payload + offset); offset += 4u;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         fantasy_party_member *member = &restored.party[index];
         int status;
@@ -14671,7 +15143,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload, size_t size)
     if (!read_int_field(payload, &offset, &restored.escape_progress) ||
         offset != GAME_V6_FIELDS_BYTES)
         return false;
-    for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
+    for (reserve = offset; reserve < GAME_V11_BYTES; ++reserve)
         if (payload[reserve] != 0u) return false;
     restored.focused = 1;
     restored.pending_event = GAME_EVENT_NONE;
@@ -14683,6 +15155,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload, size_t size)
              FANTASY_ATB_CONTEXT_COMMAND_ROOT :
              FANTASY_ATB_CONTEXT_NONE);
     if (!upgrade_v6_tactical_state(&restored)) return false;
+    upgrade_legacy_item_action(&restored);
     normalize_legacy_gear_inventory(&restored);
     initialize_legacy_world_extensions(&restored);
     set_message(&restored, "Version-6 Crystal Road chronicle restored.");
@@ -14758,7 +15231,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload, size_t size)
     int mode;
     int index;
     int value;
-    if (!game || !payload || size != GAME_SAVE_BYTES ||
+    if (!game || !payload || size != GAME_V11_BYTES ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != UINT32_C(7))
         return false;
@@ -14779,10 +15252,12 @@ static bool decode_v7(game_state *game, const uint8_t *payload, size_t size)
     restored.rng = get_u32(payload + offset); offset += 4u;
     if (!read_int_field(payload, &offset, &mode)) return false;
     restored.mode = (game_mode)mode;
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    (void)memset(restored.inventory, 0, sizeof restored.inventory);
+    (void)memset(restored.gear_owned, 0, sizeof restored.gear_owned);
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         if (!read_int_field(payload, &offset, &restored.inventory[index]))
             return false;
-    restored.gear_owned = get_u32(payload + offset); offset += 4u;
+    restored.gear_owned[0] = get_u32(payload + offset); offset += 4u;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         fantasy_party_member *member = &restored.party[index];
         int status_index;
@@ -14960,7 +15435,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload, size_t size)
         !read_int_field(payload, &offset, &restored.resolution_capped) ||
         offset != GAME_V7_FIELDS_BYTES)
         return false;
-    for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
+    for (reserve = offset; reserve < GAME_V11_BYTES; ++reserve)
         if (payload[reserve] != 0u) return false;
     restored.focused = 1;
     restored.pending_event = GAME_EVENT_NONE;
@@ -14972,6 +15447,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload, size_t size)
              FANTASY_ATB_CONTEXT_COMMAND_ROOT :
              FANTASY_ATB_CONTEXT_NONE);
     if (!upgrade_v7_actor_ids(&restored)) return false;
+    upgrade_legacy_item_action(&restored);
     normalize_legacy_gear_inventory(&restored);
     initialize_legacy_world_extensions(&restored);
     set_message(&restored, "Version-7 tactical chronicle migrated.");
@@ -15033,16 +15509,14 @@ static void normalize_legacy_gear_inventory(game_state *game)
             if (gear < 0 || gear >= FANTASY_GEAR_COUNT) continue;
             if (member->condition != FANTASY_ROSTER_UNRECRUITED &&
                 member->condition != FANTASY_ROSTER_DEPARTED)
-                game->gear_owned |=
-                    UINT32_C(1) << (unsigned int)gear;
+                set_gear_owned(game, gear, true);
         }
     }
     for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear) {
         int equipped = equipped_gear_count(game, gear);
         if ((int)game->gear_inventory[gear] < equipped)
             game->gear_inventory[gear] = (uint8_t)equipped;
-        if ((game->gear_owned &
-             (UINT32_C(1) << (unsigned int)gear)) != 0u &&
+        if (gear_is_owned(game, gear) &&
             game->gear_inventory[gear] == 0u)
             game->gear_inventory[gear] = 1u;
     }
@@ -15075,20 +15549,23 @@ static void restore_event_boundary_message(game_state *game)
     }
 }
 
-static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
+static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
                              size_t size, uint32_t version)
 {
     game_state restored;
     size_t offset = 8u;
     size_t reserve;
+    size_t payload_size =
+        version >= UINT32_C(12) ? GAME_SAVE_BYTES : GAME_V11_BYTES;
     int mode;
     int index;
     int value;
-    if (!game || !payload || size != GAME_SAVE_BYTES ||
+    if (!game || !payload || size != payload_size ||
         get_u32(payload) != GAME_SAVE_MAGIC ||
         get_u32(payload + 4u) != version ||
         (version != UINT32_C(8) && version != UINT32_C(9) &&
-         version != UINT32_C(10) && version != UINT32_C(11)))
+         version != UINT32_C(10) && version != UINT32_C(11) &&
+         version != UINT32_C(12)))
         return false;
     game_init(&restored);
     if (!read_int_field(payload, &offset, &restored.player_x) ||
@@ -15107,12 +15584,35 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
     restored.rng = get_u32(payload + offset); offset += 4u;
     if (!read_int_field(payload, &offset, &mode)) return false;
     restored.mode = (game_mode)mode;
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
-        if (!read_int_field(payload, &offset, &restored.inventory[index]))
-            return false;
-    restored.gear_owned = get_u32(payload + offset); offset += 4u;
+    (void)memset(restored.inventory, 0, sizeof restored.inventory);
+    (void)memset(restored.gear_owned, 0, sizeof restored.gear_owned);
+    (void)memset(
+        restored.gear_inventory, 0, sizeof restored.gear_inventory);
+    if (version >= UINT32_C(12)) {
+        for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+            restored.inventory[index] =
+                (int)read_u8(payload, &offset);
+        for (index = 0; index < FANTASY_GEAR_WORD_COUNT; ++index) {
+            restored.gear_owned[index] =
+                get_u32(payload + offset);
+            offset += 4u;
+        }
+    } else {
+        for (index = 0;
+             index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
+            if (!read_int_field(
+                    payload, &offset, &restored.inventory[index]))
+                return false;
+        restored.gear_owned[0] =
+            get_u32(payload + offset);
+        offset += 4u;
+        select_default_item(&restored);
+    }
     if (version >= UINT32_C(9))
-        for (index = 0; index < FANTASY_GEAR_COUNT; ++index)
+        for (index = 0;
+             index < (version >= UINT32_C(12) ?
+                      FANTASY_GEAR_COUNT : FANTASY_LEGACY_GEAR_COUNT);
+             ++index)
             restored.gear_inventory[index] =
                 read_u8(payload, &offset);
     for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
@@ -15242,6 +15742,10 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
         !read_int_field(payload, &offset, &restored.selected_party) ||
         !read_int_field(payload, &offset, &restored.selected_spell))
         return false;
+    if (version >= UINT32_C(12) &&
+        !read_signed_u8(
+            payload, &offset, &restored.selected_item))
+        return false;
     if (version >= UINT32_C(9) &&
         !read_signed_field(
             payload, &offset, &restored.selected_summon))
@@ -15348,6 +15852,10 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
     offset += 4u;
     if (!read_signed_field(payload, &offset,
                            &restored.battle_action.spell))
+        return false;
+    if (version >= UINT32_C(12) &&
+        !read_signed_u8(
+            payload, &offset, &restored.battle_action.item))
         return false;
     if (version >= UINT32_C(9) &&
         !read_signed_field(
@@ -15495,14 +16003,16 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
                 get_u32(payload + offset);
             offset += 4u;
         }
-    if (offset != (version >= UINT32_C(11) ?
+    if (offset != (version >= UINT32_C(12) ?
+                   GAME_V12_FIELDS_BYTES :
+                   (version >= UINT32_C(11) ?
                    GAME_V11_FIELDS_BYTES :
                    (version >= UINT32_C(10) ?
                     GAME_V10_FIELDS_BYTES :
                    (version >= UINT32_C(9) ?
-                    GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES))))
+                    GAME_V9_FIELDS_BYTES : GAME_V8_FIELDS_BYTES)))))
         return false;
-    for (reserve = offset; reserve < GAME_SAVE_BYTES; ++reserve)
+    for (reserve = offset; reserve < payload_size; ++reserve)
         if (payload[reserve] != 0u) return false;
     restored.focused = 1;
     restored.input_system_open = GAME_INPUT_OVERLAY_NONE;
@@ -15533,6 +16043,8 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
         restored.input_command_cursor =
             remembered_command(
                 &restored.party[restored.active_member]);
+    if (version < UINT32_C(12))
+        upgrade_legacy_item_action(&restored);
     if (version == UINT32_C(8)) {
         restored.selected_summon =
             restored.active_member >= 0 &&
@@ -15555,7 +16067,9 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
             &restored,
             version == UINT32_C(10) ?
             "Version-10 world chronicle migrated." :
-            "Version-11 story chronicle restored.");
+            (version == UINT32_C(11) ?
+             "Version-11 story chronicle migrated." :
+             "Version-12 catalog chronicle restored."));
     }
     if (!game_validate(&restored, NULL, 0u)) return false;
     *game = restored;
@@ -15564,26 +16078,32 @@ static bool decode_v8_to_v11(game_state *game, const uint8_t *payload,
 
 static bool decode_v8(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v11(
+    return decode_v8_to_v12(
         game, payload, size, UINT32_C(8));
 }
 
 static bool decode_v9(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v11(
+    return decode_v8_to_v12(
         game, payload, size, UINT32_C(9));
 }
 
 static bool decode_v10(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v11(
+    return decode_v8_to_v12(
         game, payload, size, UINT32_C(10));
 }
 
 static bool decode_v11(game_state *game, const uint8_t *payload, size_t size)
 {
-    return decode_v8_to_v11(
+    return decode_v8_to_v12(
         game, payload, size, UINT32_C(11));
+}
+
+static bool decode_v12(game_state *game, const uint8_t *payload, size_t size)
+{
+    return decode_v8_to_v12(
+        game, payload, size, UINT32_C(12));
 }
 
 typedef struct save_decode_context {
@@ -15675,6 +16195,13 @@ static bool migrate_v11(kilixstate_reader *reader, void *context)
         decode_v11(decode->game, decode->payload, decode->payload_size));
 }
 
+static bool migrate_v12(kilixstate_reader *reader, void *context)
+{
+    save_decode_context *decode = context;
+    return finish_migration(reader,
+        decode_v12(decode->game, decode->payload, decode->payload_size));
+}
+
 bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
 {
     static const kilixstate_migration migrations[] = {
@@ -15683,12 +16210,13 @@ bool game_save_decode(game_state *game, const uint8_t *payload, size_t size)
         {UINT32_C(3), GAME_V4_BYTES - 4u, false, migrate_v3},
         {UINT32_C(4), GAME_V4_BYTES - 4u, false, migrate_v4},
         {UINT32_C(5), GAME_V5_BYTES - 4u, false, migrate_v5},
-        {UINT32_C(6), GAME_SAVE_BYTES - 4u, false, migrate_v6},
-        {UINT32_C(7), GAME_SAVE_BYTES - 4u, false, migrate_v7},
-        {UINT32_C(8), GAME_SAVE_BYTES - 4u, false, migrate_v8},
-        {UINT32_C(9), GAME_SAVE_BYTES - 4u, false, migrate_v9},
-        {UINT32_C(10), GAME_SAVE_BYTES - 4u, false, migrate_v10},
-        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v11}
+        {UINT32_C(6), GAME_V11_BYTES - 4u, false, migrate_v6},
+        {UINT32_C(7), GAME_V11_BYTES - 4u, false, migrate_v7},
+        {UINT32_C(8), GAME_V11_BYTES - 4u, false, migrate_v8},
+        {UINT32_C(9), GAME_V11_BYTES - 4u, false, migrate_v9},
+        {UINT32_C(10), GAME_V11_BYTES - 4u, false, migrate_v10},
+        {UINT32_C(11), GAME_V11_BYTES - 4u, false, migrate_v11},
+        {GAME_SAVE_VERSION, GAME_SAVE_BYTES - 4u, false, migrate_v12}
     };
     save_decode_context context = {game, payload, size};
     bool decoded;
@@ -15782,9 +16310,9 @@ static bool make_v5_fixture(const game_state *game,
     write_field(payload, &offset, game->tick);
     write_field(payload, &offset, game->rng);
     write_field(payload, &offset, (uint32_t)game->mode);
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         write_field(payload, &offset, (uint32_t)game->inventory[index]);
-    write_field(payload, &offset, game->gear_owned);
+    write_field(payload, &offset, game->gear_owned[0]);
     for (index = 0; index < FANTASY_LEGACY_PARTY_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
         write_field(payload, &offset, (uint32_t)member->hp);
@@ -15836,12 +16364,12 @@ static bool make_v5_fixture(const game_state *game,
 }
 
 static bool make_v6_fixture(const game_state *game,
-                            uint8_t payload[GAME_SAVE_BYTES])
+                            uint8_t payload[GAME_LEGACY_SAVE_BYTES])
 {
     size_t offset = 0u;
     int index;
     if (!game || !payload) return false;
-    (void)memset(payload, 0, GAME_SAVE_BYTES);
+    (void)memset(payload, 0, GAME_LEGACY_SAVE_BYTES);
     write_field(payload, &offset, GAME_SAVE_MAGIC);
     write_field(payload, &offset, UINT32_C(6));
     write_field(payload, &offset, (uint32_t)game->player_x);
@@ -15858,9 +16386,9 @@ static bool make_v6_fixture(const game_state *game,
     write_field(payload, &offset, game->tick);
     write_field(payload, &offset, game->rng);
     write_field(payload, &offset, (uint32_t)game->mode);
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         write_field(payload, &offset, (uint32_t)game->inventory[index]);
-    write_field(payload, &offset, game->gear_owned);
+    write_field(payload, &offset, game->gear_owned[0]);
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
         write_field(payload, &offset, (uint32_t)member->hp);
@@ -15949,12 +16477,12 @@ static bool make_v6_fixture(const game_state *game,
 }
 
 static bool make_v7_fixture(const game_state *game,
-                            uint8_t payload[GAME_SAVE_BYTES])
+                            uint8_t payload[GAME_LEGACY_SAVE_BYTES])
 {
     size_t offset = 0u;
     int index;
     if (!game || !payload) return false;
-    (void)memset(payload, 0, GAME_SAVE_BYTES);
+    (void)memset(payload, 0, GAME_LEGACY_SAVE_BYTES);
     write_field(payload, &offset, GAME_SAVE_MAGIC);
     write_field(payload, &offset, UINT32_C(7));
     write_field(payload, &offset, (uint32_t)game->player_x);
@@ -15971,9 +16499,9 @@ static bool make_v7_fixture(const game_state *game,
     write_field(payload, &offset, game->tick);
     write_field(payload, &offset, game->rng);
     write_field(payload, &offset, (uint32_t)game->mode);
-    for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
+    for (index = 0; index < FANTASY_LEGACY_INVENTORY_COUNT; ++index)
         write_field(payload, &offset, (uint32_t)game->inventory[index]);
-    write_field(payload, &offset, game->gear_owned);
+    write_field(payload, &offset, game->gear_owned[0]);
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
         int status_index;
@@ -16793,7 +17321,7 @@ static bool test_phase2_damage_and_reactions(char *error,
                          "ordinary armor changed elemental affinity");
     variant = game;
     variant.rng = UINT32_C(0x44556677);
-    variant.gear_owned |= UINT32_C(1) << 7;
+    set_gear_owned(&variant, 7, true);
     variant.party[FANTASY_JOB_KNIGHT].armor = 7;
     resist = calculate_damage(
         &variant, source, target, 50,
@@ -18190,7 +18718,7 @@ static void test_unlock_all_gear(game_state *game)
 {
     int gear;
     if (!game) return;
-    game->gear_owned = FANTASY_GEAR_MASK_ALL;
+    set_all_gear_owned(game);
     for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear)
         game->gear_inventory[gear] = 99u;
 }
@@ -18379,8 +18907,7 @@ static bool test_phase4_equipment_magic_summons(
     game.mode = GAME_MODE_SHOP;
     game.shop_id = 0;
     game.gil = 100000;
-    game.gear_owned |=
-        UINT32_C(1) << (unsigned int)FANTASY_SHOP[index].gear;
+    set_gear_owned(&game, FANTASY_SHOP[index].gear, true);
     game.gear_inventory[FANTASY_SHOP[index].gear] = 99u;
     if (game_shop_buy(&game, index) != GAME_EVENT_ERROR ||
         game.gear_inventory[FANTASY_SHOP[index].gear] != 99u ||
@@ -19080,6 +19607,9 @@ bool game_magic_contract_selftest(
         .actor = 0,
         .command = FANTASY_COMMAND_SKILL,
         .spell = FANTASY_SPELL_CRESCENT,
+        .item = -1,
+        .summon = -1,
+        .unique_command = -1,
         .phase = FANTASY_ACTION_EXECUTING
     };
     if (game_spell_animation(FANTASY_SPELL_CRESCENT) != 0 ||
@@ -23224,11 +23754,11 @@ bool game_battle_speed_selftest(
 }
 
 enum {
-    TEST_SAVE_BOUNDARY_COUNT = 11,
+    TEST_SAVE_BOUNDARY_COUNT = 12,
     TEST_SAVE_ACTION_PHASE_COUNT = 7,
     TEST_SAVE_EVENT_RESUME_COUNT = 7,
     TEST_SAVE_DOMAIN_COUNT = 25,
-    TEST_SAVE_ROUND_TRIP_COUNT = 19
+    TEST_SAVE_ROUND_TRIP_COUNT = 20
 };
 
 typedef enum test_save_domain {
@@ -23332,6 +23862,9 @@ static bool test_save_drive_once(game_state *game)
         break;
     case GAME_MODE_PROTECTED_LEDGER:
         result = game_action(game);
+        break;
+    case GAME_MODE_INVENTORY:
+        result = game_move_inventory(game, 0, 1);
         break;
     default:
         return false;
@@ -23562,7 +24095,9 @@ static bool test_save_world_domains_equal(
     *domain_mask |=
         test_save_bit(TEST_SAVE_DOMAIN_INVENTORY_CURRENCY);
 
-    if (source->gear_owned != restored->gear_owned ||
+    if (memcmp(
+            source->gear_owned, restored->gear_owned,
+            sizeof source->gear_owned) != 0 ||
         memcmp(
             source->gear_inventory, restored->gear_inventory,
             sizeof source->gear_inventory) != 0)
@@ -23915,6 +24450,7 @@ bool game_save_boundary_selftest(
     game_state event_encounter;
     game_state event_encounter_restored;
     game_state ledger;
+    game_state inventory;
     uint8_t world_payload[GAME_SAVE_BYTES];
     uint8_t battle_payload[GAME_SAVE_BYTES];
     uint8_t event_payload[GAME_SAVE_BYTES];
@@ -24270,6 +24806,18 @@ bool game_save_boundary_selftest(
             error, error_size,
             "protected ledger save boundary diverged");
 
+    game_init(&inventory);
+    inventory.inventory[70] = 1;
+    inventory.selected_item = 70;
+    if (game_open_inventory(&inventory) != GAME_EVENT_MENU ||
+        !test_save_round_trip_boundary(
+            &inventory, GAME_MODE_INVENTORY,
+            &boundary_mask, &payload_digest,
+            &continuation_digest, &case_count, NULL))
+        return fail_test(
+            error, error_size,
+            "ordinary inventory save boundary diverged");
+
     if (!test_save_event_domains_equal(
             &event, &event_restored,
             &cinematic, &cinematic_restored,
@@ -24327,7 +24875,7 @@ bool game_save_boundary_selftest(
     test_special_report_field(
         report, &report_offset, GAME_SAVE_VERSION);
     test_special_report_field(
-        report, &report_offset, GAME_V11_FIELDS_BYTES);
+        report, &report_offset, GAME_V12_FIELDS_BYTES);
     if (report_offset != sizeof report)
         return fail_test(
             error, error_size,
@@ -25467,16 +26015,328 @@ static bool test_phase5_world_events(char *error, size_t error_size)
     return true;
 }
 
+static size_t test_v12_save_offset(size_t v11_offset)
+{
+    size_t offset = v11_offset + 228u;
+    if (v11_offset >= 3142u) offset++;
+    if (v11_offset >= 3402u) offset++;
+    return offset;
+}
+
+static int test_item_index(const char *id)
+{
+    int item;
+    if (!id) return -1;
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item)
+        if (strcmp(FANTASY_ITEMS[item].id, id) == 0)
+            return item;
+    return -1;
+}
+
+static void test_clear_ordinary_inventory(game_state *game)
+{
+    if (!game) return;
+    (void)memset(game->inventory, 0, sizeof game->inventory);
+}
+
+static void test_stop_all_enemies(game_state *game)
+{
+    int enemy;
+    if (!game) return;
+    for (enemy = 0; enemy < game->enemy_count; ++enemy)
+        set_status(
+            &game->enemies[enemy].statuses,
+            game->enemies[enemy].status_ticks,
+            FANTASY_STATUS_STOP, 0u);
+}
+
+static bool test_item_catalog_runtime(char *error, size_t error_size)
+{
+    static const int expected_roles[FANTASY_ITEM_ROLE_COUNT] = {
+        16, 20, 12, 8, 3, 12, 4, 5
+    };
+    static const int expected_policies[FANTASY_ITEM_POLICY_COUNT] = {
+        66, 9, 5
+    };
+    game_state game;
+    game_state restored;
+    game_state recorded;
+    game_state replayed;
+    game_state replay_base;
+    fantasy_battle_input input;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t recorded_payload[GAME_SAVE_BYTES];
+    uint8_t replayed_payload[GAME_SAVE_BYTES];
+    int role_counts[FANTASY_ITEM_ROLE_COUNT] = {0};
+    int policy_counts[FANTASY_ITEM_POLICY_COUNT] = {0};
+    int hp_before[FANTASY_PARTY_COUNT] = {0};
+    int group_heal = test_item_index("item.rainwater-vial");
+    int reusable_attack = test_item_index("item.surveyor-lens");
+    int consumable_attack = test_item_index("item.ember-bomb");
+    int escape_item = test_item_index("item.smoke-seed");
+    int scripted_item = test_item_index("item.crown-fragment");
+    int key_item = test_item_index("item.consent-seal");
+    int teaching_item = -1;
+    int teaching_target = -1;
+    int priced_count = 0;
+    int enemy_hp;
+    int item;
+    int other;
+    uint32_t through_tick;
+
+    if (FANTASY_INVENTORY_COUNT != 80 ||
+        group_heal < 0 || reusable_attack < 0 ||
+        consumable_attack < 0 || escape_item < 0 ||
+        scripted_item < 0 || key_item < 0)
+        return fail_test(
+            error, error_size,
+            "expanded item catalog identity or count drifted");
+    for (item = 0; item < FANTASY_INVENTORY_COUNT; ++item) {
+        const fantasy_item_data *data = &FANTASY_ITEMS[item];
+        if (!data->id || data->id[0] == '\0' ||
+            !data->name || data->name[0] == '\0' ||
+            !data->description || data->description[0] == '\0' ||
+            data->role < 0 || data->role >= FANTASY_ITEM_ROLE_COUNT ||
+            data->policy < 0 ||
+            data->policy >= FANTASY_ITEM_POLICY_COUNT ||
+            data->use_flags == 0u ||
+            (data->use_flags & ~FANTASY_ITEM_USE_MASK_ALL) != 0u)
+            return fail_test(
+                error, error_size,
+                "expanded item catalog metadata is invalid");
+        for (other = 0; other < item; ++other)
+            if (strcmp(data->id, FANTASY_ITEMS[other].id) == 0)
+                return fail_test(
+                    error, error_size,
+                    "expanded item catalog identity is duplicated");
+        role_counts[data->role]++;
+        policy_counts[data->policy]++;
+        if (data->price > 0) priced_count++;
+    }
+    if (memcmp(
+            role_counts, expected_roles, sizeof expected_roles) != 0 ||
+        memcmp(
+            policy_counts, expected_policies,
+            sizeof expected_policies) != 0 ||
+        priced_count != 71)
+        return fail_test(
+            error, error_size,
+            "expanded item role, policy, or commercial coverage drifted");
+
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    game.inventory[group_heal] = 2;
+    game.selected_item = group_heal;
+    for (item = 0; item < FANTASY_PARTY_COUNT; ++item) {
+        hp_before[item] = game.party[item].hp =
+            maximum_int(1, game.party[item].max_hp - 24);
+    }
+    if (game_open_inventory(&game) != GAME_EVENT_MENU ||
+        game_inventory_carried_count(&game) != 1 ||
+        game_inventory_item_at(&game, 0) != group_heal ||
+        !game_item_can_use(&game, group_heal, false, 0) ||
+        game_use_inventory_item(&game) != GAME_EVENT_ITEM ||
+        game.inventory[group_heal] != 1)
+        return fail_test(
+            error, error_size,
+            "field inventory group recovery failed");
+    for (item = 0; item < FANTASY_PARTY_COUNT; ++item)
+        if (game.party[item].hp <= hp_before[item])
+            return fail_test(
+                error, error_size,
+                "field group recovery did not reach every ally");
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.mode != GAME_MODE_INVENTORY ||
+        restored.selected_item != group_heal ||
+        memcmp(
+            restored.inventory, game.inventory,
+            sizeof game.inventory) != 0 ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "expanded field inventory did not persist through save v12");
+
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    for (item = 0;
+         item < FANTASY_INVENTORY_COUNT && teaching_item < 0; ++item) {
+        const fantasy_item_data *data = &FANTASY_ITEMS[item];
+        if (data->role != FANTASY_ITEM_ROLE_TEACHING ||
+            data->teaches_spell < 0 ||
+            data->teaches_spell >= FANTASY_SPELL_COUNT)
+            continue;
+        for (other = 0; other < FANTASY_PARTY_COUNT; ++other) {
+            uint32_t spell_bit =
+                UINT32_C(1) << (unsigned int)data->teaches_spell;
+            if (game_party_member_participates(&game, other) &&
+                (allowed_spells(game.party[other].roster_id) &
+                 spell_bit) != 0u &&
+                (game.party[other].learned_spells & spell_bit) == 0u) {
+                teaching_item = item;
+                teaching_target = other;
+                break;
+            }
+        }
+    }
+    if (teaching_item < 0 || teaching_target < 0)
+        return fail_test(
+            error, error_size,
+            "teaching item has no eligible initial-party student");
+    game.inventory[teaching_item] = 1;
+    if (game_open_inventory(&game) != GAME_EVENT_MENU)
+        return fail_test(
+            error, error_size,
+            "teaching item inventory route did not open");
+    game.menu_slot = teaching_target;
+    if (!game_item_can_use(
+            &game, teaching_item, false, teaching_target) ||
+        game_use_inventory_item(&game) != GAME_EVENT_ITEM ||
+        game.inventory[teaching_item] != 0 ||
+        (game.party[teaching_target].learned_spells &
+         (UINT32_C(1) << (unsigned int)
+          FANTASY_ITEMS[teaching_item].teaches_spell)) == 0u)
+        return fail_test(
+            error, error_size,
+            "teaching item did not grant its eligible spell");
+
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    game.inventory[scripted_item] = 1;
+    if (game_open_inventory(&game) != GAME_EVENT_MENU ||
+        game_use_inventory_item(&game) != GAME_EVENT_ERROR ||
+        game.inventory[scripted_item] != 1)
+        return fail_test(
+            error, error_size,
+            "scripted item was usable as an ordinary field good");
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    game.inventory[key_item] = 1;
+    if (game_open_inventory(&game) != GAME_EVENT_MENU ||
+        game_use_inventory_item(&game) != GAME_EVENT_ERROR ||
+        game.inventory[key_item] != 1)
+        return fail_test(
+            error, error_size,
+            "key item was consumable as an ordinary field good");
+
+    game_init(&recorded);
+    test_clear_ordinary_inventory(&recorded);
+    recorded.inventory[reusable_attack] = 1;
+    recorded.selected_item = reusable_attack;
+    if (game_begin_encounter_id(&recorded, 0) !=
+            GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "reusable battle item encounter did not start");
+    test_stop_all_enemies(&recorded);
+    if (!test_ready_party_actor(
+            &recorded, FANTASY_JOB_KNIGHT))
+        return fail_test(
+            error, error_size,
+            "reusable battle item actor did not ready");
+    replay_base = recorded;
+    enemy_hp = recorded.enemies[recorded.selected_enemy].hp;
+    if (game_battle_command_record(
+            &recorded, FANTASY_COMMAND_ITEM, &input) !=
+            GAME_EVENT_ITEM ||
+        input.item != reusable_attack ||
+        recorded.battle_action.item != reusable_attack ||
+        game_save_encode(&recorded, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.selected_item != reusable_attack ||
+        restored.battle_action.item != reusable_attack ||
+        !test_finish_battle_action(&recorded, 64) ||
+        !test_finish_battle_action(&restored, 64) ||
+        recorded.inventory[reusable_attack] != 1 ||
+        restored.inventory[reusable_attack] != 1 ||
+        recorded.enemies[recorded.selected_enemy].hp >= enemy_hp ||
+        game_save_encode(
+            &recorded, recorded_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(
+            &restored, replayed_payload) != GAME_SAVE_BYTES ||
+        memcmp(
+            recorded_payload, replayed_payload,
+            GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "reusable battle item queue or save continuation failed");
+    through_tick = recorded.atb_tick;
+    replayed = replay_base;
+    if (!game_battle_replay(
+            &replayed, &input, 1u, through_tick) ||
+        game_save_encode(
+            &replayed, replayed_payload) != GAME_SAVE_BYTES ||
+        memcmp(
+            recorded_payload, replayed_payload,
+            GAME_SAVE_BYTES) != 0)
+        return fail_test(
+            error, error_size,
+            "recorded battle item replay diverged");
+
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    game.inventory[consumable_attack] = 2;
+    game.selected_item = consumable_attack;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "consumable battle item encounter did not start");
+    test_stop_all_enemies(&game);
+    enemy_hp = game.enemies[game.selected_enemy].hp;
+    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_battle_command(&game, FANTASY_COMMAND_ITEM) !=
+            GAME_EVENT_ITEM ||
+        game.battle_action.item != consumable_attack)
+        return fail_test(
+            error, error_size,
+            "consumable battle item did not queue");
+    game_update(&game);
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.battle_action.item != consumable_attack ||
+        !test_finish_battle_action(&restored, 64) ||
+        restored.inventory[consumable_attack] != 1 ||
+        restored.enemies[restored.selected_enemy].hp >= enemy_hp ||
+        !game_validate(&restored, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "consumable battle item save continuation failed");
+
+    game_init(&game);
+    test_clear_ordinary_inventory(&game);
+    game.inventory[escape_item] = 1;
+    game.selected_item = escape_item;
+    if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_test(
+            error, error_size,
+            "escape item encounter did not start");
+    test_stop_all_enemies(&game);
+    if (game.escape_allowed == 0 ||
+        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        game_battle_command(&game, FANTASY_COMMAND_ITEM) !=
+            GAME_EVENT_ITEM ||
+        !test_finish_battle_action(&game, 64) ||
+        game.mode != GAME_MODE_WORLD ||
+        game.enemy_count != 0 ||
+        game.inventory[escape_item] != 0 ||
+        game.telemetry.escapes != 1u ||
+        !game_validate(&game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "escape item did not safely close battle runtime");
+    return true;
+}
+
 bool game_genre_selftest(char *error, size_t error_size)
 {
     game_state game;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
-    uint8_t v10[GAME_SAVE_BYTES];
-    uint8_t v9[GAME_SAVE_BYTES];
-    uint8_t v8[GAME_SAVE_BYTES];
-    uint8_t v7[GAME_SAVE_BYTES];
-    uint8_t v6[GAME_SAVE_BYTES];
+    uint8_t v10[GAME_LEGACY_SAVE_BYTES];
+    uint8_t v9[GAME_LEGACY_SAVE_BYTES];
+    uint8_t v8[GAME_LEGACY_SAVE_BYTES];
+    uint8_t v7[GAME_LEGACY_SAVE_BYTES];
+    uint8_t v6[GAME_LEGACY_SAVE_BYTES];
     uint8_t v5[GAME_V5_BYTES];
     uint8_t v4[GAME_V4_BYTES];
     uint8_t v3[GAME_V4_BYTES];
@@ -25512,6 +26372,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (!test_phase5_world_events(error, error_size))
         return false;
     if (!test_phase6_story_replays(error, error_size))
+        return false;
+    if (!test_item_catalog_runtime(error, error_size))
         return false;
 
     game_init(&game);
@@ -25583,7 +26445,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_shop_buy(&game, 0) != GAME_EVENT_PURCHASE || game.gil >= gil)
         return fail_test(error, error_size, "shop purchase failed");
     (void)game_back(&game);
-    game.gear_owned |= UINT32_C(1) << 3;
+    set_gear_owned(&game, 3, true);
     game.gear_inventory[3]++;
     (void)game_menu_action(&game, 0);
     if (game_menu_action(&game, 0) != GAME_EVENT_EQUIP ||
@@ -26089,9 +26951,9 @@ bool game_genre_selftest(char *error, size_t error_size)
         !game_story_flag(&restored, "principle.witness") ||
         restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
         restored.accessibility_mode != 2)
-        return fail_test(error, error_size, "version-11 save round-trip failed");
+        return fail_test(error, error_size, "version-12 save round-trip failed");
     if (encode_save_version(&game, v10, UINT32_C(10)) !=
-            GAME_SAVE_BYTES ||
+            GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v10, sizeof v10) ||
         restored.world_flags != game.world_flags ||
         restored.extended_flags[0] != 0u ||
@@ -26102,7 +26964,8 @@ bool game_genre_selftest(char *error, size_t error_size)
                          "version-10 story migration failed");
     game.world_flags |= WORLD_FLAG_SKIFF;
     game.vehicle_unlocked |= UINT32_C(1);
-    if (encode_save_version(&game, v9, UINT32_C(9)) != GAME_SAVE_BYTES ||
+    if (encode_save_version(&game, v9, UINT32_C(9)) !=
+            GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v9, sizeof v9) ||
         restored.world_flags != game.world_flags ||
         restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
@@ -26122,47 +26985,62 @@ bool game_genre_selftest(char *error, size_t error_size)
         return fail_test(error, error_size,
                          "version-9 world migration failed");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 4087u, UINT32_C(0x80000000));
+    put_u32(
+        payload + test_v12_save_offset(4087u),
+        UINT32_C(0x80000000));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "unused semantic story flag accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 298u, get_u32(payload + 112u));
+    put_u32(
+        payload + test_v12_save_offset(298u),
+        get_u32(payload + test_v12_save_offset(112u)));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "duplicate stable roster identity accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 864u, UINT32_C(0));
+    put_u32(
+        payload + test_v12_save_offset(864u), UINT32_C(0));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "unrecruited party ownership accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 314u, UINT32_C(0));
+    put_u32(
+        payload + test_v12_save_offset(314u), UINT32_C(0));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "form without a duration accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 266u, UINT32_C(0x80000000));
+    put_u32(
+        payload + test_v12_save_offset(266u),
+        UINT32_C(0x80000000));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "invalid saved command state accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3146u, UINT32_C(2));
+    put_u32(
+        payload + test_v12_save_offset(3146u), UINT32_C(2));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "out-of-kit command selection accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3490u, game.party[0].actor_id);
+    put_u32(
+        payload + test_v12_save_offset(3490u),
+        game.party[0].actor_id);
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "orphaned remembered command accepted");
     (void)game_save_encode(&game, payload);
-    write_u16(payload, &(size_t){230u}, UINT16_C(1));
+    {
+        size_t corrupt_offset = test_v12_save_offset(230u);
+        write_u16(payload, &corrupt_offset, UINT16_C(1));
+    }
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "inactive saved condition duration accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3518u, UINT32_C(1));
+    put_u32(
+        payload + test_v12_save_offset(3518u), UINT32_C(1));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "scanned-but-unseen bestiary entry accepted");
@@ -26174,35 +27052,51 @@ bool game_genre_selftest(char *error, size_t error_size)
         game_save_encode(&game, payload) != GAME_SAVE_BYTES)
         return fail_test(error, error_size,
                          "tactical save corruption setup failed");
-    put_u32(payload + 3378u, (uint32_t)FANTASY_COMMAND_UNIQUE);
-    put_u32(payload + 3406u, UINT32_C(4));
+    put_u32(
+        payload + test_v12_save_offset(3378u),
+        (uint32_t)FANTASY_COMMAND_UNIQUE);
+    put_u32(
+        payload + test_v12_save_offset(3406u), UINT32_C(4));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "foreign signature command accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 2970u, get_u32(payload + 2898u));
+    put_u32(
+        payload + test_v12_save_offset(2970u),
+        get_u32(payload + test_v12_save_offset(2898u)));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "duplicate saved enemy actor ID accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3450u, (uint32_t)FANTASY_FORMATION_COUNT);
+    put_u32(
+        payload + test_v12_save_offset(3450u),
+        (uint32_t)FANTASY_FORMATION_COUNT);
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "invalid saved formation accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3550u, (uint32_t)FANTASY_LOG_KIND_COUNT);
-    put_u32(payload + 3554u, game.party[0].actor_id);
-    put_u32(payload + 3558u, game.enemies[0].actor_id);
-    put_u32(payload + 4010u, UINT32_C(1));
+    put_u32(
+        payload + test_v12_save_offset(3550u),
+        (uint32_t)FANTASY_LOG_KIND_COUNT);
+    put_u32(
+        payload + test_v12_save_offset(3554u),
+        game.party[0].actor_id);
+    put_u32(
+        payload + test_v12_save_offset(3558u),
+        game.enemies[0].actor_id);
+    put_u32(
+        payload + test_v12_save_offset(4010u), UINT32_C(1));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size,
                          "invalid saved battle log entry accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3118u, UINT32_C(4));
+    put_u32(
+        payload + test_v12_save_offset(3118u), UINT32_C(4));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "oversized enemy formation accepted");
     (void)game_save_encode(&game, payload);
-    put_u32(payload + 3158u, UINT32_C(3));
+    put_u32(
+        payload + test_v12_save_offset(3158u), UINT32_C(3));
     if (game_save_decode(&restored, payload, sizeof payload))
         return fail_test(error, error_size, "invalid boss phase accepted");
     (void)game_save_encode(&game, payload);
@@ -26225,7 +27119,7 @@ bool game_genre_selftest(char *error, size_t error_size)
                              "version-8 migration setup failed");
     if (!game_switch_party_group(&game, 1) ||
         encode_save_version(&game, v8, UINT32_C(8)) !=
-            GAME_SAVE_BYTES ||
+            GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v8, sizeof v8) ||
         restored.active_party_group != 1 ||
         restored.party[0].roster_id != FANTASY_ROSTER_NYRA ||
@@ -26502,7 +27396,9 @@ static bool test_transform_prior_state_equal(
            memcmp(
                before->inventory, after->inventory,
                sizeof before->inventory) == 0 &&
-           before->gear_owned == after->gear_owned &&
+           memcmp(
+               before->gear_owned, after->gear_owned,
+               sizeof before->gear_owned) == 0 &&
            memcmp(
                before->gear_inventory, after->gear_inventory,
                sizeof before->gear_inventory) == 0 &&
@@ -26530,6 +27426,43 @@ static bool test_transform_prior_state_equal(
            before->battle_settings == after->battle_settings;
 }
 
+static void test_project_legacy_catalog_state(game_state *game)
+{
+    uint32_t legacy_gear_mask =
+        (UINT32_C(1) << FANTASY_LEGACY_GEAR_COUNT) - UINT32_C(1);
+    int index;
+    if (!game) return;
+    for (index = FANTASY_LEGACY_INVENTORY_COUNT;
+         index < FANTASY_INVENTORY_COUNT; ++index)
+        game->inventory[index] = 0;
+    game->gear_owned[0] &= legacy_gear_mask;
+    for (index = 1; index < FANTASY_GEAR_WORD_COUNT; ++index)
+        game->gear_owned[index] = 0u;
+    for (index = FANTASY_LEGACY_GEAR_COUNT;
+         index < FANTASY_GEAR_COUNT; ++index)
+        game->gear_inventory[index] = 0u;
+    for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
+        fantasy_party_member *member = &game->party[index];
+        if (member->weapon >= FANTASY_LEGACY_GEAR_COUNT)
+            member->weapon = -1;
+        if (member->offhand >= FANTASY_LEGACY_GEAR_COUNT)
+            member->offhand = -1;
+        if (member->head >= FANTASY_LEGACY_GEAR_COUNT)
+            member->head = -1;
+        if (member->armor >= FANTASY_LEGACY_GEAR_COUNT)
+            member->armor = -1;
+        if (member->accessory >= FANTASY_LEGACY_GEAR_COUNT)
+            member->accessory = -1;
+        if (member->relic2 >= FANTASY_LEGACY_GEAR_COUNT)
+            member->relic2 = -1;
+        member->max_hp = expected_member_max_hp(member);
+        member->max_mp = expected_member_max_mp(member);
+        member->hp = minimum_int(member->hp, member->max_hp);
+        member->mp = minimum_int(member->mp, member->max_mp);
+        member->speed = expected_member_speed(member);
+    }
+}
+
 static void test_world_transform_report_field(
     uint8_t report[128], size_t *offset, uint32_t value)
 {
@@ -26544,9 +27477,10 @@ bool game_world_transform_selftest(
     game_state game;
     game_state before;
     game_state restored;
+    game_state legacy_source;
     uint8_t current[GAME_SAVE_BYTES];
-    uint8_t v10[GAME_SAVE_BYTES];
-    uint8_t v9[GAME_SAVE_BYTES];
+    uint8_t v10[GAME_LEGACY_SAVE_BYTES];
+    uint8_t v9[GAME_LEGACY_SAVE_BYTES];
     uint8_t report[128] = {0};
     uint32_t topology[FANTASY_WORLD_STATE_COUNT];
     uint32_t names[FANTASY_WORLD_STATE_COUNT];
@@ -26694,47 +27628,54 @@ bool game_world_transform_selftest(
             error, error_size,
             "current transformed save did not round-trip retained state");
 
-    if (encode_save_version(&game, v10, UINT32_C(10)) !=
-            GAME_SAVE_BYTES ||
+    legacy_source = game;
+    test_project_legacy_catalog_state(&legacy_source);
+    if (!game_validate(&legacy_source, NULL, 0u) ||
+        encode_save_version(&legacy_source, v10, UINT32_C(10)) !=
+            GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v10, sizeof v10) ||
         restored.world_state != FANTASY_WORLD_MANYROAD ||
         restored.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
-        restored.gil != game.gil ||
-        restored.quest_stage != game.quest_stage ||
-        restored.world_flags != game.world_flags ||
+        restored.gil != legacy_source.gil ||
+        restored.quest_stage != legacy_source.quest_stage ||
+        restored.world_flags != legacy_source.world_flags ||
         memcmp(
-            restored.inventory, game.inventory,
-            sizeof game.inventory) != 0 ||
-        restored.gear_owned != game.gear_owned ||
+            restored.inventory, legacy_source.inventory,
+            sizeof legacy_source.inventory) != 0 ||
         memcmp(
-            restored.gear_inventory, game.gear_inventory,
-            sizeof game.gear_inventory) != 0 ||
+            restored.gear_owned, legacy_source.gear_owned,
+            sizeof legacy_source.gear_owned) != 0 ||
         memcmp(
-            restored.party, game.party,
-            sizeof game.party) != 0 ||
+            restored.gear_inventory, legacy_source.gear_inventory,
+            sizeof legacy_source.gear_inventory) != 0 ||
+        memcmp(
+            restored.party, legacy_source.party,
+            sizeof legacy_source.party) != 0 ||
         !game_validate(&restored, NULL, 0u))
         return fail_test(
             error, error_size,
             "version-10 transformed save migration lost retained state");
 
-    if (encode_save_version(&game, v9, UINT32_C(9)) !=
-            GAME_SAVE_BYTES ||
+    if (encode_save_version(&legacy_source, v9, UINT32_C(9)) !=
+            GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v9, sizeof v9) ||
         restored.world_state != FANTASY_WORLD_CROWNED ||
         restored.checkpoint_world != FANTASY_WORLD_CROWNED ||
-        restored.gil != game.gil ||
-        restored.quest_stage != game.quest_stage ||
-        restored.world_flags != game.world_flags ||
+        restored.gil != legacy_source.gil ||
+        restored.quest_stage != legacy_source.quest_stage ||
+        restored.world_flags != legacy_source.world_flags ||
         memcmp(
-            restored.inventory, game.inventory,
-            sizeof game.inventory) != 0 ||
-        restored.gear_owned != game.gear_owned ||
+            restored.inventory, legacy_source.inventory,
+            sizeof legacy_source.inventory) != 0 ||
         memcmp(
-            restored.gear_inventory, game.gear_inventory,
-            sizeof game.gear_inventory) != 0 ||
+            restored.gear_owned, legacy_source.gear_owned,
+            sizeof legacy_source.gear_owned) != 0 ||
         memcmp(
-            restored.party, game.party,
-            sizeof game.party) != 0 ||
+            restored.gear_inventory, legacy_source.gear_inventory,
+            sizeof legacy_source.gear_inventory) != 0 ||
+        memcmp(
+            restored.party, legacy_source.party,
+            sizeof legacy_source.party) != 0 ||
         restored.encounter_region !=
             FANTASY_ZONES[restored.zone]
                 .variants[FANTASY_WORLD_CROWNED].encounter_region ||
@@ -28140,7 +29081,7 @@ static bool test_regional_shop_network(
     }
     if (
         FANTASY_SERVICE_COUNT != 41 ||
-        FANTASY_SHOP_COUNT != 90 ||
+        FANTASY_SHOP_COUNT != 239 ||
         shop_service_count != 30 ||
         shop_event_count != 30 ||
         listing_count != FANTASY_SHOP_COUNT ||
@@ -28207,6 +29148,7 @@ static bool test_town_service_fixture(
     uint32_t regional_shop_audit[4];
     int formation_flag;
     int item_slot;
+    int regional_item;
     int gear_slot;
     int clear_gear = -1;
     int roster_id = -1;
@@ -28225,7 +29167,7 @@ static bool test_town_service_fixture(
         FANTASY_TOWN_TEMPLATE_COUNT != 1 ||
         FANTASY_TOWN_SERVICE_ROLE_COUNT != 5 ||
         FANTASY_SERVICE_COUNT != 41 ||
-        FANTASY_SHOP_COUNT != 90
+        FANTASY_SHOP_COUNT != 239
     )
         return fail_test(
             error, error_size,
@@ -28313,7 +29255,7 @@ static bool test_town_service_fixture(
         ) != GAME_EVENT_CONFIRM ||
         shop.mode != GAME_MODE_SHOP ||
         game_shop_is_selling(&shop) ||
-        game_shop_listing_count(&shop) != 4 ||
+        game_shop_listing_count(&shop) != 8 ||
         game_shop_listing_price(&shop, 0) != 18
     )
         return fail_test(
@@ -28359,8 +29301,7 @@ static bool test_town_service_fixture(
         return fail_test(
             error, error_size, "shop equipment preview is absent");
     preview_state = shop;
-    preview_state.gear_owned |=
-        UINT32_C(1) << (unsigned int)preview.gear;
+    set_gear_owned(&preview_state, preview.gear, true);
     if (
         (int)preview_state.gear_inventory[preview.gear] <=
             equipped_gear_count(&preview_state, preview.gear)
@@ -28446,24 +29387,26 @@ static bool test_town_service_fixture(
 
     game_init(&regional);
     regional.gil = 1000;
+    regional_item = FANTASY_SHOP[
+        FANTASY_SERVICES[2].shop_start].item;
     if (
+        regional_item < 0 ||
         use_service(&regional, 2) != GAME_EVENT_CONFIRM ||
-        game_shop_listing_price(&regional, 0) != 60 ||
+        game_shop_listing_price(&regional, 0) != 64 ||
         game_shop_buy(&regional, 0) != GAME_EVENT_PURCHASE ||
         game_shop_toggle_mode(&regional) != GAME_EVENT_CONFIRM
     )
         return fail_test(
             error, error_size, "regional price modifier is invalid");
-    item_slot =
-        test_shop_item_slot(&regional, FANTASY_ITEM_PHOENIX);
+    item_slot = test_shop_item_slot(&regional, regional_item);
     if (
         item_slot < 0 ||
-        game_shop_listing_price(&regional, item_slot) != 29
+        game_shop_listing_price(&regional, item_slot) != 31
     )
         return fail_test(
             error, error_size, "regional sell price modifier is invalid");
     regional_vector =
-        UINT32_C(60) | (UINT32_C(29) << 16u);
+        UINT32_C(64) | (UINT32_C(31) << 16u);
 
     game_init(&gear_shop);
     gear_shop.gil = 1000;
@@ -28478,8 +29421,7 @@ static bool test_town_service_fixture(
     equipped_before = equipped_gear_count(&gear_shop, preview.gear);
     gear_shop.gear_inventory[preview.gear] =
         (uint8_t)(equipped_before + 1);
-    gear_shop.gear_owned |=
-        UINT32_C(1) << (unsigned int)preview.gear;
+    set_gear_owned(&gear_shop, preview.gear, true);
     if (
         !game_equip_gear(
             &gear_shop, roster_id, loadout_slot, preview.gear
@@ -28544,15 +29486,13 @@ static bool test_town_service_fixture(
         return fail_test(
             error, error_size, "ordinary gear could not be unequipped");
     gear_shop.gear_inventory[clear_gear] = 1u;
-    gear_shop.gear_owned |=
-        UINT32_C(1) << (unsigned int)clear_gear;
+    set_gear_owned(&gear_shop, clear_gear, true);
     gear_slot = test_shop_gear_slot(&gear_shop, clear_gear);
     if (
         gear_slot < 0 ||
         game_shop_sell(&gear_shop, gear_slot) != GAME_EVENT_PURCHASE ||
         gear_shop.gear_inventory[clear_gear] != 0u ||
-        (gear_shop.gear_owned &
-         (UINT32_C(1) << (unsigned int)clear_gear)) != 0u
+        gear_is_owned(&gear_shop, clear_gear)
     )
         return fail_test(
             error, error_size,
@@ -28631,7 +29571,7 @@ static bool test_town_service_fixture(
     )
         return fail_test(
             error, error_size,
-            "shop mode or cursor did not round-trip through save v11");
+            "shop mode or cursor did not round-trip through save v12");
     persistence_vector =
         (uint32_t)persisted.mode |
         ((uint32_t)persisted.menu_slot << 8u) |
@@ -29066,7 +30006,7 @@ static bool test_encounter_kit_fixture(
     )
         return fail_test(
             error, error_size,
-            "encounter template save-v11 continuation failed");
+            "encounter template save-v12 continuation failed");
     if (
         !test_run_plain_event_id(
             &restored, "event.blackwake-waystone") ||
@@ -29973,7 +30913,7 @@ static bool test_air_travel_fixture(
     )
         return fail_test(
             error, error_size,
-            "settled air travel did not persist through save v11");
+            "settled air travel did not persist through save v12");
     payload_crc = kilixstate_crc32(payload, sizeof payload);
 
     if (
@@ -30427,7 +31367,7 @@ static bool test_party_information_fixture(
         memcmp(payload, roundtrip, sizeof payload) != 0)
         return fail_test(
             error, error_size,
-            "party information cursor did not round trip through save v11");
+            "party information cursor did not round trip through save v12");
     navigation |= UINT32_C(1) << 2u;
     malformed = game;
     malformed.menu_spell = FANTASY_SPELL_FIRE;
@@ -30538,8 +31478,10 @@ static uint32_t loadout_state_hash(const game_state *game)
     int roster_id;
     int slot;
     int gear;
+    int word;
     if (!game) return 0u;
-    hash = loadout_mix_u32(hash, game->gear_owned);
+    for (word = 0; word < FANTASY_GEAR_WORD_COUNT; ++word)
+        hash = loadout_mix_u32(hash, game->gear_owned[word]);
     for (gear = 0; gear < FANTASY_GEAR_COUNT; ++gear)
         hash = loadout_mix_u32(
             hash, (uint32_t)game->gear_inventory[gear]);
@@ -30564,7 +31506,8 @@ static uint32_t loadout_inventory_hash(const game_state *game)
     uint32_t hash = UINT32_C(2166136261);
     int index;
     if (!game) return 0u;
-    hash = loadout_mix_u32(hash, game->gear_owned);
+    for (index = 0; index < FANTASY_GEAR_WORD_COUNT; ++index)
+        hash = loadout_mix_u32(hash, game->gear_owned[index]);
     hash = loadout_mix_u32(hash, (uint32_t)game->gil);
     for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
         hash = loadout_mix_u32(
@@ -30624,7 +31567,9 @@ static bool loadout_conservation_equal(
 {
     int roster_id;
     if (!before || !after ||
-        before->gear_owned != after->gear_owned ||
+        memcmp(
+            before->gear_owned, after->gear_owned,
+            sizeof before->gear_owned) != 0 ||
         before->gil != after->gil ||
         before->world_flags != after->world_flags ||
         before->event_flags != after->event_flags ||
@@ -30983,8 +31928,7 @@ static bool test_loadout_safety_fixture(
         return fail_test(
             error, error_size,
             "preset rollback setup could not clear loadout");
-    rollback_game.gear_owned &=
-        ~(UINT32_C(1) << UINT32_C(0));
+    set_gear_owned(&rollback_game, 0, false);
     before = rollback_game;
     if (game_apply_loadout_preset(
             &rollback_game, FANTASY_ROSTER_ARDEN,
@@ -31090,7 +32034,7 @@ static bool test_loadout_safety_fixture(
         memcmp(payload, roundtrip, sizeof payload) != 0)
         return fail_test(
             error, error_size,
-            "loadout management cursor did not round trip through save v11");
+            "loadout management cursor did not round trip through save v12");
     payload_crc = kilixstate_crc32(payload, sizeof payload);
     sort_hash = loadout_mix_u32(
         sort_hash, (uint32_t)catalog_next);

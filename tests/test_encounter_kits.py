@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "61f4350f"
+EXPECTED_CRC = "7a557d25"
 
 
 class EncounterKitTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class EncounterKitTests(unittest.TestCase):
             first,
             "PASS encounter-kit game=kilix-fantasy templates=1 roles=5 "
             "formations=5 boss=resumable optional=independent "
-            "enemy-mappings=100 persistence=v11 "
+            "enemy-mappings=100 persistence=v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

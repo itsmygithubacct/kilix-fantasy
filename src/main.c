@@ -367,7 +367,7 @@ static int battle_settings_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS battle-settings game=%s settings=5 persistence=v11 "
+        "PASS battle-settings game=%s settings=5 persistence=v12 "
         "controller=full memory=command-cursor confirm=optional "
         "auto=not-offered hash=%08x\n",
         GAME_PROFILE.id, hash);
@@ -392,7 +392,7 @@ static int save_boundary_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS save-boundary game=%s boundaries=11 phases=7 "
+        "PASS save-boundary game=%s boundaries=12 phases=7 "
         "domains=26 event-resume=7 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
@@ -466,7 +466,7 @@ static int event_state_contract_test(void)
     }
     (void)printf(
         "PASS event-state game=%s conditions=8 inspections=6 "
-        "operations=30 roundtrip=v11 hash=%08x\n",
+        "operations=30 roundtrip=v12 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -490,7 +490,7 @@ static int world_transform_test(void)
     }
     (void)printf(
         "PASS world-transform game=%s states=3 variants=51 "
-        "domains=6 retention=8 migrations=v9-v11 music=8 "
+        "domains=6 retention=8 migrations=v9-v12 music=8 "
         "hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
@@ -554,6 +554,7 @@ static int render_test(const char *path)
     uint32_t enemy_attack_hash;
     uint32_t defeated_hash;
     uint32_t loadout_hash;
+    uint32_t inventory_hash;
     int tick;
     if (!path || !game_graphics_init(&graphics, "."))
         return EXIT_FAILURE;
@@ -649,11 +650,34 @@ static int render_test(const char *path)
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
+    game_init(&game);
+    (void)memset(game.inventory, 0, sizeof game.inventory);
+    game.inventory[6] = 2;
+    game.selected_item = 6;
+    game.party[0].hp -= 24;
+    if (game_open_inventory(&game) != GAME_EVENT_MENU ||
+        !game_render(&renderer, &game, &graphics)) {
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    rgba = ki_td_soft_pack_rgba(&renderer);
+    inventory_hash = kilixstate_crc32(rgba, renderer.rgba_size);
+    if (inventory_hash != GAME_EXPECTED_INVENTORY_RENDER_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL inventory render expected=%08x actual=%08x\n",
+            GAME_EXPECTED_INVENTORY_RENDER_CRC, inventory_hash);
+        ki_td_soft_renderer_destroy(&renderer);
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
     (void)printf(
         "PASS render game=%s size=%dx%d crc=%08x enemy-attack=%08x "
-        "defeated=%08x loadout=%08x file=%s\n",
+        "defeated=%08x loadout=%08x inventory=%08x file=%s\n",
         GAME_PROFILE.id, renderer.width, renderer.height, hash,
-        enemy_attack_hash, defeated_hash, loadout_hash, path);
+        enemy_attack_hash, defeated_hash, loadout_hash,
+        inventory_hash, path);
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
@@ -731,7 +755,7 @@ static int save_test(const char *base_directory)
     expected.steps = 42u;
     expected.inventory[FANTASY_ITEM_POTION] = 6;
     expected.inventory[FANTASY_ITEM_ETHER] = 4;
-    expected.gear_owned |= UINT32_C(1) << 7;
+    expected.gear_owned[0] |= UINT32_C(1) << 7;
     expected.party[FANTASY_JOB_BLACK_MAGE].hp = 61;
     expected.party[FANTASY_JOB_BLACK_MAGE].mp = 11;
     expected.party[FANTASY_JOB_BLACK_MAGE].learned_spells |=
@@ -1355,8 +1379,8 @@ static int town_service_test(void)
     }
     (void)printf(
         "PASS town-service game=%s templates=1 roles=5 services=41 "
-        "shops=30 listings=90 trade=buy-sell preview=exact "
-        "persistence=v11 hash=%08x\n",
+        "shops=30 listings=239 trade=buy-sell preview=exact "
+        "persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1379,7 +1403,7 @@ static int encounter_kit_test(void)
     (void)printf(
         "PASS encounter-kit game=%s templates=1 roles=5 formations=5 "
         "boss=resumable optional=independent enemy-mappings=%d "
-        "persistence=v11 hash=%08x\n",
+        "persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, game_enemy_catalog_count(), hash);
     return EXIT_SUCCESS;
 }
@@ -1404,7 +1428,7 @@ static int character_story_test(void)
     (void)printf(
         "PASS character-story game=%s stories=12 roster=complete "
         "choices=equivalent skip=equivalent optional=independent "
-        "arts=12 unlock=story persistence=v11 hash=%08x\n",
+        "arts=12 unlock=story persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1426,7 +1450,7 @@ static int air_travel_test(void)
     }
     (void)printf(
         "PASS air-travel game=%s destinations=4 optional=1 "
-        "landing=safe persistence=v11 free-flight=retained hash=%08x\n",
+        "landing=safe persistence=v12 free-flight=retained hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1450,7 +1474,7 @@ static int party_information_test(void)
     }
     (void)printf(
         "PASS party-information game=%s pages=6 lines=8 "
-        "gear=24 spells=24 summons=18 commands=29 persistence=v11 "
+        "gear=168 spells=24 summons=18 commands=29 persistence=v12 "
         "hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
@@ -1476,7 +1500,7 @@ static int loadout_safety_test(void)
     (void)printf(
         "PASS loadout-safety game=%s operations=6 focuses=%d strategies=%d "
         "cases=%d inventory=conserved rosters=active-reserve-scenario "
-        "persistence=v11 hash=%08x\n",
+        "persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, FANTASY_LOADOUT_FOCUS_COUNT,
         FANTASY_LOADOUT_STRATEGY_COUNT,
         FANTASY_LOADOUT_PROPERTY_CASE_COUNT, hash);

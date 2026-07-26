@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "c109320d"
+EXPECTED_CRC = "995dac31"
 
 
 class EquipmentEligibilityTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class EquipmentEligibilityTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS equipment-eligibility game=kilix-fantasy "
-            "members=15 gear=24 styles=5 preview=exact "
+            "members=15 gear=168 styles=5 preview=exact "
             f"hash={EXPECTED_CRC}\n",
         )
 

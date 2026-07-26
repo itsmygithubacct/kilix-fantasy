@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "64ea9b2e"
+EXPECTED_CRC = "5fc05a1a"
 
 
 class EventBoundaryTests(unittest.TestCase):
