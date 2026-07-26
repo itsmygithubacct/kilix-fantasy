@@ -152,6 +152,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --save-test "$(abspath build/state-test)"
 	./$(BIN) --fixture-test tests/fixtures
 	./$(BIN) --audio-test
+	./$(BIN) --audio-state-test
 	./$(BIN) --graphics-test
 
 test-content: test-profiles test-world-graph test-scale test-compiler-negative

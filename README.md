@@ -84,6 +84,12 @@ All primary content-scale targets and secondary scale goals are met.
   at CRC `715ce42e`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
+- Runtime audio follows ten semantic states across fields, towns, dungeons,
+  vehicles, ordinary and boss battles, victory, events, world transformations,
+  and UI overlays. All eight music scenes loop and crossfade; music, effects,
+  and ambience duck independently while transient states retain the correct
+  underlying scene. `--audio-state-test` freezes routing, fades, and
+  version-12-derived restoration at CRC `4df74201`.
 - A resumable event VM executes 30 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, atomic wagers, battles, transitions, vehicles, services, world
@@ -376,7 +382,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 229
+must account for every media hash. `make test-release-clean` scans all 230
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -438,7 +444,7 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 28
+checksum/traversal rejection, byte-reproducible packaging, and 29
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be

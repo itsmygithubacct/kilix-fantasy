@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (71, 12, 0),
+            (72, 11, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1202)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 25)
+        self.assertEqual(report["contract_version"], 26)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -237,6 +237,20 @@ class ProfileContractTests(unittest.TestCase):
         rules["world_transformation"]["migration_versions"] = [10, 11]
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "world transformation migration versions"
+        ):
+            self.validate(rules=rules)
+
+    def test_audio_state_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["audio_state"]["states"].remove("boss")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "audio states"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["audio_state"]["transients_ms"]["victory"] = 1000
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "audio transient durations"
         ):
             self.validate(rules=rules)
 

@@ -59,6 +59,7 @@ def main() -> int:
             ("--controls-check", str(root / "controls.cfg")),
             ("--telemetry-test", str(root / "runtime-telemetry.json")),
             ("--audio-test",),
+            ("--audio-state-test",),
             ("--graphics-test",),
             ("--render-test", str(root / "runtime-render.ppm")),
             (
@@ -73,8 +74,8 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=28 controls=1 telemetry=1 "
-        "audio=1 graphics=1 render=2"
+        "PASS package runtime version=1 simulation=29 controls=1 telemetry=1 "
+        "audio=2 graphics=1 render=2"
     )
     return 0
 

@@ -125,6 +125,7 @@
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x9bf792d9)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x111793df)
+#define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -233,6 +234,20 @@ typedef enum game_music_scene {
     GAME_MUSIC_OVERPRINT = 6,
     GAME_MUSIC_MANYROAD = 7
 } game_music_scene;
+
+typedef enum game_audio_state {
+    GAME_AUDIO_STATE_FIELD = 0,
+    GAME_AUDIO_STATE_TOWN = 1,
+    GAME_AUDIO_STATE_DUNGEON = 2,
+    GAME_AUDIO_STATE_VEHICLE = 3,
+    GAME_AUDIO_STATE_BATTLE = 4,
+    GAME_AUDIO_STATE_BOSS = 5,
+    GAME_AUDIO_STATE_VICTORY = 6,
+    GAME_AUDIO_STATE_EVENT = 7,
+    GAME_AUDIO_STATE_TRANSFORMATION = 8,
+    GAME_AUDIO_STATE_UI = 9,
+    GAME_AUDIO_STATE_COUNT = 10
+} game_audio_state;
 
 typedef enum game_graphics_atlas {
     GAME_ATLAS_CHARACTERS = 0,
@@ -1686,7 +1701,11 @@ typedef struct game_state {
 
 typedef struct game_audio {
     kilix_game_audio runtime;
+    game_audio_state state;
     int world_music;
+    int base_music;
+    int observed_world;
+    float transient_seconds;
 } game_audio;
 
 typedef struct game_graphics {
@@ -2015,9 +2034,14 @@ bool game_telemetry_selftest(game_state *game, char *error,
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
 bool game_audio_sync_world(game_audio *audio, const game_state *game);
+bool game_audio_sync_state(game_audio *audio, const game_state *game);
+void game_audio_notify_event(game_audio *audio, const game_state *game,
+                             game_event event);
 void game_audio_update(game_audio *audio, float seconds);
 void game_audio_shutdown(game_audio *audio);
 bool game_audio_selftest(void);
+bool game_audio_state_selftest(uint32_t *hash, char *error,
+                               size_t error_size);
 bool game_audio_assets_selftest(size_t *loaded_cues);
 
 bool game_graphics_init(game_graphics *graphics, const char *asset_root);

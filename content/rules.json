@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 25,
+  "contract_version": 26,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -903,6 +903,49 @@
       "runtime_mode": "loadout-safety-test",
       "report_bytes": 96,
       "property_cases": 384
+    }
+  },
+  "audio_state": {
+    "states": [
+      "field",
+      "town",
+      "dungeon",
+      "vehicle",
+      "battle",
+      "boss",
+      "victory",
+      "event",
+      "world-transformation",
+      "ui"
+    ],
+    "music_track_count": 8,
+    "routing": {
+      "field": "zone-variant",
+      "town": "zone-variant",
+      "dungeon": "zone-variant",
+      "vehicle": "vehicle-role",
+      "battle": "music.crown-crater",
+      "boss": "music.crown-crater",
+      "victory": "retain-battle",
+      "event": "retain-location",
+      "world-transformation": "new-world-state",
+      "ui": "retain-underlay"
+    },
+    "loop_policy": "all-music-scenes",
+    "transition_policy": "scene-crossfade",
+    "ducking_buses": [
+      "music",
+      "sfx",
+      "ambience"
+    ],
+    "transients_ms": {
+      "victory": 1250,
+      "world-transformation": 1500
+    },
+    "persistence": "derived-from-save-v12-state",
+    "audit": {
+      "runtime_mode": "audio-state-test",
+      "report_bytes": 64
     }
   },
   "world_transformation": {

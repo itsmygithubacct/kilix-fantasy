@@ -184,6 +184,12 @@ campaign domains, and checks current and version-10 transformed saves plus the
 safe legacy-world default for version 9. It also binds encounter-region
 backdrops and all eight authored music scenes to the runtime.
 
+`test_audio_state.py` runs the 64-byte semantic audio trace twice against CRC
+`4df74201`. It covers field, town, dungeon, vehicle, battle, boss, victory,
+event, transformation, and UI states; all eight looping scenes; crossfades and
+music/effects/ambience ducking; both timed transients; and save-version-12
+restoration through the same state-derived routing used by the live runtime.
+
 `test_interiors.py` walks the complete physical minor-interior catalog twice
 against CRC `9acf75fe`. Its 96-byte report covers all 80 maps and 240 world
 variants, all 160 paired cross-zone routes, the exact 30 shop, 11 service,

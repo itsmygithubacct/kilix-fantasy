@@ -302,6 +302,23 @@ WORLD_TRANSFORM_RETAINED = [
     "checkpoint-world",
 ]
 WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11, 12]
+AUDIO_STATES = [
+    "field", "town", "dungeon", "vehicle", "battle", "boss", "victory",
+    "event", "world-transformation", "ui",
+]
+AUDIO_ROUTING = {
+    "field": "zone-variant",
+    "town": "zone-variant",
+    "dungeon": "zone-variant",
+    "vehicle": "vehicle-role",
+    "battle": "music.crown-crater",
+    "boss": "music.crown-crater",
+    "victory": "retain-battle",
+    "event": "retain-location",
+    "world-transformation": "new-world-state",
+    "ui": "retain-underlay",
+}
+AUDIO_DUCKING_BUSES = ["music", "sfx", "ambience"]
 DUNGEON_INTERACTION_KINDS = [
     "treasure", "hidden", "switch", "door", "hazard", "one-way",
     "puzzle", "shortcut",
@@ -746,15 +763,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "dungeon_interactions", "town_services", "encounter_kits",
             "character_stories", "air_travel",
             "party_information",
-            "loadout_management", "world_transformation",
+            "loadout_management", "audio_state", "world_transformation",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 25,
-            "rules contract version must be 25")
+    require(document["contract_version"] == 26,
+            "rules contract version must be 26")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -2882,6 +2899,59 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 )
             ),
             "loadout management runtime or audit is absent",
+        )
+
+    audio = require_keys(
+        document["audio_state"],
+        {
+            "states", "music_track_count", "routing", "loop_policy",
+            "transition_policy", "ducking_buses", "transients_ms",
+            "persistence", "audit",
+        },
+        "audio state contract",
+    )
+    require_exact_list(audio["states"], AUDIO_STATES, "audio states")
+    require(
+        audio["music_track_count"] == 8,
+        "audio music track count differs",
+    )
+    require(
+        audio["routing"] == AUDIO_ROUTING,
+        "audio routing differs",
+    )
+    require(
+        audio["loop_policy"] == "all-music-scenes" and
+        audio["transition_policy"] == "scene-crossfade",
+        "audio transition policy differs",
+    )
+    require_exact_list(
+        audio["ducking_buses"], AUDIO_DUCKING_BUSES,
+        "audio ducking buses",
+    )
+    require(
+        audio["transients_ms"] == {
+            "victory": 1250,
+            "world-transformation": 1500,
+        },
+        "audio transient durations differ",
+    )
+    require(
+        audio["persistence"] == "derived-from-save-v12-state",
+        "audio persistence policy differs",
+    )
+    require(
+        audio["audit"] == {
+            "runtime_mode": "audio-state-test",
+            "report_bytes": 64,
+        },
+        "audio state audit differs",
+    )
+    if header_text is not None:
+        require(
+            parse_enum_value(
+                header_text, "GAME_AUDIO_STATE_COUNT",
+            ) == len(AUDIO_STATES),
+            "audio runtime state count differs",
         )
 
     transformation = require_keys(

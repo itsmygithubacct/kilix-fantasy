@@ -105,7 +105,9 @@ special-sequence families, battle reward eligibility and defeat recovery,
 the nine-category battle forecast/log/result explanation contract and its
 version-11-compatible encoding, effect and target vocabulary, bounded
 target/effect record schemas, the spell rendering, cue, field-use, timing, and
-automatic-selection contract, authored air-route availability and safe landing,
+automatic-selection contract, ten-state music routing, scene crossfades,
+three-bus ducking, transient victory and transformation behavior,
+authored air-route availability and safe landing,
 reusable dungeon, town, and encounter-kit bindings, the twelve-story
 permanent-roster and secondary-art contract,
 all eight event condition families, six state inspection kinds, 30 operations,

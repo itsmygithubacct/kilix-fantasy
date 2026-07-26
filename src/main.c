@@ -13,9 +13,7 @@ static kittyts_session terminal_session;
 static void play_event(game_audio *audio, const game_state *game,
                        game_event event)
 {
-    int cue = game_audio_cue_for_event(game, event);
-    if (cue >= 0 && cue < (int)GAME_AUDIO_CUE_COUNT)
-        game_audio_play(audio, (game_audio_cue)cue);
+    game_audio_notify_event(audio, game, event);
 }
 
 static void play_authored_audio(game_audio *audio, game_state *game)
@@ -884,6 +882,29 @@ static int audio_test(void)
         "assets=%zu music=%u\n",
         GAME_PROFILE.id, loaded_cues,
         (unsigned int)GAME_MUSIC_TRACK_COUNT);
+    return EXIT_SUCCESS;
+}
+
+static int audio_state_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_audio_state_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL audio-state: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_AUDIO_STATE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL audio-state hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_AUDIO_STATE_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS audio-state game=%s states=10 tracks=8 loops=8 "
+        "fades=scene-crossfade ducking=3 transients=2 "
+        "persistence=derived-v12 hash=%08x\n",
+        GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
 
@@ -1788,6 +1809,7 @@ static void usage(const char *program)
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
+        "--audio-state-test | "
         "--graphics-test | --version]\n",
         program);
 }
@@ -1873,6 +1895,8 @@ int main(int argc, char **argv)
         return fixture_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--audio-test") == 0)
         return audio_test();
+    if (argc == 2 && strcmp(argv[1], "--audio-state-test") == 0)
+        return audio_state_test();
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
