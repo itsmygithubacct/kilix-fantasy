@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 36,
+  "contract_version": 37,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -817,6 +817,62 @@
       "report_bytes": 64,
       "art_lock_boundary": "pre-completion-rejected",
       "art_execution": "all-secondary-arts"
+    }
+  },
+  "optional_world": {
+    "field_guide_leads": [
+      "lead.rootglass-relay",
+      "lead.open-ledger",
+      "lead.seedvault-guard",
+      "lead.gale-vigil",
+      "lead.glassfin-shoals",
+      "lead.character-stories",
+      "lead.ten-covenant-federation"
+    ],
+    "recruitment_clue": "event.missing-names",
+    "recruitments": [
+      "event.recruit-ilex",
+      "event.recruit-oru"
+    ],
+    "dungeons": [
+      "dungeon.rootglass-relay"
+    ],
+    "bosses": [
+      "event.rootglass-relay-warden",
+      "event.glassfin-shoals"
+    ],
+    "secrets": [
+      "event.rootglass-ether-coffer",
+      "event.archive-antidote-seal",
+      "event.crater-phoenix-cache",
+      "event.interior-rootglass-relay-cache-alcove",
+      "event.interior-archive-sealed-index-vault",
+      "event.interior-crater-crown-shard-vault",
+      "event.interior-registry-bailiff-vault",
+      "event.interior-mosswake-seedvault-annex",
+      "event.interior-atlas-margin-vault",
+      "interaction.rootglass-relay-whisper"
+    ],
+    "civic_quests": [
+      "event.open-ledger-wager",
+      "event.seedvault-guard",
+      "event.gale-vigil",
+      "event.covenant-bellweather",
+      "event.covenant-emberstep",
+      "event.covenant-orchard",
+      "event.covenant-meridian"
+    ],
+    "civic_consequence": "event.ten-covenant-federation",
+    "character_story_count": 12,
+    "state_flag_count": 40,
+    "critical_path": "no-optional-completion-required",
+    "persistence": "save-v12-semantic-flags",
+    "audit": {
+      "runtime_mode": "optional-world-test",
+      "report_bytes": 128,
+      "clue_count": 8,
+      "event_dependency_count": 5,
+      "interaction_dependency_count": 3
     }
   },
   "air_travel": {

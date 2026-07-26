@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (81, 2, 0),
+            (82, 1, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1271)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 36)
+        self.assertEqual(report["contract_version"], 37)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -529,6 +529,41 @@ class ProfileContractTests(unittest.TestCase):
         campaign["events"][136]["requires"] = []
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "character story event binding"
+        ):
+            self.validate(campaign=campaign)
+
+    def test_optional_world_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["optional_world"]["secrets"].pop()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "optional world secrets"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["optional_world"]["state_flag_count"] = 39
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "story or state breadth"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        recruit = next(
+            event for event in campaign["events"]
+            if event["id"] == "event.recruit-ilex"
+        )
+        recruit["requires"] = []
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "recruitment binding"
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        critical = next(
+            lead for lead in campaign["field_guide"]["leads"]
+            if lead["critical"]
+        )
+        critical["requires"].append("boss.bellray-heart")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "critical clues depend on optional completion",
         ):
             self.validate(campaign=campaign)
 

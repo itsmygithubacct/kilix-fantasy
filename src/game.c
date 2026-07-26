@@ -34339,6 +34339,832 @@ bool game_character_story_selftest(
     return true;
 }
 
+enum {
+    TEST_OPTIONAL_WORLD_CLUE_COUNT = 7,
+    TEST_OPTIONAL_WORLD_RECRUIT_COUNT = 2,
+    TEST_OPTIONAL_WORLD_BOSS_COUNT = 2,
+    TEST_OPTIONAL_WORLD_SECRET_EVENT_COUNT = 9,
+    TEST_OPTIONAL_WORLD_SECRET_COUNT = 10,
+    TEST_OPTIONAL_WORLD_CIVIC_COUNT = 7,
+    TEST_OPTIONAL_WORLD_CORE_COVENANT_COUNT = 6,
+    TEST_OPTIONAL_WORLD_FLAG_COUNT = 40,
+    TEST_OPTIONAL_WORLD_EVENT_DEPENDENCY_COUNT = 5,
+    TEST_OPTIONAL_WORLD_INTERACTION_DEPENDENCY_COUNT = 3
+};
+
+static const char *const TEST_OPTIONAL_WORLD_CLUES[
+    TEST_OPTIONAL_WORLD_CLUE_COUNT
+] = {
+    "lead.rootglass-relay",
+    "lead.open-ledger",
+    "lead.seedvault-guard",
+    "lead.gale-vigil",
+    "lead.glassfin-shoals",
+    "lead.character-stories",
+    "lead.ten-covenant-federation"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_CLUE_EVENTS[
+    TEST_OPTIONAL_WORLD_CLUE_COUNT
+] = {
+    "event.rootglass-relay-warden",
+    "event.open-ledger-wager",
+    "event.seedvault-guard",
+    "event.gale-vigil",
+    "event.glassfin-shoals",
+    "event.character-arden-open-gate",
+    "event.ten-covenant-federation"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_RECRUITS[
+    TEST_OPTIONAL_WORLD_RECRUIT_COUNT
+] = {
+    "event.recruit-ilex",
+    "event.recruit-oru"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_RECRUIT_FLAGS[
+    TEST_OPTIONAL_WORLD_RECRUIT_COUNT
+] = {
+    "recruit.ilex",
+    "recruit.oru"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_CIVIC_EVENTS[
+    TEST_OPTIONAL_WORLD_CIVIC_COUNT
+] = {
+    "event.open-ledger-wager",
+    "event.seedvault-guard",
+    "event.gale-vigil",
+    "event.covenant-bellweather",
+    "event.covenant-emberstep",
+    "event.covenant-orchard",
+    "event.covenant-meridian"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_CIVIC_FLAGS[
+    TEST_OPTIONAL_WORLD_CIVIC_COUNT
+] = {
+    "challenge.open-ledger-wager",
+    "challenge.seedvault-guard",
+    "challenge.gale-vigil",
+    "covenant.bellweather",
+    "covenant.emberstep",
+    "covenant.orchard",
+    "covenant.meridian"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_CORE_COVENANTS[
+    TEST_OPTIONAL_WORLD_CORE_COVENANT_COUNT
+] = {
+    "covenant.lumen",
+    "covenant.archive",
+    "covenant.bracken",
+    "covenant.sable",
+    "covenant.mosswake",
+    "covenant.orrery"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_SECRET_EVENTS[
+    TEST_OPTIONAL_WORLD_SECRET_EVENT_COUNT
+] = {
+    "event.rootglass-ether-coffer",
+    "event.archive-antidote-seal",
+    "event.crater-phoenix-cache",
+    "event.interior-rootglass-relay-cache-alcove",
+    "event.interior-archive-sealed-index-vault",
+    "event.interior-crater-crown-shard-vault",
+    "event.interior-registry-bailiff-vault",
+    "event.interior-mosswake-seedvault-annex",
+    "event.interior-atlas-margin-vault"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_SECRET_FLAGS[
+    TEST_OPTIONAL_WORLD_SECRET_COUNT
+] = {
+    "treasure.rootglass-ether",
+    "treasure.archive-antidote",
+    "treasure.crater-phoenix",
+    "treasure.interior-rootglass-cache",
+    "treasure.interior-archive-index",
+    "treasure.interior-crater-shard",
+    "treasure.interior-registry-vault",
+    "treasure.interior-seedvault-annex",
+    "treasure.interior-atlas-margin",
+    "secret.rootglass-relay-whisper"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_FLAGS[
+    TEST_OPTIONAL_WORLD_FLAG_COUNT
+] = {
+    "quest.glassfin-shoals-heard",
+    "quoin.surrender-available",
+    "recruit.ilex",
+    "recruit.oru",
+    "boss.rootglass-relay-warden",
+    "boss.bellray-heart",
+    "challenge.open-ledger-wager",
+    "challenge.seedvault-guard",
+    "challenge.gale-vigil",
+    "covenant.bellweather",
+    "covenant.emberstep",
+    "covenant.orchard",
+    "covenant.meridian",
+    "treasure.rootglass-ether",
+    "treasure.archive-antidote",
+    "treasure.crater-phoenix",
+    "treasure.rootglass-relay-cache",
+    "secret.rootglass-relay-whisper",
+    "puzzle.rootglass-north-switch",
+    "puzzle.rootglass-door-open",
+    "puzzle.rootglass-relay-solved",
+    "shortcut.rootglass-relay-return",
+    "treasure.interior-rootglass-cache",
+    "treasure.interior-archive-index",
+    "treasure.interior-crater-shard",
+    "treasure.interior-registry-vault",
+    "treasure.interior-seedvault-annex",
+    "treasure.interior-atlas-margin",
+    "story.character-arden-open-gate",
+    "story.character-mira-honest-forecast",
+    "story.character-sol-living-names",
+    "story.character-tamsin-night-shift",
+    "story.character-nyra-returned-ledger",
+    "story.character-ilex-chosen-facet",
+    "story.character-oru-necessary-footnote",
+    "story.character-fen-patient-crossing",
+    "story.character-kiva-landing-room",
+    "story.character-rue-error-bars",
+    "story.character-ione-open-archive",
+    "story.character-edda-second-harbor"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_DEPENDENT_EVENTS[
+    TEST_OPTIONAL_WORLD_EVENT_DEPENDENCY_COUNT
+] = {
+    "event.glassfin-shoals",
+    "event.rootglass-relay-warden",
+    "event.ten-covenant-federation",
+    "event.character-ilex-chosen-facet",
+    "event.character-oru-necessary-footnote"
+};
+
+static const char *const TEST_OPTIONAL_WORLD_DEPENDENT_INTERACTIONS[
+    TEST_OPTIONAL_WORLD_INTERACTION_DEPENDENCY_COUNT
+] = {
+    "interaction.rootglass-relay-door",
+    "interaction.rootglass-relay-puzzle",
+    "interaction.rootglass-relay-shortcut"
+};
+
+static int test_optional_world_lead_index(const char *id)
+{
+    int index;
+    if (!id) return -1;
+    for (index = 0;
+         index < FANTASY_FIELD_GUIDE_LEAD_COUNT; ++index)
+        if (strcmp(FANTASY_FIELD_GUIDE_LEADS[index].id, id) == 0)
+            return index;
+    return -1;
+}
+
+static bool test_optional_world_named(
+    const char *id, const char *const *names, int count)
+{
+    int index;
+    if (!id || !names || count < 0) return false;
+    for (index = 0; index < count; ++index)
+        if (strcmp(id, names[index]) == 0) return true;
+    return false;
+}
+
+static bool test_optional_world_mask_intersects(
+    const uint32_t first[FANTASY_STORY_FLAG_WORD_COUNT],
+    const uint32_t second[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int word;
+    if (!first || !second) return false;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word)
+        if ((first[word] & second[word]) != 0u) return true;
+    return false;
+}
+
+static int test_optional_world_mask_count(
+    const uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT])
+{
+    int count = 0;
+    int word;
+    if (!mask) return 0;
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word) {
+        uint32_t value = mask[word];
+        while (value != 0u) {
+            count += (int)(value & UINT32_C(1));
+            value >>= 1u;
+        }
+    }
+    return count;
+}
+
+static bool test_optional_world_add_flag(
+    uint32_t mask[FANTASY_STORY_FLAG_WORD_COUNT], const char *id)
+{
+    uint32_t bit;
+    unsigned int word;
+    int flag = game_story_flag_find(id);
+    if (!mask || flag < 0 || flag >= FANTASY_STORY_FLAG_COUNT)
+        return false;
+    word = (unsigned int)flag / 32u;
+    bit = UINT32_C(1) << ((unsigned int)flag % 32u);
+    if ((mask[word] & bit) != 0u) return false;
+    mask[word] |= bit;
+    return true;
+}
+
+static int test_optional_world_interaction_index(const char *id)
+{
+    int index;
+    if (!id) return -1;
+    for (index = 0;
+         index < FANTASY_MAP_INTERACTION_COUNT; ++index)
+        if (strcmp(FANTASY_MAP_INTERACTIONS[index].id, id) == 0)
+            return index;
+    return -1;
+}
+
+static void test_optional_world_report_field(
+    uint8_t report[GAME_OPTIONAL_WORLD_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    if (
+        !report || !offset ||
+        *offset + 4u > GAME_OPTIONAL_WORLD_REPORT_BYTES
+    )
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_optional_world_fixture(
+    uint8_t report[GAME_OPTIONAL_WORLD_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    game_state recruit_full;
+    game_state recruit_skipped;
+    game_state recruit_restored;
+    game_state civic;
+    game_state civic_restored;
+    game_state secrets;
+    game_state secrets_restored;
+    uint8_t recruit_full_payload[GAME_SAVE_BYTES];
+    uint8_t recruit_skipped_payload[GAME_SAVE_BYTES];
+    uint8_t civic_payload[GAME_SAVE_BYTES];
+    uint8_t secret_payload[GAME_SAVE_BYTES];
+    uint32_t optional_flags[FANTASY_STORY_FLAG_WORD_COUNT] = {0};
+    uint32_t field_guide_hash = 0u;
+    uint32_t special_hash = 0u;
+    uint32_t interior_hash = 0u;
+    uint32_t dungeon_hash = 0u;
+    uint32_t encounter_hash = 0u;
+    uint32_t character_hash = 0u;
+    uint32_t clue_mask = 0u;
+    uint32_t recruit_mask = 0u;
+    uint32_t civic_mask = 0u;
+    uint32_t secret_mask = 0u;
+    uint32_t world_mask = 0u;
+    uint32_t subsystem_mask = 0u;
+    size_t report_offset = 0u;
+    int critical_dependencies = 0;
+    int event_dependencies = 0;
+    int interaction_dependencies = 0;
+    int clue_dialogue_mask = 0;
+    int optional_leads = 0;
+    int clue_event;
+    int consequence_event;
+    int hidden_interaction;
+    int index;
+
+    if (!report)
+        return fail_test(
+            error, error_size,
+            "optional-world report buffer is absent");
+    (void)memset(report, 0, GAME_OPTIONAL_WORLD_REPORT_BYTES);
+    if (
+        FANTASY_DUNGEON_TEMPLATE_COUNT != 1 ||
+        FANTASY_ENCOUNTER_TEMPLATE_COUNT != 1 ||
+        FANTASY_CHARACTER_STORY_COUNT != 12
+    )
+        return fail_test(
+            error, error_size,
+            "optional-world authored catalog counts drifted");
+
+    if (
+        !game_field_guide_selftest(
+            &field_guide_hash, error, error_size) ||
+        !game_special_sequence_selftest(
+            &special_hash, error, error_size) ||
+        !game_interior_selftest(
+            &interior_hash, error, error_size) ||
+        !game_dungeon_kit_selftest(
+            &dungeon_hash, error, error_size) ||
+        !game_encounter_kit_selftest(
+            &encounter_hash, error, error_size) ||
+        !game_character_story_selftest(
+            &character_hash, error, error_size)
+    )
+        return false;
+    subsystem_mask = UINT32_C(0x3f);
+
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_FLAG_COUNT; ++index)
+        if (!test_optional_world_add_flag(
+                optional_flags, TEST_OPTIONAL_WORLD_FLAGS[index]))
+            return fail_test(
+                error, error_size,
+                "optional-world state flag catalog is invalid");
+    if (
+        test_optional_world_mask_count(optional_flags) !=
+        TEST_OPTIONAL_WORLD_FLAG_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "optional-world state flag coverage is incomplete");
+
+    for (index = 0;
+         index < FANTASY_FIELD_GUIDE_LEAD_COUNT; ++index)
+        if (!FANTASY_FIELD_GUIDE_LEADS[index].critical)
+            optional_leads++;
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_CLUE_COUNT; ++index) {
+        int lead_index =
+            test_optional_world_lead_index(
+                TEST_OPTIONAL_WORLD_CLUES[index]);
+        int event_index =
+            test_event_index_by_id(
+                TEST_OPTIONAL_WORLD_CLUE_EVENTS[index]);
+        if (
+            lead_index < FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT ||
+            event_index < 0 ||
+            FANTASY_FIELD_GUIDE_LEADS[lead_index].critical ||
+            FANTASY_FIELD_GUIDE_LEADS[lead_index].event != event_index
+        )
+            return fail_test(
+                error, error_size,
+                "optional-world clue binding is invalid");
+        clue_mask |= UINT32_C(1) << (unsigned int)index;
+    }
+    for (index = 0;
+         index < FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT; ++index)
+        if (
+            test_optional_world_mask_intersects(
+                FANTASY_FIELD_GUIDE_LEADS[index].requires,
+                optional_flags) ||
+            test_optional_world_mask_intersects(
+                FANTASY_FIELD_GUIDE_LEADS[index].completes,
+                optional_flags)
+        )
+            critical_dependencies++;
+    if (
+        optional_leads !=
+            FANTASY_FIELD_GUIDE_LEAD_COUNT -
+            FANTASY_FIELD_GUIDE_CRITICAL_LEAD_COUNT ||
+        clue_mask != UINT32_C(0x7f) ||
+        critical_dependencies != 0
+    )
+        return fail_test(
+            error, error_size,
+            "optional-world clues entered the critical route");
+
+    for (index = 0; index < FANTASY_EVENT_COUNT; ++index) {
+        const fantasy_event_data *event = &FANTASY_EVENTS[index];
+        if (
+            !test_optional_world_mask_intersects(
+                event->requires, optional_flags) &&
+            !test_optional_world_mask_intersects(
+                event->forbids, optional_flags)
+        )
+            continue;
+        event_dependencies++;
+        if (!test_optional_world_named(
+                event->id,
+                TEST_OPTIONAL_WORLD_DEPENDENT_EVENTS,
+                TEST_OPTIONAL_WORLD_EVENT_DEPENDENCY_COUNT))
+            return fail_test(
+                error, error_size,
+                "optional state gates an uncataloged authored event");
+    }
+    for (index = 0;
+         index < FANTASY_MAP_INTERACTION_COUNT; ++index) {
+        const fantasy_map_interaction_data *interaction =
+            &FANTASY_MAP_INTERACTIONS[index];
+        if (
+            !test_optional_world_mask_intersects(
+                interaction->requires, optional_flags) &&
+            !test_optional_world_mask_intersects(
+                interaction->forbids, optional_flags)
+        )
+            continue;
+        interaction_dependencies++;
+        if (!test_optional_world_named(
+                interaction->id,
+                TEST_OPTIONAL_WORLD_DEPENDENT_INTERACTIONS,
+                TEST_OPTIONAL_WORLD_INTERACTION_DEPENDENCY_COUNT))
+            return fail_test(
+                error, error_size,
+                "optional state gates an uncataloged map interaction");
+    }
+    if (
+        event_dependencies !=
+            TEST_OPTIONAL_WORLD_EVENT_DEPENDENCY_COUNT ||
+        interaction_dependencies !=
+            TEST_OPTIONAL_WORLD_INTERACTION_DEPENDENCY_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "optional-world dependency inventory drifted");
+
+    clue_event = test_event_index_by_id("event.missing-names");
+    if (
+        clue_event < 0 ||
+        FANTASY_EVENTS[clue_event].kind != FANTASY_EVENT_SCRIPT ||
+        FANTASY_EVENTS[clue_event].flag !=
+            game_story_flag_find("story.missing-names-disclosed")
+    )
+        return fail_test(
+            error, error_size,
+            "optional recruitment clue is absent");
+    for (index = 0;
+         index < FANTASY_EVENTS[clue_event].script_count; ++index) {
+        const fantasy_event_instruction *instruction =
+            &FANTASY_EVENT_INSTRUCTIONS[
+                FANTASY_EVENTS[clue_event].script_start + index];
+        if (
+            instruction->op == FANTASY_EVENT_OP_DIALOGUE &&
+            instruction->a == FANTASY_ROSTER_ILEX
+        )
+            clue_dialogue_mask |= 1;
+        if (
+            instruction->op == FANTASY_EVENT_OP_DIALOGUE &&
+            instruction->a == FANTASY_ROSTER_ORU
+        )
+            clue_dialogue_mask |= 2;
+    }
+    if (clue_dialogue_mask != 3)
+        return fail_test(
+            error, error_size,
+            "optional recruitment clue omits a recruit");
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_RECRUIT_COUNT; ++index) {
+        int event_index =
+            test_event_index_by_id(TEST_OPTIONAL_WORLD_RECRUITS[index]);
+        int recruit_flag =
+            game_story_flag_find(
+                TEST_OPTIONAL_WORLD_RECRUIT_FLAGS[index]);
+        unsigned int word =
+            (unsigned int)FANTASY_EVENTS[clue_event].flag / 32u;
+        uint32_t bit =
+            UINT32_C(1) <<
+            ((unsigned int)FANTASY_EVENTS[clue_event].flag % 32u);
+        if (
+            event_index < 0 || recruit_flag < 0 ||
+            FANTASY_EVENTS[event_index].kind != FANTASY_EVENT_SCRIPT ||
+            FANTASY_EVENTS[event_index].flag != recruit_flag ||
+            (FANTASY_EVENTS[event_index].requires[word] & bit) == 0u
+        )
+            return fail_test(
+                error, error_size,
+                "optional recruitment event is not clue-gated");
+    }
+
+    game_init(&recruit_full);
+    if (
+        !story_flag_assign(
+            &recruit_full,
+            game_story_flag_find("story.census-of-rain"), true)
+    )
+        return fail_test(
+            error, error_size,
+            "optional recruitment setup failed");
+    recruit_skipped = recruit_full;
+    if (
+        !test_run_script_event_id(
+            &recruit_full, "event.missing-names", false, false) ||
+        !test_run_script_event_id(
+            &recruit_skipped, "event.missing-names", true, false) ||
+        !test_run_script_event_id(
+            &recruit_full, TEST_OPTIONAL_WORLD_RECRUITS[0],
+            false, false) ||
+        !test_run_script_event_id(
+            &recruit_skipped, TEST_OPTIONAL_WORLD_RECRUITS[0],
+            true, false) ||
+        !game_set_world_state(
+            &recruit_full, FANTASY_WORLD_OVERPRINT, 0, 2, 2) ||
+        !game_set_world_state(
+            &recruit_skipped, FANTASY_WORLD_OVERPRINT, 0, 2, 2) ||
+        !test_run_script_event_id(
+            &recruit_full, TEST_OPTIONAL_WORLD_RECRUITS[1],
+            false, false) ||
+        !test_run_script_event_id(
+            &recruit_skipped, TEST_OPTIONAL_WORLD_RECRUITS[1],
+            true, false)
+    )
+        return fail_test(
+            error, error_size,
+            "optional recruitment full or skip path failed");
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_RECRUIT_COUNT; ++index) {
+        int roster_id =
+            index == 0 ? FANTASY_ROSTER_ILEX : FANTASY_ROSTER_ORU;
+        if (
+            !game_story_flag(
+                &recruit_full,
+                TEST_OPTIONAL_WORLD_RECRUIT_FLAGS[index]) ||
+            !game_story_flag(
+                &recruit_skipped,
+                TEST_OPTIONAL_WORLD_RECRUIT_FLAGS[index]) ||
+            game_roster_state(&recruit_full, roster_id) ==
+                FANTASY_ROSTER_STATE_UNRECRUITED ||
+            game_roster_state(&recruit_skipped, roster_id) ==
+                FANTASY_ROSTER_STATE_UNRECRUITED
+        )
+            return fail_test(
+                error, error_size,
+                "optional recruitment did not persist");
+        recruit_mask |= UINT32_C(1) << (unsigned int)index;
+    }
+    if (
+        game_save_encode(
+            &recruit_full, recruit_full_payload) != GAME_SAVE_BYTES ||
+        game_save_encode(
+            &recruit_skipped,
+            recruit_skipped_payload) != GAME_SAVE_BYTES ||
+        memcmp(
+            recruit_full_payload, recruit_skipped_payload,
+            sizeof recruit_full_payload) != 0 ||
+        !game_save_decode(
+            &recruit_restored, recruit_full_payload,
+            sizeof recruit_full_payload)
+    )
+        return fail_test(
+            error, error_size,
+            "optional recruitment paths did not converge through save v12");
+    world_mask |= UINT32_C(1) << FANTASY_WORLD_CROWNED;
+    world_mask |= UINT32_C(1) << FANTASY_WORLD_OVERPRINT;
+
+    if (!test_prepare_special_sequence(&civic, 1000))
+        return fail_test(
+            error, error_size,
+            "optional civic setup failed");
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_CORE_COVENANT_COUNT; ++index)
+        if (!story_flag_assign(
+                &civic,
+                game_story_flag_find(
+                    TEST_OPTIONAL_WORLD_CORE_COVENANTS[index]), true))
+            return fail_test(
+                error, error_size,
+                "optional civic covenant setup failed");
+    for (index = 3;
+         index < TEST_OPTIONAL_WORLD_CIVIC_COUNT; ++index)
+        if (!test_run_plain_event_id(
+                &civic, TEST_OPTIONAL_WORLD_CIVIC_EVENTS[index]))
+            return fail_test(
+                error, error_size,
+                "optional civic covenant path failed");
+    for (index = 0; index < 3; ++index)
+        if (!test_run_script_event_id(
+                &civic, TEST_OPTIONAL_WORLD_CIVIC_EVENTS[index],
+                true, false))
+            return fail_test(
+                error, error_size,
+                "optional civic accessibility path failed");
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_CIVIC_COUNT; ++index) {
+        if (!game_story_flag(
+                &civic, TEST_OPTIONAL_WORLD_CIVIC_FLAGS[index]))
+            return fail_test(
+                error, error_size,
+                "optional civic completion flag is absent");
+        civic_mask |= UINT32_C(1) << (unsigned int)index;
+    }
+    consequence_event =
+        test_event_index_by_id("event.ten-covenant-federation");
+    if (
+        consequence_event < 0 ||
+        FANTASY_EVENTS[consequence_event].kind !=
+            FANTASY_EVENT_CUTSCENE ||
+        FANTASY_EVENTS[consequence_event].flag !=
+            game_story_flag_find("quoin.surrender-available") ||
+        test_optional_world_mask_count(
+            FANTASY_EVENTS[consequence_event].requires) != 10 ||
+        !test_run_plain_event_id(
+            &civic, "event.ten-covenant-federation") ||
+        !game_story_flag(&civic, "quoin.surrender-available") ||
+        game_save_encode(&civic, civic_payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &civic_restored, civic_payload, sizeof civic_payload)
+    )
+        return fail_test(
+            error, error_size,
+            "optional civic consequence or persistence failed");
+    world_mask |= UINT32_C(1) << FANTASY_WORLD_MANYROAD;
+
+    game_init(&secrets);
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_SECRET_EVENT_COUNT; ++index) {
+        int event_index =
+            test_event_index_by_id(
+                TEST_OPTIONAL_WORLD_SECRET_EVENTS[index]);
+        if (
+            event_index < 0 ||
+            FANTASY_EVENTS[event_index].kind != FANTASY_EVENT_CHEST ||
+            FANTASY_EVENTS[event_index].flag !=
+                game_story_flag_find(
+                    TEST_OPTIONAL_WORLD_SECRET_FLAGS[index]) ||
+            !test_run_plain_event_id(
+                &secrets, TEST_OPTIONAL_WORLD_SECRET_EVENTS[index]) ||
+            !game_story_flag(
+                &secrets, TEST_OPTIONAL_WORLD_SECRET_FLAGS[index])
+        )
+            return fail_test(
+                error, error_size,
+                "optional secret event path failed");
+        secret_mask |= UINT32_C(1) << (unsigned int)index;
+    }
+    hidden_interaction =
+        test_optional_world_interaction_index(
+            "interaction.rootglass-relay-whisper");
+    if (
+        hidden_interaction < 0 ||
+        FANTASY_MAP_INTERACTIONS[hidden_interaction].kind !=
+            FANTASY_MAP_INTERACTION_HIDDEN ||
+        FANTASY_MAP_INTERACTIONS[hidden_interaction].flag !=
+            game_story_flag_find(
+                TEST_OPTIONAL_WORLD_SECRET_FLAGS[
+                    TEST_OPTIONAL_WORLD_SECRET_COUNT - 1]) ||
+        !game_set_world_state(
+            &secrets, FANTASY_WORLD_OVERPRINT,
+            FANTASY_MAP_INTERACTIONS[hidden_interaction].zone,
+            FANTASY_MAP_INTERACTIONS[hidden_interaction].x,
+            FANTASY_MAP_INTERACTIONS[hidden_interaction].y) ||
+        game_action(&secrets) != GAME_EVENT_QUEST ||
+        !game_story_flag(
+            &secrets,
+            TEST_OPTIONAL_WORLD_SECRET_FLAGS[
+                TEST_OPTIONAL_WORLD_SECRET_COUNT - 1])
+    )
+        return fail_test(
+            error, error_size,
+            "optional hidden discovery path failed");
+    secret_mask |=
+        UINT32_C(1) << (TEST_OPTIONAL_WORLD_SECRET_COUNT - 1);
+    if (
+        game_save_encode(&secrets, secret_payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(
+            &secrets_restored, secret_payload,
+            sizeof secret_payload)
+    )
+        return fail_test(
+            error, error_size,
+            "optional secret state did not round-trip");
+    for (index = 0;
+         index < TEST_OPTIONAL_WORLD_SECRET_COUNT; ++index)
+        if (!game_story_flag(
+                &secrets_restored,
+                TEST_OPTIONAL_WORLD_SECRET_FLAGS[index]))
+            return fail_test(
+                error, error_size,
+                "optional secret state was not restored");
+    if (
+        recruit_mask != UINT32_C(0x3) ||
+        civic_mask != UINT32_C(0x7f) ||
+        secret_mask != UINT32_C(0x3ff) ||
+        world_mask != UINT32_C(0x7)
+    )
+        return fail_test(
+            error, error_size,
+            "optional-world category coverage is incomplete");
+
+    test_optional_world_report_field(
+        report, &report_offset, UINT32_C(0x4f505731));
+    test_optional_world_report_field(
+        report, &report_offset, UINT32_C(1));
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)TEST_OPTIONAL_WORLD_RECRUIT_COUNT |
+        ((uint32_t)FANTASY_DUNGEON_TEMPLATE_COUNT << 8u) |
+        ((uint32_t)TEST_OPTIONAL_WORLD_BOSS_COUNT << 16u) |
+        ((uint32_t)FANTASY_CHARACTER_STORY_COUNT << 24u));
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)TEST_OPTIONAL_WORLD_CLUE_COUNT |
+        ((uint32_t)TEST_OPTIONAL_WORLD_CIVIC_COUNT << 8u) |
+        ((uint32_t)TEST_OPTIONAL_WORLD_SECRET_COUNT << 16u) |
+        (UINT32_C(1) << 24u));
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)TEST_OPTIONAL_WORLD_FLAG_COUNT |
+        ((uint32_t)optional_leads << 16u));
+    test_optional_world_report_field(
+        report, &report_offset, field_guide_hash);
+    test_optional_world_report_field(
+        report, &report_offset, special_hash);
+    test_optional_world_report_field(
+        report, &report_offset, interior_hash);
+    test_optional_world_report_field(
+        report, &report_offset, dungeon_hash);
+    test_optional_world_report_field(
+        report, &report_offset, encounter_hash);
+    test_optional_world_report_field(
+        report, &report_offset, character_hash);
+    test_optional_world_report_field(
+        report, &report_offset, clue_mask);
+    test_optional_world_report_field(
+        report, &report_offset, recruit_mask);
+    test_optional_world_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            recruit_full_payload, sizeof recruit_full_payload));
+    test_optional_world_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            recruit_skipped_payload,
+            sizeof recruit_skipped_payload));
+    test_optional_world_report_field(
+        report, &report_offset,
+        civic_mask | (UINT32_C(1) << 16u));
+    test_optional_world_report_field(
+        report, &report_offset,
+        kilixstate_crc32(civic_payload, sizeof civic_payload));
+    test_optional_world_report_field(
+        report, &report_offset, secret_mask);
+    test_optional_world_report_field(
+        report, &report_offset,
+        kilixstate_crc32(secret_payload, sizeof secret_payload));
+    for (index = 0;
+         index < FANTASY_STORY_FLAG_WORD_COUNT; ++index)
+        test_optional_world_report_field(
+            report, &report_offset, optional_flags[index]);
+    test_optional_world_report_field(
+        report, &report_offset,
+        kilixstate_crc32(
+            (const uint8_t *)optional_flags,
+            sizeof optional_flags));
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)critical_dependencies);
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)event_dependencies);
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)interaction_dependencies);
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)TEST_OPTIONAL_WORLD_EVENT_DEPENDENCY_COUNT |
+        ((uint32_t)
+         TEST_OPTIONAL_WORLD_INTERACTION_DEPENDENCY_COUNT << 16u));
+    test_optional_world_report_field(
+        report, &report_offset, world_mask);
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_EVENT_COUNT |
+        ((uint32_t)FANTASY_MAP_INTERACTION_COUNT << 16u));
+    test_optional_world_report_field(
+        report, &report_offset,
+        (uint32_t)GAME_SAVE_VERSION |
+        ((uint32_t)FANTASY_STORY_FLAG_COUNT << 16u));
+    test_optional_world_report_field(
+        report, &report_offset, subsystem_mask);
+    test_optional_world_report_field(
+        report, &report_offset, GAME_OPTIONAL_WORLD_REPORT_BYTES);
+    if (report_offset != GAME_OPTIONAL_WORLD_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "optional-world report length drifted");
+    return true;
+}
+
+bool game_optional_world_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[GAME_OPTIONAL_WORLD_REPORT_BYTES] = {0};
+    uint8_t second[GAME_OPTIONAL_WORLD_REPORT_BYTES] = {0};
+    if (
+        !test_optional_world_fixture(
+            first, error, error_size) ||
+        !test_optional_world_fixture(
+            second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "optional-world deterministic audits diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static void test_air_travel_report_field(
     uint8_t report[64], size_t *offset, uint32_t value)
 {

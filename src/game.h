@@ -40,6 +40,7 @@
 #define GAME_SAVE_PREVIEW_LOCATION_CAPACITY 40
 #define GAME_SAVE_SYSTEM_REPORT_BYTES 128
 #define GAME_FIELD_GUIDE_REPORT_BYTES 128
+#define GAME_OPTIONAL_WORLD_REPORT_BYTES 128u
 #define GAME_PARTY_INFORMATION_REPORT_BYTES 96
 #define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
@@ -160,6 +161,7 @@
 #define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x86c65d79)
 #define GAME_EXPECTED_BOSS_CATALOG_CRC UINT32_C(0x28e8147a)
 #define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0x2d16c908)
+#define GAME_EXPECTED_OPTIONAL_WORLD_CRC UINT32_C(0x3d9ac400)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x2228ad40)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
@@ -2269,6 +2271,8 @@ bool game_encounter_kit_selftest(
 bool game_boss_catalog_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_character_story_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_optional_world_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);

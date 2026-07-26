@@ -160,6 +160,7 @@ test-headless: $(BIN) | build
 	./$(BIN) --encounter-kit-test
 	./$(BIN) --boss-catalog-test
 	./$(BIN) --character-story-test
+	./$(BIN) --optional-world-test
 	./$(BIN) --air-travel-test
 	./$(BIN) --localization-test
 	./$(BIN) --performance-test

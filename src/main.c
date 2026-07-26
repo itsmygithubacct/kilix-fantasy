@@ -2724,6 +2724,31 @@ static int character_story_test(void)
     return EXIT_SUCCESS;
 }
 
+static int optional_world_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_optional_world_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL optional-world: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_OPTIONAL_WORLD_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL optional-world hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_OPTIONAL_WORLD_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS optional-world game=%s clues=8 recruitments=2 "
+        "dungeons=1 bosses=2 secrets=10 civic=7 consequences=1 "
+        "stories=12 critical=skippable persistence=v12 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int air_travel_test(void)
 {
     char error[160];
@@ -3136,7 +3161,7 @@ static void usage(const char *program)
         "--interior-test | "
         "--dungeon-kit-test | --town-service-test | "
         "--encounter-kit-test | --boss-catalog-test | "
-        "--character-story-test | "
+        "--character-story-test | --optional-world-test | "
         "--air-travel-test | --localization-test | --performance-test | "
         "--production-test DIR | --soak-test | "
         "--soak-qualification-test | "
@@ -3214,6 +3239,8 @@ int main(int argc, char **argv)
         return boss_catalog_test();
     if (argc == 2 && strcmp(argv[1], "--character-story-test") == 0)
         return character_story_test();
+    if (argc == 2 && strcmp(argv[1], "--optional-world-test") == 0)
+        return optional_world_test();
     if (argc == 2 && strcmp(argv[1], "--air-travel-test") == 0)
         return air_travel_test();
     if (argc == 2 && strcmp(argv[1], "--localization-test") == 0)

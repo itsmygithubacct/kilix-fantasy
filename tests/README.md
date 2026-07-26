@@ -260,6 +260,16 @@ full/skip convergence; completed-scene idempotence; post-completion battle
 execution; optional-path independence; and byte-identical version-12 choice
 and art continuation.
 
+`test_optional_world.py` runs the integrated optional-world audit twice
+against CRC `3d9ac400`. Its 128-byte report composes the Field Guide, special
+sequence, interior, dungeon, encounter, and character-story audits, then
+plays the shared Ilex/Oru clue and both full/skip recruitments, seven civic
+paths and their federation consequence, and ten secret discoveries. It
+freezes the complete 40-flag optional state inventory, rejects any uncataloged
+event or interaction dependency, proves all critical Field Guide leads remain
+independent, and round-trips recruitment, civic, and secret state through
+version-12 saves.
+
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `c4ea9074`. Its 64-byte report covers the four authored destinations, locked
 optional-route rejection, safe marked arrivals, unsafe local-landing

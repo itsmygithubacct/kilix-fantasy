@@ -80,6 +80,7 @@ def main() -> int:
             ("--encounter-kit-test",),
             ("--boss-catalog-test",),
             ("--character-story-test",),
+            ("--optional-world-test",),
             ("--air-travel-test",),
             ("--localization-test",),
             ("--performance-test",),
@@ -122,7 +123,7 @@ def main() -> int:
         finally:
             set_install_permissions(root, False)
     print(
-        "PASS package runtime version=1 simulation=37 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=38 controls=1 telemetry=1 "
         "audio=2 graphics=1 render=4"
     )
     return 0

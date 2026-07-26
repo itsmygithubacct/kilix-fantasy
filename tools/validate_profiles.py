@@ -433,6 +433,64 @@ FIELD_GUIDE_NONLINEAR_GROUPS = [
 FIELD_GUIDE_TUTORIAL_UNLOCKS = [
     "always", "bestiary-seen", "bestiary-scanned", "story-flag",
 ]
+OPTIONAL_WORLD_LEADS = [
+    "lead.rootglass-relay",
+    "lead.open-ledger",
+    "lead.seedvault-guard",
+    "lead.gale-vigil",
+    "lead.glassfin-shoals",
+    "lead.character-stories",
+    "lead.ten-covenant-federation",
+]
+OPTIONAL_WORLD_LEAD_EVENTS = [
+    "event.rootglass-relay-warden",
+    "event.open-ledger-wager",
+    "event.seedvault-guard",
+    "event.gale-vigil",
+    "event.glassfin-shoals",
+    "event.character-arden-open-gate",
+    "event.ten-covenant-federation",
+]
+OPTIONAL_WORLD_RECRUITMENTS = [
+    "event.recruit-ilex", "event.recruit-oru",
+]
+OPTIONAL_WORLD_DUNGEONS = ["dungeon.rootglass-relay"]
+OPTIONAL_WORLD_BOSSES = [
+    "event.rootglass-relay-warden", "event.glassfin-shoals",
+]
+OPTIONAL_WORLD_SECRETS = [
+    "event.rootglass-ether-coffer",
+    "event.archive-antidote-seal",
+    "event.crater-phoenix-cache",
+    "event.interior-rootglass-relay-cache-alcove",
+    "event.interior-archive-sealed-index-vault",
+    "event.interior-crater-crown-shard-vault",
+    "event.interior-registry-bailiff-vault",
+    "event.interior-mosswake-seedvault-annex",
+    "event.interior-atlas-margin-vault",
+    "interaction.rootglass-relay-whisper",
+]
+OPTIONAL_WORLD_CIVIC_QUESTS = [
+    "event.open-ledger-wager",
+    "event.seedvault-guard",
+    "event.gale-vigil",
+    "event.covenant-bellweather",
+    "event.covenant-emberstep",
+    "event.covenant-orchard",
+    "event.covenant-meridian",
+]
+OPTIONAL_WORLD_DEPENDENT_EVENTS = {
+    "event.glassfin-shoals",
+    "event.rootglass-relay-warden",
+    "event.ten-covenant-federation",
+    "event.character-ilex-chosen-facet",
+    "event.character-oru-necessary-footnote",
+}
+OPTIONAL_WORLD_DEPENDENT_INTERACTIONS = {
+    "interaction.rootglass-relay-door",
+    "interaction.rootglass-relay-puzzle",
+    "interaction.rootglass-relay-shortcut",
+}
 AUDIO_STATES = [
     "field", "town", "dungeon", "vehicle", "battle", "boss", "victory",
     "event", "world-transformation", "ui",
@@ -911,7 +969,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
             "dungeon_interactions", "town_services", "encounter_kits",
-            "character_stories", "air_travel",
+            "character_stories", "optional_world", "air_travel",
             "party_information",
             "loadout_management", "settings", "audio_state",
             "campaign_routes", "field_guide",
@@ -922,8 +980,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 36,
-            "rules contract version must be 36")
+    require(document["contract_version"] == 37,
+            "rules contract version must be 37")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -2820,6 +2878,431 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "game_character_story_selftest(" in source_text and
             "story->art_command" in source_text,
             "character story or art runtime audit is absent",
+        )
+
+    optional_world = require_keys(
+        document["optional_world"],
+        {
+            "field_guide_leads", "recruitment_clue", "recruitments",
+            "dungeons", "bosses", "secrets", "civic_quests",
+            "civic_consequence", "character_story_count",
+            "state_flag_count", "critical_path", "persistence", "audit",
+        },
+        "optional world contract",
+    )
+    require_exact_list(
+        optional_world["field_guide_leads"],
+        OPTIONAL_WORLD_LEADS,
+        "optional world Field Guide leads",
+    )
+    require(
+        optional_world["recruitment_clue"] == "event.missing-names",
+        "optional world recruitment clue differs",
+    )
+    require_exact_list(
+        optional_world["recruitments"],
+        OPTIONAL_WORLD_RECRUITMENTS,
+        "optional world recruitments",
+    )
+    require_exact_list(
+        optional_world["dungeons"],
+        OPTIONAL_WORLD_DUNGEONS,
+        "optional world dungeons",
+    )
+    require_exact_list(
+        optional_world["bosses"],
+        OPTIONAL_WORLD_BOSSES,
+        "optional world bosses",
+    )
+    require_exact_list(
+        optional_world["secrets"],
+        OPTIONAL_WORLD_SECRETS,
+        "optional world secrets",
+    )
+    require_exact_list(
+        optional_world["civic_quests"],
+        OPTIONAL_WORLD_CIVIC_QUESTS,
+        "optional world civic quests",
+    )
+    require(
+        optional_world["civic_consequence"] ==
+        "event.ten-covenant-federation",
+        "optional world civic consequence differs",
+    )
+    require(
+        optional_world["character_story_count"] == 12 and
+        optional_world["state_flag_count"] == 40,
+        "optional world story or state breadth differs",
+    )
+    require(
+        optional_world["critical_path"] ==
+        "no-optional-completion-required" and
+        optional_world["persistence"] ==
+        "save-v12-semantic-flags",
+        "optional world independence or persistence differs",
+    )
+    optional_audit = require_keys(
+        optional_world["audit"],
+        {
+            "runtime_mode", "report_bytes", "clue_count",
+            "event_dependency_count", "interaction_dependency_count",
+        },
+        "optional world audit",
+    )
+    require(
+        optional_audit == {
+            "runtime_mode": "optional-world-test",
+            "report_bytes": 128,
+            "clue_count": 8,
+            "event_dependency_count": 5,
+            "interaction_dependency_count": 3,
+        },
+        "optional world audit differs",
+    )
+    if campaign is not None:
+        campaign_events = campaign.get("events")
+        campaign_interactions = campaign.get("map_interactions")
+        campaign_dungeons = campaign.get("dungeon_templates")
+        campaign_encounters = campaign.get("encounter_templates")
+        campaign_stories = campaign.get("character_stories")
+        campaign_scripts = campaign.get("scripts")
+        campaign_flags = campaign.get("story_flags")
+        campaign_guide = campaign.get("field_guide")
+        require(
+            isinstance(campaign_events, list) and
+            isinstance(campaign_interactions, list) and
+            isinstance(campaign_dungeons, list) and
+            isinstance(campaign_encounters, list) and
+            isinstance(campaign_stories, list) and
+            isinstance(campaign_scripts, list) and
+            isinstance(campaign_flags, list) and
+            isinstance(campaign_guide, dict) and
+            isinstance(campaign_guide.get("leads"), list),
+            "campaign optional world records are absent",
+        )
+        events_by_id = {
+            event.get("id"): event
+            for event in campaign_events
+            if isinstance(event, dict)
+        }
+        interactions_by_id = {
+            interaction.get("id"): interaction
+            for interaction in campaign_interactions
+            if isinstance(interaction, dict)
+        }
+        dungeons_by_id = {
+            dungeon.get("id"): dungeon
+            for dungeon in campaign_dungeons
+            if isinstance(dungeon, dict)
+        }
+        encounters_by_id = {
+            encounter.get("id"): encounter
+            for encounter in campaign_encounters
+            if isinstance(encounter, dict)
+        }
+        scripts_by_id = {
+            script.get("id"): script
+            for script in campaign_scripts
+            if isinstance(script, dict)
+        }
+        leads_by_id = {
+            lead.get("id"): lead
+            for lead in campaign_guide["leads"]
+            if isinstance(lead, dict)
+        }
+
+        for lead_id, event_id in zip(
+            OPTIONAL_WORLD_LEADS, OPTIONAL_WORLD_LEAD_EVENTS
+        ):
+            lead = leads_by_id.get(lead_id)
+            require(
+                isinstance(lead, dict) and
+                lead.get("critical") is False and
+                lead.get("event") == event_id,
+                "campaign optional world clue binding differs",
+            )
+
+        clue = events_by_id.get(optional_world["recruitment_clue"])
+        clue_script = scripts_by_id.get(
+            clue.get("script") if isinstance(clue, dict) else None
+        )
+        clue_dialogue_actors = {
+            instruction.get("args", [None])[0]
+            for instruction in (
+                clue_script.get("program", [])
+                if isinstance(clue_script, dict)
+                else []
+            )
+            if (
+                isinstance(instruction, dict) and
+                instruction.get("op") == "dialogue" and
+                isinstance(instruction.get("args"), list) and
+                instruction["args"]
+            )
+        }
+        require(
+            isinstance(clue, dict) and
+            clue.get("kind") == "script" and
+            clue.get("flag") == "story.missing-names-disclosed" and
+            {5, 6}.issubset(clue_dialogue_actors),
+            "campaign optional recruitment clue differs",
+        )
+        recruitment_flags: set[str] = set()
+        for event_id, flag in zip(
+            OPTIONAL_WORLD_RECRUITMENTS,
+            ("recruit.ilex", "recruit.oru"),
+        ):
+            event = events_by_id.get(event_id)
+            require(
+                isinstance(event, dict) and
+                event.get("kind") == "script" and
+                event.get("flag") == flag and
+                event.get("requires") == [
+                    "story.missing-names-disclosed"
+                ],
+                "campaign optional recruitment binding differs",
+            )
+            recruitment_flags.add(flag)
+
+        require(
+            set(optional_world["dungeons"]).issubset(dungeons_by_id),
+            "campaign optional dungeon binding differs",
+        )
+        boss_flags: set[str] = set()
+        for event_id in OPTIONAL_WORLD_BOSSES:
+            event = events_by_id.get(event_id)
+            require(
+                isinstance(event, dict) and
+                event.get("kind") == "script" and
+                isinstance(event.get("flag"), str),
+                "campaign optional boss binding differs",
+            )
+            boss_flags.add(event["flag"])
+
+        secret_flags: set[str] = set()
+        for record_id in OPTIONAL_WORLD_SECRETS[:-1]:
+            event = events_by_id.get(record_id)
+            require(
+                isinstance(event, dict) and
+                event.get("kind") == "chest" and
+                isinstance(event.get("flag"), str) and
+                event["flag"] not in secret_flags,
+                "campaign optional secret event differs",
+            )
+            secret_flags.add(event["flag"])
+        hidden = interactions_by_id.get(OPTIONAL_WORLD_SECRETS[-1])
+        require(
+            isinstance(hidden, dict) and
+            hidden.get("kind") == "hidden" and
+            isinstance(hidden.get("flag"), str) and
+            hidden["flag"] not in secret_flags,
+            "campaign optional hidden discovery differs",
+        )
+        secret_flags.add(hidden["flag"])
+
+        civic_flags: set[str] = set()
+        for event_id in OPTIONAL_WORLD_CIVIC_QUESTS:
+            event = events_by_id.get(event_id)
+            require(
+                isinstance(event, dict) and
+                event.get("kind") in {"dialogue", "script"},
+                "campaign optional civic quest differs",
+            )
+            if isinstance(event.get("flag"), str):
+                civic_flags.add(event["flag"])
+            if event.get("kind") == "script":
+                script = scripts_by_id.get(event.get("script"))
+                require(
+                    isinstance(script, dict),
+                    "campaign optional civic script is absent",
+                )
+                for branch in ("program", "skip"):
+                    for instruction in script.get(branch, []):
+                        if (
+                            isinstance(instruction, dict) and
+                            instruction.get("op") == "flag" and
+                            isinstance(instruction.get("args"), list) and
+                            len(instruction["args"]) == 3 and
+                            isinstance(instruction["args"][1], str)
+                        ):
+                            civic_flags.add(instruction["args"][1])
+        require(
+            civic_flags == {
+                "challenge.open-ledger-wager",
+                "challenge.seedvault-guard",
+                "challenge.gale-vigil",
+                "covenant.bellweather",
+                "covenant.emberstep",
+                "covenant.orchard",
+                "covenant.meridian",
+            },
+            "campaign optional civic completion flags differ",
+        )
+        consequence = events_by_id.get(
+            optional_world["civic_consequence"]
+        )
+        require(
+            isinstance(consequence, dict) and
+            consequence.get("kind") == "cutscene" and
+            consequence.get("flag") == "quoin.surrender-available" and
+            len(consequence.get("requires", [])) == 10 and
+            {
+                "covenant.bellweather",
+                "covenant.emberstep",
+                "covenant.orchard",
+                "covenant.meridian",
+            }.issubset(consequence["requires"]),
+            "campaign optional civic consequence differs",
+        )
+
+        glassfin = encounters_by_id.get("encounter.glassfin-shoals")
+        rootglass = dungeons_by_id.get("dungeon.rootglass-relay")
+        require(
+            isinstance(glassfin, dict) and
+            isinstance(rootglass, dict),
+            "campaign optional encounter templates are absent",
+        )
+        optional_flags = set(recruitment_flags)
+        optional_flags.update(boss_flags)
+        optional_flags.update(secret_flags)
+        optional_flags.update(civic_flags)
+        optional_flags.update(
+            {
+                glassfin.get("clue_flag"),
+                glassfin.get("boss_flag"),
+                consequence.get("flag"),
+                rootglass.get("boss_flag"),
+            }
+        )
+        for interaction_id in rootglass.get("roles", {}).values():
+            interaction = interactions_by_id.get(interaction_id)
+            if (
+                isinstance(interaction, dict) and
+                isinstance(interaction.get("flag"), str)
+            ):
+                optional_flags.add(interaction["flag"])
+        optional_flags.update(
+            story.get("completion")
+            for story in campaign_stories
+            if (
+                isinstance(story, dict) and
+                isinstance(story.get("completion"), str)
+            )
+        )
+        require(
+            len(campaign_stories) ==
+                optional_world["character_story_count"] and
+            len(optional_flags) == optional_world["state_flag_count"] and
+            optional_flags.issubset(set(campaign_flags)),
+            "campaign optional world state breadth differs",
+        )
+
+        critical_leads = [
+            lead
+            for lead in campaign_guide["leads"]
+            if (
+                isinstance(lead, dict) and
+                lead.get("critical") is True
+            )
+        ]
+        require(
+            not any(
+                (
+                    set(lead.get("requires", [])) |
+                    set(lead.get("completes", []))
+                ) & optional_flags
+                for lead in critical_leads
+            ),
+            "campaign critical clues depend on optional completion",
+        )
+        dependent_events = {
+            event.get("id")
+            for event in campaign_events
+            if (
+                isinstance(event, dict) and
+                (
+                    set(event.get("requires", [])) |
+                    set(event.get("forbids", []))
+                ) & optional_flags
+            )
+        }
+        dependent_interactions = {
+            interaction.get("id")
+            for interaction in campaign_interactions
+            if (
+                isinstance(interaction, dict) and
+                (
+                    set(interaction.get("requires", [])) |
+                    set(interaction.get("forbids", []))
+                ) & optional_flags
+            )
+        }
+        require(
+            dependent_events == OPTIONAL_WORLD_DEPENDENT_EVENTS and
+            len(dependent_events) ==
+                optional_audit["event_dependency_count"],
+            "campaign optional event dependency inventory differs",
+        )
+        require(
+            dependent_interactions ==
+                OPTIONAL_WORLD_DEPENDENT_INTERACTIONS and
+            len(dependent_interactions) ==
+                optional_audit["interaction_dependency_count"],
+            "campaign optional interaction dependency inventory differs",
+        )
+        branch_users: set[str] = set()
+        event_by_script = {
+            event.get("script"): event.get("id")
+            for event in campaign_events
+            if (
+                isinstance(event, dict) and
+                isinstance(event.get("script"), str)
+            )
+        }
+        for script in campaign_scripts:
+            if not isinstance(script, dict):
+                continue
+            for branch in ("program", "skip"):
+                for instruction in script.get(branch, []):
+                    if (
+                        isinstance(instruction, dict) and
+                        instruction.get("op") == "branch-flag" and
+                        isinstance(instruction.get("args"), list) and
+                        len(instruction["args"]) == 3 and
+                        instruction["args"][1] in optional_flags
+                    ):
+                        branch_users.add(
+                            event_by_script.get(script.get("id"), "")
+                        )
+        require(
+            branch_users == {
+                "event.open-ledger-wager",
+                "event.last-atlas-confrontation",
+            },
+            "campaign optional branch inventory differs",
+        )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text,
+                "GAME_OPTIONAL_WORLD_REPORT_BYTES",
+                r"([0-9]+)u",
+            ) == optional_audit["report_bytes"],
+            "optional world runtime report size differs",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "game_optional_world_selftest(",
+                    "TEST_OPTIONAL_WORLD_CLUES",
+                    "TEST_OPTIONAL_WORLD_CIVIC_EVENTS",
+                    "TEST_OPTIONAL_WORLD_SECRET_EVENTS",
+                    "test_optional_world_mask_intersects(",
+                )
+            ),
+            "optional world runtime audit is absent",
         )
 
     air_travel = require_keys(
