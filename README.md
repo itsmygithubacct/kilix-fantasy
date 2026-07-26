@@ -109,6 +109,12 @@ All primary content-scale targets and secondary scale goals are met.
   Atlas and all ten enable Quoin's surrender. The Common Road, Open Margin,
   and Living Atlas endings are selected from durable route history, and each
   returns the full roster to an explorable Manyroad.
+  `--campaign-route-test` replays minimum-roster, ordinary, completionist,
+  alternate-party, and major-world-state profiles through authored events,
+  battles, and all eleven cinematics. Its 128-byte report freezes all three
+  worlds, all three endings, 25 version-12 save continuations, distinct
+  scenario and Last Atlas orders, and durable postgame convergence at CRC
+  `fe006792`.
 - Three optional Manyroad rule sequences compose the event and objective
   systems without special-case combat: the Open Ledger atomically stakes a
   witnessed purse before a rewardless duel, Seedvault Guard requires threats
@@ -382,7 +388,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 230
+must account for every media hash. `make test-release-clean` scans all 231
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -444,7 +450,7 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 29
+checksum/traversal rejection, byte-reproducible packaging, and 30
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be

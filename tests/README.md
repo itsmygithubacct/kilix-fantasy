@@ -305,14 +305,16 @@ last-device prompt switching, and seven paired prompt-render goldens, including
 the battle-settings panel. It also validates the packaged controls file and
 rejects malformed mappings or mappings that remove essential navigation.
 
-Four Phase 6 route fixtures traverse the authored Wyrm aftermath, Lantern Cut,
+`test_campaign_routes.py` runs five Phase 6 route fixtures twice against CRC
+`fe006792`. They traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
 order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
 Atlas mechanisms, confrontation, and postgame as minimum-active-party,
-ordinary-formation, alternate-party/choice, and completionist profiles. They
-use real battles and all eleven cinematics, round-trip saves after the Registry,
-world shift, and ending, and require identical durable story state where routes
-converge plus exactly one eligible ending.
+ordinary-formation, alternate-party/choice, completionist, and
+major-world-state profiles. They use real battles and all eleven cinematics,
+round-trip saves at five campaign boundaries per profile, cover all three
+persistent worlds and endings, and require identical durable story state where
+routes converge plus exactly one eligible ending.
 
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,

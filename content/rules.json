@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 26,
+  "contract_version": 27,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -946,6 +946,36 @@
     "audit": {
       "runtime_mode": "audio-state-test",
       "report_bytes": 64
+    }
+  },
+  "campaign_routes": {
+    "profiles": [
+      "minimum-roster",
+      "ordinary",
+      "completionist",
+      "alternate-party",
+      "major-world-state"
+    ],
+    "world_states": [
+      "world.crowned",
+      "world.overprint",
+      "world.manyroad"
+    ],
+    "endings": [
+      "ending.common-road",
+      "ending.open-margin",
+      "ending.living-atlas"
+    ],
+    "ordered_scenarios_per_profile": 3,
+    "ordered_mechanisms_per_profile": 3,
+    "save_roundtrips_per_profile": 5,
+    "execution": "authored-events-battles-and-cinematics",
+    "convergence": "durable-story-state-and-single-ending",
+    "postgame": "explorable-manyroad",
+    "persistence": "byte-stable-save-v12",
+    "audit": {
+      "runtime_mode": "campaign-route-test",
+      "report_bytes": 128
     }
   },
   "world_transformation": {

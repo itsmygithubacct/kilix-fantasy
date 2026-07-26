@@ -25476,7 +25476,68 @@ bool game_telemetry_selftest(game_state *game, char *error,
     return true;
 }
 
-static bool test_story_save_roundtrip(game_state *game)
+typedef struct test_campaign_route_result {
+    uint32_t checkpoint_crc[GAME_CAMPAIGN_ROUTE_SAVE_COUNT];
+    uint32_t world_mask;
+    uint32_t ending;
+    uint32_t active_party;
+    size_t checkpoint_count;
+} test_campaign_route_result;
+
+static const char *const TEST_PHASE6_SCENARIO_CANONICAL[3] = {
+    "event.rootward-consent",
+    "event.tideward-witness",
+    "event.skyward-revision"
+};
+
+static const char *const TEST_PHASE6_MECHANISM_CANONICAL[3] = {
+    "event.atlas-needle",
+    "event.atlas-measure",
+    "event.atlas-seal"
+};
+
+static const char *const TEST_PHASE6_SCENARIO_ORDERS[
+    GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+][3] = {
+    {
+        "event.rootward-consent",
+        "event.tideward-witness",
+        "event.skyward-revision"
+    },
+    {
+        "event.tideward-witness",
+        "event.skyward-revision",
+        "event.rootward-consent"
+    },
+    {
+        "event.skyward-revision",
+        "event.tideward-witness",
+        "event.rootward-consent"
+    },
+    {
+        "event.skyward-revision",
+        "event.rootward-consent",
+        "event.tideward-witness"
+    },
+    {
+        "event.rootward-consent",
+        "event.skyward-revision",
+        "event.tideward-witness"
+    }
+};
+
+static const char *const TEST_PHASE6_MECHANISM_ORDERS[
+    GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+][3] = {
+    {"event.atlas-needle", "event.atlas-measure", "event.atlas-seal"},
+    {"event.atlas-measure", "event.atlas-seal", "event.atlas-needle"},
+    {"event.atlas-seal", "event.atlas-measure", "event.atlas-needle"},
+    {"event.atlas-seal", "event.atlas-needle", "event.atlas-measure"},
+    {"event.atlas-needle", "event.atlas-seal", "event.atlas-measure"}
+};
+
+static bool test_story_save_roundtrip(
+    game_state *game, uint32_t *save_crc)
 {
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
@@ -25484,40 +25545,55 @@ static bool test_story_save_roundtrip(game_state *game)
         game_save_encode(game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload))
         return false;
+    if (save_crc)
+        *save_crc = kilixstate_crc32(payload, sizeof payload);
     *game = restored;
     return game_validate(game, NULL, 0u);
 }
 
-static bool test_phase6_story_profile(int profile, int *failed_stage)
+static bool test_story_route_checkpoint(
+    game_state *game, test_campaign_route_result *result)
 {
-    static const char *const scenario_orders[4][3] = {
-        {
-            "event.rootward-consent",
-            "event.tideward-witness",
-            "event.skyward-revision"
-        },
-        {
-            "event.tideward-witness",
-            "event.skyward-revision",
-            "event.rootward-consent"
-        },
-        {
-            "event.skyward-revision",
-            "event.rootward-consent",
-            "event.tideward-witness"
-        },
-        {
-            "event.skyward-revision",
-            "event.tideward-witness",
-            "event.rootward-consent"
-        }
+    static const fantasy_world_state expected_worlds[
+        GAME_CAMPAIGN_ROUTE_SAVE_COUNT
+    ] = {
+        FANTASY_WORLD_CROWNED,
+        FANTASY_WORLD_OVERPRINT,
+        FANTASY_WORLD_OVERPRINT,
+        FANTASY_WORLD_MANYROAD,
+        FANTASY_WORLD_MANYROAD
     };
-    static const char *const mechanism_orders[4][3] = {
-        {"event.atlas-needle", "event.atlas-measure", "event.atlas-seal"},
-        {"event.atlas-measure", "event.atlas-seal", "event.atlas-needle"},
-        {"event.atlas-seal", "event.atlas-needle", "event.atlas-measure"},
-        {"event.atlas-seal", "event.atlas-measure", "event.atlas-needle"}
-    };
+    uint32_t save_crc;
+    if (!game || !result ||
+        result->checkpoint_count >= GAME_CAMPAIGN_ROUTE_SAVE_COUNT ||
+        game->world_state != expected_worlds[result->checkpoint_count] ||
+        !test_story_save_roundtrip(game, &save_crc))
+        return false;
+    result->checkpoint_crc[result->checkpoint_count++] = save_crc;
+    result->world_mask |=
+        UINT32_C(1) << (unsigned int)game->world_state;
+    return true;
+}
+
+static uint32_t test_story_route_order_code(
+    const char *const order[3], const char *const canonical[3])
+{
+    uint32_t code = 0u;
+    int position;
+    int candidate;
+    for (position = 0; position < 3; ++position) {
+        for (candidate = 0; candidate < 3; ++candidate)
+            if (strcmp(order[position], canonical[candidate]) == 0)
+                break;
+        if (candidate == 3) return UINT32_MAX;
+        code |= (uint32_t)candidate << (unsigned int)(position * 2);
+    }
+    return code;
+}
+
+static bool test_phase6_story_profile(
+    int profile, test_campaign_route_result *route_result, int *failed_stage)
+{
     static const char *const required_covenants[6] = {
         "event.covenant-lumen",
         "event.covenant-archive",
@@ -25533,10 +25609,14 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
         "event.covenant-meridian"
     };
     game_state game;
+    test_campaign_route_result result;
     bool skip = profile == 0;
-    bool choose_second = profile == 2;
+    bool choose_second = profile == 3;
     int index;
     int roster;
+    memset(&result, 0, sizeof result);
+    if (profile < 0 || profile >= GAME_CAMPAIGN_ROUTE_PROFILE_COUNT)
+        return false;
     game_init(&game);
     if (failed_stage) *failed_stage = 1;
     if (!test_run_plain_event_id(&game, "event.ione-call") ||
@@ -25552,7 +25632,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
             &game, "event.crowned-wyrm", skip, false))
         return false;
     if (failed_stage) *failed_stage = 2;
-    if (profile == 3 &&
+    if (profile == 2 &&
         (!test_run_plain_event_id(
              &game, "event.rootglass-ether-coffer") ||
          !test_run_plain_event_id(
@@ -25578,12 +25658,12 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
             &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_NYRA))
         return false;
     if (failed_stage) *failed_stage = 5;
-    if (!test_story_save_roundtrip(&game) ||
+    if (!test_story_route_checkpoint(&game, &result) ||
         !test_run_script_event_id(
             &game, "event.blackwake-lighthouse", skip, false))
         return false;
     if (failed_stage) *failed_stage = 6;
-    if (profile == 3 &&
+    if (profile == 2 &&
         !game_formation_assign(
             &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_EDDA))
         return false;
@@ -25595,7 +25675,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
             &game, "event.census-of-rain", skip, false))
         return false;
     if (failed_stage) *failed_stage = 8;
-    if (profile == 2 &&
+    if (profile == 3 &&
         !game_formation_assign(
             &game, FANTASY_PARTY_COUNT - 1, FANTASY_ROSTER_KIVA))
         return false;
@@ -25617,7 +25697,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
             &game, "event.overprint-awakening", skip, false))
         return false;
     if (failed_stage) *failed_stage = 95;
-    if (!test_story_save_roundtrip(&game))
+    if (!test_story_route_checkpoint(&game, &result))
         return false;
     if (failed_stage) *failed_stage = 10;
     if (game.world_state != FANTASY_WORLD_OVERPRINT ||
@@ -25656,7 +25736,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
         return false;
     }
     if (failed_stage) *failed_stage = 13;
-    if (profile == 3 &&
+    if (profile == 2 &&
         (!game_story_flag(&game, "treasure.rootglass-ether") ||
          !game_story_flag(&game, "treasure.archive-antidote") ||
          !game_story_flag(&game, "treasure.crater-phoenix")))
@@ -25664,20 +25744,20 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
     if (failed_stage) *failed_stage = 15;
     if (!test_run_script_event_id(
             &game, "event.manyroad-overview", skip, false) ||
-        !test_story_save_roundtrip(&game))
+        !test_story_route_checkpoint(&game, &result))
         return false;
     if (failed_stage) *failed_stage = 16;
     for (index = 0; index < 3; ++index) {
         if (failed_stage) *failed_stage = 160 + index;
         if (!test_run_script_event_id(
-                &game, scenario_orders[profile][index],
+                &game, TEST_PHASE6_SCENARIO_ORDERS[profile][index],
                 skip, false))
             return false;
     }
     if (failed_stage) *failed_stage = 17;
     if (!test_run_script_event_id(
             &game, "event.pale-orchard-reunion", skip, false) ||
-        !test_story_save_roundtrip(&game) ||
+        !test_story_route_checkpoint(&game, &result) ||
         game.world_state != FANTASY_WORLD_MANYROAD)
         return false;
     if (failed_stage) *failed_stage = 18;
@@ -25690,7 +25770,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
         !test_run_script_event_id(
             &game, "event.phase-five-finale", false, false))
         return false;
-    if (profile == 3) {
+    if (profile == 2) {
         for (index = 0; index < 4; ++index)
             if (!test_run_plain_event_id(
                     &game, optional_covenants[index]))
@@ -25705,7 +25785,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
         return false;
     for (index = 0; index < 3; ++index)
         if (!test_run_script_event_id(
-                &game, mechanism_orders[profile][index],
+                &game, TEST_PHASE6_MECHANISM_ORDERS[profile][index],
                 skip, false))
             return false;
     if (!test_run_script_event_id(
@@ -25715,7 +25795,7 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
     if (!test_run_script_event_id(
             &game, "event.last-atlas-confrontation",
             skip, false) ||
-        !test_story_save_roundtrip(&game))
+        !test_story_route_checkpoint(&game, &result))
         return false;
     if (failed_stage) *failed_stage = 22;
     if (game.world_state != FANTASY_WORLD_MANYROAD ||
@@ -25750,28 +25830,83 @@ static bool test_phase6_story_profile(int profile, int *failed_stage)
                 FANTASY_ROSTER_STATE_SEPARATED)
             return false;
     if (failed_stage) *failed_stage = 24;
-    if ((profile == 3) !=
+    if ((profile == 2) !=
             game_story_flag(&game, "quoin.surrender-available") ||
         (profile == 1) !=
             game_story_flag(&game, "ending.open-margin") ||
-        (profile == 3) !=
+        (profile == 2) !=
             game_story_flag(&game, "ending.living-atlas") ||
-        (profile == 0 || profile == 2) !=
+        (profile == 0 || profile == 3 || profile == 4) !=
             game_story_flag(&game, "ending.common-road"))
         return false;
     if ((game_story_flag(&game, "ending.common-road") ? 1 : 0) +
         (game_story_flag(&game, "ending.open-margin") ? 1 : 0) +
         (game_story_flag(&game, "ending.living-atlas") ? 1 : 0) != 1)
         return false;
+    if (result.checkpoint_count != GAME_CAMPAIGN_ROUTE_SAVE_COUNT ||
+        result.world_mask !=
+            ((UINT32_C(1) << FANTASY_WORLD_STATE_COUNT) - UINT32_C(1)))
+        return false;
+    if (game_story_flag(&game, "ending.common-road"))
+        result.ending = 0u;
+    else if (game_story_flag(&game, "ending.open-margin"))
+        result.ending = 1u;
+    else
+        result.ending = 2u;
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        result.active_party |=
+            (uint32_t)game.party[index].roster_id <<
+            (unsigned int)(index * 4);
+    if (test_story_route_order_code(
+            TEST_PHASE6_SCENARIO_ORDERS[profile],
+            TEST_PHASE6_SCENARIO_CANONICAL) == UINT32_MAX ||
+        test_story_route_order_code(
+            TEST_PHASE6_MECHANISM_ORDERS[profile],
+            TEST_PHASE6_MECHANISM_CANONICAL) == UINT32_MAX)
+        return false;
+    if (route_result) *route_result = result;
     return true;
 }
 
-static bool test_phase6_story_replays(char *error, size_t error_size)
+static void test_campaign_route_report_field(
+    uint8_t report[GAME_CAMPAIGN_ROUTE_REPORT_BYTES],
+    size_t *offset, uint32_t value)
 {
+    if (!report || !offset ||
+        *offset + 4u > GAME_CAMPAIGN_ROUTE_REPORT_BYTES)
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_phase6_story_replays(
+    uint8_t report[GAME_CAMPAIGN_ROUTE_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    test_campaign_route_result results[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ];
+    uint32_t scenario_codes[GAME_CAMPAIGN_ROUTE_PROFILE_COUNT];
+    uint32_t mechanism_codes[GAME_CAMPAIGN_ROUTE_PROFILE_COUNT];
+    uint32_t ending_mask = 0u;
+    uint32_t world_mask = 0u;
+    size_t report_offset = 0u;
     int profile;
-    for (profile = 0; profile < 4; ++profile) {
+    int prior;
+    memset(results, 0, sizeof results);
+    for (profile = 0;
+         profile < GAME_CAMPAIGN_ROUTE_PROFILE_COUNT; ++profile) {
         int failed_stage = 0;
-        if (!test_phase6_story_profile(profile, &failed_stage)) {
+        scenario_codes[profile] = test_story_route_order_code(
+            TEST_PHASE6_SCENARIO_ORDERS[profile],
+            TEST_PHASE6_SCENARIO_CANONICAL);
+        mechanism_codes[profile] = test_story_route_order_code(
+            TEST_PHASE6_MECHANISM_ORDERS[profile],
+            TEST_PHASE6_MECHANISM_CANONICAL);
+        if (scenario_codes[profile] == UINT32_MAX ||
+            mechanism_codes[profile] == UINT32_MAX ||
+            !test_phase6_story_profile(
+                profile, &results[profile], &failed_stage)) {
             if (error && error_size > 0u)
                 (void)snprintf(
                     error, error_size,
@@ -25779,7 +25914,100 @@ static bool test_phase6_story_replays(char *error, size_t error_size)
                     profile, failed_stage);
             return false;
         }
+        for (prior = 0; prior < profile; ++prior)
+            if (scenario_codes[prior] == scenario_codes[profile] ||
+                mechanism_codes[prior] == mechanism_codes[profile])
+                return fail_test(
+                    error, error_size,
+                    "Phase 6 route orders are not profile-distinct");
+        ending_mask |= UINT32_C(1) << results[profile].ending;
+        world_mask |= results[profile].world_mask;
     }
+    if (ending_mask != UINT32_C(7) || world_mask != UINT32_C(7))
+        return fail_test(
+            error, error_size,
+            "Phase 6 routes do not cover every world and ending");
+    if (!report) {
+        if (error && error_size > 0u) error[0] = '\0';
+        return true;
+    }
+    memset(report, 0, GAME_CAMPAIGN_ROUTE_REPORT_BYTES);
+    test_campaign_route_report_field(report, &report_offset, UINT32_C(1));
+    test_campaign_route_report_field(
+        report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
+    test_campaign_route_report_field(
+        report, &report_offset, FANTASY_WORLD_STATE_COUNT);
+    test_campaign_route_report_field(report, &report_offset, UINT32_C(3));
+    test_campaign_route_report_field(
+        report, &report_offset, GAME_CAMPAIGN_ROUTE_SAVE_COUNT);
+    test_campaign_route_report_field(report, &report_offset, UINT32_C(3));
+    test_campaign_route_report_field(report, &report_offset, UINT32_C(3));
+    test_campaign_route_report_field(
+        report, &report_offset, GAME_SAVE_VERSION);
+    test_campaign_route_report_field(
+        report, &report_offset, world_mask);
+    test_campaign_route_report_field(
+        report, &report_offset, ending_mask);
+    test_campaign_route_report_field(
+        report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
+    test_campaign_route_report_field(
+        report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
+    for (profile = 0;
+         profile < GAME_CAMPAIGN_ROUTE_PROFILE_COUNT; ++profile) {
+        uint8_t checkpoint_bytes[
+            GAME_CAMPAIGN_ROUTE_SAVE_COUNT * 4u
+        ];
+        uint32_t route_metadata =
+            (uint32_t)profile |
+            scenario_codes[profile] << 8u |
+            mechanism_codes[profile] << 16u |
+            (UINT32_C(1) << (unsigned int)profile) << 24u;
+        uint32_t route_signature =
+            results[profile].active_party |
+            results[profile].ending << 16u |
+            results[profile].world_mask << 20u |
+            (uint32_t)results[profile].checkpoint_count << 24u;
+        int checkpoint;
+        for (checkpoint = 0;
+             checkpoint < GAME_CAMPAIGN_ROUTE_SAVE_COUNT; ++checkpoint)
+            put_u32(
+                checkpoint_bytes + (size_t)checkpoint * 4u,
+                results[profile].checkpoint_crc[checkpoint]);
+        test_campaign_route_report_field(
+            report, &report_offset, route_metadata);
+        test_campaign_route_report_field(
+            report, &report_offset,
+            kilixstate_crc32(
+                checkpoint_bytes, sizeof checkpoint_bytes));
+        test_campaign_route_report_field(
+            report, &report_offset,
+            results[profile].checkpoint_crc[
+                GAME_CAMPAIGN_ROUTE_SAVE_COUNT - 1]);
+        test_campaign_route_report_field(
+            report, &report_offset, route_signature);
+    }
+    if (report_offset != GAME_CAMPAIGN_ROUTE_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "Phase 6 route report size drifted");
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+bool game_campaign_route_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[GAME_CAMPAIGN_ROUTE_REPORT_BYTES];
+    uint8_t second[GAME_CAMPAIGN_ROUTE_REPORT_BYTES];
+    if (!test_phase6_story_replays(first, error, error_size) ||
+        !test_phase6_story_replays(second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "Phase 6 route reports are not deterministic");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
     return true;
 }
 
@@ -26371,7 +26599,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         return false;
     if (!test_phase5_world_events(error, error_size))
         return false;
-    if (!test_phase6_story_replays(error, error_size))
+    if (!test_phase6_story_replays(NULL, error, error_size))
         return false;
     if (!test_item_catalog_runtime(error, error_size))
         return false;

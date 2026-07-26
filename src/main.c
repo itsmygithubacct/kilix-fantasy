@@ -90,6 +90,34 @@ static int campaign_test(void)
     return EXIT_SUCCESS;
 }
 
+static int campaign_route_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_campaign_route_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL campaign-route: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_CAMPAIGN_ROUTE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL campaign-route hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_CAMPAIGN_ROUTE_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS campaign-route game=%s profiles=%u worlds=%u endings=3 "
+        "saves=%u convergence=durable-v12 hash=%08x\n",
+        GAME_PROFILE.id,
+        (unsigned int)GAME_CAMPAIGN_ROUTE_PROFILE_COUNT,
+        (unsigned int)FANTASY_WORLD_STATE_COUNT,
+        (unsigned int)(
+            GAME_CAMPAIGN_ROUTE_PROFILE_COUNT *
+            GAME_CAMPAIGN_ROUTE_SAVE_COUNT),
+        hash);
+    return EXIT_SUCCESS;
+}
+
 static int special_sequence_test(void)
 {
     char error[160];
@@ -1788,7 +1816,7 @@ static int run_interactive(const char *telemetry_path,
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
-        "usage: %s [--selftest | --campaign-test | "
+        "usage: %s [--selftest | --campaign-test | --campaign-route-test | "
         "--special-sequence-test | --battle-reward-test | "
         "--battle-explanation-test | "
         "--protected-goods-test | "
@@ -1820,6 +1848,8 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
+    if (argc == 2 && strcmp(argv[1], "--campaign-route-test") == 0)
+        return campaign_route_test();
     if (argc == 2 && strcmp(argv[1], "--special-sequence-test") == 0)
         return special_sequence_test();
     if (argc == 2 && strcmp(argv[1], "--battle-reward-test") == 0)

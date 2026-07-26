@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (72, 11, 0),
+            (73, 10, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1202)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 26)
+        self.assertEqual(report["contract_version"], 27)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -251,6 +251,20 @@ class ProfileContractTests(unittest.TestCase):
         rules["audio_state"]["transients_ms"]["victory"] = 1000
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "audio transient durations"
+        ):
+            self.validate(rules=rules)
+
+    def test_campaign_route_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["campaign_routes"]["profiles"].remove("major-world-state")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "campaign route profiles"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["campaign_routes"]["save_roundtrips_per_profile"] = 4
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "campaign route save count"
         ):
             self.validate(rules=rules)
 

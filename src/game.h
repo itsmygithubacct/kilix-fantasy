@@ -71,6 +71,9 @@
 #define FANTASY_LOADOUT_SLOT_COUNT 6
 #define FANTASY_LOADOUT_PROPERTY_CASE_COUNT 384
 #define FANTASY_LOADOUT_SAFETY_REPORT_BYTES 96
+#define GAME_CAMPAIGN_ROUTE_PROFILE_COUNT 5
+#define GAME_CAMPAIGN_ROUTE_SAVE_COUNT 5
+#define GAME_CAMPAIGN_ROUTE_REPORT_BYTES 128
 #define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
 #define FANTASY_BATTLE_SPEED_COUNT 5
 #define FANTASY_ENEMY_ATTACK_TICKS 14
@@ -126,6 +129,7 @@
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x9bf792d9)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x111793df)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
+#define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0xfe006792)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1966,6 +1970,8 @@ void game_autopilot(game_state *game);
 bool game_validate(const game_state *game, char *error, size_t error_size);
 bool game_genre_selftest(char *error, size_t error_size);
 bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_campaign_route_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 bool game_special_sequence_selftest(uint32_t *hash, char *error,
                                     size_t error_size);
 bool game_battle_reward_selftest(uint32_t *hash, char *error,

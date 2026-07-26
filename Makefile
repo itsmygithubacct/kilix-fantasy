@@ -115,6 +115,7 @@ test: $(BIN) test-headless test-content test-audio test-graphics \
 test-headless: $(BIN) | build
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
+	./$(BIN) --campaign-route-test
 	./$(BIN) --special-sequence-test
 	./$(BIN) --battle-reward-test
 	./$(BIN) --battle-explanation-test

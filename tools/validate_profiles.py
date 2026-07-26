@@ -302,6 +302,13 @@ WORLD_TRANSFORM_RETAINED = [
     "checkpoint-world",
 ]
 WORLD_TRANSFORM_MIGRATIONS = [9, 10, 11, 12]
+CAMPAIGN_ROUTE_PROFILES = [
+    "minimum-roster", "ordinary", "completionist", "alternate-party",
+    "major-world-state",
+]
+CAMPAIGN_ROUTE_ENDINGS = [
+    "ending.common-road", "ending.open-margin", "ending.living-atlas",
+]
 AUDIO_STATES = [
     "field", "town", "dungeon", "vehicle", "battle", "boss", "victory",
     "event", "world-transformation", "ui",
@@ -763,15 +770,16 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "dungeon_interactions", "town_services", "encounter_kits",
             "character_stories", "air_travel",
             "party_information",
-            "loadout_management", "audio_state", "world_transformation",
+            "loadout_management", "audio_state", "campaign_routes",
+            "world_transformation",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 26,
-            "rules contract version must be 26")
+    require(document["contract_version"] == 27,
+            "rules contract version must be 27")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -2952,6 +2960,85 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 header_text, "GAME_AUDIO_STATE_COUNT",
             ) == len(AUDIO_STATES),
             "audio runtime state count differs",
+        )
+
+    routes = require_keys(
+        document["campaign_routes"],
+        {
+            "profiles", "world_states", "endings",
+            "ordered_scenarios_per_profile",
+            "ordered_mechanisms_per_profile",
+            "save_roundtrips_per_profile", "execution", "convergence",
+            "postgame", "persistence", "audit",
+        },
+        "campaign route contract",
+    )
+    require_exact_list(
+        routes["profiles"], CAMPAIGN_ROUTE_PROFILES,
+        "campaign route profiles",
+    )
+    require_exact_list(
+        routes["world_states"], WORLD_TRANSFORM_STATES,
+        "campaign route world states",
+    )
+    require_exact_list(
+        routes["endings"], CAMPAIGN_ROUTE_ENDINGS,
+        "campaign route endings",
+    )
+    require(
+        routes["ordered_scenarios_per_profile"] == 3 and
+        routes["ordered_mechanisms_per_profile"] == 3,
+        "campaign route ordered sequence counts differ",
+    )
+    require(
+        routes["save_roundtrips_per_profile"] == 5,
+        "campaign route save count differs",
+    )
+    require(
+        routes["execution"] == "authored-events-battles-and-cinematics" and
+        routes["convergence"] ==
+        "durable-story-state-and-single-ending" and
+        routes["postgame"] == "explorable-manyroad" and
+        routes["persistence"] == "byte-stable-save-v12",
+        "campaign route execution policy differs",
+    )
+    require(
+        routes["audit"] == {
+            "runtime_mode": "campaign-route-test",
+            "report_bytes": 128,
+        },
+        "campaign route audit differs",
+    )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text,
+                "GAME_CAMPAIGN_ROUTE_PROFILE_COUNT",
+                r"([0-9]+)",
+            ) == len(CAMPAIGN_ROUTE_PROFILES) and
+            parse_define(
+                header_text,
+                "GAME_CAMPAIGN_ROUTE_SAVE_COUNT",
+                r"([0-9]+)",
+            ) == routes["save_roundtrips_per_profile"] and
+            parse_define(
+                header_text,
+                "GAME_CAMPAIGN_ROUTE_REPORT_BYTES",
+                r"([0-9]+)",
+            ) == routes["audit"]["report_bytes"],
+            "campaign route runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "test_phase6_story_profile(",
+                    "test_story_route_checkpoint(",
+                    "game_campaign_route_selftest(",
+                )
+            ),
+            "campaign route runtime or audit is absent",
         )
 
     transformation = require_keys(
