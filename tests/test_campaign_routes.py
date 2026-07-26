@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "fe006792"
+EXPECTED_CRC = "20db2d18"
 
 
 class CampaignRouteTests(unittest.TestCase):

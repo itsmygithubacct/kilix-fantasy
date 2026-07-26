@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "5f107341"
+EXPECTED_CRC = "80af7015"
 
 
 class DungeonKitTests(unittest.TestCase):

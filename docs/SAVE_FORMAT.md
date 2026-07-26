@@ -5,8 +5,12 @@ explicit little-endian sequence of fixed-width fields followed by zeroed
 reserve space. The machine-readable policy, stable boundaries, and reserved
 domains are defined in `content/rules.json`.
 
-- Version 12 (`KFTN`, 8192 bytes) stores a 4321-byte field sequence and
-  requires the remaining 3871 bytes to be zero. It expands ordinary inventory
+- Version 12 (`KFTN`, 8192 bytes) stores a 4441-byte field sequence and
+  requires the remaining 3751 bytes to be zero. Its first 4321 bytes retain
+  the original version-12 sequence; a 120-byte tail stores eight appended
+  spell-progress values for each of the fifteen roster members. Previously
+  written version-12 saves already contain zeros in that reserved tail and
+  continue to decode with no appended progress. The format expands ordinary inventory
   persistence to 80 one-byte stack counts, equipment ownership to six words,
   and equipment quantities to all 168 stable identities. It also records the
   selected item and the item captured by an in-flight battle action, so field

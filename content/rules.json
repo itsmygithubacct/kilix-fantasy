@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 28,
+  "contract_version": 29,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -331,7 +331,23 @@
     }
   },
   "magic": {
-    "spell_count": 24,
+    "spell_count": 32,
+    "legacy_prefix_count": 24,
+    "category_minimum_count": 2,
+    "category_counts": {
+      "damage": 9,
+      "healing": 2,
+      "revival": 2,
+      "status-cure": 2,
+      "buff": 3,
+      "debuff": 2,
+      "instant": 2,
+      "drain": 2,
+      "percentage": 2,
+      "scan": 2,
+      "travel": 2,
+      "utility": 2
+    },
     "record_fields": [
       "id",
       "name",
@@ -363,7 +379,8 @@
     "audio_source": "authored-cue",
     "automatic_selection": "highest-useful-ai-value-stable-index",
     "instant_execution_ticks": 1,
-    "ordinary_execution_ticks": 4
+    "ordinary_execution_ticks": 4,
+    "progress_persistence": "save-v12-reserved-tail-extension"
   },
   "items": {
     "count": 80,
@@ -828,7 +845,7 @@
       "report_bytes": 64,
       "catalog_counts": {
         "gear": 168,
-        "spells": 24,
+        "spells": 32,
         "summons": 18,
         "signature_commands": 29
       }
@@ -1172,7 +1189,15 @@
         "spell.scan",
         "spell.waystep",
         "spell.aetherwell",
-        "spell.regen"
+        "spell.regen",
+        "spell.rekindle",
+        "spell.clearwater",
+        "spell.stillpoint",
+        "spell.rootdraw",
+        "spell.half-light",
+        "spell.appraise",
+        "spell.hearthpath",
+        "spell.deepwell"
       ],
       "summon": [
         "summon.reed-at-low-water",
@@ -2334,7 +2359,7 @@
   "save": {
     "version": 12,
     "payload_bytes": 8192,
-    "serialized_fields_bytes": 4321,
+    "serialized_fields_bytes": 4441,
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,

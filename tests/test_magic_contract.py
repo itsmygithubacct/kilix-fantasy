@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "f9a26b36"
+EXPECTED_CRC = "d659a0f4"
 
 
 class MagicContractTests(unittest.TestCase):
@@ -29,8 +29,9 @@ class MagicContractTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(
             first,
-            "PASS magic-contract game=kilix-fantasy spells=24 fields=16 "
-            "field-actions=5 animation=authored audio=authored "
+            "PASS magic-contract game=kilix-fantasy spells=32 "
+            "categories=12x2 fields=16 field-actions=5 "
+            "persistence=v12-tail animation=authored audio=authored "
             f"ai=ranked hash={EXPECTED_CRC}\n",
         )
 

@@ -54,7 +54,7 @@ class ContentScaleTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["encounter_formations"], 167)
         self.assertEqual(report["metrics"]["optional_sequences"], 26)
         self.assertEqual(report["metrics"]["character_stories"], 12)
-        self.assertEqual(report["metrics"]["spells_arts"], 53)
+        self.assertEqual(report["metrics"]["spells_arts"], 61)
         self.assertEqual(report["metrics"]["shop_inventories"], 30)
         self.assertEqual(report["metrics"]["weapons"], 48)
         self.assertEqual(report["metrics"]["defensive_gear"], 72)

@@ -417,6 +417,73 @@
       "effect": "add-status", "target": "single-ally", "status": "regen",
       "chance": 65535, "duration": 240, "flags": ["magical", "reflectable"],
       "animation": 23, "audio": 10, "ai_value": 40
+    },
+    {
+      "id": "spell.rekindle", "name": "Rekindle",
+      "description": "Return one fallen ally with half of maximum health.",
+      "category": "revival", "cost": 24, "power": 50, "element": "holy",
+      "effect": "revive", "target": "dead-ally", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 24, "audio": 10, "ai_value": 86
+    },
+    {
+      "id": "spell.clearwater", "name": "Clearwater",
+      "description": "Wash removable conditions from the allied formation.",
+      "category": "status-cure", "cost": 14, "power": 0, "element": "water",
+      "effect": "remove-status", "target": "all-allies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 25, "audio": 10, "ai_value": 58
+    },
+    {
+      "id": "spell.stillpoint", "name": "Stillpoint",
+      "description": "Attempt an immediate stop that briefly suspends one target.",
+      "category": "instant", "cost": 13, "power": 0, "element": "shadow",
+      "effect": "add-status", "target": "single-enemy", "status": "stop",
+      "chance": 40000, "duration": 60,
+      "flags": ["magical", "reflectable", "instant"],
+      "animation": 26, "audio": 10, "ai_value": 52
+    },
+    {
+      "id": "spell.rootdraw", "name": "Rootdraw",
+      "description": "Draw resolved earth damage back as health.",
+      "category": "drain", "cost": 17, "power": 44, "element": "earth",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0,
+      "flags": ["magical", "reflectable", "drain"],
+      "animation": 27, "audio": 10, "ai_value": 62
+    },
+    {
+      "id": "spell.half-light", "name": "Half-Light",
+      "description": "Remove half of current health without defeating the target.",
+      "category": "percentage", "cost": 20, "power": 50, "element": "none",
+      "effect": "damage", "target": "single-enemy", "status": "none",
+      "chance": 48000, "duration": 0,
+      "flags": ["magical", "reflectable", "percentage"],
+      "animation": 28, "audio": 10, "ai_value": 66
+    },
+    {
+      "id": "spell.appraise", "name": "Appraise",
+      "description": "Record a target's level, health, affinities, and conditions.",
+      "category": "scan", "cost": 4, "power": 0, "element": "none",
+      "effect": "scan", "target": "single-enemy", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical"],
+      "animation": 29, "audio": 10, "ai_value": 26
+    },
+    {
+      "id": "spell.hearthpath", "name": "Hearthpath",
+      "description": "Leave an escapable battle or follow memory to a safe route.",
+      "category": "travel", "cost": 18, "power": 0, "element": "holy",
+      "effect": "escape", "target": "self", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 30, "audio": 10, "ai_value": 32
+    },
+    {
+      "id": "spell.deepwell", "name": "Deepwell",
+      "description": "Restore a measured amount of magic to the allied formation.",
+      "category": "utility", "cost": 12, "power": 10, "element": "water",
+      "effect": "modify-resource", "target": "all-allies", "status": "none",
+      "chance": 65535, "duration": 0, "flags": ["magical", "field"],
+      "animation": 31, "audio": 10, "ai_value": 48
     }
   ],
   "items": [
@@ -2946,7 +3013,7 @@
       "cost": 14, "power": 0, "element": "shadow", "effect": "add-status",
       "target": "all-enemies", "status": "silence", "chance": 52000,
       "duration": 180,
-      "spells": [{"spell": "spell.silence", "rate": 18}, {"spell": "spell.scan", "rate": 12}],
+      "spells": [{"spell": "spell.silence", "rate": 18}, {"spell": "spell.scan", "rate": 12}, {"spell": "spell.appraise", "rate": 8}],
       "level_bonus": {"stat": "magic", "amount": 1}, "animation": 27, "audio": 10
     },
     {
@@ -2955,7 +3022,7 @@
       "cost": 15, "power": 0, "element": "ice", "effect": "add-status",
       "target": "all-enemies", "status": "sleep", "chance": 48000,
       "duration": 120,
-      "spells": [{"spell": "spell.blizzard", "rate": 16}, {"spell": "spell.sleep", "rate": 12}, {"spell": "spell.vanish", "rate": 7}],
+      "spells": [{"spell": "spell.blizzard", "rate": 16}, {"spell": "spell.sleep", "rate": 12}, {"spell": "spell.vanish", "rate": 7}, {"spell": "spell.stillpoint", "rate": 5}],
       "level_bonus": {"stat": "mp", "amount": 3}, "animation": 28, "audio": 10
     },
     {
@@ -2964,7 +3031,7 @@
       "cost": 15, "power": 40, "element": "earth", "effect": "damage",
       "target": "all-enemies", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.stonewake", "rate": 18}, {"spell": "spell.gravity", "rate": 8}],
+      "spells": [{"spell": "spell.stonewake", "rate": 18}, {"spell": "spell.gravity", "rate": 8}, {"spell": "spell.rootdraw", "rate": 6}],
       "level_bonus": {"stat": "hp", "amount": 5}, "animation": 29, "audio": 10
     },
     {
@@ -2982,7 +3049,7 @@
       "cost": 16, "power": 44, "element": "fire", "effect": "damage",
       "target": "all-enemies", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.fire", "rate": 20}, {"spell": "spell.return", "rate": 6}],
+      "spells": [{"spell": "spell.fire", "rate": 20}, {"spell": "spell.return", "rate": 6}, {"spell": "spell.rekindle", "rate": 4}],
       "level_bonus": {"stat": "attack", "amount": 2}, "animation": 31, "audio": 10
     },
     {
@@ -3000,7 +3067,7 @@
       "cost": 17, "power": 22, "element": "water", "effect": "modify-resource",
       "target": "all-allies", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.tide", "rate": 18}, {"spell": "spell.aetherwell", "rate": 14}, {"spell": "spell.cure", "rate": 8}],
+      "spells": [{"spell": "spell.tide", "rate": 18}, {"spell": "spell.aetherwell", "rate": 14}, {"spell": "spell.cure", "rate": 8}, {"spell": "spell.deepwell", "rate": 6}],
       "level_bonus": {"stat": "mp", "amount": 4}, "animation": 33, "audio": 10
     },
     {
@@ -3009,7 +3076,7 @@
       "cost": 18, "power": 0, "element": "earth", "effect": "remove-status",
       "target": "all-allies", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.mend", "rate": 12}, {"spell": "spell.regen", "rate": 12}, {"spell": "spell.esuna", "rate": 18}],
+      "spells": [{"spell": "spell.mend", "rate": 12}, {"spell": "spell.regen", "rate": 12}, {"spell": "spell.esuna", "rate": 18}, {"spell": "spell.clearwater", "rate": 8}],
       "level_bonus": {"stat": "magic", "amount": 1}, "animation": 34, "audio": 10
     },
     {
@@ -3036,7 +3103,7 @@
       "cost": 10, "power": 0, "element": "water", "effect": "escape",
       "target": "self", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.waystep", "rate": 20}, {"spell": "spell.vanish", "rate": 8}],
+      "spells": [{"spell": "spell.waystep", "rate": 20}, {"spell": "spell.vanish", "rate": 8}, {"spell": "spell.hearthpath", "rate": 6}],
       "level_bonus": {"stat": "speed", "amount": 2}, "animation": 37, "audio": 10
     },
     {
@@ -3063,7 +3130,7 @@
       "cost": 24, "power": 45, "element": "shadow", "effect": "damage",
       "target": "all-enemies", "status": "none", "chance": 65535,
       "duration": 0,
-      "spells": [{"spell": "spell.umbral", "rate": 18}, {"spell": "spell.gravity", "rate": 12}],
+      "spells": [{"spell": "spell.umbral", "rate": 18}, {"spell": "spell.gravity", "rate": 12}, {"spell": "spell.half-light", "rate": 6}],
       "level_bonus": {"stat": "mp", "amount": 5}, "animation": 40, "audio": 10
     },
     {

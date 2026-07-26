@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 EXPECTED_CRC = "028eca4a"
-EXPECTED_BATTLE_SPEED_CRC = "a6c67a69"
+EXPECTED_BATTLE_SPEED_CRC = "d0c86d0d"
 
 
 class CadenceTests(unittest.TestCase):

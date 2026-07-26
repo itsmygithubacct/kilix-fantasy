@@ -491,10 +491,10 @@ static int magic_contract_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS magic-contract game=%s spells=24 fields=16 "
-        "field-actions=5 animation=authored audio=authored "
+        "PASS magic-contract game=%s spells=%d categories=12x2 fields=16 "
+        "field-actions=5 persistence=v12-tail animation=authored audio=authored "
         "ai=ranked hash=%08x\n",
-        GAME_PROFILE.id, hash);
+        GAME_PROFILE.id, FANTASY_SPELL_COUNT, hash);
     return EXIT_SUCCESS;
 }
 
@@ -1605,9 +1605,9 @@ static int party_information_test(void)
     }
     (void)printf(
         "PASS party-information game=%s pages=6 lines=8 "
-        "gear=168 spells=24 summons=18 commands=29 persistence=v12 "
+        "gear=168 spells=%d summons=18 commands=29 persistence=v12 "
         "hash=%08x\n",
-        GAME_PROFILE.id, hash);
+        GAME_PROFILE.id, FANTASY_SPELL_COUNT, hash);
     return EXIT_SUCCESS;
 }
 

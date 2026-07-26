@@ -9,7 +9,8 @@
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
 #define GAME_SAVE_VERSION UINT32_C(12)
-#define GAME_V12_FIELDS_BYTES 4321u
+#define GAME_V12_BASE_FIELDS_BYTES 4321u
+#define GAME_V12_FIELDS_BYTES 4441u
 #define GAME_V11_BYTES 4096u
 #define GAME_V11_FIELDS_BYTES 4091u
 #define GAME_V10_FIELDS_BYTES 4083u
@@ -25,6 +26,13 @@
 #define GAME_V2_BYTES 160u
 #define GAME_LEGACY_MAGIC UINT32_C(0x3147524b)
 #define GAME_LEGACY_BYTES 40u
+
+_Static_assert(
+    GAME_V12_FIELDS_BYTES ==
+        GAME_V12_BASE_FIELDS_BYTES +
+        FANTASY_ROSTER_COUNT *
+        (FANTASY_SPELL_COUNT - FANTASY_LEGACY_SPELL_COUNT),
+    "version-12 spell extension size");
 
 #define WORLD_FLAG_SKIFF UINT32_C(2)
 #define WORLD_FLAG_CAIRN UINT32_C(8192)
@@ -14610,13 +14618,22 @@ static bool legacy_catalog_state_fits(const game_state *game)
         if (game->gear_inventory[index] != 0u) return false;
     for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
+        int spell;
         if (member->weapon >= FANTASY_LEGACY_GEAR_COUNT ||
             member->offhand >= FANTASY_LEGACY_GEAR_COUNT ||
             member->head >= FANTASY_LEGACY_GEAR_COUNT ||
             member->armor >= FANTASY_LEGACY_GEAR_COUNT ||
             member->accessory >= FANTASY_LEGACY_GEAR_COUNT ||
-            member->relic2 >= FANTASY_LEGACY_GEAR_COUNT)
+            member->relic2 >= FANTASY_LEGACY_GEAR_COUNT ||
+            (member->learned_spells &
+             ~FANTASY_LEGACY_SPELL_MASK) != 0u ||
+            (member->summon_learned_spells &
+             ~FANTASY_LEGACY_SPELL_MASK) != 0u)
             return false;
+        for (spell = FANTASY_LEGACY_SPELL_COUNT;
+             spell < FANTASY_SPELL_COUNT; ++spell)
+            if (member->spell_progress[spell] != 0u)
+                return false;
     }
     return true;
 }
@@ -14703,7 +14720,7 @@ static size_t encode_save_version(
             write_field(
                 payload, &offset, member->summon_learned_spells);
             for (spell_index = 0;
-                 spell_index < FANTASY_SPELL_COUNT; ++spell_index)
+                 spell_index < FANTASY_LEGACY_SPELL_COUNT; ++spell_index)
                 write_u8(payload, &offset,
                          member->spell_progress[spell_index]);
             write_u16(payload, &offset, (uint16_t)member->bonus_hp);
@@ -14939,6 +14956,19 @@ static size_t encode_save_version(
              index < FANTASY_STORY_FLAG_WORD_COUNT - 1; ++index)
             write_field(
                 payload, &offset, game->extended_flags[index]);
+    if (version >= UINT32_C(12)) {
+        int roster_index;
+        int spell_index;
+        if (offset != GAME_V12_BASE_FIELDS_BYTES) return 0u;
+        for (roster_index = 0;
+             roster_index < FANTASY_ROSTER_COUNT; ++roster_index)
+            for (spell_index = FANTASY_LEGACY_SPELL_COUNT;
+                 spell_index < FANTASY_SPELL_COUNT; ++spell_index)
+                write_u8(
+                    payload, &offset,
+                    game->party[roster_index]
+                        .spell_progress[spell_index]);
+    }
     return offset == (version >= UINT32_C(12) ?
                       GAME_V12_FIELDS_BYTES :
                       (version >= UINT32_C(11) ?
@@ -16041,12 +16071,20 @@ static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
             initialize_v8_member_extensions(member);
         }
         member->learned_spells = get_u32(payload + offset); offset += 4u;
+        if (version < UINT32_C(12) &&
+            (member->learned_spells &
+             ~FANTASY_LEGACY_SPELL_MASK) != 0u)
+            return false;
         if (version >= UINT32_C(9)) {
             member->summon_learned_spells =
                 get_u32(payload + offset);
             offset += 4u;
+            if (version < UINT32_C(12) &&
+                (member->summon_learned_spells &
+                 ~FANTASY_LEGACY_SPELL_MASK) != 0u)
+                return false;
             for (spell_index = 0;
-                 spell_index < FANTASY_SPELL_COUNT; ++spell_index)
+                 spell_index < FANTASY_LEGACY_SPELL_COUNT; ++spell_index)
                 member->spell_progress[spell_index] =
                     read_u8(payload, &offset);
             member->bonus_hp = (int)read_u16(payload, &offset);
@@ -16405,6 +16443,19 @@ static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
                 get_u32(payload + offset);
             offset += 4u;
         }
+    if (version >= UINT32_C(12)) {
+        int roster_index;
+        int spell_index;
+        if (offset != GAME_V12_BASE_FIELDS_BYTES)
+            return false;
+        for (roster_index = 0;
+             roster_index < FANTASY_ROSTER_COUNT; ++roster_index)
+            for (spell_index = FANTASY_LEGACY_SPELL_COUNT;
+                 spell_index < FANTASY_SPELL_COUNT; ++spell_index)
+                restored.party[roster_index]
+                    .spell_progress[spell_index] =
+                    read_u8(payload, &offset);
+    }
     if (offset != (version >= UINT32_C(12) ?
                    GAME_V12_FIELDS_BYTES :
                    (version >= UINT32_C(11) ?
@@ -19728,19 +19779,30 @@ static void test_magic_report_field(
 bool game_magic_contract_selftest(
     uint32_t *hash, char *error, size_t error_size)
 {
+    static const char *const categories[12] = {
+        "damage", "healing", "revival", "status-cure",
+        "buff", "debuff", "instant", "drain", "percentage",
+        "scan", "travel", "utility"
+    };
     game_state game;
+    game_state restored;
     game_state trial;
     fantasy_battle_action action;
     fantasy_actor_ref source;
     fantasy_effect effect;
     fantasy_resolution resolution;
+    fantasy_party_member *member;
+    uint8_t payload[GAME_SAVE_BYTES];
     uint8_t report[64] = {0};
     size_t offset = 0u;
+    size_t save_index;
     uint32_t spell_flags = 0u;
     uint32_t animation_mask = 0u;
     uint32_t audio_mask = 0u;
+    uint32_t extended_source_mask = 0u;
     uint32_t ai_total = 0u;
     uint32_t field_results = 0u;
+    int category_counts[12] = {0};
     int field_count = 0;
     int actor;
     int before;
@@ -19772,15 +19834,87 @@ bool game_magic_contract_selftest(
         ai_total += (uint32_t)spell->ai_value;
         if ((spell->flags & FANTASY_SPELL_FLAG_FIELD) != 0u)
             field_count++;
+        for (affected = 0; affected < 12; ++affected)
+            if (strcmp(spell->category, categories[affected]) == 0) {
+                category_counts[affected]++;
+                break;
+            }
+        if (affected >= 12)
+            return fail_test(
+                error, error_size,
+                "authored spell category is not retained");
     }
+    for (index = 0; index < FANTASY_SUMMON_COUNT; ++index) {
+        const fantasy_summon_data *summon = &FANTASY_SUMMONS[index];
+        int lesson;
+        for (lesson = 0; lesson < summon->spell_count; ++lesson)
+            if (summon->spells[lesson] >=
+                    FANTASY_LEGACY_SPELL_COUNT)
+                extended_source_mask |=
+                    UINT32_C(1) <<
+                    (unsigned int)summon->spells[lesson];
+    }
+    for (index = 0; index < 12; ++index)
+        if (category_counts[index] < 2)
+            return fail_test(
+                error, error_size,
+                "retained spell category has fewer than two records");
     if (spell_flags != FANTASY_SPELL_FLAG_MASK_ALL ||
-        animation_mask != UINT32_C(0x00ffffff) ||
+        animation_mask != UINT32_MAX ||
         audio_mask != (UINT32_C(1) << GAME_AUDIO_ATTACK |
                        UINT32_C(1) << GAME_AUDIO_MAGIC) ||
-        field_count != 6)
+        field_count != 10 ||
+        extended_source_mask !=
+            (UINT32_MAX << FANTASY_LEGACY_SPELL_COUNT))
         return fail_test(
             error, error_size,
-            "spell flags, animations, audio, or field breadth drifted");
+            "spell flags, animations, sources, audio, or field breadth drifted");
+
+    game_init(&game);
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES)
+        return fail_test(
+            error, error_size,
+            "zero-tail version-12 save fixture did not encode");
+    for (save_index = GAME_V12_BASE_FIELDS_BYTES;
+         save_index < GAME_V12_FIELDS_BYTES; ++save_index)
+        if (payload[save_index] != 0u)
+            return fail_test(
+                error, error_size,
+                "zero-tail version-12 save compatibility drifted");
+    if (!game_save_decode(&restored, payload, sizeof payload))
+        return fail_test(
+            error, error_size,
+            "zero-tail version-12 save fixture did not decode");
+
+    game_init(&game);
+    actor = roster_position(&game, FANTASY_ROSTER_TAMSIN);
+    member = actor >= 0 ? &game.party[actor] : NULL;
+    if (!member ||
+        (allowed_spells(member->roster_id) &
+         (UINT32_C(1) << FANTASY_SPELL_DEEPWELL)) == 0u)
+        return fail_test(
+            error, error_size,
+            "extended spell save fixture has no authored source");
+    member->learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_DEEPWELL;
+    member->spell_progress[FANTASY_SPELL_DEEPWELL] = UINT8_C(73);
+    if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        payload[
+            GAME_V12_BASE_FIELDS_BYTES +
+            (size_t)actor *
+                (FANTASY_SPELL_COUNT -
+                 FANTASY_LEGACY_SPELL_COUNT) +
+            (FANTASY_SPELL_DEEPWELL -
+             FANTASY_LEGACY_SPELL_COUNT)] != UINT8_C(73) ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.party[actor]
+            .spell_progress[FANTASY_SPELL_DEEPWELL] != UINT8_C(73) ||
+        (restored.party[actor].learned_spells &
+         (UINT32_C(1) << FANTASY_SPELL_DEEPWELL)) == 0u)
+        return fail_test(
+            error, error_size,
+            "version-12 spell progress extension did not round trip");
+
     test_magic_report_field(
         report, &offset, (uint32_t)FANTASY_SPELL_COUNT);
     test_magic_report_field(report, &offset, spell_flags);

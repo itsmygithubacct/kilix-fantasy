@@ -50,7 +50,7 @@ COLLECTION_COUNTS = {
     "guest": 4,
     "command": 35,
     "effect": 14,
-    "spell": 24,
+    "spell": 32,
     "summon": 18,
     "gear": 168,
     "item": 80,
@@ -246,6 +246,20 @@ SPELL_RECORD_FIELDS = [
 FIELD_SPELL_EFFECTS = [
     "heal", "revive", "remove-status", "modify-resource", "escape",
 ]
+MAGIC_CATEGORY_COUNTS = {
+    "damage": 9,
+    "healing": 2,
+    "revival": 2,
+    "status-cure": 2,
+    "buff": 3,
+    "debuff": 2,
+    "instant": 2,
+    "drain": 2,
+    "percentage": 2,
+    "scan": 2,
+    "travel": 2,
+    "utility": 2,
+}
 ITEM_ROLE_COUNTS = {
     "recovery": 16,
     "attack": 20,
@@ -797,8 +811,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 28,
-            "rules contract version must be 28")
+    require(document["contract_version"] == 29,
+            "rules contract version must be 29")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1081,15 +1095,23 @@ def validate_rules(data: Any, campaign: Any | None = None,
     magic = require_keys(
         document["magic"],
         {
-            "spell_count", "record_fields", "negative_fixture_count",
-            "field_effects", "field_input_action", "animation_source",
-            "audio_source", "automatic_selection", "instant_execution_ticks",
-            "ordinary_execution_ticks",
+            "spell_count", "legacy_prefix_count",
+            "category_minimum_count", "category_counts",
+            "record_fields", "negative_fixture_count", "field_effects",
+            "field_input_action", "animation_source", "audio_source",
+            "automatic_selection", "instant_execution_ticks",
+            "ordinary_execution_ticks", "progress_persistence",
         },
         "magic contract",
     )
-    require(magic["spell_count"] == 24,
+    require(magic["spell_count"] == 32,
             "magic spell count differs from the frozen contract")
+    require(
+        magic["legacy_prefix_count"] == 24 and
+        magic["category_minimum_count"] == 2 and
+        magic["category_counts"] == MAGIC_CATEGORY_COUNTS,
+        "magic category breadth differs from the frozen contract",
+    )
     require_exact_list(magic["record_fields"], SPELL_RECORD_FIELDS,
                        "magic record fields")
     require(magic["negative_fixture_count"] == len(SPELL_RECORD_FIELDS),
@@ -1111,6 +1133,22 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "magic instant execution timing differs")
     require(magic["ordinary_execution_ticks"] == 4,
             "magic ordinary execution timing differs")
+    require(
+        magic["progress_persistence"] ==
+        "save-v12-reserved-tail-extension",
+        "magic progress persistence differs",
+    )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "FANTASY_SPELL_COUNT", r"([0-9]+)",
+            ) == magic["spell_count"] and
+            parse_define(
+                header_text,
+                "FANTASY_LEGACY_SPELL_COUNT", r"([0-9]+)",
+            ) == magic["legacy_prefix_count"],
+            "magic runtime spell constants differ",
+        )
     if campaign is not None:
         spells = campaign.get("spells")
         require(isinstance(spells, list) and
@@ -1137,6 +1175,20 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 if "field" in spell["flags"]
             }) == sorted(magic["field_effects"]),
             "campaign field spell effects differ from the magic contract",
+        )
+        category_counts = {
+            category: sum(
+                spell["category"] == category for spell in spells
+            )
+            for category in magic["category_counts"]
+        }
+        require(
+            category_counts == magic["category_counts"] and
+            all(
+                count >= magic["category_minimum_count"]
+                for count in category_counts.values()
+            ),
+            "campaign magic category breadth differs from the contract",
         )
 
     items_contract = require_keys(
@@ -2788,7 +2840,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         party_audit["report_bytes"] == 64 and
         party_audit["catalog_counts"] == {
             "gear": 168,
-            "spells": 24,
+            "spells": 32,
             "summons": 18,
             "signature_commands": 29,
         },
@@ -3348,8 +3400,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     require(save["version"] == 12, "current save version must be 12")
     require(save["payload_bytes"] == 8192,
             "current save payload must be 8192 bytes")
-    require(save["serialized_fields_bytes"] == 4321,
-            "serialized save fields must occupy 4321 bytes")
+    require(save["serialized_fields_bytes"] == 4441,
+            "serialized save fields must occupy 4441 bytes")
     require(save["byte_order"] == "little", "save byte order must be little")
     require(save["zero_reserved_bytes"] is True,
             "reserved save bytes must be zero")

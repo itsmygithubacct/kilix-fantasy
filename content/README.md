@@ -14,7 +14,9 @@ The version-12 schema requires:
 - stable signature commands that collectively cover every runtime behavior
   module, with bounded targets, elements, power, resources, flags, and input
   sequences;
-- exactly twenty-four spells with MP cost, power, element, effect, target,
+- exactly thirty-two spells, preserving the original twenty-four-record
+  prefix and providing at least two records in every retained category, with
+  MP cost, power, element, effect, target,
   condition, accuracy, duration, physical or magical flags, reflectability,
   field use, animation, audio, and automatic-use value;
 - exactly eighty stable goods with authored roles, consume/reusable/key

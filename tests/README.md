@@ -28,7 +28,7 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`1e5e7eca`. It covers all twelve runtime modes, including ordinary inventory,
+`df7e689a`. It covers all twelve runtime modes, including ordinary inventory,
 all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-six required domains must
@@ -46,7 +46,7 @@ menu on both devices, and the standalone render golden includes the populated
 inventory screen.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `86441c9b`. It freezes authored party-switch and map-transition
+against CRC `038159f8`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -116,7 +116,7 @@ of four render/animation sampling rates, five pause schedules, five message
 speeds, and three presentation modes. Manual pause, focus loss, and settings
 also freeze the complete serialized simulation state for sixteen host updates
 without discarding the active command context. The same test module runs the
-five-profile battle-speed matrix twice against CRC `a6c67a69`: readiness
+five-profile battle-speed matrix twice against CRC `d0c86d0d`: readiness
 pressure must increase strictly, Relaxed/manual/Wait controls must slow or stop
 it, and identical legal attacks plus XP, gil, item, active, reserve, and
 spell-learning rewards must survive every profile unchanged.
@@ -154,7 +154,7 @@ hybrid builds each execute deterministic battle actions across roster and
 save transitions.
 
 `test_loadout_safety.py` runs the 96-byte management audit twice against CRC
-`111793df`. It covers optimize, remove all, exact comparison, complete-loadout
+`2ed167bd`. It covers optimize, remove all, exact comparison, complete-loadout
 swap, authored/power/guard presets, and sorting through all twelve menu
 focuses. Its 384 full-stack property cases preserve gear totals, ordinary
 goods, protected records, stable roster identity, and personal progression;
@@ -163,20 +163,23 @@ active/reserve/scenario-party switching, semantic input, and byte-identical
 version-12 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `9bf792d9`. It freezes source-explained stats and XP to next level,
+CRC `3bb8774e`. It freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
 legacy page defaults, and byte-identical version-12 cursor persistence. The
-catalog walk covers all 168 gear records, 24 spells, 18 summons, 29 signatures,
+catalog walk covers all 168 gear records, 32 spells, 18 summons, 29 signatures,
 and ten command behaviors.
 
 `test_magic_contract.py` runs the authored spell contract twice against CRC
-`f9a26b36`. It freezes all 24 records and 16 fields, MP cost, power, element,
+`d659a0f4`. It freezes all 32 records, at least two records in each of twelve
+retained categories, all 16 fields, MP cost, power, element,
 targeting, accuracy hit and miss, condition application and removal,
-reflection, group effects, five representative field actions, authored
-animation and audio selection, highest-useful-value automatic selection, and
-one-tick instant versus four-tick ordinary execution.
+reflection, group effects, five representative field actions, all 32 unique
+animation indices, authored audio selection, highest-useful-value automatic
+selection, one-tick instant versus four-tick ordinary execution, zero-tail
+compatibility with earlier version-12 saves, and appended learning progress
+through bit 31.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
 against CRC `ba8ecbd1`. It freezes all eight condition families, six inspection
@@ -207,7 +210,7 @@ compiler and scale validator separately reject missing route pairs, duplicate
 zone bindings, duplicate layouts, mismatched roles, and unreachable anchors.
 
 `test_dungeon_kit.py` runs the Rootglass Relay audit twice against CRC
-`5f107341`. Its 64-byte report covers all eight authored interaction kinds,
+`80af7015`. Its 64-byte report covers all eight authored interaction kinds,
 exactly-once treasure and secret rewards, hidden prompt policy, door collision,
 switch and puzzle prerequisites, nonlethal hazards, locked and active one-way
 travel, the waystone checkpoint, resumable scripted boss, reusable recovery
@@ -314,7 +317,7 @@ the battle-settings panel. It also validates the packaged controls file and
 rejects malformed mappings or mappings that remove essential navigation.
 
 `test_campaign_routes.py` runs five Phase 6 route fixtures twice against CRC
-`fe006792`. They traverse the authored Wyrm aftermath, Lantern Cut,
+`20db2d18`. They traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
 order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
 Atlas mechanisms, confrontation, and postgame as minimum-active-party,

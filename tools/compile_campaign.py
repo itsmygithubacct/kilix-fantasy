@@ -18,7 +18,7 @@ MAX_ENEMIES = 3
 MAX_ACTIVE_PARTY = 4
 MAX_INVENTORY_ITEMS = 80
 MAX_GEAR = 168
-MAX_SPELLS = 24
+MAX_SPELLS = 32
 MAX_SUMMONS = 18
 MAX_SUMMON_SPELLS = 4
 MAX_SHOP_SLOTS = 256
@@ -380,6 +380,9 @@ EXPECTED_SPELL_IDS = [
     "spell.return", "spell.haste", "spell.slow", "spell.silence",
     "spell.sleep", "spell.drain", "spell.gravity", "spell.vanish",
     "spell.scan", "spell.waystep", "spell.aetherwell", "spell.regen",
+    "spell.rekindle", "spell.clearwater", "spell.stillpoint",
+    "spell.rootdraw", "spell.half-light", "spell.appraise",
+    "spell.hearthpath", "spell.deepwell",
 ]
 EXPECTED_LEGACY_GEAR_IDS = [
     "gear.bronze-blade", "gear.ash-staff", "gear.yew-rod",
@@ -724,6 +727,14 @@ def load_campaign(
             fail(f"spell {index} effect contract is invalid")
     if {spell["category"] for spell in spells} != SPELL_CATEGORIES:
         fail("spells must exercise every retained magic category")
+    category_counts = {
+        category: sum(
+            spell["category"] == category for spell in spells
+        )
+        for category in SPELL_CATEGORIES
+    }
+    if any(count < 2 for count in category_counts.values()):
+        fail("spells must provide two records per retained magic category")
 
     items = data.get("items")
     item_ids = [

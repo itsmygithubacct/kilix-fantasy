@@ -26,7 +26,7 @@ All primary content-scale targets and secondary scale goals are met.
   return shortcut to an encounter region, scripted boss, checkpoint, and
   recovery route. Step and action semantics, persistence, collision changes,
   safe relocation, and save/load continuation are data-driven.
-  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `5f107341`.
+  `--dungeon-kit-test` freezes the 64-byte runtime audit at CRC `80af7015`.
 - Lumen Crowned is the first reusable town template. Its five ordered roles
   bind a shop, paid inn, information board, progression-gated formation desk,
   and free waystone to authored map events and service records. Shops expose
@@ -114,7 +114,7 @@ All primary content-scale targets and secondary scale goals are met.
   battles, and all eleven cinematics. Its 128-byte report freezes all three
   worlds, all three endings, 25 version-12 save continuations, distinct
   scenario and Last Atlas orders, and durable postgame convergence at CRC
-  `fe006792`.
+  `20db2d18`.
 - Three optional Manyroad rule sequences compose the event and objective
   systems without special-case combat: the Open Ledger atomically stakes a
   witnessed purse before a rewardless duel, Seedvault Guard requires threats
@@ -163,7 +163,7 @@ All primary content-scale targets and secondary scale goals are met.
   scored presets, compatible complete-loadout swaps, and catalog/power/guard
   sorting. `--loadout-safety-test` runs 384 full-stack conservation cases plus
   rollback, departure, formation, multi-party, semantic-input, and version-12
-  persistence checks at CRC `111793df`.
+  persistence checks at CRC `2ed167bd`.
 - The Consent, Witness, and Revision keys and ten optional settlement
   covenant leaves live in protected semantic catalogs outside ordinary stacks,
   which are capped at 99. Acquisition is idempotent, consumes no inventory capacity,
@@ -183,9 +183,10 @@ All primary content-scale targets and secondary scale goals are met.
   opens a dedicated item inventory with owned counts and descriptions, while
   selected and queued battle items survive version-12 save, load, record, and
   replay.
-- Twenty-four spells cover elemental and non-elemental damage, recovery,
+- Thirty-two spells cover elemental and non-elemental damage, recovery,
   revival, condition removal, buffs and debuffs, drain, percentage damage,
-  scan, travel, and resource effects. Every record authors MP cost, power,
+  scan, travel, and resource effects, with at least two original records in
+  each of the twelve retained categories. Every record authors MP cost, power,
   element, target and effect modes, accuracy, condition behavior,
   reflectability, field use, animation, audio cue, and automatic-use value.
   Field-safe spells can heal, revive, remove conditions, restore MP, or return
@@ -193,7 +194,8 @@ All primary content-scale targets and secondary scale goals are met.
   useful spell in stable catalog order. The compiler rejection corpus covers
   every spell field, while `--magic-contract-test` freezes field casting,
   authored cues, reflection, accuracy, group targeting, instant timing, and
-  automatic selection at CRC `f9a26b36`. The runtime tracks innate,
+  automatic selection, all 32 unique animation indices, and zero-tail plus
+  extended version-12 learning persistence at CRC `d659a0f4`. The runtime tracks innate,
   equipment, command, permanently learned, and currently equipped summon
   sources independently. Eighteen summon/mentor entities grant per-character
   spell lessons and learning rates, additive level-up growth, and a
@@ -205,9 +207,9 @@ All primary content-scale targets and secondary scale goals are met.
   selection. The page cursor shares the retained menu-spell field with the
   equipment sort order; older spell-only cursors decode as catalog/loadout,
   while existing page cursors retain their page and spell.
-  `--party-information-test` audits all 168 gear records, 24 spells, 18
+  `--party-information-test` audits all 168 gear records, 32 spells, 18
   summons, and 29 signature commands in a deterministic 64-byte report at CRC
-  `9bf792d9`.
+  `3bb8774e`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -275,7 +277,7 @@ All primary content-scale targets and secondary scale goals are met.
   preserving the underlying command context. `--battle-speed-test` proves that
   all five profiles strictly order readiness pressure while leaving identical
   legal attacks, XP, gil, item, and active/reserve learning results at CRC
-  `a6c67a69`; the Relaxed setting, manual pause, and Wait mode expose
+  `d0c86d0d`; the Relaxed setting, manual pause, and Wait mode expose
   slow-or-stop pressure controls without altering formulas.
   `--battle-settings-test` freezes the five-entry controller-navigable
   settings panel at CRC `6636298b`: Wait/Active time mode, pause when an ally
@@ -336,13 +338,13 @@ All primary content-scale targets and secondary scale goals are met.
   require version 12 for new writes.
   `--save-boundary-test` freezes all twelve runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-six
-  required state domains at CRC `1e5e7eca`. Every case must
+  required state domains at CRC `df7e689a`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `86441c9b`. The Census of Rain now hands its
+  last-committed recovery at CRC `038159f8`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
@@ -354,7 +356,7 @@ All primary content-scale targets and secondary scale goals are met.
   It contains no network activity, timestamps, free text, file paths, or
   identity fields, and it is neither included in saves nor enabled by default.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
-  release gate at CRC `2cbe5cbf`.
+  release gate at CRC `ff6e98be`.
 - Semantic controls provide the same field, shop, formation, loadout,
   six-page party information, cinematic, Chronicle, system-menu, air-route,
   ordinary inventory, and ATB paths to keyboards and common controllers.
@@ -376,7 +378,7 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,202 stable IDs, including
+portable packages. The rules manifest freezes 1,210 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
@@ -384,7 +386,7 @@ The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
 The current audit meets all 17 primary targets, including 80 physical minor
 interiors, 48 weapons, 72
-defensive gear records, 48 relics, 80 goods, 30 shop inventories, 53 spells
+defensive gear records, 48 relics, 80 goods, 30 shop inventories, 61 spells
 and signature arts, 100 classified enemy records, 167 formations, and 26
 optional sequences; every enemy appears in combat, every
 formation is reachable from a region or authored event, every regional shop

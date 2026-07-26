@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (74, 9, 0),
+            (75, 8, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 1202)
+        self.assertEqual(report["stable_ids"], 1210)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 28)
+        self.assertEqual(report["contract_version"], 29)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -237,6 +237,12 @@ class ProfileContractTests(unittest.TestCase):
         rules["magic"]["field_effects"].remove("escape")
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "magic field effects"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["magic"]["category_counts"]["revival"] = 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "magic category breadth"
         ):
             self.validate(rules=rules)
         campaign = deepcopy(self.campaign)
