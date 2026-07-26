@@ -720,13 +720,11 @@ static game_input_outcome apply_system_menu(
 
         if (selected == 0)
             outcome.event = game_close_system_menu(game);
-        else if (selected == 1) {
-            (void)game_close_system_menu(game);
-            outcome.request = GAME_INPUT_REQUEST_SAVE;
-        } else if (selected == 2) {
-            (void)game_close_system_menu(game);
-            outcome.request = GAME_INPUT_REQUEST_LOAD;
-        } else if (selected == 3) {
+        else if (selected == 1)
+            outcome.event = game_open_save_browser(game, false);
+        else if (selected == 2)
+            outcome.event = game_open_save_browser(game, true);
+        else if (selected == 3) {
             (void)game_close_system_menu(game);
             outcome.event = game_open_inventory(game);
         } else if (selected == 4) {
@@ -748,6 +746,45 @@ static game_input_outcome apply_system_menu(
                action == GAME_INPUT_LOAD ||
                action == GAME_INPUT_QUIT) {
         (void)game_close_system_menu(game);
+        game->save_entry_cursor = 0;
+        outcome.request =
+            action == GAME_INPUT_SAVE ? GAME_INPUT_REQUEST_SAVE :
+            (action == GAME_INPUT_LOAD ? GAME_INPUT_REQUEST_LOAD :
+             GAME_INPUT_REQUEST_QUIT);
+    }
+    return outcome;
+}
+
+static game_input_outcome apply_save_browser(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+
+    if (action >= GAME_INPUT_UP && action <= GAME_INPUT_RIGHT) {
+        outcome.event = game_move_save_browser(
+            game, action == GAME_INPUT_UP ||
+                  action == GAME_INPUT_LEFT ? -1 : 1);
+    } else if (action == GAME_INPUT_CANCEL ||
+               action == GAME_INPUT_MENU) {
+        outcome.event = game_close_save_browser(game);
+    } else if (action == GAME_INPUT_CONFIRM) {
+        bool load = game->save_browser_load != 0;
+        if (game_accept_save_browser(game)) {
+            outcome.request = load ?
+                GAME_INPUT_REQUEST_LOAD : GAME_INPUT_REQUEST_SAVE;
+        } else {
+            outcome.event = GAME_EVENT_ERROR;
+        }
+    } else if (action == GAME_INPUT_ACCESSIBILITY) {
+        outcome.event = game_toggle_accessibility(game);
+    } else if (action == GAME_INPUT_SAVE ||
+               action == GAME_INPUT_LOAD ||
+               action == GAME_INPUT_QUIT) {
+        game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+        game->input_system_cursor = 0;
+        game->save_entry_cursor = 0;
         outcome.request =
             action == GAME_INPUT_SAVE ? GAME_INPUT_REQUEST_SAVE :
             (action == GAME_INPUT_LOAD ? GAME_INPUT_REQUEST_LOAD :
@@ -842,6 +879,9 @@ game_input_outcome game_input_apply(game_state *game,
         GAME_INPUT_OVERLAY_SYSTEM)
         return apply_system_menu(game, action);
     if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_SAVE_BROWSER)
+        return apply_save_browser(game, action);
+    if (game->input_system_open ==
         GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         return apply_battle_settings_menu(game, action);
     if (game->input_system_open ==
@@ -918,8 +958,10 @@ game_input_outcome game_input_apply(game_state *game,
         outcome.event = game_adjust_message_speed(
             game, action == GAME_INPUT_MESSAGE_DOWN ? -1 : 1);
     } else if (action == GAME_INPUT_SAVE) {
+        game->save_entry_cursor = 0;
         outcome.request = GAME_INPUT_REQUEST_SAVE;
     } else if (action == GAME_INPUT_LOAD) {
+        game->save_entry_cursor = 0;
         outcome.request = GAME_INPUT_REQUEST_LOAD;
     } else if (action == GAME_INPUT_QUIT) {
         outcome.request = GAME_INPUT_REQUEST_QUIT;
@@ -1086,8 +1128,16 @@ static bool input_action_walk(kittyin_device_kind device,
     (void)game_input_apply(&game, &action);
     action = test_action(GAME_INPUT_CONFIRM, device);
     outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        outcome.request != GAME_INPUT_REQUEST_NONE ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SAVE_BROWSER ||
+        game.save_browser_load != 0 ||
+        game.save_entry_cursor != 0)
+        return fail_input_test(
+            error, error_size, "manual save browser was unreachable");
+    outcome = game_input_apply(&game, &action);
     if (outcome.request != GAME_INPUT_REQUEST_SAVE ||
-        game.input_system_open != 0)
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE)
         return fail_input_test(
             error, error_size, "system menu save action was unreachable");
 

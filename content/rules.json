@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 29,
+  "contract_version": 30,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -2363,6 +2363,45 @@
     "byte_order": "little",
     "zero_reserved_bytes": true,
     "atomic_write_required": true,
+    "slot_system": {
+      "manual_slots": 3,
+      "entries": [
+        {"id": "manual-1", "filename": "slot-1.save", "role": "manual"},
+        {"id": "manual-2", "filename": "slot-2.save", "role": "manual"},
+        {"id": "manual-3", "filename": "slot-3.save", "role": "manual"},
+        {"id": "autosave", "filename": "autosave.save", "role": "autosave"},
+        {"id": "recovery", "filename": "recovery.save", "role": "recovery"}
+      ],
+      "storage_location_policy": "xdg-data-home-or-home-local-share-private-app-directory",
+      "manual_save_policy": "world-slot-browser-and-stable-boundary-slot-1-shortcut",
+      "preview_fields": [
+        "status",
+        "location",
+        "route",
+        "chapter",
+        "leader",
+        "level",
+        "playtime",
+        "steps"
+      ],
+      "preview_statuses": ["empty", "ready", "corrupt", "unavailable"],
+      "autosave_triggers": [
+        "save-point",
+        "rest",
+        "cinematic-start",
+        "cinematic-complete",
+        "clean-exit"
+      ],
+      "rotation": "previous-valid-autosave-to-recovery-before-atomic-commit",
+      "startup_order": ["autosave", "recovery", "legacy-campaign"],
+      "fallback_heals_autosave": true,
+      "legacy_filename": "campaign.save",
+      "payload_versions_accepted": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "checksum": "crc32",
+      "atomic_commit": "same-directory-temporary-fsync-rename-directory-fsync",
+      "failure_policy": "preserve-last-committed-entry",
+      "test_report_crc": "3eeace86"
+    },
     "legacy_payload_bytes": {
       "1": 40,
       "2": 160,

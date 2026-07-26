@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (75, 8, 0),
+            (76, 7, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1210)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 29)
+        self.assertEqual(report["contract_version"], 30)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -213,6 +213,18 @@ class ProfileContractTests(unittest.TestCase):
         rules["save"]["boundary_matrix"]["case_count"] = 18
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "save boundary case count"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["save"]["slot_system"]["manual_slots"] = 2
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "save slot system"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["save"]["slot_system"]["startup_order"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "save slot system"
         ):
             self.validate(rules=rules)
 

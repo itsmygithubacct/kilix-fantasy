@@ -315,6 +315,40 @@ SAVE_EVENT_RESUME_MODES = [
     "dialogue", "wait", "choice", "formation-service", "shop-service",
     "encounter", "cinematic",
 ]
+SAVE_SLOT_SYSTEM = {
+    "manual_slots": 3,
+    "entries": [
+        {"id": "manual-1", "filename": "slot-1.save", "role": "manual"},
+        {"id": "manual-2", "filename": "slot-2.save", "role": "manual"},
+        {"id": "manual-3", "filename": "slot-3.save", "role": "manual"},
+        {"id": "autosave", "filename": "autosave.save", "role": "autosave"},
+        {"id": "recovery", "filename": "recovery.save", "role": "recovery"},
+    ],
+    "storage_location_policy":
+        "xdg-data-home-or-home-local-share-private-app-directory",
+    "manual_save_policy":
+        "world-slot-browser-and-stable-boundary-slot-1-shortcut",
+    "preview_fields": [
+        "status", "location", "route", "chapter",
+        "leader", "level", "playtime", "steps",
+    ],
+    "preview_statuses": ["empty", "ready", "corrupt", "unavailable"],
+    "autosave_triggers": [
+        "save-point", "rest", "cinematic-start",
+        "cinematic-complete", "clean-exit",
+    ],
+    "rotation":
+        "previous-valid-autosave-to-recovery-before-atomic-commit",
+    "startup_order": ["autosave", "recovery", "legacy-campaign"],
+    "fallback_heals_autosave": True,
+    "legacy_filename": "campaign.save",
+    "payload_versions_accepted": list(range(1, 13)),
+    "checksum": "crc32",
+    "atomic_commit":
+        "same-directory-temporary-fsync-rename-directory-fsync",
+    "failure_policy": "preserve-last-committed-entry",
+    "test_report_crc": "3eeace86",
+}
 EVENT_SUSPENSION_BOUNDARIES = SAVE_EVENT_RESUME_MODES
 EVENT_TRANSITION_BOUNDARIES = [
     "party-switch", "map-transition",
@@ -811,8 +845,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 29,
-            "rules contract version must be 29")
+    require(document["contract_version"] == 30,
+            "rules contract version must be 30")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -3392,6 +3426,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         {
             "version", "payload_bytes", "serialized_fields_bytes", "byte_order",
             "zero_reserved_bytes", "atomic_write_required",
+            "slot_system",
             "legacy_payload_bytes", "stable_boundaries", "reserved_domains",
             "boundary_matrix",
         },
@@ -3407,6 +3442,10 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "reserved save bytes must be zero")
     require(save["atomic_write_required"] is True,
             "save writes must remain atomic")
+    require(
+        save["slot_system"] == SAVE_SLOT_SYSTEM,
+        "save slot system differs from the frozen contract",
+    )
     require(save["legacy_payload_bytes"] ==
             {
                 "1": 40, "2": 160, "3": 512, "4": 512,
@@ -3463,6 +3502,20 @@ def validate_rules(data: Any, campaign: Any | None = None,
         header_bytes = parse_define(header_text, "GAME_SAVE_BYTES", r"([0-9]+)u")
         require(header_bytes == save["payload_bytes"],
                 "GAME_SAVE_BYTES differs from the save contract")
+        manual_slots = parse_define(
+            header_text, "GAME_MANUAL_SAVE_SLOT_COUNT", r"([0-9]+)"
+        )
+        save_entries = parse_define(
+            header_text, "GAME_SAVE_ENTRY_COUNT", r"([0-9]+)"
+        )
+        require(
+            manual_slots == save["slot_system"]["manual_slots"],
+            "manual save slot count differs from the runtime constant",
+        )
+        require(
+            save_entries == len(save["slot_system"]["entries"]),
+            "save entry count differs from the runtime constant",
+        )
         reaction_depth = parse_define(
             header_text, "FANTASY_REACTION_DEPTH_LIMIT", r"([0-9]+)"
         )

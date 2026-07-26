@@ -106,6 +106,8 @@ the ten-entry presentation, encounter, scale, cue, timing, and independent
 audio-level settings contract,
 action resolution order, the weighted enemy-AI and coordination matrix, five
 special-sequence families, battle reward eligibility and defeat recovery,
+the three-manual-slot plus autosave/recovery storage policy and preview
+contract,
 the nine-category battle forecast/log/result explanation contract and its
 version-11-compatible encoding, effect and target vocabulary, bounded
 target/effect record schemas, the spell rendering, cue, field-use, timing, and

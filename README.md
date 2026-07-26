@@ -336,6 +336,17 @@ All primary content-scale targets and secondary scale goals are met.
   dispatcher explicitly migrates version 11 and every retained version 1–10
   format. Legacy 4 KiB saves remain readable, while the expanded catalogs
   require version 12 for new writes.
+  Storage exposes three manual slots plus separate autosave and recovery
+  entries. The save/load browser shows entry status, location, world route,
+  chapter, leader level, play time, and steps. Save points, rests, cinematic
+  boundaries, and clean exit update the autosave; a valid previous autosave is
+  committed to recovery first. Startup tries autosave, recovery, then the
+  legacy `campaign.save`, healing autosave after either fallback. Files live
+  in the platform user-data directory, use CRC-32 envelopes, and commit through
+  a same-directory temporary, durable flush, rename, and directory flush.
+  `--save-system-test DIR` freezes slot isolation, previews, rotation,
+  corruption fallback, legacy migration, and last-commit preservation under
+  simulated exhausted storage at CRC `3eeace86`.
   `--save-boundary-test` freezes all twelve runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-six
   required state domains at CRC `df7e689a`. Every case must
@@ -462,7 +473,7 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 31
+checksum/traversal rejection, byte-reproducible packaging, and 32
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
@@ -475,8 +486,8 @@ The graphics source inventory separately records all ten retained original
 project inputs and their lineage into the seven runtime atlases; source images
 remain outside portable packages.
 The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders 24 screen states including all six party-information pages,
-formation, cinematic, Chronicle, Protected Ledger, air routes, authored event,
+resources, renders 25 screen states including all six party-information pages,
+formation, cinematic, Chronicle, Protected Ledger, save previews, air routes, authored event,
 scripted cinematic, transformed world, two authored spell animations,
 high-contrast, and two missing-asset fallbacks, and enforces aggregate and
 standalone cinematic, loadout, and inventory goldens. Packages include approved
@@ -503,9 +514,11 @@ View/Menu/Home, L3/R3 arrangement:
 - Menus and story: D-pad navigation, A confirm/equip/trade/advance, X
   detail/spell/row, Y casts the selected field-safe spell, and B closes or
   applies the canonical scene skip. L3 cycles the six party-information pages
-  while loadout is open. The field system menu exposes the
-  ordinary Items inventory, Protected Ledger, save, load, accessibility, and
-  quit without requiring a keyboard. It also opens the persistent
+  while loadout is open. The field system menu exposes the ordinary Items
+  inventory, Protected Ledger, three-slot save browser, five-entry load
+  browser, accessibility, and quit without requiring a keyboard. Manual save
+  lists only the three player slots; load also lists autosave and recovery.
+  It also opens the persistent
   battle-settings panel. In either
   settings route, up/down selects an entry, left/right or A adjusts it, and B
   closes it. In Items, up/down selects an owned good, left/right selects an
@@ -522,8 +535,8 @@ View/Menu/Home, L3/R3 arrangement:
   unlocked, `I` opens party equipment, `C` opens recorded illustrated scenes,
   `H` cycles
   standard/high-contrast/reduced-motion presentation, `B` starts a local
-  encounter, F5 saves, F9 loads, Escape opens or backs out of the system menu,
-  and `Q` quits.
+  encounter, F5 quick-saves manual slot 1, F9 quick-loads manual slot 1,
+  Escape opens or backs out of the system menu, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,
   up/down switches among ready allies, `1` attacks, `2` casts/uses the
   selected job art, `3` uses a context-sensitive item on the selected ally,

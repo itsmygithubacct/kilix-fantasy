@@ -34,6 +34,10 @@
 #define GAME_SYSTEM_MENU_COUNT 8
 #define GAME_BATTLE_SETTING_COUNT 5
 #define GAME_SETTING_COUNT 10
+#define GAME_MANUAL_SAVE_SLOT_COUNT 3
+#define GAME_SAVE_ENTRY_COUNT 5
+#define GAME_SAVE_PREVIEW_LOCATION_CAPACITY 40
+#define GAME_SAVE_SYSTEM_REPORT_BYTES 128
 #define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
@@ -103,7 +107,7 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xfee7370a)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x4936f562)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xd427adc5)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
@@ -122,6 +126,7 @@
 #define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xd5b2a281)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xdf7e689a)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x038159f8)
+#define GAME_EXPECTED_SAVE_SYSTEM_CRC UINT32_C(0x3eeace86)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xd659a0f4)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xba8ecbd1)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x044046b6)
@@ -162,8 +167,24 @@ typedef enum game_input_overlay {
     GAME_INPUT_OVERLAY_SYSTEM = 1,
     GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2,
     GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3,
-    GAME_INPUT_OVERLAY_SETTINGS = 4
+    GAME_INPUT_OVERLAY_SETTINGS = 4,
+    GAME_INPUT_OVERLAY_SAVE_BROWSER = 5
 } game_input_overlay;
+
+typedef enum game_save_entry {
+    GAME_SAVE_ENTRY_MANUAL_1 = 0,
+    GAME_SAVE_ENTRY_MANUAL_2 = 1,
+    GAME_SAVE_ENTRY_MANUAL_3 = 2,
+    GAME_SAVE_ENTRY_AUTOSAVE = 3,
+    GAME_SAVE_ENTRY_RECOVERY = 4
+} game_save_entry;
+
+typedef enum game_save_preview_status {
+    GAME_SAVE_PREVIEW_EMPTY = 0,
+    GAME_SAVE_PREVIEW_VALID = 1,
+    GAME_SAVE_PREVIEW_CORRUPT = 2,
+    GAME_SAVE_PREVIEW_UNAVAILABLE = 3
+} game_save_preview_status;
 
 typedef enum fantasy_battle_setting {
     FANTASY_BATTLE_SETTING_TIME_MODE = 0,
@@ -1625,6 +1646,18 @@ typedef struct fantasy_telemetry {
     uint32_t observed_story_flags[FANTASY_STORY_FLAG_WORD_COUNT];
 } fantasy_telemetry;
 
+typedef struct game_save_preview {
+    game_save_preview_status status;
+    uint32_t tick;
+    uint32_t steps;
+    uint32_t payload_crc;
+    int quest_stage;
+    int leader_roster_id;
+    int leader_level;
+    fantasy_world_state world_state;
+    char location[GAME_SAVE_PREVIEW_LOCATION_CAPACITY];
+} game_save_preview;
+
 typedef struct game_state {
     int player_x;
     int player_y;
@@ -1675,6 +1708,9 @@ typedef struct game_state {
     int input_system_cursor;
     int input_settings_context;
     int input_turn_armed;
+    int save_browser_load;
+    int save_entry_cursor;
+    game_save_preview save_previews[GAME_SAVE_ENTRY_COUNT];
     int formation_cursor;
     int formation_slot;
     int active_party_group;
@@ -1926,6 +1962,12 @@ const char *game_system_menu_name(int index);
 game_event game_open_system_menu(game_state *game);
 game_event game_close_system_menu(game_state *game);
 game_event game_move_system_menu(game_state *game, int direction);
+const char *game_save_entry_name(int index);
+const char *game_save_preview_status_name(game_save_preview_status status);
+game_event game_open_save_browser(game_state *game, bool load);
+game_event game_close_save_browser(game_state *game);
+game_event game_move_save_browser(game_state *game, int direction);
+bool game_accept_save_browser(game_state *game);
 void game_battle_setting_label(
     const game_state *game, int index, char *text, size_t text_size);
 game_event game_open_battle_settings(game_state *game);

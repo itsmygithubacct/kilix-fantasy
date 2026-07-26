@@ -1363,6 +1363,83 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
         GAME_PROFILE.wall, 1);
 }
 
+static void draw_save_browser(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    sr_canvas *canvas, const game_state *game)
+{
+    static const char *const world_names[FANTASY_WORLD_STATE_COUNT] = {
+        "CROWNED", "OVERPRINT", "MANYROAD"
+    };
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    const game_save_preview *preview;
+    char line[72];
+    uint32_t minutes;
+    int entry_count;
+    int index;
+
+    entry_count = game->save_browser_load ?
+        GAME_SAVE_ENTRY_COUNT : GAME_MANUAL_SAVE_SLOT_COUNT;
+    preview = &game->save_previews[game->save_entry_cursor];
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){30, 14, 260, 212},
+        &style, NULL);
+    text_at(
+        canvas, view, 41.0f, 23.0f,
+        game->save_browser_load ? "LOAD CAMPAIGN" : "SAVE CAMPAIGN",
+        GAME_PROFILE.accent, 1);
+    for (index = 0; index < entry_count; ++index) {
+        (void)snprintf(
+            line, sizeof line, "%c %-14s %s",
+            index == game->save_entry_cursor ? '>' : ' ',
+            game_save_entry_name(index),
+            game_save_preview_status_name(
+                game->save_previews[index].status));
+        text_at(
+            canvas, view, 45.0f, 42.0f + (float)index * 17.0f,
+            line, index == game->save_entry_cursor ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    if (preview->status == GAME_SAVE_PREVIEW_VALID) {
+        minutes = preview->tick / UINT32_C(3600);
+        (void)snprintf(
+            line, sizeof line, "LOCATION: %.39s", preview->location);
+        text_at(canvas, view, 41.0f, 137.0f, line,
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "ROUTE: %s  CHAPTER: %d",
+            world_names[preview->world_state], preview->quest_stage);
+        text_at(canvas, view, 41.0f, 151.0f, line,
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "LEADER: %s  LEVEL: %d",
+            game_party_name(preview->leader_roster_id),
+            preview->leader_level);
+        text_at(canvas, view, 41.0f, 165.0f, line,
+                GAME_PROFILE.text, 1);
+        (void)snprintf(
+            line, sizeof line, "PLAY: %u:%02u  STEPS: %u",
+            minutes / UINT32_C(60), minutes % UINT32_C(60),
+            preview->steps);
+        text_at(canvas, view, 41.0f, 179.0f, line,
+                GAME_PROFILE.text, 1);
+    } else {
+        (void)snprintf(
+            line, sizeof line, "STATUS: %s",
+            game_save_preview_status_name(preview->status));
+        text_at(canvas, view, 41.0f, 151.0f, line,
+                preview->status == GAME_SAVE_PREVIEW_CORRUPT ?
+                GAME_PROFILE.hazard : GAME_PROFILE.text, 1);
+    }
+    text_at(
+        canvas, view, 41.0f, 207.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD CHOOSE  A CONFIRM  B BACK" :
+        "ARROWS CHOOSE  ENTER CONFIRM  ESC BACK",
+        GAME_PROFILE.wall, 1);
+}
+
 static void draw_battle_settings(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     sr_canvas *canvas, const game_state *game)
@@ -2168,6 +2245,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 GAME_PROFILE.text, 1);
     if (game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM)
         draw_system_menu(renderer, &ui_view, canvas, game);
+    else if (game->input_system_open ==
+             GAME_INPUT_OVERLAY_SAVE_BROWSER)
+        draw_save_browser(renderer, &ui_view, canvas, game);
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         draw_battle_settings(renderer, &ui_view, canvas, game);

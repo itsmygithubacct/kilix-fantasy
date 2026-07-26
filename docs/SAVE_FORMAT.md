@@ -5,6 +5,37 @@ explicit little-endian sequence of fixed-width fields followed by zeroed
 reserve space. The machine-readable policy, stable boundaries, and reserved
 domains are defined in `content/rules.json`.
 
+## Storage layer
+
+The payload format is shared by five independent entries:
+`slot-1.save`, `slot-2.save`, `slot-3.save`, `autosave.save`, and
+`recovery.save`. The system menu presents three destinations for manual saves
+and all five sources for loading. Valid previews expose location, world route,
+chapter, leader and level, play time, and steps; empty, corrupt, and
+unavailable entries remain distinguishable without replacing live state.
+
+State files resolve beneath `XDG_DATA_HOME/kilix-fantasy`, falling back to the
+private application directory under `~/.local/share`. Each entry uses a
+CRC-32 envelope. Writes create a mode-0600 temporary in the same directory,
+flush it, rename it over the selected entry, and flush the directory, so a
+failed write preserves the prior committed file.
+
+Save points, rests, cinematic start/completion, and clean exit update
+`autosave.save`. Before that commit, a valid prior autosave is atomically
+copied to `recovery.save`; missing or corrupt autosaves never replace a valid
+recovery. Startup loads autosave first, then recovery, then the former
+single-entry `campaign.save`. A recovery or legacy fallback is immediately
+written to autosave, while the original fallback remains intact. F5 and F9 are
+manual-slot-1 shortcuts; the field system menu selects any manual slot and can
+load autosave or recovery.
+
+`--save-system-test DIR` deterministically covers manual-slot isolation,
+preview metadata, autosave rotation, corruption fallback and healing, legacy
+migration, and preservation under simulated exhausted storage. Its 128-byte
+report is frozen at CRC `3eeace86`.
+
+## Payload versions
+
 - Version 12 (`KFTN`, 8192 bytes) stores a 4441-byte field sequence and
   requires the remaining 3751 bytes to be zero. Its first 4321 bytes retain
   the original version-12 sequence; a 120-byte tail stores eight appended

@@ -3,12 +3,28 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static kittyts_session terminal_session;
+
+static const char *const SAVE_ENTRY_FILENAMES[GAME_SAVE_ENTRY_COUNT] = {
+    "slot-1.save", "slot-2.save", "slot-3.save",
+    "autosave.save", "recovery.save"
+};
+
+typedef struct game_save_system {
+    kilixstate_store entries[GAME_SAVE_ENTRY_COUNT];
+    bool entry_ready[GAME_SAVE_ENTRY_COUNT];
+    kilixstate_store legacy;
+    bool legacy_ready;
+    bool ready;
+} game_save_system;
 
 static void play_event(game_audio *audio, const game_state *game,
                        game_event event)
@@ -23,15 +39,242 @@ static void play_authored_audio(game_audio *audio, game_state *game)
         game_audio_play(audio, (game_audio_cue)cue);
 }
 
-static bool init_state_store(kilixstate_store *store, const char *base)
+static bool init_state_store_named(
+    kilixstate_store *store, const char *base, const char *filename)
 {
     kilixstate_options options;
     kilixstate_options_init(&options);
     options.app_id = GAME_PROFILE.id;
-    options.filename = "campaign.save";
+    options.filename = filename;
     options.max_payload = GAME_SAVE_BYTES;
     options.base_directory = base;
     return kilixstate_store_init(store, &options) == KILIXSTATE_OK;
+}
+
+static bool init_state_store(kilixstate_store *store, const char *base)
+{
+    return init_state_store_named(store, base, "campaign.save");
+}
+
+static void game_save_system_close(game_save_system *system)
+{
+    int index;
+    if (!system) return;
+    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
+        if (system->entry_ready[index])
+            kilixstate_store_close(&system->entries[index]);
+        system->entry_ready[index] = false;
+    }
+    if (system->legacy_ready)
+        kilixstate_store_close(&system->legacy);
+    system->legacy_ready = false;
+    system->ready = false;
+}
+
+static bool game_save_system_init(
+    game_save_system *system, const char *base_directory)
+{
+    int index;
+    if (!system) return false;
+    (void)memset(system, 0, sizeof *system);
+    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
+        if (!init_state_store_named(
+                &system->entries[index], base_directory,
+                SAVE_ENTRY_FILENAMES[index])) {
+            game_save_system_close(system);
+            return false;
+        }
+        system->entry_ready[index] = true;
+    }
+    if (!init_state_store(&system->legacy, base_directory)) {
+        game_save_system_close(system);
+        return false;
+    }
+    system->legacy_ready = true;
+    system->ready = true;
+    return true;
+}
+
+static void game_save_preview_set(
+    game_save_preview *preview, game_save_preview_status status)
+{
+    if (!preview) return;
+    (void)memset(preview, 0, sizeof *preview);
+    preview->status = status;
+}
+
+static void game_save_system_refresh(
+    game_save_system *system, game_state *game)
+{
+    uint8_t payload[GAME_SAVE_BYTES];
+    int index;
+    if (!game) return;
+    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
+        game_save_preview *preview = &game->save_previews[index];
+        game_state loaded;
+        kilixstate_result result;
+        if (!system || !system->ready ||
+            !system->entry_ready[index]) {
+            game_save_preview_set(
+                preview, GAME_SAVE_PREVIEW_UNAVAILABLE);
+            continue;
+        }
+        game_init(&loaded);
+        result = game_load_store(&system->entries[index], &loaded);
+        if (result == KILIXSTATE_NOT_FOUND) {
+            game_save_preview_set(preview, GAME_SAVE_PREVIEW_EMPTY);
+            continue;
+        }
+        if (result != KILIXSTATE_OK) {
+            game_save_preview_set(
+                preview, result == KILIXSTATE_CORRUPT ?
+                GAME_SAVE_PREVIEW_CORRUPT :
+                GAME_SAVE_PREVIEW_UNAVAILABLE);
+            continue;
+        }
+        game_save_preview_set(preview, GAME_SAVE_PREVIEW_VALID);
+        preview->tick = loaded.tick;
+        preview->steps = loaded.steps;
+        preview->quest_stage = loaded.quest_stage;
+        preview->leader_roster_id = loaded.party[0].roster_id;
+        preview->leader_level = loaded.party[0].level;
+        preview->world_state = loaded.world_state;
+        (void)snprintf(
+            preview->location, sizeof preview->location, "%s",
+            game_zone_name(&loaded));
+        if (game_save_encode(&loaded, payload) != GAME_SAVE_BYTES) {
+            game_save_preview_set(
+                preview, GAME_SAVE_PREVIEW_CORRUPT);
+            continue;
+        }
+        preview->payload_crc =
+            kilixstate_crc32(payload, sizeof payload);
+    }
+}
+
+static kilixstate_result game_save_system_manual_save(
+    game_save_system *system, int entry, const game_state *game)
+{
+    if (!system || !system->ready)
+        return KILIXSTATE_NOT_INITIALIZED;
+    if (!game || entry < 0 ||
+        entry >= GAME_MANUAL_SAVE_SLOT_COUNT)
+        return KILIXSTATE_INVALID;
+    return game_save_store(&system->entries[entry], game);
+}
+
+static kilixstate_result game_save_system_load(
+    game_save_system *system, int entry, game_state *game)
+{
+    if (!system || !system->ready)
+        return KILIXSTATE_NOT_INITIALIZED;
+    if (!game || entry < 0 || entry >= GAME_SAVE_ENTRY_COUNT)
+        return KILIXSTATE_INVALID;
+    return game_load_store(&system->entries[entry], game);
+}
+
+static bool game_save_snapshot(
+    const game_state *game, game_state *snapshot)
+{
+    if (!game || !snapshot) return false;
+    *snapshot = *game;
+    if (snapshot->input_system_open ==
+        GAME_INPUT_OVERLAY_SAVE_BROWSER) {
+        (void)game_close_save_browser(snapshot);
+    }
+    if (snapshot->input_system_open == GAME_INPUT_OVERLAY_SYSTEM) {
+        (void)game_close_system_menu(snapshot);
+    } else if (snapshot->input_system_open ==
+               GAME_INPUT_OVERLAY_BATTLE_SETTINGS) {
+        (void)game_close_battle_settings(snapshot);
+    } else if (snapshot->input_system_open ==
+               GAME_INPUT_OVERLAY_SETTINGS) {
+        (void)game_close_settings(snapshot);
+    } else if (snapshot->input_system_open ==
+               GAME_INPUT_OVERLAY_AIR_DESTINATIONS) {
+        (void)game_close_air_destinations(snapshot);
+    }
+    return snapshot->input_system_open == GAME_INPUT_OVERLAY_NONE &&
+           game_validate(snapshot, NULL, 0u);
+}
+
+static kilixstate_result game_save_system_autosave(
+    game_save_system *system, const game_state *game)
+{
+    game_state previous;
+    game_state snapshot;
+    kilixstate_result loaded;
+    kilixstate_result saved;
+    if (!system || !system->ready)
+        return KILIXSTATE_NOT_INITIALIZED;
+    if (!game_save_snapshot(game, &snapshot))
+        return KILIXSTATE_INVALID;
+    game_init(&previous);
+    loaded = game_load_store(
+        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], &previous);
+    if (loaded == KILIXSTATE_OK) {
+        saved = game_save_store(
+            &system->entries[GAME_SAVE_ENTRY_RECOVERY], &previous);
+        if (saved != KILIXSTATE_OK) return saved;
+    }
+    return game_save_store(
+        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], &snapshot);
+}
+
+static kilixstate_result game_save_system_startup_load(
+    game_save_system *system, game_state *game)
+{
+    kilixstate_result autosave_result;
+    kilixstate_result recovery_result;
+    kilixstate_result legacy_result;
+    if (!system || !system->ready || !game)
+        return KILIXSTATE_NOT_INITIALIZED;
+    autosave_result = game_load_store(
+        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
+    if (autosave_result == KILIXSTATE_OK) {
+        game_save_system_refresh(system, game);
+        return KILIXSTATE_OK;
+    }
+    recovery_result = game_load_store(
+        &system->entries[GAME_SAVE_ENTRY_RECOVERY], game);
+    if (recovery_result == KILIXSTATE_OK) {
+        (void)game_save_store(
+            &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
+        game_save_system_refresh(system, game);
+        return KILIXSTATE_OK;
+    }
+    legacy_result = game_load_store(&system->legacy, game);
+    if (legacy_result == KILIXSTATE_OK) {
+        (void)game_save_store(
+            &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
+        game_save_system_refresh(system, game);
+        return KILIXSTATE_OK;
+    }
+    game_save_system_refresh(system, game);
+    if (autosave_result != KILIXSTATE_NOT_FOUND)
+        return autosave_result;
+    if (recovery_result != KILIXSTATE_NOT_FOUND)
+        return recovery_result;
+    return legacy_result;
+}
+
+static bool game_save_system_remove_all(game_save_system *system)
+{
+    kilixstate_result result;
+    bool success = true;
+    int index;
+    if (!system || !system->ready) return false;
+    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
+        result = kilixstate_remove(&system->entries[index]);
+        if (result != KILIXSTATE_OK &&
+            result != KILIXSTATE_NOT_FOUND)
+            success = false;
+    }
+    result = kilixstate_remove(&system->legacy);
+    if (result != KILIXSTATE_OK &&
+        result != KILIXSTATE_NOT_FOUND)
+        success = false;
+    return success;
 }
 
 static int selftest(void)
@@ -981,12 +1224,386 @@ static void store_hash(uint8_t bytes[4], uint32_t value)
     bytes[3] = (uint8_t)(value >> 24);
 }
 
+static bool append_report_word(
+    uint8_t *report, size_t capacity, size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset > capacity ||
+        capacity - *offset < 4u)
+        return false;
+    store_hash(report + *offset, value);
+    *offset += 4u;
+    return true;
+}
+
+static bool corrupt_save_entry(
+    game_save_system *system, game_save_entry entry)
+{
+    char path[KILIXSTATE_PATH_CAPACITY];
+    FILE *stream;
+    int byte;
+    bool success = true;
+    if (!system || !system->ready ||
+        entry < GAME_SAVE_ENTRY_MANUAL_1 ||
+        entry > GAME_SAVE_ENTRY_RECOVERY ||
+        kilixstate_store_path(
+            &system->entries[entry], path, sizeof path) != KILIXSTATE_OK)
+        return false;
+    stream = fopen(path, "r+b");
+    if (!stream) return false;
+    if (fseek(stream, -1L, SEEK_END) != 0 ||
+        (byte = fgetc(stream)) == EOF ||
+        fseek(stream, -1L, SEEK_END) != 0 ||
+        fputc(byte ^ 0x80, stream) == EOF ||
+        fflush(stream) != 0 ||
+        fsync(fileno(stream)) != 0)
+        success = false;
+    if (fclose(stream) != 0) success = false;
+    return success;
+}
+
+static bool simulate_storage_exhaustion(
+    game_save_system *system, const game_state *candidate)
+{
+    pid_t child;
+    pid_t waited;
+    int status;
+    if (!system || !candidate) return false;
+    child = fork();
+    if (child < 0) return false;
+    if (child == 0) {
+        struct rlimit limit = {0, 0};
+        kilixstate_result result;
+        if (signal(SIGXFSZ, SIG_IGN) == SIG_ERR ||
+            setrlimit(RLIMIT_FSIZE, &limit) != 0)
+            _exit(2);
+        result = game_save_system_autosave(system, candidate);
+        _exit(result == KILIXSTATE_IO_ERROR ? 0 : 3);
+    }
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    return waited == child &&
+           WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+static int save_system_test(const char *base_directory)
+{
+    game_save_system system;
+    game_state manual[GAME_MANUAL_SAVE_SLOT_COUNT];
+    game_state autosave_a;
+    game_state autosave_b;
+    game_state capacity_candidate;
+    game_state legacy;
+    game_state loaded;
+    game_state ui;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[GAME_SAVE_SYSTEM_REPORT_BYTES] = {0};
+    size_t report_offset = 0u;
+    kilixstate_result result;
+    const char *failure = NULL;
+    uint32_t hash;
+    uint32_t version;
+    int index;
+
+    if (!base_directory || base_directory[0] != '/' ||
+        !game_save_system_init(&system, base_directory)) {
+        (void)fprintf(
+            stderr, "FAIL save-system: state store initialization\n");
+        return EXIT_FAILURE;
+    }
+    if (!game_save_system_remove_all(&system)) {
+        failure = "initial cleanup failed";
+        goto failed;
+    }
+    for (index = 0; index < GAME_MANUAL_SAVE_SLOT_COUNT; ++index) {
+        game_init(&manual[index]);
+        manual[index].gil = 110 + index;
+        manual[index].quest_stage = index + 1;
+        manual[index].tick =
+            (uint32_t)(index + 1) * UINT32_C(3600);
+        manual[index].steps = (uint32_t)(20 + index);
+        if (!game_validate(&manual[index], NULL, 0u) ||
+            game_save_system_manual_save(
+                &system, index, &manual[index]) != KILIXSTATE_OK) {
+            failure = "manual slot write failed";
+            goto failed;
+        }
+    }
+    game_init(&ui);
+    game_save_system_refresh(&system, &ui);
+    if (!game_validate(&ui, NULL, 0u) ||
+        game_save_encode(&manual[0], payload) != GAME_SAVE_BYTES) {
+        failure = "manual preview state was invalid";
+        goto failed;
+    }
+    version = (uint32_t)payload[4] |
+              (uint32_t)payload[5] << 8u |
+              (uint32_t)payload[6] << 16u |
+              (uint32_t)payload[7] << 24u;
+    if (!append_report_word(
+            report, sizeof report, &report_offset,
+            GAME_MANUAL_SAVE_SLOT_COUNT) ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            GAME_SAVE_ENTRY_COUNT) ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            GAME_SAVE_BYTES) ||
+        !append_report_word(
+            report, sizeof report, &report_offset, version)) {
+        failure = "manual report header overflowed";
+        goto failed;
+    }
+    for (index = 0; index < GAME_MANUAL_SAVE_SLOT_COUNT; ++index) {
+        const game_save_preview *preview =
+            &ui.save_previews[index];
+        game_init(&loaded);
+        if (preview->status != GAME_SAVE_PREVIEW_VALID ||
+            preview->tick != manual[index].tick ||
+            preview->steps != manual[index].steps ||
+            preview->quest_stage != manual[index].quest_stage ||
+            preview->leader_roster_id !=
+                manual[index].party[0].roster_id ||
+            preview->leader_level != manual[index].party[0].level ||
+            preview->world_state != manual[index].world_state ||
+            strcmp(
+                preview->location,
+                game_zone_name(&manual[index])) != 0 ||
+            game_save_system_load(
+                &system, index, &loaded) != KILIXSTATE_OK ||
+            loaded.gil != manual[index].gil ||
+            loaded.tick != manual[index].tick ||
+            loaded.quest_stage != manual[index].quest_stage) {
+            failure = "manual slot isolation or preview diverged";
+            goto failed;
+        }
+        if (!append_report_word(
+                report, sizeof report, &report_offset,
+                (uint32_t)preview->status) ||
+            !append_report_word(
+                report, sizeof report, &report_offset,
+                preview->tick) ||
+            !append_report_word(
+                report, sizeof report, &report_offset,
+                preview->steps) ||
+            !append_report_word(
+                report, sizeof report, &report_offset,
+                (uint32_t)preview->quest_stage) ||
+            !append_report_word(
+                report, sizeof report, &report_offset,
+                preview->payload_crc) ||
+            !append_report_word(
+                report, sizeof report, &report_offset,
+                (uint32_t)loaded.gil)) {
+            failure = "manual report overflowed";
+            goto failed;
+        }
+    }
+    if (game_open_system_menu(&ui) != GAME_EVENT_MENU ||
+        game_open_save_browser(&ui, true) != GAME_EVENT_MENU ||
+        game_move_save_browser(&ui, -1) != GAME_EVENT_CONFIRM ||
+        ui.save_entry_cursor != GAME_SAVE_ENTRY_RECOVERY ||
+        game_close_save_browser(&ui) != GAME_EVENT_MENU ||
+        ui.input_system_open != GAME_INPUT_OVERLAY_SYSTEM ||
+        game_close_system_menu(&ui) != GAME_EVENT_MENU ||
+        game_open_system_menu(&ui) != GAME_EVENT_MENU ||
+        game_open_save_browser(&ui, false) != GAME_EVENT_MENU ||
+        game_move_save_browser(&ui, -1) != GAME_EVENT_CONFIRM ||
+        ui.save_entry_cursor != GAME_SAVE_ENTRY_MANUAL_3 ||
+        !game_accept_save_browser(&ui) ||
+        ui.input_system_open != GAME_INPUT_OVERLAY_NONE) {
+        failure = "save browser policy diverged";
+        goto failed;
+    }
+
+    game_init(&autosave_a);
+    autosave_a.gil = 701;
+    autosave_a.quest_stage = 7;
+    autosave_a.tick = UINT32_C(7200);
+    game_init(&autosave_b);
+    autosave_b.gil = 702;
+    autosave_b.quest_stage = 8;
+    autosave_b.tick = UINT32_C(14400);
+    if (game_save_system_autosave(
+            &system, &autosave_a) != KILIXSTATE_OK ||
+        game_save_system_autosave(
+            &system, &autosave_b) != KILIXSTATE_OK) {
+        failure = "autosave rotation failed";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &system, GAME_SAVE_ENTRY_AUTOSAVE,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_b.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "autosave did not retain the newest state";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &system, GAME_SAVE_ENTRY_RECOVERY,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_a.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "recovery did not retain the prior autosave";
+        goto failed;
+    }
+    if (!corrupt_save_entry(
+            &system, GAME_SAVE_ENTRY_AUTOSAVE)) {
+        failure = "autosave corruption fixture failed";
+        goto failed;
+    }
+    game_save_system_refresh(&system, &ui);
+    if (ui.save_previews[GAME_SAVE_ENTRY_AUTOSAVE].status !=
+            GAME_SAVE_PREVIEW_CORRUPT ||
+        ui.save_previews[GAME_SAVE_ENTRY_RECOVERY].status !=
+            GAME_SAVE_PREVIEW_VALID ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)ui.save_previews[
+                GAME_SAVE_ENTRY_AUTOSAVE].status)) {
+        failure = "corrupt autosave preview was not isolated";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_startup_load(
+            &system, &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_a.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "startup recovery fallback failed";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &system, GAME_SAVE_ENTRY_AUTOSAVE,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_a.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "recovery did not heal autosave";
+        goto failed;
+    }
+
+    game_init(&capacity_candidate);
+    capacity_candidate.gil = 703;
+    capacity_candidate.quest_stage = 9;
+    capacity_candidate.tick = UINT32_C(21600);
+    if (!simulate_storage_exhaustion(
+            &system, &capacity_candidate) ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)KILIXSTATE_IO_ERROR)) {
+        failure = "capacity failure simulation diverged";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &system, GAME_SAVE_ENTRY_AUTOSAVE,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != autosave_a.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "capacity failure replaced committed autosave";
+        goto failed;
+    }
+
+    result = kilixstate_remove(
+        &system.entries[GAME_SAVE_ENTRY_AUTOSAVE]);
+    if (result != KILIXSTATE_OK &&
+        result != KILIXSTATE_NOT_FOUND) {
+        failure = "autosave reset failed";
+        goto failed;
+    }
+    result = kilixstate_remove(
+        &system.entries[GAME_SAVE_ENTRY_RECOVERY]);
+    if (result != KILIXSTATE_OK &&
+        result != KILIXSTATE_NOT_FOUND) {
+        failure = "recovery reset failed";
+        goto failed;
+    }
+    result = kilixstate_remove(&system.legacy);
+    if (result != KILIXSTATE_OK &&
+        result != KILIXSTATE_NOT_FOUND) {
+        failure = "legacy reset failed";
+        goto failed;
+    }
+    game_init(&legacy);
+    legacy.gil = 904;
+    legacy.quest_stage = 10;
+    legacy.tick = UINT32_C(28800);
+    if (game_save_store(&system.legacy, &legacy) != KILIXSTATE_OK) {
+        failure = "legacy campaign write failed";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_startup_load(
+            &system, &loaded) != KILIXSTATE_OK ||
+        loaded.gil != legacy.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil)) {
+        failure = "legacy campaign migration failed";
+        goto failed;
+    }
+    game_init(&loaded);
+    if (game_save_system_load(
+            &system, GAME_SAVE_ENTRY_AUTOSAVE,
+            &loaded) != KILIXSTATE_OK ||
+        loaded.gil != legacy.gil ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            (uint32_t)loaded.gil) ||
+        !append_report_word(
+            report, sizeof report, &report_offset,
+            UINT32_C(0xff)) ||
+        report_offset != sizeof report) {
+        failure = "legacy autosave migration or report diverged";
+        goto failed;
+    }
+    hash = kilixstate_crc32(report, sizeof report);
+    if (hash != GAME_EXPECTED_SAVE_SYSTEM_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL save-system hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_SAVE_SYSTEM_CRC, hash);
+        failure = NULL;
+        goto failed;
+    }
+    if (!game_save_system_remove_all(&system)) {
+        failure = "final cleanup failed";
+        goto failed;
+    }
+    game_save_system_close(&system);
+    (void)printf(
+        "PASS save-system game=%s manual=3 entries=5 "
+        "autosave=rotate recovery=fallback legacy=migrated "
+        "capacity=preserved hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+
+failed:
+    (void)game_save_system_remove_all(&system);
+    game_save_system_close(&system);
+    if (failure)
+        (void)fprintf(stderr, "FAIL save-system: %s\n", failure);
+    return EXIT_FAILURE;
+}
+
 static int graphics_test(void)
 {
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[96];
+    uint8_t scene_hashes[100];
     uint32_t hash;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
@@ -1227,6 +1844,34 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 92u, hash);
 
+    game_init(&game);
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].status =
+        GAME_SAVE_PREVIEW_VALID;
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].tick =
+        UINT32_C(216000);
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].steps =
+        UINT32_C(1842);
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].payload_crc =
+        UINT32_C(0x3eeace86);
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].quest_stage = 7;
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].leader_roster_id =
+        FANTASY_ROSTER_ARDEN;
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].leader_level = 18;
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].world_state =
+        FANTASY_WORLD_OVERPRINT;
+    (void)snprintf(
+        game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].location,
+        sizeof game.save_previews[GAME_SAVE_ENTRY_MANUAL_1].location,
+        "Lumen Hearth");
+    game.save_previews[GAME_SAVE_ENTRY_MANUAL_3].status =
+        GAME_SAVE_PREVIEW_CORRUPT;
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_save_browser(&game, true) != GAME_EVENT_MENU ||
+        !game_validate(&game, NULL, 0u) ||
+        !render_scene_hash(&renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 96u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -1237,7 +1882,7 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=24 enemy-mappings=%d "
+                 "cinematics=%d scenes=25 enemy-mappings=%d "
                  "fallback-scenes=2 crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
@@ -1259,32 +1904,56 @@ static void set_status(game_state *game, const char *prefix,
 
 static void handle_input_action(const kittyin_action_event *action,
                                 game_state *game, game_audio *audio,
-                                kilixstate_store *store, bool store_ready)
+                                game_save_system *save_system)
 {
+    char status_prefix[48];
+    bool save_browser_was_open =
+        game->input_system_open ==
+            GAME_INPUT_OVERLAY_SAVE_BROWSER;
     bool explicit_save = false;
     game_input_outcome outcome = game_input_apply(game, action);
     game_event result = outcome.event;
 
+    if (save_system && !save_browser_was_open &&
+        game->input_system_open ==
+            GAME_INPUT_OVERLAY_SAVE_BROWSER)
+        game_save_system_refresh(save_system, game);
     if (outcome.request == GAME_INPUT_REQUEST_QUIT) {
         game->quit = true;
         return;
     }
     if (outcome.request == GAME_INPUT_REQUEST_SAVE) {
-        kilixstate_result saved = store_ready ?
-            game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+        int entry = game->save_entry_cursor;
+        kilixstate_result saved = game_save_system_manual_save(
+            save_system, entry, game);
         explicit_save = true;
-        set_status(game, "Save", saved);
+        if (save_system && save_system->ready)
+            game_save_system_refresh(save_system, game);
+        (void)snprintf(
+            status_prefix, sizeof status_prefix, "Save %s",
+            game_save_entry_name(entry));
+        set_status(game, status_prefix, saved);
         result = saved == KILIXSTATE_OK ? GAME_EVENT_SAVE : GAME_EVENT_ERROR;
     } else if (outcome.request == GAME_INPUT_REQUEST_LOAD) {
-        kilixstate_result loaded = store_ready ?
-            game_load_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+        int entry = game->save_entry_cursor;
+        kilixstate_result loaded = game_save_system_load(
+            save_system, entry, game);
         if (loaded != KILIXSTATE_OK) {
-            set_status(game, "Load", loaded);
+            (void)snprintf(
+                status_prefix, sizeof status_prefix, "Load %s",
+                game_save_entry_name(entry));
+            set_status(game, status_prefix, loaded);
             result = GAME_EVENT_ERROR;
         } else {
+            game->save_browser_load = 1;
+            game->save_entry_cursor = entry;
             game_set_prompt_device(
                 game, action->device == KITTYIN_DEVICE_GAMEPAD ?
                 GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
+            game_save_system_refresh(save_system, game);
+            (void)snprintf(
+                game->message, sizeof game->message, "Loaded %s.",
+                game_save_entry_name(entry));
             result = GAME_EVENT_CONFIRM;
         }
     }
@@ -1292,10 +1961,12 @@ static void handle_input_action(const kittyin_action_event *action,
          result == GAME_EVENT_CINEMATIC_START ||
          result == GAME_EVENT_CINEMATIC_COMPLETE) &&
         !explicit_save) {
-        kilixstate_result saved = store_ready ?
-            game_save_store(store, game) : KILIXSTATE_NOT_INITIALIZED;
+        kilixstate_result saved =
+            game_save_system_autosave(save_system, game);
+        if (save_system && save_system->ready)
+            game_save_system_refresh(save_system, game);
         if (saved != KILIXSTATE_OK) {
-            set_status(game, "Checkpoint", saved);
+            set_status(game, "Autosave", saved);
             result = GAME_EVENT_ERROR;
         }
     }
@@ -1306,14 +1977,13 @@ static void handle_input_action(const kittyin_action_event *action,
 static void handle_input_actions(const kittyin_action_event *actions,
                                  size_t count, game_state *game,
                                  game_audio *audio,
-                                 kilixstate_store *store,
-                                 bool store_ready)
+                                 game_save_system *save_system)
 {
     size_t index;
 
     for (index = 0u; index < count && !game->quit; ++index)
         handle_input_action(
-            actions + index, game, audio, store, store_ready);
+            actions + index, game, audio, save_system);
 }
 
 static bool store_prompt_pair(ki_td_soft_renderer *renderer,
@@ -1668,14 +2338,14 @@ static int run_interactive(const char *telemetry_path,
     kittyts_options terminal_options;
     kilix_game_clock clock;
     kilix_game_signal_scope signals = {0};
-    kilixstate_store store;
+    game_save_system save_system;
     ki_td_soft_renderer renderer = {0};
     game_audio audio;
     game_graphics graphics = {0};
     game_input input;
     game_state game;
     char input_error[160];
-    bool store_ready;
+    bool save_system_ready;
     bool failed = false;
     int width;
     int height;
@@ -1694,8 +2364,11 @@ static int run_interactive(const char *telemetry_path,
         game_input_shutdown(&input);
         return EXIT_FAILURE;
     }
-    store_ready = init_state_store(&store, NULL);
-    if (store_ready) (void)game_load_store(&store, &game);
+    save_system_ready = game_save_system_init(&save_system, NULL);
+    if (save_system_ready)
+        (void)game_save_system_startup_load(&save_system, &game);
+    else
+        game_save_system_refresh(&save_system, &game);
     (void)game_audio_init(&audio, true);
     (void)game_audio_sync_world(&audio, &game);
     (void)game_graphics_init(&graphics, ".");
@@ -1713,7 +2386,7 @@ static int run_interactive(const char *telemetry_path,
                       GAME_PROFILE.id, strerror(errno));
         game_audio_shutdown(&audio);
         game_graphics_shutdown(&graphics);
-        if (store_ready) kilixstate_store_close(&store);
+        if (save_system_ready) game_save_system_close(&save_system);
         game_input_shutdown(&input);
         return EXIT_FAILURE;
     }
@@ -1722,7 +2395,7 @@ static int run_interactive(const char *telemetry_path,
         kittyts_stop(&terminal_session);
         game_audio_shutdown(&audio);
         game_graphics_shutdown(&graphics);
-        if (store_ready) kilixstate_store_close(&store);
+        if (save_system_ready) game_save_system_close(&save_system);
         game_input_shutdown(&input);
         return EXIT_FAILURE;
     }
@@ -1768,7 +2441,7 @@ static int run_interactive(const char *telemetry_path,
                     GAME_INPUT_EVENT_CAPACITY);
                 handle_input_actions(
                     actions, action_count, &game, &audio,
-                    &store, store_ready);
+                    &save_system);
             } else if (input_event.kind == KITTYIN_EVENT_FOCUS) {
                 game_set_focus(&game, input_event.data.focus.focused);
                 if (!input_event.data.focus.focused) {
@@ -1776,7 +2449,7 @@ static int run_interactive(const char *telemetry_path,
                         &input, actions, GAME_INPUT_EVENT_CAPACITY);
                     handle_input_actions(
                         actions, action_count, &game, &audio,
-                        &store, store_ready);
+                        &save_system);
                 }
             }
         }
@@ -1798,7 +2471,7 @@ static int run_interactive(const char *telemetry_path,
                 &game, game_input_prompt_device(&input));
             handle_input_actions(
                 actions, action_count, &game, &audio,
-                &store, store_ready);
+                &save_system);
         }
         for (step = 0u; step < frame.steps; ++step) {
             game_event pending;
@@ -1827,7 +2500,8 @@ static int run_interactive(const char *telemetry_path,
             kilix_game_monotonic_ns() + INT64_C(2000000));
     }
 
-    if (store_ready) (void)game_save_store(&store, &game);
+    if (save_system_ready)
+        (void)game_save_system_autosave(&save_system, &game);
     if (telemetry_path) {
         char report[GAME_TELEMETRY_REPORT_CAPACITY];
         size_t report_size =
@@ -1845,7 +2519,7 @@ static int run_interactive(const char *telemetry_path,
     ki_td_soft_renderer_destroy(&renderer);
     game_audio_shutdown(&audio);
     game_graphics_shutdown(&graphics);
-    if (store_ready) kilixstate_store_close(&store);
+    if (save_system_ready) game_save_system_close(&save_system);
     game_input_shutdown(&input);
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
@@ -1861,7 +2535,8 @@ static void usage(const char *program)
         "--action-lifecycle-test | --resolution-priority-test | "
         "--enemy-ai-test | --cadence-test | "
         "--battle-speed-test | --battle-settings-test | --settings-test | "
-        "--save-boundary-test | --event-boundary-test DIR | "
+        "--save-boundary-test | --save-system-test DIR | "
+        "--event-boundary-test DIR | "
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
         "--interior-test | "
@@ -1918,6 +2593,8 @@ int main(int argc, char **argv)
         return settings_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
         return save_boundary_test();
+    if (argc == 3 && strcmp(argv[1], "--save-system-test") == 0)
+        return save_system_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--event-boundary-test") == 0)
         return event_boundary_test(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--magic-contract-test") == 0)

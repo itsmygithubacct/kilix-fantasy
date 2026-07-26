@@ -22,6 +22,7 @@ def main() -> int:
         binary = root / "kilix-fantasy"
         binary.chmod(0o755)
         (root / "event-boundary-test").mkdir()
+        (root / "save-system-test").mkdir()
         for arguments in (
             ("--version",),
             ("--selftest",),
@@ -41,6 +42,10 @@ def main() -> int:
             ("--battle-settings-test",),
             ("--settings-test",),
             ("--save-boundary-test",),
+            (
+                "--save-system-test",
+                str(root / "save-system-test"),
+            ),
             (
                 "--event-boundary-test",
                 str(root / "event-boundary-test"),
@@ -76,7 +81,7 @@ def main() -> int:
                 stdout=subprocess.DEVNULL,
             )
     print(
-        "PASS package runtime version=1 simulation=31 controls=1 telemetry=1 "
+        "PASS package runtime version=1 simulation=32 controls=1 telemetry=1 "
         "audio=2 graphics=1 render=2"
     )
     return 0

@@ -36,6 +36,12 @@ round-trip byte-identically, including nondefault roster/multi-party,
 equipment, magic, RNG, transformed-world, vehicle, encounter, action, event
 VM, story, checkpoint, settings, and settled air-travel markers; source and
 restored states then advance through the next transition in lockstep.
+The same module runs the five-entry storage matrix twice against CRC
+`3eeace86`. It verifies three isolated manual slots and their previews,
+valid-only autosave rotation, corrupt-autosave recovery and healing,
+`campaign.save` migration, and preservation of the last committed entry when
+the next write runs under simulated exhausted storage. Argument tests reject
+missing, extra, and relative storage roots.
 
 The in-process genre test audits all 80 goods, their exact eight-role and
 three-policy distributions, 71 commercial bindings, field group recovery,
@@ -334,7 +340,7 @@ equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
 transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one 24-scene aggregate CRC, including all six party-information pages,
+enforces one 25-scene aggregate CRC, including the save-preview browser and all six party-information pages,
 active Fire and Blizzard animations, and the Starling Kite route panel.
 Standalone render goldens cover the high-contrast multipart boss, the Phase 4
 loadout compatibility preview, the populated ordinary inventory, and the Crown

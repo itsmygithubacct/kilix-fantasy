@@ -7284,6 +7284,101 @@ game_event game_move_system_menu(game_state *game, int direction)
     return GAME_EVENT_CONFIRM;
 }
 
+const char *game_save_entry_name(int index)
+{
+    static const char *const names[GAME_SAVE_ENTRY_COUNT] = {
+        "MANUAL SLOT 1", "MANUAL SLOT 2", "MANUAL SLOT 3",
+        "AUTOSAVE", "RECOVERY"
+    };
+
+    return index >= 0 && index < GAME_SAVE_ENTRY_COUNT ?
+           names[index] : "SAVE ENTRY";
+}
+
+const char *game_save_preview_status_name(game_save_preview_status status)
+{
+    static const char *const names[] = {
+        "EMPTY", "READY", "CORRUPT", "UNAVAILABLE"
+    };
+
+    return status >= GAME_SAVE_PREVIEW_EMPTY &&
+           status <= GAME_SAVE_PREVIEW_UNAVAILABLE ?
+           names[status] : "UNKNOWN";
+}
+
+game_event game_open_save_browser(game_state *game, bool load)
+{
+    if (!game || game->mode != GAME_MODE_WORLD ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_SAVE_BROWSER;
+    game->input_system_cursor = 0;
+    game->save_browser_load = load ? 1 : 0;
+    game->save_entry_cursor = 0;
+    set_message(
+        game, load ? "Choose a save to load." : "Choose a manual save slot.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_save_browser(game_state *game)
+{
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SAVE_BROWSER)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+    game->input_system_cursor = game->save_browser_load ? 2 : 1;
+    set_message(game, "Returned to the system menu.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_save_browser(game_state *game, int direction)
+{
+    int entry_count;
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SAVE_BROWSER ||
+        direction == 0)
+        return GAME_EVENT_NONE;
+    entry_count = game->save_browser_load ?
+        GAME_SAVE_ENTRY_COUNT : GAME_MANUAL_SAVE_SLOT_COUNT;
+    game->save_entry_cursor += direction < 0 ? -1 : 1;
+    if (game->save_entry_cursor < 0)
+        game->save_entry_cursor = entry_count - 1;
+    game->save_entry_cursor %= entry_count;
+    game->input_system_cursor = game->save_entry_cursor;
+    (void)snprintf(
+        game->message, sizeof game->message, "%s: %s.",
+        game_save_entry_name(game->save_entry_cursor),
+        game_save_preview_status_name(
+            game->save_previews[game->save_entry_cursor].status));
+    return GAME_EVENT_CONFIRM;
+}
+
+bool game_accept_save_browser(game_state *game)
+{
+    game_save_preview_status status;
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SAVE_BROWSER ||
+        game->save_entry_cursor < 0 ||
+        game->save_entry_cursor >= GAME_SAVE_ENTRY_COUNT ||
+        (!game->save_browser_load &&
+         game->save_entry_cursor >= GAME_MANUAL_SAVE_SLOT_COUNT))
+        return false;
+    status = game->save_previews[game->save_entry_cursor].status;
+    if (game->save_browser_load && status != GAME_SAVE_PREVIEW_VALID) {
+        (void)snprintf(
+            game->message, sizeof game->message, "%s is %s.",
+            game_save_entry_name(game->save_entry_cursor),
+            game_save_preview_status_name(status));
+        return false;
+    }
+    game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+    game->input_system_cursor = 0;
+    (void)snprintf(
+        game->message, sizeof game->message, "%s selected.",
+        game_save_entry_name(game->save_entry_cursor));
+    return true;
+}
+
 void game_battle_setting_label(
     const game_state *game, int index, char *text, size_t text_size)
 {
@@ -13506,6 +13601,28 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
     if (!message && (game->mode < GAME_MODE_WORLD ||
                      game->mode > GAME_MODE_INVENTORY))
         message = "game mode is invalid";
+    for (index = 0; !message && index < GAME_SAVE_ENTRY_COUNT; ++index) {
+        const game_save_preview *preview = &game->save_previews[index];
+        if (preview->status < GAME_SAVE_PREVIEW_EMPTY ||
+            preview->status > GAME_SAVE_PREVIEW_UNAVAILABLE ||
+            memchr(
+                preview->location, '\0',
+                sizeof preview->location) == NULL) {
+            message = "save preview state is invalid";
+        } else if (preview->status == GAME_SAVE_PREVIEW_VALID &&
+                   (preview->location[0] == '\0' ||
+                    preview->quest_stage < 0 ||
+                    preview->quest_stage > 99 ||
+                    preview->leader_roster_id < 0 ||
+                    preview->leader_roster_id >=
+                        FANTASY_ROSTER_COUNT ||
+                    preview->leader_level < 1 ||
+                    preview->leader_level > 99 ||
+                    preview->world_state < FANTASY_WORLD_CROWNED ||
+                    preview->world_state > FANTASY_WORLD_MANYROAD)) {
+            message = "save preview metadata is invalid";
+        }
+    }
     if (!message &&
         (game->prompt_device < GAME_PROMPT_KEYBOARD ||
          game->prompt_device > GAME_PROMPT_CONTROLLER ||
@@ -13513,9 +13630,13 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
          game->input_system_open < GAME_INPUT_OVERLAY_NONE ||
          game->input_system_open >
-             GAME_INPUT_OVERLAY_SETTINGS ||
+             GAME_INPUT_OVERLAY_SAVE_BROWSER ||
          game->input_system_cursor < 0 ||
          game->input_system_cursor >= GAME_SETTING_COUNT ||
+         game->save_browser_load < 0 ||
+         game->save_browser_load > 1 ||
+         game->save_entry_cursor < 0 ||
+         game->save_entry_cursor >= GAME_SAVE_ENTRY_COUNT ||
          game->input_settings_context <
              FANTASY_ATB_CONTEXT_NONE ||
          game->input_settings_context >
@@ -13552,6 +13673,14 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
            game_air_destination_menu_count(game) <= 1 ||
            game->input_system_cursor >=
                game_air_destination_menu_count(game))) ||
+         (game->input_system_open ==
+              GAME_INPUT_OVERLAY_SAVE_BROWSER &&
+          (game->mode != GAME_MODE_WORLD ||
+           game->input_system_cursor !=
+               game->save_entry_cursor ||
+           (!game->save_browser_load &&
+            game->save_entry_cursor >=
+                GAME_MANUAL_SAVE_SLOT_COUNT))) ||
          (game->input_system_open !=
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
           game->input_system_open !=

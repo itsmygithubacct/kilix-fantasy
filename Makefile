@@ -130,6 +130,9 @@ test-headless: $(BIN) | build
 	./$(BIN) --battle-settings-test
 	./$(BIN) --settings-test
 	./$(BIN) --save-boundary-test
+	mkdir -p build/save-system-test
+	./$(BIN) --save-system-test \
+		"$(abspath build/save-system-test)"
 	mkdir -p build/event-boundary-test
 	./$(BIN) --event-boundary-test \
 		"$(abspath build/event-boundary-test)"
