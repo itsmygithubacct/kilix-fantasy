@@ -354,6 +354,107 @@ static bool battle_setting_enabled(
     return game && (game->battle_settings & setting) != 0u;
 }
 
+static int packed_presentation_value(
+    const game_state *game, unsigned int shift, uint32_t mask)
+{
+    if (!game) return 0;
+    return (int)(
+        ((uint32_t)game->presentation_settings >> shift) & mask);
+}
+
+static void set_packed_presentation_value(
+    game_state *game, unsigned int shift, uint32_t mask, int value)
+{
+    uint32_t shifted_mask;
+    uint32_t word;
+    if (!game || value < 0 || (uint32_t)value > mask) return;
+    shifted_mask = mask << shift;
+    word = (uint32_t)game->presentation_settings;
+    word = (word & ~shifted_mask) |
+           ((uint32_t)value << shift);
+    game->presentation_settings = (uint16_t)word;
+}
+
+int game_setting_value(const game_state *game, game_setting setting)
+{
+    if (!game) return 0;
+    switch (setting) {
+    case GAME_SETTING_PRESENTATION:
+        return game->accessibility_mode;
+    case GAME_SETTING_FLASH:
+        return packed_presentation_value(
+            game, GAME_SETTING_FLASH_SHIFT, UINT32_C(3));
+    case GAME_SETTING_ENCOUNTERS:
+        return packed_presentation_value(
+            game, GAME_SETTING_ENCOUNTERS_SHIFT, UINT32_C(3));
+    case GAME_SETTING_DISPLAY_SCALE:
+        return packed_presentation_value(
+            game, GAME_SETTING_DISPLAY_SCALE_SHIFT, UINT32_C(3));
+    case GAME_SETTING_COLOR_CUES:
+        return packed_presentation_value(
+            game, GAME_SETTING_COLOR_CUES_SHIFT, UINT32_C(1));
+    case GAME_SETTING_BATTLE_SPEED:
+        return game->battle_speed;
+    case GAME_SETTING_MESSAGE_SPEED:
+        return game->message_speed;
+    case GAME_SETTING_MUSIC_VOLUME:
+        return packed_presentation_value(
+            game, GAME_SETTING_MUSIC_VOLUME_SHIFT, UINT32_C(7));
+    case GAME_SETTING_EFFECTS_VOLUME:
+        return packed_presentation_value(
+            game, GAME_SETTING_EFFECTS_VOLUME_SHIFT, UINT32_C(7));
+    case GAME_SETTING_AMBIENCE_VOLUME:
+        return packed_presentation_value(
+            game, GAME_SETTING_AMBIENCE_VOLUME_SHIFT, UINT32_C(7));
+    default:
+        return 0;
+    }
+}
+
+static bool presentation_settings_are_valid(const game_state *game)
+{
+    return game &&
+           game_setting_value(game, GAME_SETTING_FLASH) <=
+               GAME_FLASH_OFF &&
+           game_setting_value(game, GAME_SETTING_ENCOUNTERS) <=
+               GAME_ENCOUNTERS_OFF &&
+           game_setting_value(game, GAME_SETTING_DISPLAY_SCALE) <=
+               GAME_DISPLAY_SCALE_3X &&
+           game_setting_value(game, GAME_SETTING_COLOR_CUES) <=
+               GAME_COLOR_CUES_SHAPES_AND_TEXT &&
+           game_setting_value(game, GAME_SETTING_MUSIC_VOLUME) <=
+               GAME_SETTING_AUDIO_LEVEL_MAX &&
+           game_setting_value(game, GAME_SETTING_EFFECTS_VOLUME) <=
+               GAME_SETTING_AUDIO_LEVEL_MAX &&
+           game_setting_value(game, GAME_SETTING_AMBIENCE_VOLUME) <=
+               GAME_SETTING_AUDIO_LEVEL_MAX;
+}
+
+static int accessible_flash_ticks(
+    const game_state *game, int requested)
+{
+    if (!game || requested <= 0 ||
+        game->accessibility_mode == 2 ||
+        game_setting_value(game, GAME_SETTING_FLASH) ==
+            GAME_FLASH_OFF)
+        return 0;
+    if (game_setting_value(game, GAME_SETTING_FLASH) ==
+            GAME_FLASH_REDUCED &&
+        requested > 2)
+        return 2;
+    return requested;
+}
+
+static void trigger_accessible_flash(game_state *game, int ticks)
+{
+    int accessible;
+    int existing;
+    if (!game) return;
+    accessible = accessible_flash_ticks(game, ticks);
+    existing = accessible_flash_ticks(game, game->flash_ticks);
+    game->flash_ticks = existing > accessible ? existing : accessible;
+}
+
 static uint32_t command_memory_bits(
     const game_state *game, const fantasy_party_member *member)
 {
@@ -5064,7 +5165,7 @@ static void apply_damage_target(game_state *game, fantasy_actor_ref source,
                       damage, first_element(elements),
                       explained_damage_log_flags(
                           flags, outcome, log_details));
-    game->flash_ticks = game->accessibility_mode == 2 ? 0 : 5;
+    trigger_accessible_flash(game, 5);
     if (!died) maybe_transform_or_spawn(game, target, resolution);
     if ((flags & FANTASY_EFFECT_FLAG_NO_REACTION) == 0u &&
         !died && actor_hp(game, source) > 0 &&
@@ -6306,7 +6407,7 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     game->selected_summon =
         game->active_member >= 0 ?
         game->party[game->active_member].equipped_summon : -1;
-    game->flash_ticks = game->accessibility_mode == 2 ? 0 : 8;
+    trigger_accessible_flash(game, 8);
     telemetry_increment(&game->telemetry.encounters_started);
     telemetry_sample_build(game);
     (void)snprintf(game->message, sizeof game->message,
@@ -6835,7 +6936,10 @@ game_event game_move(game_state *game, int dx, int dy)
         game->player_x = next_x;
         game->player_y = next_y;
         if (game->steps < UINT32_MAX) game->steps++;
-        if (game->encounter_meter < UINT16_MAX)
+        if (game_setting_value(
+                game, GAME_SETTING_ENCOUNTERS) !=
+                GAME_ENCOUNTERS_OFF &&
+            game->encounter_meter < UINT16_MAX)
             game->encounter_meter++;
         moved++;
         if (trigger_step_interaction(game)) {
@@ -6888,6 +6992,10 @@ game_event game_move(game_state *game, int dx, int dy)
             game_member_gear_hooks(&game->party[party_index]);
     if ((encounter_hooks & FANTASY_GEAR_HOOK_ENCOUNTER_NONE) != 0u)
         return GAME_EVENT_CONFIRM;
+    if (game_setting_value(
+            game, GAME_SETTING_ENCOUNTERS) ==
+            GAME_ENCOUNTERS_OFF)
+        return GAME_EVENT_CONFIRM;
     if (vehicle_policy == FANTASY_ENCOUNTERS_NONE)
         return GAME_EVENT_CONFIRM;
     region = current_encounter_region(game);
@@ -6902,6 +7010,10 @@ game_event game_move(game_state *game, int dx, int dy)
              game, game->player_x, game->player_y))) == 0u)
         return GAME_EVENT_CONFIRM;
     effective_target = game->encounter_target;
+    if (game_setting_value(
+            game, GAME_SETTING_ENCOUNTERS) ==
+            GAME_ENCOUNTERS_REDUCED)
+        effective_target *= UINT32_C(2);
     if ((encounter_hooks & FANTASY_GEAR_HOOK_ENCOUNTER_HALF) != 0u ||
         vehicle_policy == FANTASY_ENCOUNTERS_HALF)
         effective_target *= UINT32_C(2);
@@ -7120,7 +7232,7 @@ const char *game_system_menu_name(int index)
 {
     static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
         "RESUME", "SAVE", "LOAD", "ITEMS",
-        "PROTECTED LEDGER", "ACCESSIBILITY", "BATTLE SETTINGS", "QUIT"
+        "PROTECTED LEDGER", "GAME SETTINGS", "BATTLE SETTINGS", "QUIT"
     };
 
     return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
@@ -7320,6 +7432,266 @@ game_event game_adjust_battle_setting(game_state *game, int direction)
     game_battle_setting_label(game, index, label, sizeof label);
     (void)snprintf(
         game->message, sizeof game->message, "Battle settings: %s.",
+        label);
+    return GAME_EVENT_CONFIRM;
+}
+
+void game_setting_label(
+    const game_state *game, int index, char *text, size_t text_size)
+{
+    static const char *const presentation_names[3] = {
+        "STANDARD", "HIGH CONTRAST", "REDUCED MOTION"
+    };
+    static const char *const flash_names[3] = {
+        "STANDARD", "REDUCED", "OFF"
+    };
+    static const char *const encounter_names[3] = {
+        "STANDARD", "REDUCED", "OFF"
+    };
+    static const char *const scale_names[4] = {
+        "AUTO", "1X", "2X", "3X"
+    };
+    static const char *const cue_names[2] = {
+        "TEXT", "SHAPES + TEXT"
+    };
+    int value;
+    if (!text || text_size == 0u) return;
+    if (!game || index < 0 || index >= GAME_SETTING_COUNT) {
+        (void)snprintf(text, text_size, "GAME SETTING");
+        return;
+    }
+    if (!presentation_settings_are_valid(game) ||
+        game->accessibility_mode < 0 ||
+        game->accessibility_mode > 2 ||
+        game->battle_speed < 0 ||
+        game->battle_speed >= FANTASY_BATTLE_SPEED_COUNT ||
+        game->message_speed < 0 ||
+        game->message_speed > 4) {
+        (void)snprintf(text, text_size, "GAME SETTING");
+        return;
+    }
+    value = game_setting_value(game, (game_setting)index);
+    switch ((game_setting)index) {
+    case GAME_SETTING_PRESENTATION:
+        (void)snprintf(
+            text, text_size, "PRESENTATION: %s",
+            presentation_names[value]);
+        break;
+    case GAME_SETTING_FLASH:
+        (void)snprintf(
+            text, text_size, "FLASH: %s", flash_names[value]);
+        break;
+    case GAME_SETTING_ENCOUNTERS:
+        (void)snprintf(
+            text, text_size, "ENCOUNTERS: %s",
+            encounter_names[value]);
+        break;
+    case GAME_SETTING_DISPLAY_SCALE:
+        (void)snprintf(
+            text, text_size, "VIEW SCALE: %s", scale_names[value]);
+        break;
+    case GAME_SETTING_COLOR_CUES:
+        (void)snprintf(
+            text, text_size, "COLOR CUES: %s", cue_names[value]);
+        break;
+    case GAME_SETTING_BATTLE_SPEED:
+        (void)snprintf(
+            text, text_size, "BATTLE SPEED: %s",
+            BATTLE_SPEED_NAMES[value]);
+        break;
+    case GAME_SETTING_MESSAGE_SPEED:
+        (void)snprintf(
+            text, text_size, "MESSAGE SPEED: %d/4", value);
+        break;
+    case GAME_SETTING_MUSIC_VOLUME:
+        (void)snprintf(
+            text, text_size, "MUSIC: %d%%",
+            (GAME_SETTING_AUDIO_LEVEL_MAX - value) * 25);
+        break;
+    case GAME_SETTING_EFFECTS_VOLUME:
+        (void)snprintf(
+            text, text_size, "EFFECTS: %d%%",
+            (GAME_SETTING_AUDIO_LEVEL_MAX - value) * 25);
+        break;
+    case GAME_SETTING_AMBIENCE_VOLUME:
+        (void)snprintf(
+            text, text_size, "AMBIENCE: %d%%",
+            (GAME_SETTING_AUDIO_LEVEL_MAX - value) * 25);
+        break;
+    default:
+        (void)snprintf(text, text_size, "GAME SETTING");
+        break;
+    }
+}
+
+game_event game_open_settings(game_state *game)
+{
+    if (!game ||
+        (game->mode != GAME_MODE_WORLD &&
+         game->mode != GAME_MODE_ENCOUNTER) ||
+        game->input_system_open != GAME_INPUT_OVERLAY_NONE)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_SETTINGS;
+    game->input_system_cursor = 0;
+    game->input_turn_armed = 0;
+    if (game->mode == GAME_MODE_ENCOUNTER) {
+        game->input_settings_context = (int)game->atb_context;
+        game->atb_context = FANTASY_ATB_CONTEXT_SETTINGS;
+    } else {
+        game->input_settings_context = FANTASY_ATB_CONTEXT_NONE;
+    }
+    set_message(
+        game,
+        "Game settings opened; presentation and simulation are paused.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_settings(game_state *game)
+{
+    fantasy_atb_context restored_context;
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SETTINGS)
+        return GAME_EVENT_NONE;
+    restored_context =
+        game->input_settings_context >= FANTASY_ATB_CONTEXT_NONE &&
+        game->input_settings_context < FANTASY_ATB_CONTEXT_SETTINGS ?
+        (fantasy_atb_context)game->input_settings_context :
+        FANTASY_ATB_CONTEXT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+    game->input_system_cursor = 0;
+    game->input_settings_context = FANTASY_ATB_CONTEXT_NONE;
+    game->input_turn_armed = 0;
+    if (game->mode == GAME_MODE_ENCOUNTER)
+        game->atb_context = restored_context;
+    set_message(
+        game,
+        game->mode == GAME_MODE_ENCOUNTER ?
+        "Game settings closed; command context restored." :
+        "Game settings closed.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_move_settings(game_state *game, int direction)
+{
+    char label[48];
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SETTINGS ||
+        direction == 0)
+        return GAME_EVENT_NONE;
+    game->input_system_cursor += direction < 0 ? -1 : 1;
+    if (game->input_system_cursor < 0)
+        game->input_system_cursor = GAME_SETTING_COUNT - 1;
+    game->input_system_cursor %= GAME_SETTING_COUNT;
+    game_setting_label(
+        game, game->input_system_cursor, label, sizeof label);
+    (void)snprintf(
+        game->message, sizeof game->message, "Game settings: %s.",
+        label);
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_adjust_setting(game_state *game, int direction)
+{
+    char label[48];
+    game_setting setting;
+    int value;
+    int maximum;
+    unsigned int shift = 0u;
+    uint32_t mask = UINT32_C(0);
+    if (!game ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SETTINGS ||
+        direction == 0)
+        return GAME_EVENT_NONE;
+    setting = (game_setting)game->input_system_cursor;
+    value = game_setting_value(game, setting);
+    maximum = 0;
+    switch (setting) {
+    case GAME_SETTING_PRESENTATION:
+        maximum = 2;
+        value += direction < 0 ? -1 : 1;
+        if (value < 0) value = maximum;
+        if (value > maximum) value = 0;
+        game->accessibility_mode = value;
+        break;
+    case GAME_SETTING_FLASH:
+        maximum = GAME_FLASH_OFF;
+        shift = GAME_SETTING_FLASH_SHIFT;
+        mask = UINT32_C(3);
+        break;
+    case GAME_SETTING_ENCOUNTERS:
+        maximum = GAME_ENCOUNTERS_OFF;
+        shift = GAME_SETTING_ENCOUNTERS_SHIFT;
+        mask = UINT32_C(3);
+        break;
+    case GAME_SETTING_DISPLAY_SCALE:
+        maximum = GAME_DISPLAY_SCALE_3X;
+        shift = GAME_SETTING_DISPLAY_SCALE_SHIFT;
+        mask = UINT32_C(3);
+        break;
+    case GAME_SETTING_COLOR_CUES:
+        maximum = GAME_COLOR_CUES_SHAPES_AND_TEXT;
+        shift = GAME_SETTING_COLOR_CUES_SHIFT;
+        mask = UINT32_C(1);
+        break;
+    case GAME_SETTING_BATTLE_SPEED:
+        (void)game_adjust_battle_speed(game, direction);
+        break;
+    case GAME_SETTING_MESSAGE_SPEED:
+        (void)game_adjust_message_speed(game, direction);
+        break;
+    case GAME_SETTING_MUSIC_VOLUME:
+        maximum = GAME_SETTING_AUDIO_LEVEL_MAX;
+        shift = GAME_SETTING_MUSIC_VOLUME_SHIFT;
+        mask = UINT32_C(7);
+        value += direction < 0 ? 1 : -1;
+        if (value < 0) value = 0;
+        if (value > maximum) value = maximum;
+        set_packed_presentation_value(
+            game, shift, mask, value);
+        break;
+    case GAME_SETTING_EFFECTS_VOLUME:
+        maximum = GAME_SETTING_AUDIO_LEVEL_MAX;
+        shift = GAME_SETTING_EFFECTS_VOLUME_SHIFT;
+        mask = UINT32_C(7);
+        value += direction < 0 ? 1 : -1;
+        if (value < 0) value = 0;
+        if (value > maximum) value = maximum;
+        set_packed_presentation_value(
+            game, shift, mask, value);
+        break;
+    case GAME_SETTING_AMBIENCE_VOLUME:
+        maximum = GAME_SETTING_AUDIO_LEVEL_MAX;
+        shift = GAME_SETTING_AMBIENCE_VOLUME_SHIFT;
+        mask = UINT32_C(7);
+        value += direction < 0 ? 1 : -1;
+        if (value < 0) value = 0;
+        if (value > maximum) value = maximum;
+        set_packed_presentation_value(
+            game, shift, mask, value);
+        break;
+    default:
+        return GAME_EVENT_ERROR;
+    }
+    if (setting >= GAME_SETTING_FLASH &&
+        setting <= GAME_SETTING_COLOR_CUES) {
+        value += direction < 0 ? -1 : 1;
+        if (value < 0) value = maximum;
+        if (value > maximum) value = 0;
+        set_packed_presentation_value(
+            game, shift, mask, value);
+    }
+    if (setting == GAME_SETTING_PRESENTATION ||
+        setting == GAME_SETTING_FLASH)
+        game->flash_ticks =
+            accessible_flash_ticks(game, game->flash_ticks);
+    if (setting == GAME_SETTING_ENCOUNTERS &&
+        game_setting_value(game, GAME_SETTING_ENCOUNTERS) ==
+            GAME_ENCOUNTERS_OFF)
+        game->encounter_meter = 0u;
+    game_setting_label(
+        game, (int)setting, label, sizeof label);
+    (void)snprintf(
+        game->message, sizeof game->message, "Game settings: %s.",
         label);
     return GAME_EVENT_CONFIRM;
 }
@@ -9832,8 +10204,7 @@ static bool apply_event_operation(
         game->event_audio_cue = instruction->a;
         return true;
     case FANTASY_EVENT_OP_EFFECT:
-        game->flash_ticks =
-            maximum_int(game->flash_ticks, instruction->a);
+        trigger_accessible_flash(game, instruction->a);
         return true;
     case FANTASY_EVENT_OP_FLAG:
         return story_flag_assign(
@@ -12629,6 +13000,8 @@ game_event game_toggle_accessibility(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
     game->accessibility_mode = (game->accessibility_mode + 1) % 3;
+    game->flash_ticks =
+        accessible_flash_ticks(game, game->flash_ticks);
     if (game->accessibility_mode == 1)
         set_message(game, "Accessibility: high contrast labels enabled.");
     else if (game->accessibility_mode == 2)
@@ -13132,19 +13505,31 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
          game->input_system_open < GAME_INPUT_OVERLAY_NONE ||
          game->input_system_open >
-             GAME_INPUT_OVERLAY_AIR_DESTINATIONS ||
+             GAME_INPUT_OVERLAY_SETTINGS ||
          game->input_system_cursor < 0 ||
-         game->input_system_cursor >= GAME_SYSTEM_MENU_COUNT ||
+         game->input_system_cursor >= GAME_SETTING_COUNT ||
          game->input_settings_context <
              FANTASY_ATB_CONTEXT_NONE ||
          game->input_settings_context >
              FANTASY_ATB_CONTEXT_FOCUS_LOST ||
          (game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM &&
-          game->mode != GAME_MODE_WORLD) ||
+          (game->mode != GAME_MODE_WORLD ||
+           game->input_system_cursor >= GAME_SYSTEM_MENU_COUNT)) ||
          (game->input_system_open ==
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
           (game->input_system_cursor >=
                GAME_BATTLE_SETTING_COUNT ||
+           (game->mode != GAME_MODE_WORLD &&
+            game->mode != GAME_MODE_ENCOUNTER) ||
+           (game->mode == GAME_MODE_ENCOUNTER &&
+            game->atb_context !=
+                FANTASY_ATB_CONTEXT_SETTINGS) ||
+           (game->mode == GAME_MODE_WORLD &&
+            game->input_settings_context !=
+                FANTASY_ATB_CONTEXT_NONE))) ||
+         (game->input_system_open ==
+              GAME_INPUT_OVERLAY_SETTINGS &&
+          (game->input_system_cursor >= GAME_SETTING_COUNT ||
            (game->mode != GAME_MODE_WORLD &&
             game->mode != GAME_MODE_ENCOUNTER) ||
            (game->mode == GAME_MODE_ENCOUNTER &&
@@ -13161,6 +13546,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                game_air_destination_menu_count(game))) ||
          (game->input_system_open !=
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
+          game->input_system_open !=
+              GAME_INPUT_OVERLAY_SETTINGS &&
           game->input_settings_context !=
               FANTASY_ATB_CONTEXT_NONE) ||
          game->input_turn_armed < 0 ||
@@ -14084,6 +14471,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
         message = "inactive battle timeline is not clear";
     if (!message && (game->accessibility_mode < 0 ||
                      game->accessibility_mode > 2 ||
+                     !presentation_settings_are_valid(game) ||
                      game->vehicle_mode < 0 ||
                      game->vehicle_mode > FANTASY_VEHICLE_COUNT))
         message = "presentation or vehicle state is invalid";
@@ -14410,7 +14798,9 @@ static size_t encode_save_version(
          (uint32_t)game->input_turn_armed << 12u |
          (game->input_turn_armed != 0 ?
           (uint32_t)game->input_command_cursor << 13u : 0u) :
-         0u));
+         0u) |
+        (version >= UINT32_C(12) ?
+         (uint32_t)game->presentation_settings << 16u : 0u));
     write_field(payload, &offset, (uint32_t)game->flash_ticks);
     write_field(payload, &offset, game->cinematic_seen);
     write_signed_field(payload, &offset, game->cinematic_id);
@@ -15774,27 +16164,39 @@ static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
                             &restored.party_minimum[index]))
             return false;
     }
-    if (!read_int_field(payload, &offset, &restored.vehicle_mode) ||
-        !read_int_field(payload, &offset, &value))
+    if (!read_int_field(payload, &offset, &restored.vehicle_mode))
         return false;
-    if (version >= UINT32_C(11)) {
-        uint32_t settings_word = (uint32_t)value;
-        if ((settings_word & ~UINT32_C(0xffff)) != 0u ||
-            ((settings_word >> 13u) != 0u &&
-             ((settings_word >> 12u) & UINT32_C(1)) == 0u))
-            return false;
-        restored.accessibility_mode = value & 0xff;
-        restored.battle_settings =
-            (settings_word >> 8u) &
-            FANTASY_BATTLE_SETTING_MASK_ALL;
-        restored.input_turn_armed =
-            (int)((settings_word >> 12u) & UINT32_C(1));
-        if (restored.input_turn_armed != 0)
-            restored.input_command_cursor =
-                (int)((settings_word >> 13u) & UINT32_C(7));
-    } else {
-        restored.accessibility_mode = value;
-        restored.battle_settings = 0u;
+    {
+        uint32_t settings_word = get_u32(payload + offset);
+        offset += 4u;
+        if (version >= UINT32_C(11)) {
+            uint32_t allowed =
+                version >= UINT32_C(12) ?
+                UINT32_MAX : UINT32_C(0xffff);
+            if ((settings_word & ~allowed) != 0u ||
+                ((settings_word & UINT32_C(0xe000)) != 0u &&
+                 ((settings_word >> 12u) & UINT32_C(1)) == 0u))
+                return false;
+            restored.accessibility_mode =
+                (int)(settings_word & UINT32_C(0xff));
+            restored.battle_settings =
+                (settings_word >> 8u) &
+                FANTASY_BATTLE_SETTING_MASK_ALL;
+            restored.input_turn_armed =
+                (int)((settings_word >> 12u) & UINT32_C(1));
+            if (restored.input_turn_armed != 0)
+                restored.input_command_cursor =
+                    (int)((settings_word >> 13u) & UINT32_C(7));
+            restored.presentation_settings =
+                version >= UINT32_C(12) ?
+                (uint16_t)(settings_word >> 16u) : UINT16_C(0);
+        } else {
+            if (settings_word > (uint32_t)INT_MAX)
+                return false;
+            restored.accessibility_mode = (int)settings_word;
+            restored.battle_settings = 0u;
+            restored.presentation_settings = UINT16_C(0);
+        }
     }
     if (!read_int_field(payload, &offset, &restored.flash_ticks))
         return false;
@@ -24009,6 +24411,7 @@ static bool test_prepare_save_world(
     game->accessibility_mode = 2;
     game->battle_settings =
         FANTASY_BATTLE_SETTING_CURSOR_MEMORY_BIT;
+    game->presentation_settings = UINT16_C(0x8a75);
     if (failed_stage) *failed_stage = 6;
     if (!game_validate(game, NULL, 0u))
         return false;
@@ -24204,7 +24607,9 @@ static bool test_save_world_domains_equal(
         source->battle_speed != restored->battle_speed ||
         source->message_speed != restored->message_speed ||
         source->accessibility_mode != restored->accessibility_mode ||
-        source->battle_settings != restored->battle_settings)
+        source->battle_settings != restored->battle_settings ||
+        source->presentation_settings !=
+            restored->presentation_settings)
         return false;
     *domain_mask |= test_save_bit(TEST_SAVE_DOMAIN_SETTINGS);
     return true;
@@ -27656,7 +28061,9 @@ static bool test_transform_prior_state_equal(
            before->battle_speed == after->battle_speed &&
            before->message_speed == after->message_speed &&
            before->accessibility_mode == after->accessibility_mode &&
-           before->battle_settings == after->battle_settings;
+           before->battle_settings == after->battle_settings &&
+           before->presentation_settings ==
+               after->presentation_settings;
 }
 
 static void test_project_legacy_catalog_state(game_state *game)

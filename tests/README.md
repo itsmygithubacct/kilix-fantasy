@@ -28,7 +28,7 @@ signature, undeclared-media, provenance, license, policy, or runtime-option
 violation to remain release-blocking.
 
 `test_save_boundaries.py` runs the atomic save matrix twice against CRC
-`cc2f1d5b`. It covers all twelve runtime modes, including ordinary inventory,
+`1e5e7eca`. It covers all twelve runtime modes, including ordinary inventory,
 all seven action phases, and
 seven nested authored-event resume forms, including an authored shop service.
 Twenty-six required domains must
@@ -46,7 +46,7 @@ menu on both devices, and the standalone render golden includes the populated
 inventory screen.
 
 `test_event_boundaries.py` runs the storage-backed continuation matrix twice
-against CRC `5fc05a1a`. It freezes authored party-switch and map-transition
+against CRC `86441c9b`. It freezes authored party-switch and map-transition
 handoffs, resumes their next encounter identically after manual load, recovers
 the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
@@ -129,6 +129,14 @@ per-roster command memory, target/ability/signature-input cursor memory,
 optional double-confirm commitment, version-12 persistence, and the explicit
 policy that auto battle is not offered.
 
+`test_settings.py` runs the ten-entry game-settings matrix twice against CRC
+`d5b2a281`. The report binds controller navigation, version-12 packed
+persistence, three presentation/flash/encounter choices, four viewport
+scales, text and shape-plus-text cues, five battle and message speeds,
+hard-pause timing assists, and independent five-level music, effects, and
+ambience targets. It also proves that zero-valued legacy settings retain
+standard presentation, automatic scaling, text cues, and full volume.
+
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
 ordinary, invalid-candidate, row, and three-party formation controllers;
@@ -177,7 +185,7 @@ variables, and exact version-12 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
 `test_world_transform.py` runs the major transformation matrix twice against
-CRC `715ce42e`. It visits and walks all 291 world/zone variants, freezes
+CRC `044046b6`. It visits and walks all 291 world/zone variants, freezes
 distinct topology, settlement, encounter, service, visual, and music
 signatures, replays both authored transformations, retains eight meaningful
 campaign domains, and checks current and version-10 transformed saves plus the
@@ -301,7 +309,7 @@ six-page party-information, formation, shop BUY/SELL, air-route, and ATB
 action walk on
 keyboard and controller. It enforces deterministic repeat, disconnect release,
 runtime remapping, locked-route focus retention, free-flight cancellation,
-last-device prompt switching, and seven paired prompt-render goldens, including
+last-device prompt switching, and eight paired prompt-render goldens, including
 the battle-settings panel. It also validates the packaged controls file and
 rejects malformed mappings or mappings that remove essential navigation.
 
@@ -332,7 +340,8 @@ Unbound presentation.
 `test_profiles.py` verifies the exact 95-requirement inventory, honest
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
-contracts, the party-information and loadout-management audits, stable
+contracts, the comprehensive game-settings matrix, the party-information and
+loadout-management audits, stable
 namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema

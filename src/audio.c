@@ -53,6 +53,28 @@ static kilix_game_audio_bus cue_bus(game_audio_cue cue)
         : KILIX_GAME_AUDIO_BUS_SFX;
 }
 
+static float user_audio_gain(
+    const game_state *game, game_setting setting)
+{
+    int attenuation = game_setting_value(game, setting);
+    if (attenuation < 0) attenuation = 0;
+    if (attenuation > GAME_SETTING_AUDIO_LEVEL_MAX)
+        attenuation = GAME_SETTING_AUDIO_LEVEL_MAX;
+    return (float)(
+        GAME_SETTING_AUDIO_LEVEL_MAX - attenuation) /
+        (float)GAME_SETTING_AUDIO_LEVEL_MAX;
+}
+
+static uint32_t user_audio_signature(const game_state *game)
+{
+    return (uint32_t)game_setting_value(
+               game, GAME_SETTING_MUSIC_VOLUME) |
+           (uint32_t)game_setting_value(
+               game, GAME_SETTING_EFFECTS_VOLUME) << 8u |
+           (uint32_t)game_setting_value(
+               game, GAME_SETTING_AMBIENCE_VOLUME) << 16u;
+}
+
 static void reset_semantic_audio_state(game_audio *audio)
 {
     if (!audio) return;
@@ -60,6 +82,7 @@ static void reset_semantic_audio_state(game_audio *audio)
     audio->world_music = -1;
     audio->base_music = -1;
     audio->observed_world = -1;
+    audio->observed_settings = UINT32_MAX;
     audio->transient_seconds = 0.0f;
 }
 
@@ -191,6 +214,10 @@ static bool apply_audio_state(
     game_audio *audio, const game_state *game, game_audio_state state)
 {
     int music;
+    uint32_t settings;
+    float music_gain;
+    float effects_gain;
+    float ambience_gain;
     if (
         !audio || !game ||
         state < GAME_AUDIO_STATE_FIELD ||
@@ -198,6 +225,11 @@ static bool apply_audio_state(
     )
         return false;
     music = audio_music_for_state(game, state, audio->base_music);
+    settings = user_audio_signature(game);
+    music_gain = user_audio_gain(game, GAME_SETTING_MUSIC_VOLUME);
+    effects_gain = user_audio_gain(game, GAME_SETTING_EFFECTS_VOLUME);
+    ambience_gain =
+        user_audio_gain(game, GAME_SETTING_AMBIENCE_VOLUME);
     if (music < 0 || music >= (int)GAME_MUSIC_TRACK_COUNT)
         return false;
     if (
@@ -206,22 +238,28 @@ static bool apply_audio_state(
         !kilix_game_audio_set_scene(&audio->runtime, (uint32_t)music)
     )
         return false;
-    if (audio->state != state) {
+    if (audio->state != state ||
+        audio->observed_settings != settings) {
         kilix_game_audio_fade_bus(
             &audio->runtime, KILIX_GAME_AUDIO_BUS_MUSIC,
-            GAME_AUDIO_MUSIC_TARGETS[state],
+            GAME_AUDIO_MUSIC_TARGETS[state] * music_gain,
             GAME_AUDIO_STATE_FADE_SECONDS);
         kilix_game_audio_fade_bus(
             &audio->runtime, KILIX_GAME_AUDIO_BUS_SFX,
-            GAME_AUDIO_SFX_TARGETS[state],
+            GAME_AUDIO_SFX_TARGETS[state] * effects_gain,
             GAME_AUDIO_STATE_FADE_SECONDS);
         kilix_game_audio_fade_bus(
             &audio->runtime, KILIX_GAME_AUDIO_BUS_AMBIENCE,
-            GAME_AUDIO_AMBIENCE_TARGETS[state],
+            GAME_AUDIO_AMBIENCE_TARGETS[state] * ambience_gain,
+            GAME_AUDIO_STATE_FADE_SECONDS);
+        kilix_game_audio_fade_bus(
+            &audio->runtime, KILIX_GAME_AUDIO_BUS_UI,
+            effects_gain,
             GAME_AUDIO_STATE_FADE_SECONDS);
     }
     audio->state = state;
     audio->world_music = music;
+    audio->observed_settings = settings;
     return true;
 }
 
@@ -248,7 +286,7 @@ bool game_audio_sync_state(game_audio *audio, const game_state *game)
     if (audio->transient_seconds > 0.0f)
         return audio->state >= GAME_AUDIO_STATE_FIELD &&
                audio->state < GAME_AUDIO_STATE_COUNT &&
-               audio->runtime.current_music != NULL;
+               apply_audio_state(audio, game, audio->state);
     return apply_audio_state(audio, game, audio_base_state(game));
 }
 
@@ -279,7 +317,9 @@ void game_audio_notify_event(
     } else if (event == GAME_EVENT_DEFEAT) {
         kilix_game_audio_fade_bus(
             &audio->runtime, KILIX_GAME_AUDIO_BUS_MUSIC,
-            0.20f, GAME_AUDIO_STATE_FADE_SECONDS);
+            0.20f *
+            user_audio_gain(game, GAME_SETTING_MUSIC_VOLUME),
+            GAME_AUDIO_STATE_FADE_SECONDS);
     }
 }
 

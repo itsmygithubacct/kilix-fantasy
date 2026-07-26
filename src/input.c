@@ -733,7 +733,8 @@ static game_input_outcome apply_system_menu(
             (void)game_close_system_menu(game);
             outcome.event = game_open_protected_ledger(game);
         } else if (selected == 5) {
-            outcome.event = game_toggle_accessibility(game);
+            (void)game_close_system_menu(game);
+            outcome.event = game_open_settings(game);
         } else if (selected == 6) {
             (void)game_close_system_menu(game);
             outcome.event = game_open_battle_settings(game);
@@ -773,6 +774,28 @@ static game_input_outcome apply_battle_settings_menu(
     } else if (action == GAME_INPUT_CANCEL ||
                action == GAME_INPUT_MENU) {
         outcome.event = game_close_battle_settings(game);
+    }
+    return outcome;
+}
+
+static game_input_outcome apply_settings_menu(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+    if (action == GAME_INPUT_UP || action == GAME_INPUT_DOWN) {
+        outcome.event = game_move_settings(
+            game, action == GAME_INPUT_UP ? -1 : 1);
+    } else if (action == GAME_INPUT_LEFT ||
+               action == GAME_INPUT_RIGHT) {
+        outcome.event = game_adjust_setting(
+            game, action == GAME_INPUT_LEFT ? -1 : 1);
+    } else if (action == GAME_INPUT_CONFIRM) {
+        outcome.event = game_adjust_setting(game, 1);
+    } else if (action == GAME_INPUT_CANCEL ||
+               action == GAME_INPUT_MENU) {
+        outcome.event = game_close_settings(game);
     }
     return outcome;
 }
@@ -821,6 +844,9 @@ game_input_outcome game_input_apply(game_state *game,
     if (game->input_system_open ==
         GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         return apply_battle_settings_menu(game, action);
+    if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_SETTINGS)
+        return apply_settings_menu(game, action);
     if (game->input_system_open ==
         GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
         return apply_air_destination_menu(game, action);
@@ -1855,6 +1881,402 @@ bool game_battle_settings_selftest(
         return fail_input_test(
             error, error_size,
             "battle settings report length drifted");
+    if (hash != NULL)
+        *hash = kilixstate_crc32(report, sizeof report);
+    if (error != NULL && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void settings_report_u32(
+    uint8_t report[GAME_SETTINGS_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    if (!report || !offset ||
+        *offset + 4u > GAME_SETTINGS_REPORT_BYTES)
+        return;
+    report[*offset] = (uint8_t)(value & UINT32_C(0xff));
+    report[*offset + 1u] =
+        (uint8_t)((value >> 8u) & UINT32_C(0xff));
+    report[*offset + 2u] =
+        (uint8_t)((value >> 16u) & UINT32_C(0xff));
+    report[*offset + 3u] =
+        (uint8_t)((value >> 24u) & UINT32_C(0xff));
+    *offset += 4u;
+}
+
+bool game_settings_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    game_state game;
+    game_state restored;
+    game_state invalid;
+    game_state standard;
+    game_state reduced;
+    game_state disabled;
+    game_state scale_game;
+    game_state timing;
+    game_audio audio;
+    kittyin_action_event action;
+    game_input_outcome outcome;
+    ki_td_view view;
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t report[GAME_SETTINGS_REPORT_BYTES] = {0};
+    char labels[GAME_SETTING_COUNT][48] = {{0}};
+    size_t report_offset = 0u;
+    uint32_t label_crc;
+    uint32_t payload_crc;
+    uint32_t scale_vector = 0u;
+    uint32_t flash_vector;
+    uint32_t encounter_mask = 0u;
+    uint32_t audio_vector;
+    uint32_t audio_signature;
+    uint32_t timing_tick;
+    int navigation_steps = 0;
+    int adjustment_steps = 0;
+    int index;
+    int repeat;
+
+    game_init(&game);
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return fail_input_test(
+            error, error_size,
+            "controller could not open the game-settings route");
+    action = test_action(
+        GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+    for (index = 0; index < 5; ++index) {
+        (void)game_input_apply(&game, &action);
+        navigation_steps++;
+    }
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SETTINGS ||
+        game.input_system_cursor != 0)
+        return fail_input_test(
+            error, error_size,
+            "controller could not enter game settings");
+
+    for (index = 0; index <= GAME_SETTING_MESSAGE_SPEED; ++index) {
+        if (index > 0) {
+            action = test_action(
+                GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+            if (game_input_apply(&game, &action).event !=
+                    GAME_EVENT_CONFIRM)
+                return fail_input_test(
+                    error, error_size,
+                    "controller could not navigate game settings");
+            navigation_steps++;
+        }
+        action = test_action(
+            GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM)
+            return fail_input_test(
+                error, error_size,
+                "controller could not adjust a game setting");
+        adjustment_steps++;
+    }
+    for (index = GAME_SETTING_MUSIC_VOLUME;
+         index <= GAME_SETTING_AMBIENCE_VOLUME; ++index) {
+        int changes =
+            index == GAME_SETTING_MUSIC_VOLUME ? 2 :
+            (index == GAME_SETTING_EFFECTS_VOLUME ? 1 : 3);
+        action = test_action(
+            GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM)
+            return fail_input_test(
+                error, error_size,
+                "controller could not reach an audio bus");
+        navigation_steps++;
+        action = test_action(
+            GAME_INPUT_LEFT, KITTYIN_DEVICE_GAMEPAD);
+        for (repeat = 0; repeat < changes; ++repeat) {
+            if (game_input_apply(&game, &action).event !=
+                    GAME_EVENT_CONFIRM)
+                return fail_input_test(
+                    error, error_size,
+                    "controller could not adjust an audio bus");
+            adjustment_steps++;
+        }
+    }
+    if (game.accessibility_mode != 1 ||
+        game.presentation_settings != UINT16_C(0x6555) ||
+        game.battle_speed != 3 ||
+        game.message_speed != 3 ||
+        game.prompt_device != GAME_PROMPT_CONTROLLER)
+        return fail_input_test(
+            error, error_size,
+            "game settings did not apply the declared matrix");
+    for (index = 0; index < GAME_SETTING_COUNT; ++index)
+        game_setting_label(
+            &game, index, labels[index], sizeof labels[index]);
+    label_crc = kilixstate_crc32(labels, sizeof labels);
+    if (!game_fit_view(&game, 1280, 960, &view) ||
+        view.scale != 1.0f ||
+        view.origin_x != 480 || view.origin_y != 360)
+        return fail_input_test(
+            error, error_size,
+            "requested one-times viewport scale diverged");
+
+    action = test_action(
+        GAME_INPUT_CANCEL, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+        !game_save_decode(&restored, payload, sizeof payload) ||
+        restored.presentation_settings != game.presentation_settings ||
+        restored.accessibility_mode != game.accessibility_mode ||
+        restored.battle_speed != game.battle_speed ||
+        restored.message_speed != game.message_speed)
+        return fail_input_test(
+            error, error_size,
+            "version-12 game settings did not round-trip");
+    payload_crc = kilixstate_crc32(payload, sizeof payload);
+    invalid = restored;
+    invalid.presentation_settings =
+        (uint16_t)(
+            (invalid.presentation_settings &
+             (uint16_t)~(UINT16_C(7) <<
+                         GAME_SETTING_MUSIC_VOLUME_SHIFT)) |
+            (UINT16_C(7) <<
+             GAME_SETTING_MUSIC_VOLUME_SHIFT));
+    if (game_validate(&invalid, NULL, 0u) ||
+        game_save_encode(&invalid, payload) != 0u)
+        return fail_input_test(
+            error, error_size,
+            "invalid packed audio level was accepted");
+
+    standard = restored;
+    if (game_open_settings(&standard) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "standard-flash settings did not open");
+    standard.input_system_cursor = GAME_SETTING_FLASH;
+    if (game_adjust_setting(&standard, -1) != GAME_EVENT_CONFIRM ||
+        game_close_settings(&standard) != GAME_EVENT_MENU ||
+        game_begin_encounter_id(&standard, 0) != GAME_EVENT_ENCOUNTER ||
+        standard.flash_ticks != 8)
+        return fail_input_test(
+            error, error_size, "standard flash policy diverged");
+    reduced = restored;
+    if (game_begin_encounter_id(&reduced, 0) != GAME_EVENT_ENCOUNTER ||
+        reduced.flash_ticks != 2)
+        return fail_input_test(
+            error, error_size, "reduced flash policy diverged");
+    disabled = restored;
+    if (game_open_settings(&disabled) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "disabled-flash settings did not open");
+    disabled.input_system_cursor = GAME_SETTING_FLASH;
+    if (game_adjust_setting(&disabled, 1) != GAME_EVENT_CONFIRM ||
+        game_close_settings(&disabled) != GAME_EVENT_MENU ||
+        game_begin_encounter_id(&disabled, 0) != GAME_EVENT_ENCOUNTER ||
+        disabled.flash_ticks != 0)
+        return fail_input_test(
+            error, error_size, "disabled flash policy diverged");
+    flash_vector =
+        (uint32_t)standard.flash_ticks |
+        (uint32_t)reduced.flash_ticks << 8u |
+        (uint32_t)disabled.flash_ticks << 16u;
+
+    for (index = GAME_DISPLAY_SCALE_AUTO;
+         index <= GAME_DISPLAY_SCALE_3X; ++index) {
+        game_init(&scale_game);
+        if (index > GAME_DISPLAY_SCALE_AUTO) {
+            if (game_open_settings(&scale_game) != GAME_EVENT_MENU)
+                return fail_input_test(
+                    error, error_size,
+                    "viewport-scale settings did not open");
+            scale_game.input_system_cursor =
+                GAME_SETTING_DISPLAY_SCALE;
+            for (repeat = 0; repeat < index; ++repeat)
+                if (game_adjust_setting(&scale_game, 1) !=
+                        GAME_EVENT_CONFIRM)
+                    return fail_input_test(
+                        error, error_size,
+                        "viewport-scale choice was unreachable");
+            if (game_close_settings(&scale_game) != GAME_EVENT_MENU)
+                return fail_input_test(
+                    error, error_size,
+                    "viewport-scale settings did not close");
+        }
+        if (!game_fit_view(&scale_game, 1280, 960, &view) ||
+            view.scale != (float)(
+                index == GAME_DISPLAY_SCALE_AUTO ? 4 : index))
+            return fail_input_test(
+                error, error_size,
+                "viewport-scale matrix diverged");
+        scale_vector |=
+            (uint32_t)(int)view.scale <<
+            (unsigned int)(index * 8);
+    }
+
+    game_init(&standard);
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (!game_remove_all_gear(
+                &standard, standard.party[index].roster_id))
+            return fail_input_test(
+                error, error_size,
+                "standard encounter gear fixture diverged");
+    standard.encounter_meter =
+        (uint16_t)(standard.encounter_target - UINT16_C(1));
+    if (game_move(&standard, 1, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_input_test(
+            error, error_size,
+            "standard encounter option diverged");
+    encounter_mask |= UINT32_C(1);
+    game_init(&reduced);
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (!game_remove_all_gear(
+                &reduced, reduced.party[index].roster_id))
+            return fail_input_test(
+                error, error_size,
+                "reduced encounter gear fixture diverged");
+    if (game_open_settings(&reduced) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "reduced encounters did not open");
+    reduced.input_system_cursor = GAME_SETTING_ENCOUNTERS;
+    if (game_adjust_setting(&reduced, 1) != GAME_EVENT_CONFIRM ||
+        game_close_settings(&reduced) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "reduced encounters were unreachable");
+    reduced.encounter_meter =
+        (uint16_t)(
+            (uint32_t)reduced.encounter_target * UINT32_C(2) -
+            UINT32_C(1));
+    if (game_move(&reduced, 1, 0) != GAME_EVENT_ENCOUNTER)
+        return fail_input_test(
+            error, error_size,
+            "reduced encounter option diverged");
+    encounter_mask |= UINT32_C(2);
+    game_init(&disabled);
+    for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
+        if (!game_remove_all_gear(
+                &disabled, disabled.party[index].roster_id))
+            return fail_input_test(
+                error, error_size,
+                "disabled encounter gear fixture diverged");
+    if (game_open_settings(&disabled) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "disabled encounters did not open");
+    disabled.input_system_cursor = GAME_SETTING_ENCOUNTERS;
+    if (game_adjust_setting(&disabled, 1) != GAME_EVENT_CONFIRM ||
+        game_adjust_setting(&disabled, 1) != GAME_EVENT_CONFIRM ||
+        game_close_settings(&disabled) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size, "disabled encounters were unreachable");
+    disabled.encounter_meter = disabled.encounter_target;
+    if (game_move(&disabled, 1, 0) != GAME_EVENT_CONFIRM ||
+        disabled.mode != GAME_MODE_WORLD ||
+        disabled.encounter_meter != disabled.encounter_target)
+        return fail_input_test(
+            error, error_size,
+            "disabled encounter option diverged");
+    encounter_mask |= UINT32_C(4);
+
+    if (!game_audio_init(&audio, false))
+        return fail_input_test(
+            error, error_size,
+            "settings audio fixture could not initialize");
+    if (!game_audio_sync_state(&audio, &restored) ||
+        audio.runtime.buses[
+            KILIX_GAME_AUDIO_BUS_MUSIC].target != 0.50f ||
+        audio.runtime.buses[
+            KILIX_GAME_AUDIO_BUS_SFX].target != 0.75f ||
+        audio.runtime.buses[
+            KILIX_GAME_AUDIO_BUS_AMBIENCE].target != 0.25f ||
+        audio.runtime.buses[
+            KILIX_GAME_AUDIO_BUS_UI].target != 0.75f) {
+        game_audio_shutdown(&audio);
+        return fail_input_test(
+            error, error_size,
+            "independent audio bus levels diverged");
+    }
+    audio_vector =
+        UINT32_C(50) |
+        UINT32_C(75) << 8u |
+        UINT32_C(25) << 16u |
+        UINT32_C(75) << 24u;
+    audio_signature = audio.observed_settings;
+    game_audio_shutdown(&audio);
+
+    game_init(&timing);
+    if (game_begin_encounter_id(&timing, 0) !=
+            GAME_EVENT_ENCOUNTER ||
+        game_toggle_atb_mode(&timing) != GAME_EVENT_CONFIRM ||
+        game_open_settings(&timing) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size,
+            "timing-assist pause fixture did not open");
+    timing_tick = timing.atb_tick;
+    game_update(&timing);
+    if (timing.atb_tick != timing_tick ||
+        timing.atb_context != FANTASY_ATB_CONTEXT_SETTINGS ||
+        game_close_settings(&timing) != GAME_EVENT_MENU ||
+        game_toggle_battle_pause(&timing) != GAME_EVENT_CONFIRM ||
+        timing.manual_pause != 1)
+        return fail_input_test(
+            error, error_size,
+            "timing slowdown or pause assist diverged");
+
+    settings_report_u32(
+        report, &report_offset, UINT32_C(0x53455431));
+    settings_report_u32(
+        report, &report_offset, (uint32_t)GAME_SETTING_COUNT);
+    settings_report_u32(
+        report, &report_offset, (uint32_t)navigation_steps);
+    settings_report_u32(
+        report, &report_offset, (uint32_t)adjustment_steps);
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)restored.presentation_settings);
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)restored.accessibility_mode);
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)restored.battle_speed << 16u |
+        (uint32_t)restored.message_speed);
+    settings_report_u32(report, &report_offset, label_crc);
+    settings_report_u32(report, &report_offset, payload_crc);
+    settings_report_u32(report, &report_offset, scale_vector);
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)view.origin_x << 16u |
+        (uint32_t)view.origin_y);
+    settings_report_u32(report, &report_offset, flash_vector);
+    settings_report_u32(report, &report_offset, encounter_mask);
+    settings_report_u32(report, &report_offset, audio_vector);
+    settings_report_u32(report, &report_offset, audio_signature);
+    settings_report_u32(report, &report_offset, timing_tick);
+    settings_report_u32(report, &report_offset, UINT32_C(12));
+    settings_report_u32(report, &report_offset, UINT32_C(1));
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)GAME_COLOR_CUES_SHAPES_AND_TEXT + UINT32_C(1));
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)GAME_ENCOUNTERS_OFF + UINT32_C(1));
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)GAME_FLASH_OFF + UINT32_C(1));
+    settings_report_u32(
+        report, &report_offset,
+        UINT32_C(3) << 16u |
+        ((uint32_t)GAME_SETTING_AUDIO_LEVEL_MAX + UINT32_C(1)));
+    settings_report_u32(report, &report_offset, UINT32_C(15));
+    settings_report_u32(
+        report, &report_offset,
+        (uint32_t)game.prompt_device);
+    if (report_offset != sizeof report)
+        return fail_input_test(
+            error, error_size,
+            "game settings report length drifted");
     if (hash != NULL)
         *hash = kilixstate_crc32(report, sizeof report);
     if (error != NULL && error_size > 0u) error[0] = '\0';

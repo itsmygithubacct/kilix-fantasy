@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (73, 10, 0),
+            (74, 9, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1202)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 27)
+        self.assertEqual(report["contract_version"], 28)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -122,6 +122,26 @@ class ProfileContractTests(unittest.TestCase):
         rules["clock"]["battle_settings"]["auto_battle"] = "automatic"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "auto-battle policy"
+        ):
+            self.validate(rules=rules)
+
+    def test_comprehensive_settings_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["settings"]["menu_order"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "game settings menu order"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["settings"]["audio_buses"].remove("ambience")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "settings audio buses"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["settings"]["persistence"] = "separate-config-file"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "save-compatible defaults"
         ):
             self.validate(rules=rules)
 

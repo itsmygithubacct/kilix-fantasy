@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 27,
+  "contract_version": 28,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -903,6 +903,70 @@
       "runtime_mode": "loadout-safety-test",
       "report_bytes": 96,
       "property_cases": 384
+    }
+  },
+  "settings": {
+    "menu_order": [
+      "presentation",
+      "flash",
+      "encounters",
+      "display-scale",
+      "color-cues",
+      "battle-speed",
+      "message-speed",
+      "music-volume",
+      "effects-volume",
+      "ambience-volume"
+    ],
+    "presentation_modes": [
+      "standard",
+      "high-contrast",
+      "reduced-motion"
+    ],
+    "flash_modes": [
+      "standard",
+      "reduced",
+      "off"
+    ],
+    "encounter_modes": [
+      "standard",
+      "reduced",
+      "off"
+    ],
+    "display_scale_modes": [
+      "auto",
+      "1x",
+      "2x",
+      "3x"
+    ],
+    "color_cues": [
+      "text",
+      "shapes-plus-text"
+    ],
+    "battle_speed_values": [0, 1, 2, 3, 4],
+    "message_speed_values": [0, 1, 2, 3, 4],
+    "timing_assists": [
+      "active-wait",
+      "battle-speed",
+      "pause-on-ready",
+      "manual-pause"
+    ],
+    "memory_options": [
+      "command",
+      "cursor",
+      "turn-confirmation"
+    ],
+    "audio_buses": [
+      "music",
+      "effects",
+      "ambience"
+    ],
+    "audio_levels_percent": [100, 75, 50, 25, 0],
+    "persistence": "save-v12-packed-existing-settings-word",
+    "legacy_default": "zero-is-standard-auto-text-full-volume",
+    "audit": {
+      "runtime_mode": "settings-test",
+      "report_bytes": 96
     }
   },
   "audio_state": {

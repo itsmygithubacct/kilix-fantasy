@@ -591,12 +591,27 @@ static void draw_party_card(ki_td_soft_renderer *renderer,
         member->roster_id == FANTASY_ROSTER_ARDEN)
         draw_arden_extension_at(
             renderer, view, graphics, 22.0f, y + 1.0f, 20, 22);
-    (void)snprintf(label, sizeof label, "%c%s L%d %c %.5s",
-                   index == game->selected_party ? '>' : ' ',
-                   game_active_party_name(game, index), member->level,
-                   member->row == 0 ? 'F' : 'B',
-                   participating ?
-                   game_status_mask_name(member->statuses) : "WATCH");
+    if (game_setting_value(
+            game, GAME_SETTING_COLOR_CUES) ==
+            GAME_COLOR_CUES_SHAPES_AND_TEXT)
+        (void)snprintf(
+            label, sizeof label, "%c%s L%d %c [%c]%.5s",
+            index == game->selected_party ? '>' : ' ',
+            game_active_party_name(game, index), member->level,
+            member->row == 0 ? 'F' : 'B',
+            !participating ? '~' :
+            (member->hp <= 0 ? 'X' :
+             (member->statuses != 0u ? '!' : '=')),
+            participating ?
+            game_status_mask_name(member->statuses) : "WATCH");
+    else
+        (void)snprintf(
+            label, sizeof label, "%c%s L%d %c %.5s",
+            index == game->selected_party ? '>' : ' ',
+            game_active_party_name(game, index), member->level,
+            member->row == 0 ? 'F' : 'B',
+            participating ?
+            game_status_mask_name(member->statuses) : "WATCH");
     text_at(canvas, view,
             attacking && member->roster_id == FANTASY_ROSTER_ARDEN ?
             51.0f : 45.0f,
@@ -624,6 +639,17 @@ static const char *affinity_name(fantasy_element_outcome outcome)
     case FANTASY_ELEMENT_IMMUNE: return "IMMUNE";
     case FANTASY_ELEMENT_ABSORB: return "ABSORB";
     default: return "NORMAL";
+    }
+}
+
+static const char *affinity_shape(fantasy_element_outcome outcome)
+{
+    switch (outcome) {
+    case FANTASY_ELEMENT_WEAK: return "+";
+    case FANTASY_ELEMENT_RESIST: return "-";
+    case FANTASY_ELEMENT_IMMUNE: return "X";
+    case FANTASY_ELEMENT_ABSORB: return "O";
+    default: return "=";
     }
 }
 
@@ -680,14 +706,29 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
         ki_td_soft_fill_circle(renderer, view, x + 3.0f, y + 9.0f, 1.5f,
                                GAME_PROFILE.background, 1.0f);
     }
-    if (game_enemy_scanned(game, enemy->kind))
-        (void)snprintf(
-            label, sizeof label, "%c%.10s L%d %d/%d %s",
-            index == game->selected_enemy ? '>' : ' ',
-            game_enemy_name(enemy->kind), game_enemy_level(enemy->kind),
-            enemy->hp, enemy->max_hp,
-            affinity_name(game_enemy_affinity(
-                enemy->kind, game_spell_element(game->selected_spell))));
+    if (game_enemy_scanned(game, enemy->kind)) {
+        fantasy_element_outcome affinity =
+            game_enemy_affinity(
+                enemy->kind, game_spell_element(game->selected_spell));
+        if (game_setting_value(
+                game, GAME_SETTING_COLOR_CUES) ==
+                GAME_COLOR_CUES_SHAPES_AND_TEXT)
+            (void)snprintf(
+                label, sizeof label, "%c%.10s L%d %d/%d [%s]%s",
+                index == game->selected_enemy ? '>' : ' ',
+                game_enemy_name(enemy->kind),
+                game_enemy_level(enemy->kind),
+                enemy->hp, enemy->max_hp,
+                affinity_shape(affinity), affinity_name(affinity));
+        else
+            (void)snprintf(
+                label, sizeof label, "%c%.10s L%d %d/%d %s",
+                index == game->selected_enemy ? '>' : ' ',
+                game_enemy_name(enemy->kind),
+                game_enemy_level(enemy->kind),
+                enemy->hp, enemy->max_hp,
+                affinity_name(affinity));
+    }
     else
         (void)snprintf(label, sizeof label, "%c%.15s%s",
                        index == game->selected_enemy ? '>' : ' ',
@@ -1361,6 +1402,44 @@ static void draw_battle_settings(
         GAME_PROFILE.wall, 1);
 }
 
+static void draw_settings(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    sr_canvas *canvas, const game_state *game)
+{
+    kilix_ui_style style =
+        game_ui_style(game, GAME_PROFILE.panel, GAME_PROFILE.accent);
+    char label[48];
+    char line[52];
+    int index;
+
+    style.panel_alpha = 0.995f;
+    kilix_ui_draw_panel(
+        renderer, view, (ki_td_rect){42, 15, 236, 210},
+        &style, NULL);
+    text_at(canvas, view, 53.0f, 23.0f, "GAME SETTINGS",
+            GAME_PROFILE.accent, 1);
+    for (index = 0; index < GAME_SETTING_COUNT; ++index) {
+        game_setting_label(game, index, label, sizeof label);
+        (void)snprintf(
+            line, sizeof line, "%c %s",
+            index == game->input_system_cursor ? '>' : ' ', label);
+        text_at(
+            canvas, view, 57.0f, 39.0f + (float)index * 14.0f,
+            line, index == game->input_system_cursor ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    text_at(
+        canvas, view, 53.0f, 184.0f,
+        "BATTLE SETTINGS: TIME MODE / MEMORY / READY PAUSE",
+        GAME_PROFILE.wall, 1);
+    text_at(
+        canvas, view, 53.0f, 207.0f,
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+        "DPAD CHOOSE/CHANGE  A APPLY  B CLOSE" :
+        "ARROWS CHOOSE/CHANGE  ENTER APPLY  ESC CLOSE",
+        GAME_PROFILE.wall, 1);
+}
+
 static void draw_air_destinations(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     sr_canvas *canvas, const game_state *game)
@@ -1856,10 +1935,38 @@ static void draw_protected_ledger(ki_td_soft_renderer *renderer,
         GAME_PROFILE.wall, 1);
 }
 
+bool game_fit_view(const game_state *game, int framebuffer_width,
+                   int framebuffer_height, ki_td_view *view)
+{
+    ki_td_fit_spec spec;
+    int requested_scale;
+    int constrained_width;
+    int constrained_height;
+    if (!view ||
+        !ki_td_fit_spec_init(
+            &spec, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT,
+            framebuffer_width, framebuffer_height))
+        return false;
+    spec.scale_policy = KI_TD_SCALE_PIXEL_ART;
+    spec.integer_scale_threshold = 2.0f;
+    spec.minimum_scale = 0.5f;
+    requested_scale =
+        game ? game_setting_value(
+            game, GAME_SETTING_DISPLAY_SCALE) : GAME_DISPLAY_SCALE_AUTO;
+    if (requested_scale > GAME_DISPLAY_SCALE_AUTO) {
+        constrained_width = GAME_LOGICAL_WIDTH * requested_scale;
+        constrained_height = GAME_LOGICAL_HEIGHT * requested_scale;
+        if (spec.fit_bounds.width > constrained_width)
+            spec.fit_bounds.width = constrained_width;
+        if (spec.fit_bounds.height > constrained_height)
+            spec.fit_bounds.height = constrained_height;
+    }
+    return ki_td_view_fit(view, &spec);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics)
 {
-    ki_td_fit_spec spec;
     ki_td_view ui_view;
     ki_td_view world_view;
     sr_canvas *canvas;
@@ -1870,14 +1977,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     kilix_ui_style header_style;
     kilix_ui_style status_style;
     if (!renderer || !game ||
-        !ki_td_fit_spec_init(&spec, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT,
-                             ki_td_soft_width(renderer),
-                             ki_td_soft_height(renderer)))
+        !game_fit_view(
+            game, ki_td_soft_width(renderer),
+            ki_td_soft_height(renderer), &ui_view))
         return false;
-    spec.scale_policy = KI_TD_SCALE_PIXEL_ART;
-    spec.integer_scale_threshold = 2.0f;
-    spec.minimum_scale = 0.5f;
-    if (!ki_td_view_fit(&ui_view, &spec)) return false;
     if (game->mode == GAME_MODE_CINEMATIC) {
         draw_cinematic(renderer, &ui_view, game, graphics);
         return ki_td_soft_pack_rgba(renderer) != NULL;
@@ -1898,7 +2001,10 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     {
         int x = -game->event_camera_x * (int)TILE_W;
         int y = -game->event_camera_y * (int)TILE_H;
-        if (game->flash_ticks > 0 && game->accessibility_mode != 2) {
+        if (game->flash_ticks > 0 &&
+            game->accessibility_mode != 2 &&
+            game_setting_value(game, GAME_SETTING_FLASH) ==
+                GAME_FLASH_STANDARD) {
             x += ki_td_shake_axis(game->tick, 4.0f, UINT32_C(0x51));
             y += ki_td_shake_axis(game->tick, 3.0f, UINT32_C(0xb9));
         }
@@ -1930,6 +2036,22 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
         draw_event_choice(renderer, &ui_view, game);
     else if (game->mode == GAME_MODE_EVENT)
         draw_event_wait(renderer, &ui_view, game);
+
+    if (game->flash_ticks > 0 &&
+        game->accessibility_mode != 2 &&
+        game_setting_value(game, GAME_SETTING_FLASH) !=
+            GAME_FLASH_OFF) {
+        float alpha =
+            game_setting_value(game, GAME_SETTING_FLASH) ==
+                GAME_FLASH_REDUCED ?
+            0.035f :
+            0.065f +
+            (float)(game->flash_ticks > 8 ? 8 : game->flash_ticks) *
+            0.012f;
+        ki_td_soft_fill_rect(
+            renderer, &ui_view, 12.0f, 31.0f, 296.0f, 133.0f,
+            UINT32_C(0xfff4d6), alpha);
+    }
 
     kilix_ui_draw_panel(renderer, &ui_view, (ki_td_rect){16, 166, 288, 60},
                         &status_style, NULL);
@@ -2049,6 +2171,9 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_BATTLE_SETTINGS)
         draw_battle_settings(renderer, &ui_view, canvas, game);
+    else if (game->input_system_open ==
+             GAME_INPUT_OVERLAY_SETTINGS)
+        draw_settings(renderer, &ui_view, canvas, game);
     else if (game->input_system_open ==
              GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
         draw_air_destinations(renderer, &ui_view, canvas, game);

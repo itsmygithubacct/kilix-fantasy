@@ -400,6 +400,31 @@ static int battle_settings_test(void)
     return EXIT_SUCCESS;
 }
 
+static int settings_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_settings_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL settings: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_SETTINGS_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL settings hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_SETTINGS_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS settings game=%s settings=10 persistence=v12 "
+        "encounters=3 scale=4 cues=text-shapes flash=3 "
+        "timing=active-wait-slow-pause audio=3x5 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int save_boundary_test(void)
 {
     char error[160];
@@ -1315,7 +1340,7 @@ static bool input_prompt_render_test(uint32_t *hash)
 {
     ki_td_soft_renderer renderer = {0};
     game_state game;
-    uint8_t hashes[56];
+    uint8_t hashes[64];
     size_t offset = 0u;
 
     if (hash == NULL ||
@@ -1356,6 +1381,18 @@ static bool input_prompt_render_test(uint32_t *hash)
     game_init(&game);
     if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
         !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    if (game_open_settings(&game) != GAME_EVENT_MENU)
+        goto failed;
+    game.accessibility_mode = 1;
+    game.presentation_settings = UINT16_C(0x6555);
+    game.battle_speed = 3;
+    game.message_speed = 3;
+    game.input_system_cursor = GAME_SETTING_AMBIENCE_VOLUME;
+    if (!store_prompt_pair(&renderer, &game, hashes + offset))
         goto failed;
     offset += 8u;
 
@@ -1405,7 +1442,7 @@ static int input_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS input game=%s actions=%d devices=2 walks=2 prompts=7 "
+        "PASS input game=%s actions=%d devices=2 walks=2 prompts=8 "
         "hotplug=1 hash=%08x prompt=%08x\n",
         GAME_PROFILE.id, GAME_INPUT_ACTION_COUNT, hash, prompt_hash);
     return EXIT_SUCCESS;
@@ -1823,7 +1860,7 @@ static void usage(const char *program)
         "--row-rules-test | --equipment-eligibility-test | "
         "--action-lifecycle-test | --resolution-priority-test | "
         "--enemy-ai-test | --cadence-test | "
-        "--battle-speed-test | --battle-settings-test | "
+        "--battle-speed-test | --battle-settings-test | --settings-test | "
         "--save-boundary-test | --event-boundary-test DIR | "
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
@@ -1877,6 +1914,8 @@ int main(int argc, char **argv)
         return battle_speed_test();
     if (argc == 2 && strcmp(argv[1], "--battle-settings-test") == 0)
         return battle_settings_test();
+    if (argc == 2 && strcmp(argv[1], "--settings-test") == 0)
+        return settings_test();
     if (argc == 2 && strcmp(argv[1], "--save-boundary-test") == 0)
         return save_boundary_test();
     if (argc == 3 && strcmp(argv[1], "--event-boundary-test") == 0)

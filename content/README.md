@@ -100,6 +100,8 @@ replaced only after validation and durable flushes succeed.
 all 95 requirement IDs have a profile, priority, status, implementation phase,
 verification suite, and evidence list. `rules.json` freezes the deterministic
 clock and pause policy, the persistent five-entry battle-settings contract,
+the ten-entry presentation, encounter, scale, cue, timing, and independent
+audio-level settings contract,
 action resolution order, the weighted enemy-AI and coordination matrix, five
 special-sequence families, battle reward eligibility and defeat recovery,
 the nine-category battle forecast/log/result explanation contract and its

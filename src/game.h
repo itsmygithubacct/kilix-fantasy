@@ -33,6 +33,8 @@
 #define GAME_HERO_MOTION_VARIANT_COUNT 5
 #define GAME_SYSTEM_MENU_COUNT 8
 #define GAME_BATTLE_SETTING_COUNT 5
+#define GAME_SETTING_COUNT 10
+#define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
@@ -94,17 +96,17 @@
 /* Updated by the deterministic tests after an intentional simulation change. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x548060c3)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0xde9b2bc2)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x91450fec)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x167a6e7b)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdad2cffe)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x558a9226)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xfee7370a)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x2cbe5cbf)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xd427adc5)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xc5aa2ed5)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xc9f426ce)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -114,11 +116,12 @@
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x028eca4a)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xa6c67a69)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x6636298b)
-#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xcc2f1d5b)
-#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x5fc05a1a)
+#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xd5b2a281)
+#define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x1e5e7eca)
+#define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x86441c9b)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xba8ecbd1)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x715ce42e)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x044046b6)
 #define GAME_EXPECTED_INTERIOR_CRC UINT32_C(0x9acf75fe)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0x5f107341)
 #define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xa6d572ee)
@@ -155,7 +158,8 @@ typedef enum game_input_overlay {
     GAME_INPUT_OVERLAY_NONE = 0,
     GAME_INPUT_OVERLAY_SYSTEM = 1,
     GAME_INPUT_OVERLAY_BATTLE_SETTINGS = 2,
-    GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3
+    GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3,
+    GAME_INPUT_OVERLAY_SETTINGS = 4
 } game_input_overlay;
 
 typedef enum fantasy_battle_setting {
@@ -171,6 +175,52 @@ typedef enum fantasy_battle_setting {
 #define FANTASY_BATTLE_SETTING_CURSOR_MEMORY_BIT UINT32_C(4)
 #define FANTASY_BATTLE_SETTING_TURN_CONFIRMATION_BIT UINT32_C(8)
 #define FANTASY_BATTLE_SETTING_MASK_ALL UINT32_C(15)
+
+typedef enum game_setting {
+    GAME_SETTING_PRESENTATION = 0,
+    GAME_SETTING_FLASH = 1,
+    GAME_SETTING_ENCOUNTERS = 2,
+    GAME_SETTING_DISPLAY_SCALE = 3,
+    GAME_SETTING_COLOR_CUES = 4,
+    GAME_SETTING_BATTLE_SPEED = 5,
+    GAME_SETTING_MESSAGE_SPEED = 6,
+    GAME_SETTING_MUSIC_VOLUME = 7,
+    GAME_SETTING_EFFECTS_VOLUME = 8,
+    GAME_SETTING_AMBIENCE_VOLUME = 9
+} game_setting;
+
+typedef enum game_flash_mode {
+    GAME_FLASH_STANDARD = 0,
+    GAME_FLASH_REDUCED = 1,
+    GAME_FLASH_OFF = 2
+} game_flash_mode;
+
+typedef enum game_encounter_mode {
+    GAME_ENCOUNTERS_STANDARD = 0,
+    GAME_ENCOUNTERS_REDUCED = 1,
+    GAME_ENCOUNTERS_OFF = 2
+} game_encounter_mode;
+
+typedef enum game_display_scale {
+    GAME_DISPLAY_SCALE_AUTO = 0,
+    GAME_DISPLAY_SCALE_1X = 1,
+    GAME_DISPLAY_SCALE_2X = 2,
+    GAME_DISPLAY_SCALE_3X = 3
+} game_display_scale;
+
+typedef enum game_color_cues {
+    GAME_COLOR_CUES_TEXT = 0,
+    GAME_COLOR_CUES_SHAPES_AND_TEXT = 1
+} game_color_cues;
+
+#define GAME_SETTING_FLASH_SHIFT 0u
+#define GAME_SETTING_ENCOUNTERS_SHIFT 2u
+#define GAME_SETTING_DISPLAY_SCALE_SHIFT 4u
+#define GAME_SETTING_COLOR_CUES_SHIFT 6u
+#define GAME_SETTING_MUSIC_VOLUME_SHIFT 7u
+#define GAME_SETTING_EFFECTS_VOLUME_SHIFT 10u
+#define GAME_SETTING_AMBIENCE_VOLUME_SHIFT 13u
+#define GAME_SETTING_AUDIO_LEVEL_MAX 4
 
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
@@ -1645,6 +1695,7 @@ typedef struct game_state {
     int event_variables[FANTASY_EVENT_VARIABLE_COUNT];
     int accessibility_mode;
     uint32_t battle_settings;
+    uint16_t presentation_settings;
     int flash_ticks;
     uint32_t cinematic_seen;
     int cinematic_id;
@@ -1709,6 +1760,7 @@ typedef struct game_audio {
     int world_music;
     int base_music;
     int observed_world;
+    uint32_t observed_settings;
     float transient_seconds;
 } game_audio;
 
@@ -1869,6 +1921,13 @@ game_event game_open_battle_settings(game_state *game);
 game_event game_close_battle_settings(game_state *game);
 game_event game_move_battle_settings(game_state *game, int direction);
 game_event game_adjust_battle_setting(game_state *game, int direction);
+int game_setting_value(const game_state *game, game_setting setting);
+void game_setting_label(
+    const game_state *game, int index, char *text, size_t text_size);
+game_event game_open_settings(game_state *game);
+game_event game_close_settings(game_state *game);
+game_event game_move_settings(game_state *game, int direction);
+game_event game_adjust_setting(game_state *game, int direction);
 game_event game_open_protected_ledger(game_state *game);
 game_event game_move_protected_ledger(game_state *game, int dx, int dy);
 game_event game_open_inventory(game_state *game);
@@ -2037,6 +2096,8 @@ size_t game_telemetry_format(const game_state *game, char *report,
 bool game_telemetry_selftest(game_state *game, char *error,
                              size_t error_size);
 
+bool game_fit_view(const game_state *game, int framebuffer_width,
+                   int framebuffer_height, ki_td_view *view);
 bool game_audio_init(game_audio *audio, bool live);
 void game_audio_play(game_audio *audio, game_audio_cue cue);
 bool game_audio_sync_world(game_audio *audio, const game_state *game);

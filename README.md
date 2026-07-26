@@ -81,7 +81,7 @@ All primary content-scale targets and secondary scale goals are met.
   encounter region, service set, backdrop, and one of eight original
   procedural music loops. `--world-transform-test` walks all 291 variants,
   replays both major transformations, and freezes eight retained state domains
-  at CRC `715ce42e`; current and version-10 saves retain the transformed world,
+  at CRC `044046b6`; current and version-10 saves retain the transformed world,
   while version 9 defaults its absent world field safely and preserves the
   compatible prior state.
 - Runtime audio follows ten semantic states across fields, towns, dungeons,
@@ -285,6 +285,16 @@ All primary content-scale targets and secondary scale goals are met.
   visibly raise the matching attack
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
+  `--settings-test` freezes a second ten-entry, fully controller-navigable
+  game-settings panel at CRC `d5b2a281`. It covers standard, high-contrast,
+  and reduced-motion presentation; standard, reduced, or disabled flashes
+  and encounters; Auto/1x/2x/3x viewport scaling; optional shape-plus-text
+  color-independent cues; all battle and message speeds; and independent
+  five-level music, effects, and ambience controls. The matrix also verifies
+  hard pause while configuring, the separate Active/Wait and memory panel,
+  all three encounter cadences, all four scale choices, runtime audio-bus
+  targets, and version-12 persistence. Existing version-12 saves decode with
+  standard presentation, automatic scaling, text cues, and full volume.
 - An original graphics pack with party animation, nine illustrated enemy
   families explicitly mapped across all 100 catalog enemies, deterministic
   missing-asset fallbacks, thirty-two
@@ -326,13 +336,13 @@ All primary content-scale targets and secondary scale goals are met.
   require version 12 for new writes.
   `--save-boundary-test` freezes all twelve runtime modes, all seven committed
   action phases, seven nested authored-event resumptions, and twenty-six
-  required state domains at CRC `cc2f1d5b`. Every case must
+  required state domains at CRC `1e5e7eca`. Every case must
   encode/decode/re-encode byte-identically and then remain identical while the
   source and restored states advance through the next runtime transition.
   `--event-boundary-test DIR` additionally freezes authored party selection,
   map transition, battle, formation, shop, dialogue, wait, choice, and
   cinematic handoffs together with manual load, quit/restart, and
-  last-committed recovery at CRC `5fc05a1a`. The Census of Rain now hands its
+  last-committed recovery at CRC `86441c9b`. The Census of Rain now hands its
   running event to the Route Exchange shop and resumes it exactly when that
   service closes.
   Golden fixtures exercise the two smallest shipped payloads, while the
@@ -388,7 +398,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 231
+must account for every media hash. `make test-release-clean` scans all 232
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -450,7 +460,7 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 30
+checksum/traversal rejection, byte-reproducible packaging, and 31
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be

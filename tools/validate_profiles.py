@@ -115,6 +115,24 @@ BATTLE_SETTING_CURSOR_MEMORY = [
 BATTLE_SETTING_CONTROLLER_NAVIGATION = [
     "open", "move", "adjust", "close",
 ]
+SETTING_MENU_ORDER = [
+    "presentation", "flash", "encounters", "display-scale", "color-cues",
+    "battle-speed", "message-speed", "music-volume", "effects-volume",
+    "ambience-volume",
+]
+SETTING_PRESENTATION_MODES = [
+    "standard", "high-contrast", "reduced-motion",
+]
+SETTING_FLASH_MODES = ["standard", "reduced", "off"]
+SETTING_ENCOUNTER_MODES = ["standard", "reduced", "off"]
+SETTING_DISPLAY_SCALE_MODES = ["auto", "1x", "2x", "3x"]
+SETTING_COLOR_CUES = ["text", "shapes-plus-text"]
+SETTING_TIMING_ASSISTS = [
+    "active-wait", "battle-speed", "pause-on-ready", "manual-pause",
+]
+SETTING_MEMORY_OPTIONS = ["command", "cursor", "turn-confirmation"]
+SETTING_AUDIO_BUSES = ["music", "effects", "ambience"]
+SETTING_AUDIO_LEVELS = [100, 75, 50, 25, 0]
 ACTION_PHASES = [
     "selected", "preparing", "executing", "resolving", "recovering",
     "complete", "cancelled",
@@ -770,7 +788,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "dungeon_interactions", "town_services", "encounter_kits",
             "character_stories", "air_travel",
             "party_information",
-            "loadout_management", "audio_state", "campaign_routes",
+            "loadout_management", "settings", "audio_state",
+            "campaign_routes",
             "world_transformation",
             "stable_ids", "save",
         },
@@ -778,8 +797,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 27,
-            "rules contract version must be 27")
+    require(document["contract_version"] == 28,
+            "rules contract version must be 28")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -2907,6 +2926,106 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 )
             ),
             "loadout management runtime or audit is absent",
+        )
+
+    settings = require_keys(
+        document["settings"],
+        {
+            "menu_order", "presentation_modes", "flash_modes",
+            "encounter_modes", "display_scale_modes", "color_cues",
+            "battle_speed_values", "message_speed_values",
+            "timing_assists", "memory_options", "audio_buses",
+            "audio_levels_percent", "persistence", "legacy_default",
+            "audit",
+        },
+        "settings contract",
+    )
+    require_exact_list(
+        settings["menu_order"], SETTING_MENU_ORDER,
+        "game settings menu order",
+    )
+    require_exact_list(
+        settings["presentation_modes"], SETTING_PRESENTATION_MODES,
+        "settings presentation modes",
+    )
+    require_exact_list(
+        settings["flash_modes"], SETTING_FLASH_MODES,
+        "settings flash modes",
+    )
+    require_exact_list(
+        settings["encounter_modes"], SETTING_ENCOUNTER_MODES,
+        "settings encounter modes",
+    )
+    require_exact_list(
+        settings["display_scale_modes"], SETTING_DISPLAY_SCALE_MODES,
+        "settings display-scale modes",
+    )
+    require_exact_list(
+        settings["color_cues"], SETTING_COLOR_CUES,
+        "settings color-independent cues",
+    )
+    require_exact_list(
+        settings["battle_speed_values"], list(range(5)),
+        "settings battle-speed values",
+    )
+    require_exact_list(
+        settings["message_speed_values"], list(range(5)),
+        "settings message-speed values",
+    )
+    require_exact_list(
+        settings["timing_assists"], SETTING_TIMING_ASSISTS,
+        "settings timing assists",
+    )
+    require_exact_list(
+        settings["memory_options"], SETTING_MEMORY_OPTIONS,
+        "settings memory options",
+    )
+    require_exact_list(
+        settings["audio_buses"], SETTING_AUDIO_BUSES,
+        "settings audio buses",
+    )
+    require_exact_list(
+        settings["audio_levels_percent"], SETTING_AUDIO_LEVELS,
+        "settings audio levels",
+    )
+    require(
+        settings["persistence"] ==
+        "save-v12-packed-existing-settings-word" and
+        settings["legacy_default"] ==
+        "zero-is-standard-auto-text-full-volume",
+        "settings save-compatible defaults differ",
+    )
+    require(
+        settings["audit"] == {
+            "runtime_mode": "settings-test",
+            "report_bytes": 96,
+        },
+        "settings audit differs",
+    )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "GAME_SETTING_COUNT", r"([0-9]+)",
+            ) == len(SETTING_MENU_ORDER) and
+            parse_define(
+                header_text, "GAME_SETTINGS_REPORT_BYTES", r"([0-9]+)",
+            ) == settings["audit"]["report_bytes"],
+            "settings runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            all(
+                token in source_text
+                for token in (
+                    "game_setting_value(",
+                    "game_open_settings(",
+                    "game_adjust_setting(",
+                    "presentation_settings << 16u",
+                    "GAME_ENCOUNTERS_REDUCED",
+                    "GAME_FLASH_REDUCED",
+                )
+            ),
+            "settings runtime or save packing is absent",
         )
 
     audio = require_keys(
