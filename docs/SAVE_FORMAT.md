@@ -47,8 +47,13 @@ report is frozen at CRC `3eeace86`.
   selected item and the item captured by an in-flight battle action, so field
   inventory, battle selection, record/replay, and action continuation
   round-trip exactly. Version-12 saves accept every runtime mode, including
-  the ordinary inventory screen. Expanded-catalog state is written only in
-  this format; older formats continue to decode through their fixed layouts.
+  the ordinary inventory screen. The retained menu-spell field now appends
+  ability order and filter dimensions above its existing
+  strategy/page/spell range. Existing values therefore decode as
+  discovered/catalog with their original strategy, page, and spell, while new
+  values resume all four ability orders and all three filters without another
+  payload field. Expanded-catalog state is written only in this format; older
+  formats continue to decode through their fixed layouts.
 - Version 11 (`KFTN`, 4096 bytes) stores its original 4091-byte field sequence
   and requires the remaining 5 bytes to be zero. It appends two semantic story
   flag words to the version-10 sequence, expanding durable campaign state from

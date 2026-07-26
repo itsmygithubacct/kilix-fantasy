@@ -39,6 +39,7 @@
 #define GAME_SAVE_PREVIEW_LOCATION_CAPACITY 40
 #define GAME_SAVE_SYSTEM_REPORT_BYTES 128
 #define GAME_FIELD_GUIDE_REPORT_BYTES 128
+#define GAME_PARTY_INFORMATION_REPORT_BYTES 96
 #define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
@@ -108,13 +109,13 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xe1d99945)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x7bb649a4)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xd427adc5)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x9fca5b5a)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x2e1048b4)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -139,7 +140,7 @@
 #define GAME_EXPECTED_BOSS_CATALOG_CRC UINT32_C(0x28e8147a)
 #define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0x333eeb09)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x3bb8774e)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x551e43c1)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0x20db2d18)
@@ -858,7 +859,8 @@ enum {
     FANTASY_SPELL_SOURCE_EQUIPMENT = UINT32_C(1) << 1,
     FANTASY_SPELL_SOURCE_COMMAND = UINT32_C(1) << 2,
     FANTASY_SPELL_SOURCE_SUMMON = UINT32_C(1) << 3,
-    FANTASY_SPELL_SOURCE_LEARNING = UINT32_C(1) << 4
+    FANTASY_SPELL_SOURCE_LEARNING = UINT32_C(1) << 4,
+    FANTASY_SPELL_SOURCE_PERMANENT = UINT32_C(1) << 5
 };
 
 typedef enum fantasy_summon_bonus_stat {
@@ -880,12 +882,30 @@ typedef enum fantasy_party_information_page {
     FANTASY_PARTY_INFORMATION_PAGE_COUNT = 6
 } fantasy_party_information_page;
 
+typedef enum fantasy_ability_sort {
+    FANTASY_ABILITY_SORT_CATALOG = 0,
+    FANTASY_ABILITY_SORT_NAME = 1,
+    FANTASY_ABILITY_SORT_MP_COST = 2,
+    FANTASY_ABILITY_SORT_PROGRESS = 3,
+    FANTASY_ABILITY_SORT_COUNT = 4
+} fantasy_ability_sort;
+
+typedef enum fantasy_ability_filter {
+    FANTASY_ABILITY_FILTER_DISCOVERED = 0,
+    FANTASY_ABILITY_FILTER_LEARNED = 1,
+    FANTASY_ABILITY_FILTER_LEARNABLE = 2,
+    FANTASY_ABILITY_FILTER_COUNT = 3
+} fantasy_ability_filter;
+
 #define FANTASY_PARTY_INFORMATION_LINE_COUNT 8
 #define FANTASY_PARTY_INFORMATION_CURSOR_SPAN \
     (FANTASY_PARTY_INFORMATION_PAGE_COUNT * FANTASY_SPELL_COUNT)
-#define FANTASY_LOADOUT_MENU_CURSOR_LIMIT \
+#define FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT \
     (FANTASY_LOADOUT_STRATEGY_COUNT * \
      FANTASY_PARTY_INFORMATION_CURSOR_SPAN)
+#define FANTASY_LOADOUT_MENU_CURSOR_LIMIT \
+    (FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT * \
+     FANTASY_ABILITY_SORT_COUNT * FANTASY_ABILITY_FILTER_COUNT)
 
 typedef enum fantasy_inventory_item {
     FANTASY_ITEM_POTION = 0,
@@ -2086,8 +2106,30 @@ fantasy_party_information_page game_party_information_page(
     const game_state *game);
 const char *game_party_information_page_name(
     fantasy_party_information_page page);
+fantasy_ability_sort game_ability_browser_sort(
+    const game_state *game);
+const char *game_ability_browser_sort_name(
+    fantasy_ability_sort sort);
+fantasy_ability_filter game_ability_browser_filter(
+    const game_state *game);
+const char *game_ability_browser_filter_name(
+    fantasy_ability_filter filter);
+int game_ability_browser_count(const game_state *game);
+int game_ability_browser_spell_at(
+    const game_state *game, int visible_index);
+int game_ability_browser_selected_index(
+    const game_state *game);
+const char *game_ability_browser_spell_state(
+    const game_state *game, int spell);
+bool game_ability_browser_row(
+    const game_state *game, int visible_index,
+    char *text, size_t text_size);
 bool game_party_information_line(
     const game_state *game, int line, char *text, size_t text_size);
+game_event game_menu_cycle_ability_sort(
+    game_state *game, int direction);
+game_event game_menu_cycle_ability_filter(
+    game_state *game, int direction);
 fantasy_weapon_style game_weapon_style(
     const fantasy_party_member *member);
 const char *game_weapon_style_name(fantasy_weapon_style style);

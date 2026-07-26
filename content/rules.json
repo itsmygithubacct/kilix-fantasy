@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 31,
+  "contract_version": 32,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -380,7 +380,75 @@
     "automatic_selection": "highest-useful-ai-value-stable-index",
     "instant_execution_ticks": 1,
     "ordinary_execution_ticks": 4,
-    "progress_persistence": "save-v12-reserved-tail-extension"
+    "progress_persistence": "save-v12-reserved-tail-extension",
+    "ability_browser": {
+      "sorts": [
+        "catalog",
+        "name",
+        "mp-cost",
+        "progress"
+      ],
+      "progress_direction": "descending-learned-first",
+      "filters": [
+        "discovered",
+        "learned",
+        "learnable"
+      ],
+      "filter_semantics": {
+        "discovered": "learned-source-or-progress",
+        "learned": "permanently-learned",
+        "learnable": "unlearned-with-learning-source-or-progress"
+      },
+      "fields": [
+        "name",
+        "state",
+        "description",
+        "mp-cost",
+        "base-cost",
+        "power",
+        "category",
+        "target",
+        "element",
+        "effect",
+        "status",
+        "chance",
+        "progress",
+        "learning-rate",
+        "source",
+        "flags",
+        "duration",
+        "ai-value",
+        "animation",
+        "audio"
+      ],
+      "source_codes": {
+        "innate": "I",
+        "equipment": "E",
+        "command": "C",
+        "summon": "S",
+        "learning": "L",
+        "permanently-learned": "P"
+      },
+      "navigation": {
+        "member": "left-right",
+        "ability": "up-down",
+        "filter": "confirm",
+        "sort": "detail",
+        "field-cast": "context",
+        "page": "party"
+      },
+      "visible_rows": 4,
+      "empty_state": "explicit-no-matching-abilities",
+      "cursor_encoding": "append-compatible-filter-sort-strategy-page-spell",
+      "legacy_cursor_policy": "discovered-catalog-with-existing-strategy-page-spell",
+      "persistence": "save-v12-menu-spell-field",
+      "pseudo_layout": {
+        "mode": "ascii-expanded",
+        "column_budget": 47,
+        "overflow": "bounded-truncation",
+        "audit": "party-information-test"
+      }
+    }
   },
   "items": {
     "count": 80,
@@ -837,12 +905,12 @@
       "granted-command",
       "hooks"
     ],
-    "cursor_encoding": "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell",
-    "legacy_cursor_policy": "catalog-with-existing-page-and-spell",
+    "cursor_encoding": "append-compatible-filter-sort-strategy-page-spell",
+    "legacy_cursor_policy": "discovered-catalog-with-existing-strategy-page-spell",
     "persistence": "save-v12-menu-spell-field",
     "audit": {
       "runtime_mode": "party-information-test",
-      "report_bytes": 64,
+      "report_bytes": 96,
       "catalog_counts": {
         "gear": 168,
         "spells": 32,

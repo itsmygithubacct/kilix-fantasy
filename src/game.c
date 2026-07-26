@@ -1408,6 +1408,10 @@ uint32_t game_spell_sources(const fantasy_party_member *member, int spell)
             sources |= FANTASY_SPELL_SOURCE_INNATE;
         if ((member->summon_learned_spells & bit) != 0u)
             sources |= FANTASY_SPELL_SOURCE_SUMMON;
+        if ((sources &
+             (FANTASY_SPELL_SOURCE_INNATE |
+              FANTASY_SPELL_SOURCE_SUMMON)) == 0u)
+            sources |= FANTASY_SPELL_SOURCE_PERMANENT;
     }
     for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
         const fantasy_gear_data *gear = member_gear(member, slot);
@@ -1440,7 +1444,8 @@ static bool member_spell_available(
             (FANTASY_SPELL_SOURCE_INNATE |
              FANTASY_SPELL_SOURCE_EQUIPMENT |
              FANTASY_SPELL_SOURCE_COMMAND |
-             FANTASY_SPELL_SOURCE_SUMMON)) != 0u;
+             FANTASY_SPELL_SOURCE_SUMMON |
+             FANTASY_SPELL_SOURCE_PERMANENT)) != 0u;
 }
 
 const char *game_unique_command_name(const game_state *game, int party_index)
@@ -11965,20 +11970,21 @@ static const char *party_information_bonus_name(
 static void party_information_spell_sources(
     uint32_t mask, char *text, size_t text_size)
 {
-    static const uint32_t bits[5] = {
+    static const uint32_t bits[6] = {
         FANTASY_SPELL_SOURCE_INNATE,
         FANTASY_SPELL_SOURCE_EQUIPMENT,
         FANTASY_SPELL_SOURCE_COMMAND,
         FANTASY_SPELL_SOURCE_SUMMON,
-        FANTASY_SPELL_SOURCE_LEARNING
+        FANTASY_SPELL_SOURCE_LEARNING,
+        FANTASY_SPELL_SOURCE_PERMANENT
     };
-    static const char *const names[5] = {
-        "INNATE", "EQUIP", "COMMAND", "SUMMON", "LEARNING"
+    static const char *const names[6] = {
+        "I", "E", "C", "S", "L", "P"
     };
     int index;
     if (!text || text_size == 0u) return;
     text[0] = '\0';
-    for (index = 0; index < 5; ++index)
+    for (index = 0; index < 6; ++index)
         if ((mask & bits[index]) != 0u)
             party_information_append(
                 text, text_size, "/", names[index]);
@@ -12091,7 +12097,9 @@ fantasy_loadout_strategy game_loadout_strategy(
     if (!game || game->menu_spell < 0)
         return FANTASY_LOADOUT_CATALOG;
     strategy =
-        game->menu_spell / FANTASY_PARTY_INFORMATION_CURSOR_SPAN;
+        (game->menu_spell /
+         FANTASY_PARTY_INFORMATION_CURSOR_SPAN) %
+        FANTASY_LOADOUT_STRATEGY_COUNT;
     return strategy >= FANTASY_LOADOUT_CATALOG &&
            strategy < FANTASY_LOADOUT_STRATEGY_COUNT ?
            (fantasy_loadout_strategy)strategy :
@@ -12114,15 +12122,6 @@ fantasy_party_information_page game_party_information_page(
            FANTASY_PARTY_INFORMATION_LOADOUT;
 }
 
-static int loadout_menu_cursor(
-    fantasy_loadout_strategy strategy,
-    fantasy_party_information_page page, int spell)
-{
-    return (int)strategy *
-               FANTASY_PARTY_INFORMATION_CURSOR_SPAN +
-           (int)page * FANTASY_SPELL_COUNT + spell;
-}
-
 const char *game_party_information_page_name(
     fantasy_party_information_page page)
 {
@@ -12132,6 +12131,96 @@ const char *game_party_information_page_name(
     return page >= FANTASY_PARTY_INFORMATION_LOADOUT &&
            page < FANTASY_PARTY_INFORMATION_PAGE_COUNT ?
            names[(int)page] : "PARTY";
+}
+
+fantasy_ability_sort game_ability_browser_sort(
+    const game_state *game)
+{
+    int sort;
+    if (!game || game->menu_spell < 0)
+        return FANTASY_ABILITY_SORT_CATALOG;
+    sort =
+        (game->menu_spell /
+         FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT) %
+        FANTASY_ABILITY_SORT_COUNT;
+    return sort >= FANTASY_ABILITY_SORT_CATALOG &&
+           sort < FANTASY_ABILITY_SORT_COUNT ?
+           (fantasy_ability_sort)sort :
+           FANTASY_ABILITY_SORT_CATALOG;
+}
+
+const char *game_ability_browser_sort_name(
+    fantasy_ability_sort sort)
+{
+    static const char *const names[FANTASY_ABILITY_SORT_COUNT] = {
+        "CATALOG", "NAME", "MP COST", "PROGRESS"
+    };
+    return sort >= FANTASY_ABILITY_SORT_CATALOG &&
+           sort < FANTASY_ABILITY_SORT_COUNT ?
+           names[(int)sort] : "CATALOG";
+}
+
+fantasy_ability_filter game_ability_browser_filter(
+    const game_state *game)
+{
+    int filter;
+    if (!game || game->menu_spell < 0)
+        return FANTASY_ABILITY_FILTER_DISCOVERED;
+    filter =
+        game->menu_spell /
+        (FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT *
+         FANTASY_ABILITY_SORT_COUNT);
+    return filter >= FANTASY_ABILITY_FILTER_DISCOVERED &&
+           filter < FANTASY_ABILITY_FILTER_COUNT ?
+           (fantasy_ability_filter)filter :
+           FANTASY_ABILITY_FILTER_DISCOVERED;
+}
+
+const char *game_ability_browser_filter_name(
+    fantasy_ability_filter filter)
+{
+    static const char *const names[FANTASY_ABILITY_FILTER_COUNT] = {
+        "DISCOVERED", "LEARNED", "LEARNABLE"
+    };
+    return filter >= FANTASY_ABILITY_FILTER_DISCOVERED &&
+           filter < FANTASY_ABILITY_FILTER_COUNT ?
+           names[(int)filter] : "DISCOVERED";
+}
+
+static int party_information_menu_cursor(
+    fantasy_loadout_strategy strategy,
+    fantasy_party_information_page page, int spell,
+    fantasy_ability_sort sort, fantasy_ability_filter filter)
+{
+    return (int)filter *
+               FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT *
+               FANTASY_ABILITY_SORT_COUNT +
+           (int)sort *
+               FANTASY_PARTY_INFORMATION_BASE_CURSOR_LIMIT +
+           (int)strategy *
+               FANTASY_PARTY_INFORMATION_CURSOR_SPAN +
+           (int)page * FANTASY_SPELL_COUNT + spell;
+}
+
+static int loadout_menu_cursor(
+    fantasy_loadout_strategy strategy,
+    fantasy_party_information_page page, int spell)
+{
+    return party_information_menu_cursor(
+        strategy, page, spell,
+        FANTASY_ABILITY_SORT_CATALOG,
+        FANTASY_ABILITY_FILTER_DISCOVERED);
+}
+
+static void set_party_information_cursor(
+    game_state *game, fantasy_loadout_strategy strategy,
+    fantasy_party_information_page page, int spell)
+{
+    if (!game) return;
+    game->menu_spell = party_information_menu_cursor(
+        strategy, page, spell,
+        game_ability_browser_sort(game),
+        game_ability_browser_filter(game));
 }
 
 static int party_information_xp_to_next(
@@ -12174,6 +12263,193 @@ static const char *party_information_spell_state(
     if ((sources & FANTASY_SPELL_SOURCE_LEARNING) != 0u)
         return "LEARNING";
     return "LOCKED";
+}
+
+static bool ability_browser_spell_matches(
+    const fantasy_party_member *member, int spell,
+    fantasy_ability_filter filter)
+{
+    uint32_t bit;
+    uint32_t sources;
+    bool learned;
+    bool discovered;
+    if (!member || spell < 0 || spell >= FANTASY_SPELL_COUNT)
+        return false;
+    bit = UINT32_C(1) << (unsigned int)spell;
+    sources = game_spell_sources(member, spell);
+    learned = (member->learned_spells & bit) != 0u;
+    discovered =
+        learned || sources != 0u ||
+        member->spell_progress[spell] > 0u;
+    switch (filter) {
+    case FANTASY_ABILITY_FILTER_DISCOVERED:
+        return discovered;
+    case FANTASY_ABILITY_FILTER_LEARNED:
+        return learned;
+    case FANTASY_ABILITY_FILTER_LEARNABLE:
+        return !learned &&
+               ((sources & FANTASY_SPELL_SOURCE_LEARNING) != 0u ||
+                member->spell_progress[spell] > 0u);
+    default:
+        return false;
+    }
+}
+
+static int ability_browser_compare(
+    const fantasy_party_member *member, int left, int right,
+    fantasy_ability_sort sort)
+{
+    if (sort == FANTASY_ABILITY_SORT_NAME) {
+        int result = strcmp(
+            FANTASY_SPELLS[left].name,
+            FANTASY_SPELLS[right].name);
+        if (result != 0) return result;
+    } else if (sort == FANTASY_ABILITY_SORT_MP_COST) {
+        int left_cost = game_spell_cost(member, left);
+        int right_cost = game_spell_cost(member, right);
+        if (left_cost != right_cost)
+            return left_cost < right_cost ? -1 : 1;
+    } else if (sort == FANTASY_ABILITY_SORT_PROGRESS) {
+        int left_progress =
+            (member->learned_spells &
+             (UINT32_C(1) << (unsigned int)left)) != 0u ?
+            FANTASY_SPELL_PROGRESS_MAX + 1 :
+            (int)member->spell_progress[left];
+        int right_progress =
+            (member->learned_spells &
+             (UINT32_C(1) << (unsigned int)right)) != 0u ?
+            FANTASY_SPELL_PROGRESS_MAX + 1 :
+            (int)member->spell_progress[right];
+        if (left_progress != right_progress)
+            return left_progress > right_progress ? -1 : 1;
+    }
+    return left < right ? -1 : (left > right ? 1 : 0);
+}
+
+static int ability_browser_list(
+    const game_state *game, int spells[FANTASY_SPELL_COUNT])
+{
+    const fantasy_party_member *member;
+    fantasy_ability_filter filter;
+    fantasy_ability_sort sort;
+    int count = 0;
+    int spell;
+    int index;
+    if (!game || !spells ||
+        game->menu_index < 0 ||
+        game->menu_index >= FANTASY_PARTY_COUNT)
+        return 0;
+    member = &game->party[game->menu_index];
+    filter = game_ability_browser_filter(game);
+    sort = game_ability_browser_sort(game);
+    for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+        if (ability_browser_spell_matches(member, spell, filter))
+            spells[count++] = spell;
+    for (index = 1; index < count; ++index) {
+        int value = spells[index];
+        int position = index;
+        while (position > 0 &&
+               ability_browser_compare(
+                   member, value, spells[position - 1], sort) < 0) {
+            spells[position] = spells[position - 1];
+            position--;
+        }
+        spells[position] = value;
+    }
+    return count;
+}
+
+int game_ability_browser_count(const game_state *game)
+{
+    int spells[FANTASY_SPELL_COUNT];
+    return ability_browser_list(game, spells);
+}
+
+int game_ability_browser_spell_at(
+    const game_state *game, int visible_index)
+{
+    int spells[FANTASY_SPELL_COUNT];
+    int count;
+    if (visible_index < 0) return -1;
+    count = ability_browser_list(game, spells);
+    return visible_index < count ? spells[visible_index] : -1;
+}
+
+int game_ability_browser_selected_index(
+    const game_state *game)
+{
+    int spells[FANTASY_SPELL_COUNT];
+    int selected;
+    int count;
+    int index;
+    if (!game) return -1;
+    selected = game_menu_spell_index(game);
+    count = ability_browser_list(game, spells);
+    for (index = 0; index < count; ++index)
+        if (spells[index] == selected) return index;
+    return -1;
+}
+
+const char *game_ability_browser_spell_state(
+    const game_state *game, int spell)
+{
+    if (!game || game->menu_index < 0 ||
+        game->menu_index >= FANTASY_PARTY_COUNT)
+        return "LOCKED";
+    return party_information_spell_state(
+        &game->party[game->menu_index], spell);
+}
+
+bool game_ability_browser_row(
+    const game_state *game, int visible_index,
+    char *text, size_t text_size)
+{
+    const fantasy_party_member *member;
+    uint32_t bit;
+    unsigned int progress;
+    int selected;
+    int spell;
+    if (!game || !text || text_size == 0u ||
+        game->menu_index < 0 ||
+        game->menu_index >= FANTASY_PARTY_COUNT) {
+        if (text && text_size > 0u) text[0] = '\0';
+        return false;
+    }
+    spell = game_ability_browser_spell_at(game, visible_index);
+    if (spell < 0) {
+        text[0] = '\0';
+        return false;
+    }
+    member = &game->party[game->menu_index];
+    bit = UINT32_C(1) << (unsigned int)spell;
+    progress =
+        (member->learned_spells & bit) != 0u ?
+        FANTASY_SPELL_PROGRESS_MAX :
+        (unsigned int)member->spell_progress[spell];
+    selected = game_ability_browser_selected_index(game);
+    if (selected < 0 && game_ability_browser_count(game) > 0)
+        selected = 0;
+    (void)snprintf(
+        text, text_size, "%c%-15.15s %-9.9s MP%3d %3u%%",
+        visible_index == selected ? '>' : ' ',
+        game_spell_name(spell),
+        game_ability_browser_spell_state(game, spell),
+        game_spell_cost(member, spell), progress);
+    return true;
+}
+
+static void normalize_ability_browser_selection(game_state *game)
+{
+    int spell;
+    if (!game || game_party_information_page(game) !=
+                     FANTASY_PARTY_INFORMATION_MAGIC ||
+        game_ability_browser_selected_index(game) >= 0)
+        return;
+    spell = game_ability_browser_spell_at(game, 0);
+    if (spell >= 0)
+        set_party_information_cursor(
+            game, game_loadout_strategy(game),
+            FANTASY_PARTY_INFORMATION_MAGIC, spell);
 }
 
 static void party_information_command_list(
@@ -12589,61 +12865,107 @@ static bool party_information_magic_line(
     const game_state *game, const fantasy_party_member *member, int line,
     char *text, size_t text_size)
 {
-    int spell_index = game_menu_spell_index(game);
-    const fantasy_spell_data *spell = &FANTASY_SPELLS[spell_index];
-    uint32_t sources = game_spell_sources(member, spell_index);
+    int count = game_ability_browser_count(game);
+    int selected = game_ability_browser_selected_index(game);
+    int spell_index;
+    const fantasy_spell_data *spell;
+    uint32_t sources;
     char source_text[96];
     char flags[96];
+    if (selected < 0 && count > 0) selected = 0;
+    spell_index =
+        selected >= 0 ?
+        game_ability_browser_spell_at(game, selected) : -1;
+    spell =
+        spell_index >= 0 ? &FANTASY_SPELLS[spell_index] : NULL;
+    sources =
+        spell_index >= 0 ?
+        game_spell_sources(member, spell_index) : 0u;
     party_information_spell_sources(
         sources, source_text, sizeof source_text);
     switch (line) {
     case 0:
         (void)snprintf(
-            text, text_size, "%s // %s // SOURCE %s",
-            spell->name, party_information_spell_state(member, spell_index),
-            source_text);
+            text, text_size, "FILTER %s // SORT %s // %d MATCH%s",
+            game_ability_browser_filter_name(
+                game_ability_browser_filter(game)),
+            game_ability_browser_sort_name(
+                game_ability_browser_sort(game)),
+            count, count == 1 ? "" : "ES");
         break;
     case 1:
-        (void)snprintf(text, text_size, "%.47s", spell->description);
+        if (spell)
+            (void)snprintf(
+                text, text_size, "%.14s %d/%d %-9s SRC %s",
+                spell->name, selected + 1, count,
+                party_information_spell_state(member, spell_index),
+                source_text);
+        else
+            (void)snprintf(text, text_size, "NO MATCHING ABILITIES.");
         break;
     case 2:
-        (void)snprintf(
-            text, text_size, "MP %d (BASE %d) // POWER %d // %s",
-            game_spell_cost(member, spell_index), spell->cost,
-            spell->power, spell->category);
+        if (spell)
+            (void)snprintf(
+                text, text_size, "%.47s", spell->description);
+        else
+            (void)snprintf(
+                text, text_size,
+                "%s changes filter; %s changes sort.",
+                game->prompt_device == GAME_PROMPT_CONTROLLER ?
+                "A" : "ENTER",
+                game->prompt_device == GAME_PROMPT_CONTROLLER ?
+                "X" : "R");
         break;
     case 3:
-        (void)snprintf(
-            text, text_size, "TARGET %s // ELEMENT %s",
-            party_information_target_name(spell->target_mode),
-            game_element_name(spell->element));
+        if (spell)
+            (void)snprintf(
+                text, text_size, "MP %d (BASE %d) // POWER %d // %s",
+                game_spell_cost(member, spell_index), spell->cost,
+                spell->power, spell->category);
+        else
+            (void)snprintf(text, text_size, "-");
         break;
     case 4:
-        (void)snprintf(
-            text, text_size, "EFFECT %s // STATUS %s",
-            party_information_effect_name(spell->effect),
-            game_status_name(spell->status));
+        if (spell)
+            (void)snprintf(
+                text, text_size, "TARGET %s // ELEMENT %s",
+                party_information_target_name(spell->target_mode),
+                game_element_name(spell->element));
+        else
+            (void)snprintf(text, text_size, "-");
         break;
     case 5:
-        (void)snprintf(
-            text, text_size,
-            "CHANCE %u/65535 // DURATION %u // AI %d",
-            (unsigned int)spell->chance,
-            (unsigned int)spell->duration, spell->ai_value);
+        if (spell)
+            (void)snprintf(
+                text, text_size,
+                "FX %s // ST %s // %u/65535",
+                party_information_effect_name(spell->effect),
+                game_status_name(spell->status),
+                (unsigned int)spell->chance);
+        else
+            (void)snprintf(text, text_size, "-");
         break;
     case 6:
-        party_information_spell_flags(
-            spell->flags, flags, sizeof flags);
-        (void)snprintf(
-            text, text_size, "FLAGS %s // ANIM %d AUDIO %d",
-            flags, spell->animation, spell->audio);
+        if (spell)
+            (void)snprintf(
+                text, text_size,
+                "PROG %u%% // RATE MAX(1,MAGIC*%d/10)",
+                (unsigned int)member->spell_progress[spell_index],
+                party_information_learning_rate(member, spell_index));
+        else
+            (void)snprintf(text, text_size, "-");
         break;
     case 7:
-        (void)snprintf(
-            text, text_size,
-            "LEARNING %u%% // GAIN MAX(1, MAGIC PTS*%d/10)",
-            (unsigned int)member->spell_progress[spell_index],
-            party_information_learning_rate(member, spell_index));
+        party_information_spell_flags(
+            spell ? spell->flags : 0u, flags, sizeof flags);
+        if (spell)
+            (void)snprintf(
+                text, text_size,
+                "FX %s // D%u AI%d V%d S%d",
+                flags, (unsigned int)spell->duration,
+                spell->ai_value, spell->animation, spell->audio);
+        else
+            (void)snprintf(text, text_size, "-");
         break;
     default:
         return false;
@@ -12784,8 +13106,11 @@ game_event game_menu_cycle_information_page(
     page += direction < 0 ? -1 : 1;
     if (page < 0) page = FANTASY_PARTY_INFORMATION_PAGE_COUNT - 1;
     page %= FANTASY_PARTY_INFORMATION_PAGE_COUNT;
-    game->menu_spell = loadout_menu_cursor(
-        strategy, (fantasy_party_information_page)page, spell);
+    set_party_information_cursor(
+        game, strategy,
+        (fantasy_party_information_page)page, spell);
+    if (page == FANTASY_PARTY_INFORMATION_MAGIC)
+        normalize_ability_browser_selection(game);
     if (page != FANTASY_PARTY_INFORMATION_LOADOUT &&
         game->menu_slot > FANTASY_LOADOUT_FOCUS_SUMMON)
         game->menu_slot = FANTASY_LOADOUT_FOCUS_SUMMON;
@@ -12803,6 +13128,9 @@ game_event game_menu_move_slot(game_state *game, int direction)
     int count;
     if (!game || game->mode != GAME_MODE_MENU || direction == 0)
         return GAME_EVENT_NONE;
+    if (game_party_information_page(game) ==
+        FANTASY_PARTY_INFORMATION_MAGIC)
+        return game_menu_cycle_spell(game, direction);
     count =
         game_party_information_page(game) ==
             FANTASY_PARTY_INFORMATION_LOADOUT ?
@@ -12877,7 +13205,7 @@ game_event game_menu_cycle_loadout_strategy(
     if (value < 0) value = FANTASY_LOADOUT_STRATEGY_COUNT - 1;
     value %= FANTASY_LOADOUT_STRATEGY_COUNT;
     strategy = (fantasy_loadout_strategy)value;
-    game->menu_spell = loadout_menu_cursor(strategy, page, spell);
+    set_party_information_cursor(game, strategy, page, spell);
     (void)snprintf(
         game->message, sizeof game->message,
         "Equipment order and preset: %s.",
@@ -12889,6 +13217,7 @@ game_event game_menu_cycle_spell(game_state *game, int direction)
 {
     fantasy_party_member *member;
     fantasy_loadout_strategy strategy;
+    fantasy_party_information_page information_page;
     int page;
     int selected;
     int offset;
@@ -12898,21 +13227,104 @@ game_event game_menu_cycle_spell(game_state *game, int direction)
         return game_menu_cycle_loadout_target(game, direction);
     member = &game->party[game->menu_index];
     page = (int)game_party_information_page(game);
+    information_page = (fantasy_party_information_page)page;
     strategy = game_loadout_strategy(game);
     selected = game_menu_spell_index(game);
+    if (information_page == FANTASY_PARTY_INFORMATION_MAGIC) {
+        int count = game_ability_browser_count(game);
+        int position = game_ability_browser_selected_index(game);
+        int spell;
+        if (count < 1) {
+            set_message(
+                game,
+                "No abilities match the current browser filter.");
+            return GAME_EVENT_CONFIRM;
+        }
+        if (position < 0)
+            position = direction < 0 ? 0 : -1;
+        position += direction < 0 ? -1 : 1;
+        if (position < 0) position = count - 1;
+        position %= count;
+        spell = game_ability_browser_spell_at(game, position);
+        if (spell < 0) return GAME_EVENT_ERROR;
+        set_party_information_cursor(
+            game, strategy, information_page, spell);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "Ability %d/%d: %s.",
+            position + 1, count, game_spell_name(spell));
+        return GAME_EVENT_CONFIRM;
+    }
     for (offset = 1; offset <= FANTASY_SPELL_COUNT; ++offset) {
         int spell = selected +
                     (direction < 0 ? -offset : offset);
+        uint32_t bit;
         while (spell < 0) spell += FANTASY_SPELL_COUNT;
         spell %= FANTASY_SPELL_COUNT;
+        bit = UINT32_C(1) << (unsigned int)spell;
         if (game_spell_sources(member, spell) != 0u ||
+            (member->learned_spells & bit) != 0u ||
             member->spell_progress[spell] > 0u) {
-            game->menu_spell = loadout_menu_cursor(
-                strategy,
-                (fantasy_party_information_page)page, spell);
+            set_party_information_cursor(
+                game, strategy, information_page, spell);
             break;
         }
     }
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_menu_cycle_ability_sort(
+    game_state *game, int direction)
+{
+    fantasy_ability_sort sort;
+    int value;
+    if (!game || game->mode != GAME_MODE_MENU || direction == 0 ||
+        game_party_information_page(game) !=
+            FANTASY_PARTY_INFORMATION_MAGIC)
+        return GAME_EVENT_NONE;
+    sort = game_ability_browser_sort(game);
+    value = (int)sort + (direction < 0 ? -1 : 1);
+    if (value < 0) value = FANTASY_ABILITY_SORT_COUNT - 1;
+    value %= FANTASY_ABILITY_SORT_COUNT;
+    sort = (fantasy_ability_sort)value;
+    game->menu_spell = party_information_menu_cursor(
+        game_loadout_strategy(game),
+        FANTASY_PARTY_INFORMATION_MAGIC,
+        game_menu_spell_index(game), sort,
+        game_ability_browser_filter(game));
+    normalize_ability_browser_selection(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Ability order: %s.",
+        game_ability_browser_sort_name(sort));
+    return GAME_EVENT_CONFIRM;
+}
+
+game_event game_menu_cycle_ability_filter(
+    game_state *game, int direction)
+{
+    fantasy_ability_filter filter;
+    int value;
+    if (!game || game->mode != GAME_MODE_MENU || direction == 0 ||
+        game_party_information_page(game) !=
+            FANTASY_PARTY_INFORMATION_MAGIC)
+        return GAME_EVENT_NONE;
+    filter = game_ability_browser_filter(game);
+    value = (int)filter + (direction < 0 ? -1 : 1);
+    if (value < 0) value = FANTASY_ABILITY_FILTER_COUNT - 1;
+    value %= FANTASY_ABILITY_FILTER_COUNT;
+    filter = (fantasy_ability_filter)value;
+    game->menu_spell = party_information_menu_cursor(
+        game_loadout_strategy(game),
+        FANTASY_PARTY_INFORMATION_MAGIC,
+        game_menu_spell_index(game),
+        game_ability_browser_sort(game), filter);
+    normalize_ability_browser_selection(game);
+    (void)snprintf(
+        game->message, sizeof game->message,
+        "Ability filter: %s (%d matches).",
+        game_ability_browser_filter_name(filter),
+        game_ability_browser_count(game));
     return GAME_EVENT_CONFIRM;
 }
 
@@ -13112,6 +13524,16 @@ game_event game_menu_cast_spell(game_state *game)
         game->menu_spell < 0 ||
         game->menu_spell >= FANTASY_LOADOUT_MENU_CURSOR_LIMIT)
         return GAME_EVENT_NONE;
+    if (game_party_information_page(game) ==
+        FANTASY_PARTY_INFORMATION_MAGIC) {
+        normalize_ability_browser_selection(game);
+        if (game_ability_browser_selected_index(game) < 0) {
+            set_message(
+                game,
+                "No ability matches the current browser filter.");
+            return GAME_EVENT_ERROR;
+        }
+    }
     spell_index = game_menu_spell_index(game);
     spell = &FANTASY_SPELLS[spell_index];
     caster = &game->party[game->menu_index];
@@ -13204,11 +13626,15 @@ game_event game_menu_action(game_state *game, int direction)
                 game->party[game->menu_index].roster_id;
             (void)game_menu_cycle_loadout_target(game, 1);
         }
+        normalize_ability_browser_selection(game);
         (void)snprintf(game->message, sizeof game->message,
-                       "Equipment focus: %s.",
+                       "Party focus: %s.",
                        game_active_party_name(game, game->menu_index));
         return GAME_EVENT_CONFIRM;
     }
+    if (game_party_information_page(game) ==
+        FANTASY_PARTY_INFORMATION_MAGIC)
+        return game_menu_cycle_ability_filter(game, 1);
     member = &game->party[game->menu_index];
     if (game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT)
         return game_menu_cycle_loadout_strategy(game, 1);
@@ -33561,15 +33987,53 @@ static uint32_t party_information_mix_text(
 }
 
 static void party_information_report_field(
-    uint8_t report[64], size_t *offset, uint32_t value)
+    uint8_t report[GAME_PARTY_INFORMATION_REPORT_BYTES],
+    size_t *offset, uint32_t value)
 {
-    if (!report || !offset || *offset + 4u > 64u) return;
+    if (!report || !offset ||
+        *offset + 4u > GAME_PARTY_INFORMATION_REPORT_BYTES)
+        return;
     put_u32(report + *offset, value);
     *offset += 4u;
 }
 
+static void party_information_pseudo_expand(
+    const char *source, char *text, size_t text_size)
+{
+    size_t offset = 0u;
+    const unsigned char *input =
+        (const unsigned char *)(source ? source : "");
+    if (!text || text_size == 0u) return;
+    if (text_size < 3u) {
+        text[0] = '\0';
+        return;
+    }
+    text[offset++] = '[';
+    while (*input != '\0' && offset + 1u < text_size - 1u) {
+        unsigned char glyph = *input++;
+        bool vowel =
+            glyph == (unsigned char)'A' ||
+            glyph == (unsigned char)'E' ||
+            glyph == (unsigned char)'I' ||
+            glyph == (unsigned char)'O' ||
+            glyph == (unsigned char)'U' ||
+            glyph == (unsigned char)'a' ||
+            glyph == (unsigned char)'e' ||
+            glyph == (unsigned char)'i' ||
+            glyph == (unsigned char)'o' ||
+            glyph == (unsigned char)'u';
+        text[offset++] =
+            glyph >= 32u && glyph <= 126u ? (char)glyph : '?';
+        if (vowel && offset + 1u < text_size - 1u)
+            text[offset++] = '~';
+    }
+    text[offset++] = ']';
+    text[offset] = '\0';
+}
+
 static bool test_party_information_fixture(
-    uint8_t report[64], char *error, size_t error_size)
+    uint8_t report[GAME_PARTY_INFORMATION_REPORT_BYTES],
+    char *error, size_t error_size)
 {
     game_state game;
     game_state restored;
@@ -33590,6 +34054,16 @@ static bool test_party_information_fixture(
     uint32_t spell_targets = 0u;
     uint32_t summon_bonuses = 0u;
     uint32_t navigation = 0u;
+    uint32_t browser_order_hash[FANTASY_ABILITY_SORT_COUNT] = {
+        UINT32_C(2166136261),
+        UINT32_C(2166136261),
+        UINT32_C(2166136261),
+        UINT32_C(2166136261)
+    };
+    uint32_t browser_filter_counts = 0u;
+    uint32_t browser_contract = 0u;
+    uint32_t pseudo_hash = UINT32_C(2166136261);
+    uint32_t extended_cursor = 0u;
     uint32_t payload_crc;
     int member_index;
     int page;
@@ -33599,6 +34073,8 @@ static bool test_party_information_fixture(
     int summon;
     int roster;
     int story;
+    int filter;
+    int sort;
     size_t offset = 0u;
 
     game_init(&game);
@@ -33649,7 +34125,8 @@ static bool test_party_information_fixture(
                     information_coverage |= UINT32_C(1) << 3u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_MAGIC &&
-                    line == 0 && strstr(text, "LEARNED") != NULL)
+                    line == 0 && strstr(text, "FILTER ") != NULL &&
+                    strstr(text, "SORT ") != NULL)
                     information_coverage |= UINT32_C(1) << 4u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_SUMMON &&
@@ -33725,6 +34202,11 @@ static bool test_party_information_fixture(
             "equipment information category coverage drifted");
 
     game.party[0].accessory = -1;
+    game.party[0].learned_spells = UINT32_MAX;
+    game.party[0].summon_learned_spells = 0u;
+    memset(
+        game.party[0].spell_progress, 0,
+        sizeof game.party[0].spell_progress);
     game.menu_spell =
         FANTASY_PARTY_INFORMATION_MAGIC * FANTASY_SPELL_COUNT;
     for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell) {
@@ -33733,10 +34215,11 @@ static bool test_party_information_fixture(
         for (line = 0;
              line < FANTASY_PARTY_INFORMATION_LINE_COUNT; ++line) {
             if (!game_party_information_line(
-                    &game, line, text, sizeof text))
+                    &game, line, text, sizeof text) ||
+                strlen(text) > 47u)
                 return fail_test(
                     error, error_size,
-                    "magic information catalog coverage failed");
+                    "magic information exceeded its layout budget");
             spell_hash = party_information_mix_text(spell_hash, text);
         }
         spell_effects |=
@@ -33848,6 +34331,205 @@ static bool test_party_information_fixture(
 
     game_init(&game);
     (void)game_menu_action(&game, 0);
+    game.party[0].weapon = -1;
+    game.party[0].offhand = -1;
+    game.party[0].head = -1;
+    game.party[0].armor = -1;
+    game.party[0].accessory = -1;
+    game.party[0].relic2 = -1;
+    game.party[0].equipped_summon = -1;
+    game.party[0].form = -1;
+    game.party[0].learned_spells =
+        (UINT32_C(1) << FANTASY_SPELL_FIRE) |
+        (UINT32_C(1) << FANTASY_SPELL_CURE) |
+        (UINT32_C(1) << FANTASY_SPELL_THUNDER);
+    game.party[0].summon_learned_spells = 0u;
+    memset(
+        game.party[0].spell_progress, 0,
+        sizeof game.party[0].spell_progress);
+    game.party[0].spell_progress[FANTASY_SPELL_BLIZZARD] = 35u;
+    game.party[0].spell_progress[FANTASY_SPELL_SLOW] = 70u;
+    for (filter = 0; filter < FANTASY_ABILITY_FILTER_COUNT; ++filter) {
+        for (sort = 0; sort < FANTASY_ABILITY_SORT_COUNT; ++sort) {
+            uint32_t seen = 0u;
+            int expected = 0;
+            int count;
+            int selected_rows = 0;
+            int visible;
+            int previous = -1;
+            game.menu_spell = party_information_menu_cursor(
+                FANTASY_LOADOUT_CATALOG,
+                FANTASY_PARTY_INFORMATION_MAGIC,
+                FANTASY_SPELL_FIRE,
+                (fantasy_ability_sort)sort,
+                (fantasy_ability_filter)filter);
+            normalize_ability_browser_selection(&game);
+            for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+                if (ability_browser_spell_matches(
+                        &game.party[0], spell,
+                        (fantasy_ability_filter)filter))
+                    expected++;
+            count = game_ability_browser_count(&game);
+            if (count != expected || count < 1 ||
+                game_ability_browser_selected_index(&game) < 0)
+                return fail_test(
+                    error, error_size,
+                    "ability browser filter count or selection drifted");
+            if (sort == FANTASY_ABILITY_SORT_CATALOG)
+                browser_filter_counts |=
+                    (uint32_t)(count & 0xff) <<
+                    (unsigned int)(filter * 8);
+            for (visible = 0; visible < count; ++visible) {
+                size_t glyph;
+                int current =
+                    game_ability_browser_spell_at(&game, visible);
+                if (current < 0 ||
+                    (seen &
+                     (UINT32_C(1) << (unsigned int)current)) != 0u ||
+                    !ability_browser_spell_matches(
+                        &game.party[0], current,
+                        (fantasy_ability_filter)filter) ||
+                    (previous >= 0 &&
+                     ability_browser_compare(
+                         &game.party[0], previous, current,
+                         (fantasy_ability_sort)sort) > 0))
+                    return fail_test(
+                        error, error_size,
+                        "ability browser ordering or uniqueness drifted");
+                seen |= UINT32_C(1) << (unsigned int)current;
+                previous = current;
+                if (!game_ability_browser_row(
+                        &game, visible, text, sizeof text) ||
+                    text[0] == '\0' || strlen(text) > 47u)
+                    return fail_test(
+                        error, error_size,
+                        "ability browser row exceeded its layout budget");
+                if (text[0] == '>') selected_rows++;
+                for (glyph = 0u; text[glyph] != '\0'; ++glyph)
+                    if ((unsigned char)text[glyph] < 32u ||
+                        (unsigned char)text[glyph] > 126u)
+                        return fail_test(
+                            error, error_size,
+                            "ability browser row used an unsupported glyph");
+                if (filter == FANTASY_ABILITY_FILTER_DISCOVERED)
+                    browser_order_hash[sort] =
+                        party_information_mix_text(
+                            browser_order_hash[sort],
+                            game_spell_name(current));
+            }
+            if (selected_rows != 1)
+                return fail_test(
+                    error, error_size,
+                    "ability browser row focus was ambiguous");
+            browser_contract |=
+                UINT32_C(1) <<
+                (unsigned int)(filter *
+                    FANTASY_ABILITY_SORT_COUNT + sort);
+        }
+    }
+    if (((browser_filter_counts >> 8u) & UINT32_C(0xff)) != 3u ||
+        ((browser_filter_counts >> 16u) & UINT32_C(0xff)) != 2u ||
+        (browser_filter_counts & UINT32_C(0xff)) < 5u)
+        return fail_test(
+            error, error_size,
+            "ability browser authored filter fixture drifted");
+    game.menu_spell = party_information_menu_cursor(
+        FANTASY_LOADOUT_CATALOG,
+        FANTASY_PARTY_INFORMATION_MAGIC,
+        FANTASY_SPELL_FIRE,
+        FANTASY_ABILITY_SORT_CATALOG,
+        FANTASY_ABILITY_FILTER_DISCOVERED);
+    {
+        int selected_before =
+            game_ability_browser_selected_index(&game);
+        if (game_menu_cycle_spell(&game, 1) != GAME_EVENT_CONFIRM ||
+            game_ability_browser_selected_index(&game) ==
+                selected_before)
+            return fail_test(
+                error, error_size,
+                "ability browser navigation action drifted");
+    }
+    browser_contract |= UINT32_C(1) << 12u;
+    if (game_menu_cycle_ability_sort(&game, 1) != GAME_EVENT_CONFIRM ||
+        game_ability_browser_sort(&game) != FANTASY_ABILITY_SORT_NAME)
+        return fail_test(
+            error, error_size,
+            "ability browser sort action drifted");
+    browser_contract |= UINT32_C(1) << 13u;
+    if (game_menu_cycle_ability_filter(&game, 1) !=
+            GAME_EVENT_CONFIRM ||
+        game_ability_browser_filter(&game) !=
+            FANTASY_ABILITY_FILTER_LEARNED)
+        return fail_test(
+            error, error_size,
+            "ability browser filter action drifted");
+    browser_contract |= UINT32_C(1) << 14u;
+    if (game_menu_action(&game, 0) != GAME_EVENT_CONFIRM ||
+        game_ability_browser_filter(&game) !=
+            FANTASY_ABILITY_FILTER_LEARNABLE)
+        return fail_test(
+            error, error_size,
+            "ability browser confirm routing drifted");
+    browser_contract |= UINT32_C(1) << 15u;
+    malformed = game;
+    malformed.party[0].learned_spells = UINT32_MAX;
+    malformed.party[0].summon_learned_spells = 0u;
+    malformed.party[0].equipped_summon = -1;
+    memset(
+        malformed.party[0].spell_progress, 0,
+        sizeof malformed.party[0].spell_progress);
+    normalize_ability_browser_selection(&malformed);
+    if (game_ability_browser_count(&malformed) != 0 ||
+        !game_party_information_line(
+            &malformed, 1, text, sizeof text) ||
+        strstr(text, "NO MATCHING ABILITIES") == NULL)
+        return fail_test(
+            error, error_size,
+            "ability browser empty state was not explicit");
+    browser_contract |= UINT32_C(1) << 16u;
+    for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell)
+        if ((game.party[0].learned_spells &
+             (UINT32_C(1) << (unsigned int)spell)) != 0u &&
+            (game_spell_sources(&game.party[0], spell) &
+             FANTASY_SPELL_SOURCE_PERMANENT) != 0u)
+            browser_contract |= UINT32_C(1) << 17u;
+    if ((browser_contract & (UINT32_C(1) << 17u)) == 0u)
+        return fail_test(
+            error, error_size,
+            "permanently learned ability source was not represented");
+    for (spell = 0; spell < FANTASY_SPELL_COUNT; ++spell) {
+        static const size_t layout_budget = 48u;
+        char pseudo[48];
+        size_t glyph;
+        party_information_pseudo_expand(
+            FANTASY_SPELLS[spell].name, pseudo, sizeof pseudo);
+        if (pseudo[0] != '[' ||
+            pseudo[strlen(pseudo) - 1u] != ']' ||
+            strlen(pseudo) >= layout_budget)
+            return fail_test(
+                error, error_size,
+                "pseudo-expanded ability name exceeded its layout budget");
+        pseudo_hash = party_information_mix_text(pseudo_hash, pseudo);
+        party_information_pseudo_expand(
+            FANTASY_SPELLS[spell].description,
+            pseudo, sizeof pseudo);
+        if (pseudo[0] != '[' ||
+            pseudo[strlen(pseudo) - 1u] != ']' ||
+            strlen(pseudo) >= layout_budget)
+            return fail_test(
+                error, error_size,
+                "pseudo-expanded ability detail exceeded its layout budget");
+        for (glyph = 0u; pseudo[glyph] != '\0'; ++glyph)
+            if ((unsigned char)pseudo[glyph] < 32u ||
+                (unsigned char)pseudo[glyph] > 126u)
+                return fail_test(
+                    error, error_size,
+                    "pseudo-expanded ability detail used an unsupported glyph");
+        pseudo_hash = party_information_mix_text(pseudo_hash, pseudo);
+    }
+
+    game_init(&game);
+    (void)game_menu_action(&game, 0);
     game.menu_spell = loadout_menu_cursor(
         FANTASY_LOADOUT_POWER,
         FANTASY_PARTY_INFORMATION_LOADOUT,
@@ -33872,10 +34554,13 @@ static bool test_party_information_fixture(
             error, error_size,
             "party information forward wrap lost its packed cursor");
     navigation |= UINT32_C(1) << 1u;
-    game.menu_spell = loadout_menu_cursor(
+    game.menu_spell = party_information_menu_cursor(
         FANTASY_LOADOUT_GUARD,
         FANTASY_PARTY_INFORMATION_MAGIC,
-        FANTASY_SPELL_FIRE);
+        FANTASY_SPELL_FIRE,
+        FANTASY_ABILITY_SORT_PROGRESS,
+        FANTASY_ABILITY_FILTER_LEARNED);
+    extended_cursor = (uint32_t)game.menu_spell;
     if (!game_validate(&game, error, error_size) ||
         game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
@@ -33884,6 +34569,10 @@ static bool test_party_information_fixture(
             FANTASY_PARTY_INFORMATION_MAGIC ||
         game_menu_spell_index(&restored) != FANTASY_SPELL_FIRE ||
         game_loadout_strategy(&restored) != FANTASY_LOADOUT_GUARD ||
+        game_ability_browser_sort(&restored) !=
+            FANTASY_ABILITY_SORT_PROGRESS ||
+        game_ability_browser_filter(&restored) !=
+            FANTASY_ABILITY_FILTER_LEARNED ||
         game_save_encode(&restored, roundtrip) != GAME_SAVE_BYTES ||
         memcmp(payload, roundtrip, sizeof payload) != 0)
         return fail_test(
@@ -33895,7 +34584,11 @@ static bool test_party_information_fixture(
     if (game_party_information_page(&malformed) !=
             FANTASY_PARTY_INFORMATION_LOADOUT ||
         game_menu_spell_index(&malformed) != FANTASY_SPELL_FIRE ||
-        game_loadout_strategy(&malformed) != FANTASY_LOADOUT_CATALOG)
+        game_loadout_strategy(&malformed) != FANTASY_LOADOUT_CATALOG ||
+        game_ability_browser_sort(&malformed) !=
+            FANTASY_ABILITY_SORT_CATALOG ||
+        game_ability_browser_filter(&malformed) !=
+            FANTASY_ABILITY_FILTER_DISCOVERED)
         return fail_test(
             error, error_size,
             "legacy party information cursor did not default to catalog");
@@ -33957,7 +34650,22 @@ static bool test_party_information_fixture(
         navigation |
         ((uint32_t)party_information_xp_to_next(&game.party[0]) << 8u));
     party_information_report_field(report, &offset, payload_crc);
-    if (offset != 64u)
+    for (sort = 0; sort < FANTASY_ABILITY_SORT_COUNT; ++sort)
+        party_information_report_field(
+            report, &offset, browser_order_hash[sort]);
+    party_information_report_field(
+        report, &offset, browser_filter_counts);
+    party_information_report_field(
+        report, &offset,
+        browser_contract |
+        ((uint32_t)FANTASY_ABILITY_SORT_COUNT << 24u) |
+        ((uint32_t)FANTASY_ABILITY_FILTER_COUNT << 28u));
+    party_information_report_field(report, &offset, pseudo_hash);
+    party_information_report_field(
+        report, &offset,
+        extended_cursor |
+        ((uint32_t)FANTASY_LOADOUT_MENU_CURSOR_LIMIT << 16u));
+    if (offset != GAME_PARTY_INFORMATION_REPORT_BYTES)
         return fail_test(
             error, error_size,
             "party information report length drifted");
@@ -33967,8 +34675,8 @@ static bool test_party_information_fixture(
 bool game_party_information_selftest(
     uint32_t *hash, char *error, size_t error_size)
 {
-    uint8_t first[64] = {0};
-    uint8_t second[64] = {0};
+    uint8_t first[GAME_PARTY_INFORMATION_REPORT_BYTES] = {0};
+    uint8_t second[GAME_PARTY_INFORMATION_REPORT_BYTES] = {0};
     if (!test_party_information_fixture(
             first, error, error_size) ||
         !test_party_information_fixture(

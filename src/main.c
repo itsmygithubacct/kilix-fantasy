@@ -2051,7 +2051,7 @@ static bool input_prompt_render_test(uint32_t *hash)
 {
     ki_td_soft_renderer renderer = {0};
     game_state game;
-    uint8_t hashes[72];
+    uint8_t hashes[80];
     size_t offset = 0u;
 
     if (hash == NULL ||
@@ -2064,6 +2064,23 @@ static bool input_prompt_render_test(uint32_t *hash)
 
     game_init(&game);
     if (game_menu_action(&game, 0) != GAME_EVENT_MENU ||
+        !store_prompt_pair(&renderer, &game, hashes + offset))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    game.party[0].learned_spells |=
+        UINT32_C(1) << FANTASY_SPELL_CURE;
+    game.party[0].spell_progress[FANTASY_SPELL_FIRE] = 45u;
+    if (game_menu_action(&game, 0) != GAME_EVENT_MENU)
+        goto failed;
+    for (int page = 0;
+         page < FANTASY_PARTY_INFORMATION_MAGIC; ++page)
+        if (game_menu_cycle_information_page(&game, 1) !=
+                GAME_EVENT_CONFIRM)
+            goto failed;
+    if (game_menu_cycle_ability_sort(&game, 1) != GAME_EVENT_CONFIRM ||
+        game_menu_cycle_ability_filter(&game, 1) != GAME_EVENT_CONFIRM ||
         !store_prompt_pair(&renderer, &game, hashes + offset))
         goto failed;
     offset += 8u;
@@ -2162,7 +2179,7 @@ static int input_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS input game=%s actions=%d devices=2 walks=2 prompts=9 "
+        "PASS input game=%s actions=%d devices=2 walks=2 prompts=10 "
         "hotplug=1 hash=%08x prompt=%08x\n",
         GAME_PROFILE.id, GAME_INPUT_ACTION_COUNT, hash, prompt_hash);
     return EXIT_SUCCESS;
@@ -2325,8 +2342,8 @@ static int party_information_test(void)
     }
     (void)printf(
         "PASS party-information game=%s pages=6 lines=8 "
-        "gear=168 spells=%d summons=18 commands=29 persistence=v12 "
-        "hash=%08x\n",
+        "gear=168 spells=%d summons=18 commands=29 sorts=4 filters=3 "
+        "pseudo=bounded persistence=v12 hash=%08x\n",
         GAME_PROFILE.id, FANTASY_SPELL_COUNT, hash);
     return EXIT_SUCCESS;
 }

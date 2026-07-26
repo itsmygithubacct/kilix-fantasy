@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (77, 6, 0),
+            (78, 5, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1267)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 31)
+        self.assertEqual(report["contract_version"], 32)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -255,6 +255,26 @@ class ProfileContractTests(unittest.TestCase):
         rules["magic"]["category_counts"]["revival"] = 1
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "magic category breadth"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["magic"]["ability_browser"]["sorts"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "ability browser sorts"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["magic"]["ability_browser"]["filters"].remove("learnable")
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "ability browser filters"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["magic"]["ability_browser"]["pseudo_layout"][
+            "column_budget"
+        ] = 48
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "ability browser pseudo layout"
         ):
             self.validate(rules=rules)
         campaign = deepcopy(self.campaign)

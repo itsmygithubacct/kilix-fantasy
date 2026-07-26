@@ -658,7 +658,10 @@ static game_event apply_detail(game_state *game,
     if (game->mode == GAME_MODE_FORMATION)
         return game_formation_toggle_row(game);
     if (game->mode == GAME_MODE_MENU)
-        return game_menu_cycle_spell(game, 1);
+        return game_party_information_page(game) ==
+               FANTASY_PARTY_INFORMATION_MAGIC ?
+               game_menu_cycle_ability_sort(game, 1) :
+               game_menu_cycle_spell(game, 1);
     if (game->mode != GAME_MODE_ENCOUNTER)
         return GAME_EVENT_NONE;
     if (event->device != KITTYIN_DEVICE_GAMEPAD)
@@ -1297,6 +1300,59 @@ static bool input_action_walk(kittyin_device_kind device,
             return fail_input_test(
                 error, error_size,
                 "semantic field-spell action was unreachable");
+    }
+    game.party[FANTASY_JOB_WHITE_MAGE]
+        .spell_progress[FANTASY_SPELL_FIRE] = 45u;
+    action = test_action(GAME_INPUT_PARTY, device);
+    for (guard = 0; guard < 4; ++guard)
+        outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_CONFIRM ||
+        game_party_information_page(&game) !=
+            FANTASY_PARTY_INFORMATION_MAGIC ||
+        game_ability_browser_count(&game) < 2)
+        return fail_input_test(
+            error, error_size,
+            "semantic ability browser was unreachable");
+    {
+        int selected_before =
+            game_ability_browser_selected_index(&game);
+        action = test_action(GAME_INPUT_DOWN, device);
+        if (game_input_apply(&game, &action).event !=
+                GAME_EVENT_CONFIRM ||
+            game_ability_browser_selected_index(&game) ==
+                selected_before)
+            return fail_input_test(
+                error, error_size,
+                "semantic ability navigation was unreachable");
+    }
+    action = test_action(GAME_INPUT_DETAIL, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game_ability_browser_sort(&game) != FANTASY_ABILITY_SORT_NAME)
+        return fail_input_test(
+            error, error_size,
+            "semantic ability sort action was unreachable");
+    action = test_action(GAME_INPUT_CONFIRM, device);
+    if (game_input_apply(&game, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        game_ability_browser_filter(&game) !=
+            FANTASY_ABILITY_FILTER_LEARNED)
+        return fail_input_test(
+            error, error_size,
+            "semantic ability filter action was unreachable");
+    game.menu_spell =
+        FANTASY_PARTY_INFORMATION_MAGIC * FANTASY_SPELL_COUNT +
+        FANTASY_SPELL_CURE;
+    game.party[0].hp =
+        game.party[0].hp > 20 ? game.party[0].hp - 20 : 1;
+    {
+        int hp_before = game.party[0].hp;
+        action = test_action(GAME_INPUT_CONTEXT, device);
+        if (game_input_apply(&game, &action).event != GAME_EVENT_MAGIC ||
+            game.party[0].hp <= hp_before)
+            return fail_input_test(
+                error, error_size,
+                "ability-browser field cast was unreachable");
     }
     game.menu_spell = FANTASY_SPELL_CURE;
     game.menu_slot = 0;

@@ -169,11 +169,14 @@ active/reserve/scenario-party switching, semantic input, and byte-identical
 version-12 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `3bb8774e`. It freezes source-explained stats and XP to next level,
+CRC `551e43c1`. Its 96-byte report freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
-legacy page defaults, and byte-identical version-12 cursor persistence. The
+four ability orders, three exact filter semantics, visible-row focus, the
+explicit empty state, compact source codes, bounded ASCII pseudo-expansion,
+legacy discovered/catalog defaults, and byte-identical version-12 browser
+cursor persistence. The
 catalog walk covers all 168 gear records, 32 spells, 18 summons, 29 signatures,
 and ten command behaviors.
 
@@ -318,8 +321,8 @@ six-page party-information, formation, shop BUY/SELL, air-route, and ATB
 action walk on
 keyboard and controller. It enforces deterministic repeat, disconnect release,
 runtime remapping, locked-route focus retention, free-flight cancellation,
-last-device prompt switching, and nine paired prompt-render goldens, including
-the battle-settings panel and Field Guide. It also validates the packaged controls file and
+last-device prompt switching, and ten paired prompt-render goldens, including
+the dedicated ability browser, battle-settings panel, and Field Guide. It also validates the packaged controls file and
 rejects malformed mappings or mappings that remove essential navigation.
 
 `test_campaign_routes.py` runs five Phase 6 route fixtures twice against CRC

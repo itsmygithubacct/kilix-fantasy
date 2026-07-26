@@ -206,20 +206,27 @@ All primary content-scale targets and secondary scale goals are met.
   authored cues, reflection, accuracy, group targeting, instant timing, and
   automatic selection, all 32 unique animation indices, and zero-tail plus
   extended version-12 learning persistence at CRC `d659a0f4`. The runtime tracks innate,
-  equipment, command, permanently learned, and currently equipped summon
+  equipment, command, permanently learned, summon-learned, and current lesson
   sources independently. Eighteen summon/mentor entities grant per-character
   spell lessons and learning rates, additive level-up growth, and a
   once-per-actor battle invocation. The party panel has six pages for editable
   loadout, source-explained stats and XP to next level, total affinities plus
   every selected equipment effect, resolved signature-command details,
   learned and in-progress magic, and equipped-summon lessons and level
-  bonuses. `G`/L3 changes pages without disturbing ally, slot, or spell
-  selection. The page cursor shares the retained menu-spell field with the
-  equipment sort order; older spell-only cursors decode as catalog/loadout,
-  while existing page cursors retain their page and spell.
+  bonuses. The Magic page presents four scrolling abilities, complete cost,
+  target, effect, progress, source, timing, animation, and audio details, an
+  explicit empty-filter state, discovered/learned/learnable filters, and
+  catalog/name/MP-cost/progress ordering. Up/down chooses an ability,
+  Enter/A changes the filter, `R`/X changes the order, and `E`/Y casts a
+  field-safe selection. `G`/L3 changes pages without disturbing the current
+  ally or browser state. The append-compatible page cursor shares the retained
+  menu-spell field with equipment order, ability order, and filter; older
+  spell-only and page cursors decode as discovered/catalog while retaining
+  their strategy, page, and spell.
   `--party-information-test` audits all 168 gear records, 32 spells, 18
-  summons, and 29 signature commands in a deterministic 64-byte report at CRC
-  `3bb8774e`.
+  summons, 29 signature commands, four orders, three filters, bounded
+  pseudo-expanded layout, and version-12 cursor continuation in a
+  deterministic 96-byte report at CRC `551e43c1`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -379,8 +386,9 @@ All primary content-scale targets and secondary scale goals are met.
   `--telemetry-test FILE` emits the fixed-seed privacy fixture used by the
   release gate at CRC `ff6e98be`.
 - Semantic controls provide the same field, shop, formation, loadout,
-  six-page party information, cinematic, Chronicle, system-menu, air-route,
-  ordinary inventory, and ATB paths to keyboards and common controllers.
+  six-page party information and ability browser, cinematic, Chronicle,
+  system-menu, air-route, ordinary inventory, and ATB paths to keyboards and
+  common controllers.
   Controller discovery is
   hot-pluggable, held directions use deterministic repeat and a configurable
   analog dead zone, and all prompts switch to the last active device. The

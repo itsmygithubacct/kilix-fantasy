@@ -262,6 +262,35 @@ MAGIC_CATEGORY_COUNTS = {
     "travel": 2,
     "utility": 2,
 }
+ABILITY_BROWSER_SORTS = ["catalog", "name", "mp-cost", "progress"]
+ABILITY_BROWSER_FILTERS = ["discovered", "learned", "learnable"]
+ABILITY_BROWSER_FILTER_SEMANTICS = {
+    "discovered": "learned-source-or-progress",
+    "learned": "permanently-learned",
+    "learnable": "unlearned-with-learning-source-or-progress",
+}
+ABILITY_BROWSER_FIELDS = [
+    "name", "state", "description", "mp-cost", "base-cost", "power",
+    "category", "target", "element", "effect", "status", "chance",
+    "progress", "learning-rate", "source", "flags", "duration",
+    "ai-value", "animation", "audio",
+]
+ABILITY_BROWSER_SOURCE_CODES = {
+    "innate": "I",
+    "equipment": "E",
+    "command": "C",
+    "summon": "S",
+    "learning": "L",
+    "permanently-learned": "P",
+}
+ABILITY_BROWSER_NAVIGATION = {
+    "member": "left-right",
+    "ability": "up-down",
+    "filter": "confirm",
+    "sort": "detail",
+    "field-cast": "context",
+    "page": "party",
+}
 ITEM_ROLE_COUNTS = {
     "recovery": 16,
     "attack": 20,
@@ -880,8 +909,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 31,
-            "rules contract version must be 31")
+    require(document["contract_version"] == 32,
+            "rules contract version must be 32")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1170,6 +1199,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "field_input_action", "animation_source", "audio_source",
             "automatic_selection", "instant_execution_ticks",
             "ordinary_execution_ticks", "progress_persistence",
+            "ability_browser",
         },
         "magic contract",
     )
@@ -1207,6 +1237,77 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "save-v12-reserved-tail-extension",
         "magic progress persistence differs",
     )
+    ability_browser = require_keys(
+        magic["ability_browser"],
+        {
+            "sorts", "progress_direction", "filters",
+            "filter_semantics", "fields", "source_codes", "navigation",
+            "visible_rows", "empty_state", "cursor_encoding",
+            "legacy_cursor_policy", "persistence", "pseudo_layout",
+        },
+        "ability browser contract",
+    )
+    require_exact_list(
+        ability_browser["sorts"],
+        ABILITY_BROWSER_SORTS,
+        "ability browser sorts",
+    )
+    require(
+        ability_browser["progress_direction"] ==
+        "descending-learned-first",
+        "ability browser progress ordering differs",
+    )
+    require_exact_list(
+        ability_browser["filters"],
+        ABILITY_BROWSER_FILTERS,
+        "ability browser filters",
+    )
+    require(
+        ability_browser["filter_semantics"] ==
+        ABILITY_BROWSER_FILTER_SEMANTICS,
+        "ability browser filter semantics differ",
+    )
+    require_exact_list(
+        ability_browser["fields"],
+        ABILITY_BROWSER_FIELDS,
+        "ability browser fields",
+    )
+    require(
+        ability_browser["source_codes"] ==
+        ABILITY_BROWSER_SOURCE_CODES,
+        "ability browser source codes differ",
+    )
+    require(
+        ability_browser["navigation"] ==
+        ABILITY_BROWSER_NAVIGATION,
+        "ability browser navigation differs",
+    )
+    require(
+        ability_browser["visible_rows"] == 4 and
+        ability_browser["empty_state"] ==
+            "explicit-no-matching-abilities" and
+        ability_browser["cursor_encoding"] ==
+            "append-compatible-filter-sort-strategy-page-spell" and
+        ability_browser["legacy_cursor_policy"] ==
+            "discovered-catalog-with-existing-strategy-page-spell" and
+        ability_browser["persistence"] ==
+            "save-v12-menu-spell-field",
+        "ability browser presentation or persistence differs",
+    )
+    ability_pseudo = require_keys(
+        ability_browser["pseudo_layout"],
+        {"mode", "column_budget", "overflow", "audit"},
+        "ability browser pseudo layout",
+    )
+    require(
+        ability_pseudo == {
+            "mode": "ascii-expanded",
+            "column_budget": 47,
+            "overflow": "bounded-truncation",
+            "audit": "party-information-test",
+        },
+        "ability browser pseudo layout differs",
+    )
     if header_text is not None:
         require(
             parse_define(
@@ -1217,6 +1318,24 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 "FANTASY_LEGACY_SPELL_COUNT", r"([0-9]+)",
             ) == magic["legacy_prefix_count"],
             "magic runtime spell constants differ",
+        )
+        require(
+            parse_enum_value(
+                header_text, "FANTASY_ABILITY_SORT_COUNT",
+            ) == len(ABILITY_BROWSER_SORTS) and
+            parse_enum_value(
+                header_text, "FANTASY_ABILITY_FILTER_COUNT",
+            ) == len(ABILITY_BROWSER_FILTERS) and
+            "FANTASY_SPELL_SOURCE_PERMANENT" in header_text and
+            "game_ability_browser_row(" in header_text,
+            "ability browser runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            "game_menu_cycle_ability_sort(" in source_text and
+            "game_menu_cycle_ability_filter(" in source_text and
+            "party_information_pseudo_expand(" in source_text,
+            "ability browser runtime or layout audit is absent",
         )
     if campaign is not None:
         spells = campaign.get("spells")
@@ -2892,9 +3011,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         party_information["cursor_encoding"] ==
-        "strategy-times-page-spell-span-plus-page-times-spell-count-plus-spell"
+        "append-compatible-filter-sort-strategy-page-spell"
         and party_information["legacy_cursor_policy"] ==
-        "catalog-with-existing-page-and-spell" and
+        "discovered-catalog-with-existing-strategy-page-spell" and
         party_information["persistence"] ==
         "save-v12-menu-spell-field",
         "party information save-compatible cursor contract differs",
@@ -2906,7 +3025,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         party_audit["runtime_mode"] == "party-information-test" and
-        party_audit["report_bytes"] == 64 and
+        party_audit["report_bytes"] == 96 and
         party_audit["catalog_counts"] == {
             "gear": 168,
             "spells": 32,
@@ -2920,13 +3039,19 @@ def validate_rules(data: Any, campaign: Any | None = None,
             parse_enum_value(
                 header_text,
                 "FANTASY_PARTY_INFORMATION_PAGE_COUNT",
-            ) == len(PARTY_INFORMATION_PAGES),
+            ) == len(PARTY_INFORMATION_PAGES) and
+            parse_define(
+                header_text,
+                "GAME_PARTY_INFORMATION_REPORT_BYTES",
+                r"([0-9]+)",
+            ) == party_audit["report_bytes"],
             "party information runtime page count differs",
         )
     if source_text is not None:
         require(
             "game_party_information_line(" in source_text and
-            "game_party_information_selftest(" in source_text,
+            "game_party_information_selftest(" in source_text and
+            "game_ability_browser_count(" in source_text,
             "party information runtime presentation or audit is absent",
         )
 

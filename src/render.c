@@ -1068,6 +1068,67 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
         present_color(game, GAME_PROFILE.accent, UINT32_C(0x00ffff)), 1);
 }
 
+static void draw_ability_browser(
+    const ki_td_view *view, sr_canvas *canvas, const game_state *game)
+{
+    char line[112];
+    char clipped[48];
+    int count = game_ability_browser_count(game);
+    int selected = game_ability_browser_selected_index(game);
+    int start;
+    int row;
+    int detail;
+    if (game_party_information_line(
+            game, 0, line, sizeof line)) {
+        (void)snprintf(clipped, sizeof clipped, "%.47s", line);
+        text_at(
+            canvas, view, 22.0f, 52.0f, clipped,
+            GAME_PROFILE.accent, 1);
+    }
+    if (count < 1) {
+        for (detail = 1; detail <= 2; ++detail) {
+            if (!game_party_information_line(
+                    game, detail, line, sizeof line))
+                continue;
+            (void)snprintf(clipped, sizeof clipped, "%.47s", line);
+            text_at(
+                canvas, view, 22.0f,
+                64.0f + (float)(detail - 1) * 12.0f,
+                clipped,
+                detail == 1 ? GAME_PROFILE.accent :
+                GAME_PROFILE.text, 1);
+        }
+        return;
+    }
+    if (selected < 0) selected = 0;
+    start = (selected / 4) * 4;
+    for (row = 0; row < 4; ++row) {
+        int visible = start + row;
+        if (!game_ability_browser_row(
+                game, visible, line, sizeof line))
+            continue;
+        text_at(
+            canvas, view, 22.0f,
+            62.0f + (float)row * 10.0f,
+            line,
+            visible == selected ?
+            GAME_PROFILE.accent : GAME_PROFILE.text, 1);
+    }
+    for (detail = 1;
+         detail < FANTASY_PARTY_INFORMATION_LINE_COUNT; ++detail) {
+        if (!game_party_information_line(
+                game, detail, line, sizeof line))
+            continue;
+        (void)snprintf(clipped, sizeof clipped, "%.47s", line);
+        text_at(
+            canvas, view, 22.0f,
+            102.0f + (float)(detail - 1) * 10.0f,
+            clipped,
+            detail == 1 ? GAME_PROFILE.accent :
+            GAME_PROFILE.text, 1);
+    }
+}
+
 static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       sr_canvas *canvas, const game_state *game,
                       const game_graphics *graphics)
@@ -1124,9 +1185,13 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
             sources + source_offset, sizeof sources - source_offset,
             "%sS", source_offset > 0u ? "+" : "");
     if ((source_mask & FANTASY_SPELL_SOURCE_LEARNING) != 0u)
-        (void)snprintf(
+        source_offset += (size_t)snprintf(
             sources + source_offset, sizeof sources - source_offset,
             "%sL", source_offset > 0u ? "+" : "");
+    if ((source_mask & FANTASY_SPELL_SOURCE_PERMANENT) != 0u)
+        (void)snprintf(
+            sources + source_offset, sizeof sources - source_offset,
+            "%sP", source_offset > 0u ? "+" : "");
     if (sources[0] == '\0')
         (void)snprintf(sources, sizeof sources, "-");
     kilix_ui_draw_panel(renderer, view, (ki_td_rect){14, 34, 292, 140},
@@ -1140,6 +1205,10 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                    game_active_job_name(game, game->menu_index),
                    member->level);
     text_at(canvas, view, 22.0f, 41.0f, line, GAME_PROFILE.accent, 1);
+    if (page == FANTASY_PARTY_INFORMATION_MAGIC) {
+        draw_ability_browser(view, canvas, game);
+        return;
+    }
     if (page != FANTASY_PARTY_INFORMATION_LOADOUT) {
         for (index = 0;
              index < FANTASY_PARTY_INFORMATION_LINE_COUNT; ++index) {
@@ -1756,7 +1825,7 @@ static void draw_field_guide(
             GAME_PROFILE.accent : GAME_PROFILE.wall, 1);
     (void)snprintf(
         line, sizeof line, "%s // %d DISCOVERED",
-        game_field_guide_page_name(page), count);
+        game_field_guide_page_name((int)page), count);
     text_at(canvas, view, 22.0f, 43.0f, line, GAME_PROFILE.wall, 1);
     if (count == 0) {
         text_at(
@@ -2293,6 +2362,12 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             text_at(canvas, &ui_view, 22.0f, 211.0f,
                     "A USE B ESC X DETAIL Y TARGET VIEW ATB MENU PAUSE L3/R3 TEXT",
                     GAME_PROFILE.text, 1);
+        else if (game->mode == GAME_MODE_MENU &&
+                 game_party_information_page(game) ==
+                     FANTASY_PARTY_INFORMATION_MAGIC)
+            text_at(canvas, &ui_view, 22.0f, 211.0f,
+                    "DPAD ALLY/ABILITY A FILTER X SORT Y CAST L3 PAGE B CLOSE",
+                    GAME_PROFILE.text, 1);
         else if (game->mode == GAME_MODE_MENU)
             text_at(canvas, &ui_view, 22.0f, 211.0f,
                     "DPAD ALLY/FOCUS A APPLY X SPELL/TARGET Y CAST L3 PAGE B",
@@ -2328,6 +2403,12 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     else if (game->mode == GAME_MODE_ENCOUNTER)
         text_at(canvas, &ui_view, 22.0f, 211.0f,
                 "T TARGET R SPELL U KIT Z/X/C/V INPUT 1-8 COMMAND",
+                GAME_PROFILE.text, 1);
+    else if (game->mode == GAME_MODE_MENU &&
+             game_party_information_page(game) ==
+                 FANTASY_PARTY_INFORMATION_MAGIC)
+        text_at(canvas, &ui_view, 22.0f, 211.0f,
+                "ARROWS ALLY/ABILITY ENTER FILTER R SORT E CAST G PAGE ESC",
                 GAME_PROFILE.text, 1);
     else if (game->mode == GAME_MODE_MENU)
         text_at(canvas, &ui_view, 22.0f, 211.0f,

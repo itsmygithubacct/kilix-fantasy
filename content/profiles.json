@@ -64,7 +64,7 @@
     {"id": "KF6-MAGIC-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "tools/compile_campaign.py", "tests/test_magic_contract.py", "tests/test_profiles.py", "runtime:magic-contract-test"]},
     {"id": "KF6-MAGIC-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
     {"id": "KF6-MAGIC-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-009", "profile": "primary", "priority": "P2", "status": "partial", "phase": 4, "suite": "render-input-access", "evidence": ["src/render.c", "runtime:render-test"]},
+    {"id": "KF6-MAGIC-009", "profile": "primary", "priority": "P2", "status": "done", "phase": 4, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/main.c", "src/render.c", "tests/test_input.py", "tests/test_party_information.py", "tests/test_profiles.py", "runtime:party-information-test", "runtime:input-test", "runtime:graphics-test"]},
 
     {"id": "KF-EQUIP-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "src/render.c", "runtime:selftest"]},
     {"id": "KF-EQUIP-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "src/render.c", "tests/test_equipment_eligibility.py", "runtime:equipment-eligibility-test"]},
