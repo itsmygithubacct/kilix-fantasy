@@ -108,6 +108,7 @@
     "character-story-member",
     "character-story-event",
     "character-story-completion",
+    "character-story-art",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -1131,6 +1132,14 @@
       "path": ["events", 136, "requires"],
       "value": [],
       "error": "character story 0 completion binding is invalid"
+    },
+    {
+      "id": "negative.relation.character-story-art",
+      "document": "campaign",
+      "coverage": "relation:character-story-art",
+      "path": ["character_stories", 0, "art"],
+      "value": "command.night-handoff",
+      "error": "character story 0 art binding is invalid"
     }
   ]
 }

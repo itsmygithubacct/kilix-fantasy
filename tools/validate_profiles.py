@@ -48,7 +48,7 @@ ID_PATTERN = r"^[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*$"
 COLLECTION_COUNTS = {
     "roster": 12,
     "guest": 4,
-    "command": 23,
+    "command": 35,
     "effect": 14,
     "spell": 24,
     "summon": 18,
@@ -718,8 +718,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 20,
-            "rules contract version must be 20")
+    require(document["contract_version"] == 21,
+            "rules contract version must be 21")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1961,7 +1961,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
         document["character_stories"],
         {
             "count", "member_scope", "world", "prerequisite",
-            "dialogue_steps", "choice_policy", "optional_path", "skip",
+            "dialogue_steps", "choice_policy", "reward", "art_count",
+            "art_behavior", "art_unlock", "optional_path", "skip",
             "persistence", "audit",
         },
         "character story contract",
@@ -1988,6 +1989,14 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "character story dialogue contract differs",
     )
     require(
+        character_stories["reward"] ==
+        "member-bound-secondary-signature-art" and
+        character_stories["art_count"] == character_stories["count"] and
+        character_stories["art_behavior"] == "direct" and
+        character_stories["art_unlock"] == "completion-flag",
+        "character story art contract differs",
+    )
+    require(
         character_stories["optional_path"] ==
         "never-required-by-critical-events" and
         character_stories["skip"] == "completion-flag-only",
@@ -1995,18 +2004,23 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         character_stories["persistence"] ==
-        "save-v11-choice-continuation",
+        "save-v11-choice-and-art-continuation",
         "character story persistence differs",
     )
     story_audit = require_keys(
         character_stories["audit"],
-        {"runtime_mode", "report_bytes"},
+        {
+            "runtime_mode", "report_bytes",
+            "art_lock_boundary", "art_execution",
+        },
         "character story audit",
     )
     require(
         story_audit == {
             "runtime_mode": "character-story-test",
             "report_bytes": 64,
+            "art_lock_boundary": "pre-completion-rejected",
+            "art_execution": "all-secondary-arts",
         },
         "character story audit differs",
     )
@@ -2015,11 +2029,13 @@ def validate_rules(data: Any, campaign: Any | None = None,
         campaign_roster = campaign.get("roster")
         campaign_events = campaign.get("events")
         campaign_scripts = campaign.get("scripts")
+        campaign_commands = campaign.get("commands")
         require(
             isinstance(story_records, list) and
             isinstance(campaign_roster, list) and
             isinstance(campaign_events, list) and
             isinstance(campaign_scripts, list) and
+            isinstance(campaign_commands, list) and
             len(story_records) == character_stories["count"],
             "campaign character story records are absent",
         )
@@ -2043,19 +2059,42 @@ def validate_rules(data: Any, campaign: Any | None = None,
             for record in story_records
             if isinstance(record, dict)
         }
+        story_arts = {
+            record.get("art")
+            for record in story_records
+            if isinstance(record, dict)
+        }
+        commands_by_id = {
+            command.get("id"): command
+            for command in campaign_commands
+            if isinstance(command, dict)
+        }
         require(
             len(story_event_ids) == character_stories["count"] and
-            len(completion_flags) == character_stories["count"],
+            len(completion_flags) == character_stories["count"] and
+            len(story_arts) == character_stories["art_count"],
             "campaign character story bindings overlap",
         )
         for index, record in enumerate(story_records):
             require(
                 isinstance(record, dict) and
-                set(record) == {"id", "member", "event", "completion"} and
+                set(record) == {
+                    "id", "member", "event", "completion", "art"
+                } and
                 record.get("id", "").startswith("sidequest.") and
                 record.get("member") ==
                     campaign_roster[index].get("id"),
                 "campaign character story identity differs",
+            )
+            art = commands_by_id.get(record["art"])
+            require(
+                isinstance(art, dict) and
+                art.get("behavior") == character_stories["art_behavior"] and
+                art.get("granted_spell") is None and
+                campaign_roster[index].get("commands", [])[-1:] ==
+                    [record["art"]] and
+                len(campaign_roster[index].get("commands", [])) == 2,
+                "campaign character story art binding differs",
             )
             event = events_by_id.get(record["event"])
             require(
@@ -2109,8 +2148,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
         )
     if source_text is not None:
         require(
-            "game_character_story_selftest(" in source_text,
-            "character story runtime audit is absent",
+            "game_character_story_selftest(" in source_text and
+            "story->art_command" in source_text,
+            "character story or art runtime audit is absent",
         )
 
     air_travel = require_keys(
@@ -2334,7 +2374,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "gear": 24,
             "spells": 24,
             "summons": 18,
-            "signature_commands": 17,
+            "signature_commands": 29,
         },
         "party information audit differs",
     )

@@ -43,7 +43,7 @@ class ContentScaleTests(unittest.TestCase):
 
     def test_checked_in_dashboard_matches_authored_content(self) -> None:
         report = self.validate()
-        self.assertEqual((report["met"], report["total"]), (10, 17))
+        self.assertEqual((report["met"], report["total"]), (11, 17))
         self.assertEqual(
             (report["subtargets_met"], report["subtargets_total"]), (2, 3)
         )
@@ -54,6 +54,7 @@ class ContentScaleTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["encounter_formations"], 160)
         self.assertEqual(report["metrics"]["optional_sequences"], 26)
         self.assertEqual(report["metrics"]["character_stories"], 12)
+        self.assertEqual(report["metrics"]["spells_arts"], 53)
         self.assertEqual(report["submetrics"]["boss_setpieces"], 17)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
@@ -134,6 +135,14 @@ class ContentScaleTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ScaleError, "character stories must be optional"
+        ):
+            self.validate(dashboard=dashboard)
+        dashboard = deepcopy(self.dashboard)
+        dashboard["classifications"]["character_stories"][0]["art"] = (
+            "command.oath"
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "complete two-command permanent kits"
         ):
             self.validate(dashboard=dashboard)
 

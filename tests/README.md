@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 125-case malformed-content corpus at
-CRC `2124a659`. Every one of 32 campaign/cinematic record families, 77
+`test_compiler_negative.py` freezes the 126-case malformed-content corpus at
+CRC `9cf8c2ae`. Every one of 32 campaign/cinematic record families, 78
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -145,12 +145,12 @@ active/reserve/scenario-party switching, semantic input, and byte-identical
 version-11 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `70c1a69b`. It freezes source-explained stats and XP to next level,
+CRC `b60ee63e`. It freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
 legacy page defaults, and byte-identical version-11 cursor persistence. The
-catalog walk covers all 24 gear records, 24 spells, 18 summons, 17 signatures,
+catalog walk covers all 24 gear records, 24 spells, 18 summons, 29 signatures,
 and ten command behaviors.
 
 `test_magic_contract.py` runs the authored spell contract twice against CRC
@@ -198,11 +198,12 @@ independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `b1aaeba7`. Its 64-byte report covers all twelve member, event, and
-completion bindings; exact-position discoverability; prerequisite rejection;
-both response branches; full/skip convergence; completed-scene idempotence;
-optional-path independence; and byte-identical version-11 choice
-continuation.
+against CRC `daf076e6`. Its 64-byte report covers all twelve member, event,
+completion, and secondary-art bindings; exact-position discoverability;
+prerequisite rejection; pre-completion art rejection; both response branches;
+full/skip convergence; completed-scene idempotence; post-completion battle
+execution; optional-path independence; and byte-identical version-11 choice
+and art continuation.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `72d7dfaa`. Its 64-byte report covers the four authored destinations, locked

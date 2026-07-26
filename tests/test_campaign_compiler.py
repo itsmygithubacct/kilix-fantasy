@@ -189,6 +189,12 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign["events"][136]["requires"] = []
         self.rejected(campaign, "character story 0 completion binding is invalid")
         campaign = deepcopy(self.campaign)
+        campaign["character_stories"][0]["art"] = "command.night-handoff"
+        self.rejected(campaign, "character story 0 art binding is invalid")
+        campaign = deepcopy(self.campaign)
+        del campaign["character_stories"][0]["art"]
+        self.rejected(campaign, "character story 0 fields are invalid")
+        campaign = deepcopy(self.campaign)
         script = next(
             entry
             for entry in campaign["scripts"]
@@ -207,6 +213,8 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("FANTASY_CHARACTER_STORIES", header)
         self.assertIn("sidequest.arden-open-gate", header)
         self.assertIn("sidequest.edda-second-harbor", header)
+        self.assertIn("command.relief-watch", header)
+        self.assertIn("command.second-sounding", header)
 
     def test_air_destinations_and_safe_landing_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)

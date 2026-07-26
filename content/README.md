@@ -34,7 +34,8 @@ The version-11 schema requires:
   reward, and progression-independent optional path;
 - exactly twelve character-story records in permanent-roster order, each
   binding one Manyroad script event and unique completion flag to a bounded
-  two-response scene with a shared postcondition and end-only skip path;
+  two-response scene with a shared postcondition, end-only skip path, and
+  unique completion-gated secondary signature art;
 - stable air destinations that bind a vehicle, world variant, marked approach,
   adjacent safe landing, story availability, localized route text, and an
   optional authored event where applicable;
@@ -63,9 +64,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon, town, or encounter templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 32 authored record families, 77
-cross-record relations, and all 16 spell fields. Its 125 exact messages produce
-corpus CRC `2124a659`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 32 authored record families, 78
+cross-record relations, and all 16 spell fields. Its 126 exact messages produce
+corpus CRC `9cf8c2ae`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
@@ -86,7 +87,7 @@ version-11-compatible encoding, effect and target vocabulary, bounded
 target/effect record schemas, the spell rendering, cue, field-use, timing, and
 automatic-selection contract, authored air-route availability and safe landing,
 reusable dungeon, town, and encounter-kit bindings, the twelve-story
-permanent-roster contract,
+permanent-roster and secondary-art contract,
 all eight event condition families, six state inspection kinds, 30 operations,
 stable content IDs, legacy index bindings, and the versioned save envelope
 before the larger runtime systems consume them. Run `make test-profiles` after

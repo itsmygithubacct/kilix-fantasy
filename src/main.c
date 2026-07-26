@@ -1403,7 +1403,7 @@ static int character_story_test(void)
     (void)printf(
         "PASS character-story game=%s stories=12 roster=complete "
         "choices=equivalent skip=equivalent optional=independent "
-        "persistence=v11 hash=%08x\n",
+        "arts=12 unlock=story persistence=v11 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -1449,7 +1449,7 @@ static int party_information_test(void)
     }
     (void)printf(
         "PASS party-information game=%s pages=6 lines=8 "
-        "gear=24 spells=24 summons=18 commands=17 persistence=v11 "
+        "gear=24 spells=24 summons=18 commands=29 persistence=v11 "
         "hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;

@@ -339,6 +339,15 @@ EXPECTED_COMMAND_IDS = [
     "command.sounding", "command.tail", "command.core", "command.crown",
     "command.survey", "command.tempest",
 ]
+EXPECTED_SECONDARY_ART_IDS = [
+    "command.relief-watch", "command.errata-storm",
+    "command.living-keepsake", "command.night-handoff",
+    "command.private-route", "command.named-offcut",
+    "command.door-note", "command.wayleave",
+    "command.returning-wind", "command.error-range",
+    "command.open-convening", "command.second-sounding",
+]
+EXPECTED_COMMAND_IDS += EXPECTED_SECONDARY_ART_IDS
 EXPECTED_SPELL_IDS = [
     "spell.crescent", "spell.fire", "spell.blizzard", "spell.cure",
     "spell.esuna", "spell.thunder", "spell.tide", "spell.stonewake",
@@ -2403,13 +2412,14 @@ def load_campaign(
     ]
     for index, story in enumerate(character_stories):
         if not isinstance(story, dict) or set(story) != {
-            "id", "member", "event", "completion",
+            "id", "member", "event", "completion", "art",
         }:
             fail(f"character story {index} fields are invalid")
         story_id = story.get("id")
         member_id = story.get("member")
         event_id = story.get("event")
         completion = story.get("completion")
+        art_id = story.get("art")
         if (
             not isinstance(story_id, str)
             or STABLE_ID.fullmatch(story_id) is None
@@ -2443,6 +2453,19 @@ def load_campaign(
             or event["forbids"]
         ):
             fail(f"character story {index} completion binding is invalid")
+        if (
+            art_id != EXPECTED_SECONDARY_ART_IDS[index]
+            or art_id not in command_ids
+            or roster[index]["commands"] != [
+                EXPECTED_COMMAND_IDS[index], art_id
+            ]
+            or commands[EXPECTED_COMMAND_IDS.index(art_id)]["behavior"] !=
+                "direct"
+            or commands[EXPECTED_COMMAND_IDS.index(art_id)][
+                "granted_spell"
+            ] is not None
+        ):
+            fail(f"character story {index} art binding is invalid")
         script = script_by_id.get(event["script"])
         program = script.get("program") if isinstance(script, dict) else None
         skip = script.get("skip") if isinstance(script, dict) else None
@@ -3478,6 +3501,7 @@ def render_header(data: dict, source: Path) -> str:
                 str(roster_indexes[story["member"]]),
                 str(event_indexes[story["event"]]),
                 str(story_flag_indexes[story["completion"]]),
+                str(command_indexes[story["art"]]),
             )) + "},"
         )
     lines.extend((

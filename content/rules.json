@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 20,
+  "contract_version": 21,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -662,12 +662,18 @@
     "prerequisite": "story.pale-orchard-reunion",
     "dialogue_steps": 5,
     "choice_policy": "two-responses-shared-postcondition",
+    "reward": "member-bound-secondary-signature-art",
+    "art_count": 12,
+    "art_behavior": "direct",
+    "art_unlock": "completion-flag",
     "optional_path": "never-required-by-critical-events",
     "skip": "completion-flag-only",
-    "persistence": "save-v11-choice-continuation",
+    "persistence": "save-v11-choice-and-art-continuation",
     "audit": {
       "runtime_mode": "character-story-test",
-      "report_bytes": 64
+      "report_bytes": 64,
+      "art_lock_boundary": "pre-completion-rejected",
+      "art_execution": "all-secondary-arts"
     }
   },
   "air_travel": {
@@ -767,7 +773,7 @@
         "gear": 24,
         "spells": 24,
         "summons": 18,
-        "signature_commands": 17
+        "signature_commands": 29
       }
     }
   },
@@ -918,7 +924,19 @@
         "command.core",
         "command.crown",
         "command.survey",
-        "command.tempest"
+        "command.tempest",
+        "command.relief-watch",
+        "command.errata-storm",
+        "command.living-keepsake",
+        "command.night-handoff",
+        "command.private-route",
+        "command.named-offcut",
+        "command.door-note",
+        "command.wayleave",
+        "command.returning-wind",
+        "command.error-range",
+        "command.open-convening",
+        "command.second-sounding"
       ],
       "effect": [
         "effect.damage",

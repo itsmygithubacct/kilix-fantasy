@@ -110,9 +110,9 @@
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
 #define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0x000437c9)
 #define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x9bbc4f2f)
-#define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0xb1aaeba7)
+#define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0xdaf076e6)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x70c1a69b)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0xb60ee63e)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
 
 typedef enum game_mode {
@@ -1015,6 +1015,7 @@ typedef struct fantasy_character_story_data {
     int member;
     int event;
     int completion_flag;
+    int art_command;
 } fantasy_character_story_data;
 
 typedef struct fantasy_event_instruction {

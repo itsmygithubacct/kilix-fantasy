@@ -1095,12 +1095,15 @@ static int member_base_command_index(
     return form ? form->commands[slot] : data->commands[slot];
 }
 
+static bool story_flag_index_is_set(const game_state *game, int index);
+
 static int member_command_list(
     const fantasy_party_member *member,
     int commands[FANTASY_RUNTIME_COMMAND_CAPACITY])
 {
     int replacement = -1;
     int count = 0;
+    int base_count;
     int slot;
     for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT; ++slot) {
         const fantasy_gear_data *gear = member_gear(member, slot);
@@ -1108,15 +1111,21 @@ static int member_command_list(
             (gear->hooks & FANTASY_GEAR_HOOK_COMMAND_REPLACE) != 0u)
             replacement = gear->granted_command;
     }
-    if (replacement >= 0)
+    base_count = member_base_command_count(member);
+    if (replacement >= 0) {
         commands[count++] = replacement;
-    else {
-        int base_count = member_base_command_count(member);
-        for (slot = 0; slot < base_count &&
-             count < FANTASY_RUNTIME_COMMAND_CAPACITY; ++slot) {
-            int command = member_base_command_index(member, slot);
-            if (command >= 0) commands[count++] = command;
-        }
+        slot = 1;
+    } else {
+        slot = 0;
+    }
+    for (; slot < base_count &&
+         count < FANTASY_RUNTIME_COMMAND_CAPACITY; ++slot) {
+        int command = member_base_command_index(member, slot);
+        int existing;
+        if (command < 0) continue;
+        for (existing = 0; existing < count; ++existing)
+            if (commands[existing] == command) break;
+        if (existing == count) commands[count++] = command;
     }
     for (slot = 0; slot < FANTASY_LOADOUT_SLOT_COUNT &&
          count < FANTASY_RUNTIME_COMMAND_CAPACITY; ++slot) {
@@ -1148,6 +1157,79 @@ static int member_command_index(const fantasy_party_member *member, int slot)
     return slot >= 0 && slot < count ? commands[slot] : -1;
 }
 
+static const fantasy_character_story_data *member_character_story(
+    const fantasy_party_member *member)
+{
+    int index;
+    if (!member) return NULL;
+    for (index = 0; index < FANTASY_CHARACTER_STORY_COUNT; ++index)
+        if (FANTASY_CHARACTER_STORIES[index].member ==
+            member->roster_id)
+            return &FANTASY_CHARACTER_STORIES[index];
+    return NULL;
+}
+
+static bool member_command_unlocked(
+    const game_state *game, const fantasy_party_member *member, int command)
+{
+    const fantasy_character_story_data *story =
+        member_character_story(member);
+    return (
+        !story ||
+        command != story->art_command ||
+        story_flag_index_is_set(game, story->completion_flag)
+    );
+}
+
+static int game_member_command_list(
+    const game_state *game,
+    const fantasy_party_member *member,
+    int commands[FANTASY_RUNTIME_COMMAND_CAPACITY])
+{
+    int base_commands[FANTASY_RUNTIME_COMMAND_CAPACITY];
+    int base_count;
+    int count = 0;
+    int slot;
+    if (!game || !member || !commands) return 0;
+    base_count = member_command_list(member, base_commands);
+    for (
+        slot = 0;
+        slot < base_count && count < FANTASY_RUNTIME_COMMAND_CAPACITY;
+        ++slot
+    )
+        if (member_command_unlocked(game, member, base_commands[slot]))
+            commands[count++] = base_commands[slot];
+    return count;
+}
+
+static int game_member_command_count(
+    const game_state *game, const fantasy_party_member *member)
+{
+    int commands[FANTASY_RUNTIME_COMMAND_CAPACITY];
+    return game_member_command_list(game, member, commands);
+}
+
+static int game_member_command_index(
+    const game_state *game, const fantasy_party_member *member, int slot)
+{
+    int commands[FANTASY_RUNTIME_COMMAND_CAPACITY];
+    int count = game_member_command_list(game, member, commands);
+    return slot >= 0 && slot < count ? commands[slot] : -1;
+}
+
+static bool game_member_has_command(
+    const game_state *game,
+    const fantasy_party_member *member,
+    int command)
+{
+    int count = game_member_command_count(game, member);
+    int slot;
+    for (slot = 0; slot < count; ++slot)
+        if (game_member_command_index(game, member, slot) == command)
+            return true;
+    return false;
+}
+
 static fantasy_control_policy member_control(
     const fantasy_party_member *member)
 {
@@ -1168,17 +1250,6 @@ static bool member_has_behavior(const fantasy_party_member *member,
             FANTASY_SIGNATURE_COMMANDS[command].behavior == behavior)
             return true;
     }
-    return false;
-}
-
-static bool member_has_command(const fantasy_party_member *member,
-                               int command)
-{
-    int count = member_command_count(member);
-    int slot;
-    for (slot = 0; slot < count; ++slot)
-        if (member_command_index(member, slot) == command)
-            return true;
     return false;
 }
 
@@ -1240,12 +1311,12 @@ const char *game_unique_command_name(const game_state *game, int party_index)
     if (!game || party_index < 0 || party_index >= FANTASY_PARTY_COUNT)
         return "?";
     member = &game->party[party_index];
-    count = member_command_count(member);
+    count = game_member_command_count(game, member);
     if (count < 1) return "WAIT";
     slot = game->selected_unique;
     if (slot < 0) slot = 0;
     slot %= count;
-    command = member_command_index(member, slot);
+    command = game_member_command_index(game, member, slot);
     return command >= 0 && command < FANTASY_SIGNATURE_COMMAND_COUNT ?
            FANTASY_SIGNATURE_COMMANDS[command].name : "?";
 }
@@ -6150,7 +6221,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     if (battle_setting_enabled(
             game, FANTASY_BATTLE_SETTING_CURSOR_MEMORY_BIT)) {
         int command_count =
-            member_command_count(&game->party[game->active_member]);
+            game_member_command_count(
+                game, &game->party[game->active_member]);
         game->selected_enemy =
             cursor_enemy >= 0 && cursor_enemy < game->enemy_count ?
             cursor_enemy : first_living_enemy(game);
@@ -6257,7 +6329,7 @@ static void select_ready_front(game_state *game)
     if (battle_setting_enabled(
             game, FANTASY_BATTLE_SETTING_CURSOR_MEMORY_BIT)) {
         int command_count =
-            member_command_count(&game->party[actor]);
+            game_member_command_count(game, &game->party[actor]);
         if (game->selected_unique < 0 ||
             game->selected_unique >= command_count)
             game->selected_unique = 0;
@@ -6885,7 +6957,7 @@ game_event game_cycle_unique_command(game_state *game, int direction)
         direction == 0)
         return GAME_EVENT_NONE;
     member = &game->party[game->active_member];
-    count = member_command_count(member);
+    count = game_member_command_count(game, member);
     if (count < 1) return GAME_EVENT_ERROR;
     game->selected_unique += direction < 0 ? -1 : 1;
     if (game->selected_unique < 0) game->selected_unique = count - 1;
@@ -7723,7 +7795,7 @@ bool game_battle_forecast_text(
                 "MELEE x1/2" : "MELEE full");
         return true;
     } else if (command == FANTASY_COMMAND_UNIQUE) {
-        int count = member_command_count(actor);
+        int count = game_member_command_count(game, actor);
         if (count < 1) {
             (void)snprintf(
                 text, text_size,
@@ -7732,7 +7804,8 @@ bool game_battle_forecast_text(
         }
         unique_index = game->selected_unique < 0 ?
                        0 : game->selected_unique % count;
-        unique_index = member_command_index(actor, unique_index);
+        unique_index =
+            game_member_command_index(game, actor, unique_index);
         if (unique_index < 0 ||
             unique_index >= FANTASY_SIGNATURE_COMMAND_COUNT) {
             (void)snprintf(
@@ -8377,7 +8450,7 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         };
         fantasy_battle_action pending;
         fantasy_target_request request;
-        int count = member_command_count(actor);
+        int count = game_member_command_count(game, actor);
         if (count < 1) {
             set_message(game, "This actor has no signature command.");
             return GAME_EVENT_ERROR;
@@ -8385,7 +8458,8 @@ game_event game_battle_command(game_state *game, fantasy_command command)
         if (game->selected_unique < 0) game->selected_unique = 0;
         game->selected_unique %= count;
         unique_command =
-            member_command_index(actor, game->selected_unique);
+            game_member_command_index(
+                game, actor, game->selected_unique);
         if (unique_command < 0 ||
             unique_command >= FANTASY_SIGNATURE_COMMAND_COUNT)
             return GAME_EVENT_ERROR;
@@ -8522,8 +8596,8 @@ game_event game_battle_command_record(game_state *game,
                   game->selected_summon : -1,
         .unique_command =
             command == FANTASY_COMMAND_UNIQUE ?
-            member_command_index(
-                &game->party[game->active_member],
+            game_member_command_index(
+                game, &game->party[game->active_member],
                 game->selected_unique) : -1,
         .command_input = game->command_input
     };
@@ -9039,7 +9113,8 @@ static void update_battle(game_state *game)
         member_control(&game->party[game->active_member]) ==
             FANTASY_CONTROL_AI) {
         int count =
-            member_command_count(&game->party[game->active_member]);
+            game_member_command_count(
+                game, &game->party[game->active_member]);
         if (count > 0) {
             game->selected_unique =
                 game->battle_round % count;
@@ -9098,10 +9173,12 @@ bool game_battle_replay(game_state *game,
             if (input->command == FANTASY_COMMAND_UNIQUE) {
                 int slot;
                 int count =
-                    member_command_count(&game->party[game->active_member]);
+                    game_member_command_count(
+                        game, &game->party[game->active_member]);
                 game->selected_unique = -1;
                 for (slot = 0; slot < count; ++slot)
-                    if (member_command_index(
+                    if (game_member_command_index(
+                            game,
                             &game->party[game->active_member], slot) ==
                         input->unique_command) {
                         game->selected_unique = slot;
@@ -9696,8 +9773,10 @@ static bool event_branch_condition(
 static game_event finish_event_script(game_state *game)
 {
     const fantasy_event_data *event = active_script_event(game);
+    const fantasy_character_story_data *character_story = NULL;
     bool completed_before_reward;
     int flag;
+    int story_index;
     if (!event) {
         clear_event_runtime(game);
         game->mode = GAME_MODE_WORLD;
@@ -9705,6 +9784,19 @@ static game_event finish_event_script(game_state *game)
         return GAME_EVENT_ERROR;
     }
     flag = event->flag;
+    for (
+        story_index = 0;
+        story_index < FANTASY_CHARACTER_STORY_COUNT;
+        ++story_index
+    )
+        if (
+            FANTASY_CHARACTER_STORIES[story_index].event ==
+            game->event_script
+        ) {
+            character_story =
+                &FANTASY_CHARACTER_STORIES[story_index];
+            break;
+        }
     completed_before_reward =
         flag >= 0 && story_flag_index_is_set(game, flag);
     apply_event_reward(game, event);
@@ -9713,7 +9805,17 @@ static game_event finish_event_script(game_state *game)
     game->flash_ticks = 0;
     clear_event_runtime(game);
     game->mode = GAME_MODE_WORLD;
-    set_message(game, "The authored scene settles into the world state.");
+    if (character_story && !completed_before_reward) {
+        char message[128];
+        (void)snprintf(
+            message, sizeof message, "%s learned %s.",
+            FANTASY_ROSTER_DATA[character_story->member].name,
+            FANTASY_SIGNATURE_COMMANDS[
+                character_story->art_command].name);
+        set_message(game, message);
+    } else {
+        set_message(game, "The authored scene settles into the world state.");
+    }
     return flag >= 0 ? GAME_EVENT_QUEST : GAME_EVENT_CONFIRM;
 }
 
@@ -11036,14 +11138,15 @@ static const char *party_information_spell_state(
 }
 
 static void party_information_command_list(
-    const fantasy_party_member *member, char *text, size_t text_size)
+    const game_state *game, const fantasy_party_member *member,
+    char *text, size_t text_size)
 {
-    int count = member_command_count(member);
+    int count = game_member_command_count(game, member);
     int slot;
     if (!text || text_size == 0u) return;
     text[0] = '\0';
     for (slot = 0; slot < count; ++slot) {
-        int command = member_command_index(member, slot);
+        int command = game_member_command_index(game, member, slot);
         if (command >= 0 && command < FANTASY_SIGNATURE_COMMAND_COUNT)
             party_information_append(
                 text, text_size, "/",
@@ -11057,7 +11160,10 @@ static const char *party_information_command_source(
     const fantasy_party_member *member, int command)
 {
     const fantasy_form_data *form = member_form_data(member);
+    const fantasy_character_story_data *story =
+        member_character_story(member);
     int slot;
+    if (story && story->art_command == command) return "STORY";
     if (form) {
         for (slot = 0; slot < form->command_count; ++slot)
             if (form->commands[slot] == command) return "FORM";
@@ -11354,17 +11460,18 @@ static bool party_information_command_line(
     const game_state *game, const fantasy_party_member *member, int line,
     char *text, size_t text_size)
 {
-    int count = member_command_count(member);
+    int count = game_member_command_count(game, member);
     int selected = count > 0 ? game->menu_slot % count : -1;
     int command_index =
-        selected >= 0 ? member_command_index(member, selected) : -1;
+        selected >= 0 ?
+        game_member_command_index(game, member, selected) : -1;
     const fantasy_signature_command_data *command =
         command_index >= 0 &&
         command_index < FANTASY_SIGNATURE_COMMAND_COUNT ?
         &FANTASY_SIGNATURE_COMMANDS[command_index] : NULL;
     char kit[96];
     char flags[96];
-    party_information_command_list(member, kit, sizeof kit);
+    party_information_command_list(game, member, kit, sizeof kit);
     switch (line) {
     case 0:
         (void)snprintf(
@@ -12967,7 +13074,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                      game->selected_unique >=
                          FANTASY_RUNTIME_COMMAND_CAPACITY ||
                      game->selected_unique >=
-                         member_command_count(
+                         game_member_command_count(
+                             game,
                              &game->party[game->active_member]) ||
                      game->command_input < 0 || game->command_input > 3))
         message = "party selection is invalid";
@@ -13491,8 +13599,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                  action->summon) ||
             (action->side == FANTASY_ACTOR_PARTY &&
              action->command == FANTASY_COMMAND_UNIQUE &&
-             !member_has_command(
-                 &game->party[action->actor],
+             !game_member_has_command(
+                 game, &game->party[action->actor],
                  action->unique_command)) ||
             (action->target_enemy >= 0 &&
              action->target_enemy_id == 0u) ||
@@ -18335,7 +18443,7 @@ static bool test_phase4_equipment_magic_summons(
         return fail_test(
             error, error_size, "relic command fixture failed");
     member = game_roster_member_mut(&game, FANTASY_ROSTER_ARDEN);
-    if (member_command_count(member) != 2 ||
+    if (member_command_count(member) != 3 ||
         strcmp(
             FANTASY_SIGNATURE_COMMANDS[
                 member_command_index(member, 0)].name,
@@ -18343,6 +18451,10 @@ static bool test_phase4_equipment_magic_summons(
         strcmp(
             FANTASY_SIGNATURE_COMMANDS[
                 member_command_index(member, 1)].name,
+            "Relief Watch") != 0 ||
+        strcmp(
+            FANTASY_SIGNATURE_COMMANDS[
+                member_command_index(member, 2)].name,
             "Convene") != 0 ||
         (game_spell_sources(member, FANTASY_SPELL_TIDE) &
          FANTASY_SPELL_SOURCE_COMMAND) == 0u ||
@@ -28965,17 +29077,21 @@ static bool test_character_story_fixture(
     uint8_t middle_payload[GAME_SAVE_BYTES];
     uint8_t resumed_payload[GAME_SAVE_BYTES];
     uint8_t repeated_payload[GAME_SAVE_BYTES];
+    uint8_t art_payload[GAME_SAVE_BYTES];
     uint32_t member_mask = 0u;
     uint32_t first_mask = 0u;
     uint32_t second_mask = 0u;
     uint32_t skipped_mask = 0u;
     uint32_t resumed_mask = 0u;
+    uint32_t art_unlock_mask = 0u;
+    uint32_t art_command_mask = 0u;
     uint32_t story_id_digest = UINT32_C(2166136261);
     uint32_t event_id_digest = UINT32_C(2166136261);
     uint32_t catalog_digest = UINT32_C(2166136261);
     uint32_t first_payload_digest = UINT32_C(2166136261);
     uint32_t alternate_payload_digest = UINT32_C(2166136261);
     uint32_t continuation_digest = UINT32_C(2166136261);
+    uint32_t art_execution_digest = UINT32_C(2166136261);
     uint32_t optional_dependencies = 0u;
     int locked_rejections = 0;
     int repeated_confirmations = 0;
@@ -28999,6 +29115,8 @@ static bool test_character_story_fixture(
         const fantasy_character_story_data *story =
             &FANTASY_CHARACTER_STORIES[story_index];
         const fantasy_event_data *event;
+        const fantasy_signature_command_data *art;
+        const fantasy_roster_data *member_data;
         game_state gate;
         game_state base;
         game_state first;
@@ -29006,7 +29124,17 @@ static bool test_character_story_fixture(
         game_state skipped;
         game_state middle;
         game_state restored;
+        game_state art_game;
+        game_state art_restored;
+        const fantasy_party_member *base_member;
+        const fantasy_party_member *first_member;
+        const fantasy_party_member *second_member;
+        const fantasy_party_member *skipped_member;
+        const fantasy_party_member *art_member;
+        const fantasy_party_member *art_restored_member;
         game_event result;
+        int art_actor;
+        int art_slot = -1;
         int instruction_index;
         int member_dialogue_count = 0;
         int guard = 0;
@@ -29018,11 +29146,29 @@ static bool test_character_story_fixture(
             story->event < 0 ||
             story->event >= FANTASY_EVENT_COUNT ||
             story->completion_flag < 0 ||
-            story->completion_flag >= FANTASY_STORY_FLAG_COUNT
+            story->completion_flag >= FANTASY_STORY_FLAG_COUNT ||
+            story->art_command < 0 ||
+            story->art_command >= FANTASY_SIGNATURE_COMMAND_COUNT ||
+            (art_command_mask &
+             (UINT32_C(1) <<
+              (unsigned int)story->art_command)) != 0u
         )
             return fail_test(
                 error, error_size,
                 "character story identity or binding is invalid");
+        art = &FANTASY_SIGNATURE_COMMANDS[story->art_command];
+        member_data = &FANTASY_ROSTER_DATA[story->member];
+        if (
+            art->behavior != FANTASY_BEHAVIOR_DIRECT ||
+            art->granted_spell >= 0 ||
+            member_data->command_count != 2 ||
+            member_data->commands[1] != story->art_command
+        )
+            return fail_test(
+                error, error_size,
+                "character story art binding is invalid");
+        art_command_mask |=
+            UINT32_C(1) << (unsigned int)story->art_command;
         event = &FANTASY_EVENTS[story->event];
         if (
             event->kind != FANTASY_EVENT_SCRIPT ||
@@ -29118,6 +29264,15 @@ static bool test_character_story_fixture(
             return fail_test(
                 error, error_size,
                 "character story setup or discoverability failed");
+        base_member = game_roster_member(&base, story->member);
+        if (
+            !base_member ||
+            game_member_has_command(
+                &base, base_member, story->art_command)
+        )
+            return fail_test(
+                error, error_size,
+                "character story art unlocked before completion");
         first = base;
         second = base;
         skipped = base;
@@ -29127,19 +29282,68 @@ static bool test_character_story_fixture(
             !test_run_script_event_id(
                 &second, event->id, false, true) ||
             !test_run_script_event_id(
-                &skipped, event->id, true, false) ||
+                &skipped, event->id, true, false)
+        )
+            return fail_test(
+                error, error_size,
+                "character story choice or skip execution failed");
+        if (
             !story_flag_index_is_set(
                 &first, story->completion_flag) ||
             !story_flag_index_is_set(
                 &second, story->completion_flag) ||
             !story_flag_index_is_set(
-                &skipped, story->completion_flag) ||
+                &skipped, story->completion_flag)
+        )
+            return fail_test(
+                error, error_size,
+                "character story completion flags diverged");
+        if (
+            strstr(first.message, art->name) == NULL ||
+            strstr(second.message, art->name) == NULL ||
+            strstr(skipped.message, art->name) == NULL
+        )
+            return fail_test(
+                error, error_size,
+                "character story art reward was not announced");
+        if (
+            (first_member =
+                game_roster_member(&first, story->member)) == NULL ||
+            (second_member =
+                game_roster_member(&second, story->member)) == NULL ||
+            (skipped_member =
+                game_roster_member(&skipped, story->member)) == NULL
+        )
+            return fail_test(
+                error, error_size,
+                "character story roster binding disappeared");
+        if (
+            !game_member_has_command(
+                &first, first_member, story->art_command) ||
+            !game_member_has_command(
+                &second, second_member, story->art_command) ||
+            !game_member_has_command(
+                &skipped, skipped_member, story->art_command)
+        ) {
+            if (error && error_size > 0u)
+                (void)snprintf(
+                    error, error_size,
+                    "character story art did not unlock for %s",
+                    story->id);
+            return false;
+        }
+        if (
             game_save_encode(
                 &first, first_payload) != GAME_SAVE_BYTES ||
             game_save_encode(
                 &second, second_payload) != GAME_SAVE_BYTES ||
             game_save_encode(
-                &skipped, skipped_payload) != GAME_SAVE_BYTES ||
+                &skipped, skipped_payload) != GAME_SAVE_BYTES
+        )
+            return fail_test(
+                error, error_size,
+                "character story completion did not encode");
+        if (
             memcmp(
                 first_payload,
                 second_payload,
@@ -29211,6 +29415,11 @@ static bool test_character_story_fixture(
             !drive_authored_event(&restored, 32) ||
             !story_flag_index_is_set(
                 &restored, story->completion_flag) ||
+            strstr(restored.message, art->name) == NULL ||
+            !game_member_has_command(
+                &restored,
+                game_roster_member(&restored, story->member),
+                story->art_command) ||
             game_save_encode(
                 &restored, resumed_payload) != GAME_SAVE_BYTES
         )
@@ -29227,12 +29436,78 @@ static bool test_character_story_fixture(
                 error, error_size,
                 "character story continuation postcondition diverged");
 
+        art_actor = test_prepare_roster_encounter(
+            &art_game, story->member, -1);
+        art_member =
+            game_roster_member(&art_game, story->member);
+        if (
+            art_actor < 0 ||
+            !art_member ||
+            game_member_has_command(
+                &art_game, art_member, story->art_command) ||
+            !story_flag_assign(
+                &art_game, story->completion_flag, true) ||
+            !game_member_has_command(
+                &art_game, art_member, story->art_command)
+        )
+            return fail_test(
+                error, error_size,
+                "character story art unlock boundary failed");
+        for (
+            instruction_index = 0;
+            instruction_index <
+                game_member_command_count(&art_game, art_member);
+            ++instruction_index
+        )
+            if (
+                game_member_command_index(
+                    &art_game, art_member, instruction_index) ==
+                story->art_command
+            ) {
+                art_slot = instruction_index;
+                break;
+            }
+        if (
+            art_slot < 0 ||
+            !test_run_unique_input(
+                &art_game, art_actor, art_slot, 0) ||
+            art_game.last_command_index != story->art_command ||
+            !game_validate(&art_game, NULL, 0u) ||
+            game_save_encode(
+                &art_game, art_payload) != GAME_SAVE_BYTES ||
+            !game_save_decode(
+                &art_restored, art_payload, sizeof art_payload)
+        )
+            return fail_test(
+                error, error_size,
+                "character story art execution failed");
+        art_restored_member =
+            game_roster_member(&art_restored, story->member);
+        if (
+            !art_restored_member ||
+            !game_member_has_command(
+                &art_restored, art_restored_member,
+                story->art_command) ||
+            art_restored.last_command_index != story->art_command ||
+            game_save_encode(
+                &art_restored, repeated_payload) != GAME_SAVE_BYTES ||
+            memcmp(
+                art_payload,
+                repeated_payload,
+                GAME_SAVE_BYTES) != 0
+        )
+            return fail_test(
+                error, error_size,
+                "character story art persistence diverged");
+
         member_mask |=
             UINT32_C(1) << (unsigned int)story->member;
         first_mask |= UINT32_C(1) << (unsigned int)story_index;
         second_mask |= UINT32_C(1) << (unsigned int)story_index;
         skipped_mask |= UINT32_C(1) << (unsigned int)story_index;
         resumed_mask |= UINT32_C(1) << (unsigned int)story_index;
+        art_unlock_mask |=
+            UINT32_C(1) << (unsigned int)story_index;
         story_id_digest = test_character_story_mix(
             story_id_digest,
             kilixstate_crc32(
@@ -29253,6 +29528,12 @@ static bool test_character_story_fixture(
             (uint32_t)event->zone |
             ((uint32_t)event->x << 8u) |
             ((uint32_t)event->y << 16u));
+        catalog_digest = test_character_story_mix(
+            catalog_digest,
+            (uint32_t)story->art_command |
+            ((uint32_t)art->target_mode << 8u) |
+            ((uint32_t)art->element << 16u) |
+            ((uint32_t)art->flags << 20u));
         first_payload_digest = test_character_story_mix(
             first_payload_digest,
             kilixstate_crc32(
@@ -29273,6 +29554,13 @@ static bool test_character_story_fixture(
             continuation_digest,
             kilixstate_crc32(
                 resumed_payload, sizeof resumed_payload));
+        art_execution_digest = test_character_story_mix(
+            art_execution_digest,
+            (uint32_t)story->art_command);
+        art_execution_digest = test_character_story_mix(
+            art_execution_digest,
+            kilixstate_crc32(
+                art_payload, sizeof art_payload));
     }
     if (
         optional_dependencies != 0u ||
@@ -29281,6 +29569,8 @@ static bool test_character_story_fixture(
         second_mask != UINT32_C(0x0fff) ||
         skipped_mask != UINT32_C(0x0fff) ||
         resumed_mask != UINT32_C(0x0fff) ||
+        art_unlock_mask != UINT32_C(0x0fff) ||
+        art_command_mask != UINT32_C(0x1ffe0000) ||
         locked_rejections != FANTASY_CHARACTER_STORY_COUNT ||
         repeated_confirmations != FANTASY_CHARACTER_STORY_COUNT
     )
@@ -29295,7 +29585,7 @@ static bool test_character_story_fixture(
         (uint32_t)FANTASY_CHARACTER_STORY_COUNT |
         ((uint32_t)FANTASY_STORY_FLAG_COUNT << 16u));
     test_character_story_report_field(
-        report, &report_offset, member_mask);
+        report, &report_offset, member_mask | art_command_mask);
     test_character_story_report_field(
         report, &report_offset, story_id_digest);
     test_character_story_report_field(
@@ -29313,7 +29603,8 @@ static bool test_character_story_fixture(
     test_character_story_report_field(
         report, &report_offset, first_mask);
     test_character_story_report_field(
-        report, &report_offset, second_mask);
+        report, &report_offset,
+        second_mask | (art_unlock_mask << 16u));
     test_character_story_report_field(
         report, &report_offset, skipped_mask);
     test_character_story_report_field(
@@ -29323,7 +29614,9 @@ static bool test_character_story_fixture(
     test_character_story_report_field(
         report, &report_offset, alternate_payload_digest);
     test_character_story_report_field(
-        report, &report_offset, continuation_digest);
+        report, &report_offset,
+        test_character_story_mix(
+            continuation_digest, art_execution_digest));
     test_character_story_report_field(
         report, &report_offset,
         optional_dependencies |
@@ -29659,6 +29952,7 @@ static bool test_party_information_fixture(
     int spell;
     int summon;
     int roster;
+    int story;
     size_t offset = 0u;
 
     game_init(&game);
@@ -29838,13 +30132,22 @@ static bool test_party_information_fixture(
     game.menu_slot = 0;
     game.menu_spell =
         FANTASY_PARTY_INFORMATION_COMMANDS * FANTASY_SPELL_COUNT;
+    for (story = 0; story < FANTASY_CHARACTER_STORY_COUNT; ++story)
+        if (!story_flag_assign(
+                &game,
+                FANTASY_CHARACTER_STORIES[story].completion_flag,
+                true))
+            return fail_test(
+                error, error_size,
+                "character story art setup failed");
     for (roster = 0; roster < FANTASY_ROSTER_COUNT; ++roster) {
         int count;
         int slot;
         game.party[0].roster_id = roster;
-        count = member_command_count(&game.party[0]);
+        count = game_member_command_count(&game, &game.party[0]);
         for (slot = 0; slot < count; ++slot) {
-            int command = member_command_index(&game.party[0], slot);
+            int command =
+                game_member_command_index(&game, &game.party[0], slot);
             if (command >= 0 &&
                 command < FANTASY_SIGNATURE_COMMAND_COUNT) {
                 command_seen |=
@@ -29868,10 +30171,11 @@ static bool test_party_information_fixture(
     game.party[0].roster_id = FANTASY_ROSTER_MIRA;
     game.party[0].form = 0;
     {
-        int count = member_command_count(&game.party[0]);
+        int count = game_member_command_count(&game, &game.party[0]);
         int slot;
         for (slot = 0; slot < count; ++slot) {
-            int command = member_command_index(&game.party[0], slot);
+            int command =
+                game_member_command_index(&game, &game.party[0], slot);
             command_seen |= UINT32_C(1) << (unsigned int)command;
             behavior_seen |=
                 UINT32_C(1) <<

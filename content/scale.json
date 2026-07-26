@@ -164,18 +164,18 @@
       {"id": "optional.character-edda-second-harbor", "event": "event.character-edda-second-harbor"}
     ],
     "character_stories": [
-      {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate", "theme": "protection remains answerable to both banks"},
-      {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast", "theme": "revision publishes the error it corrects"},
-      {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names", "theme": "remembrance returns names to living owners"},
-      {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift", "theme": "maintenance and handoff complete public promises"},
-      {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger", "theme": "witnesses retain the right to privacy"},
-      {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet", "theme": "commitment leaves room around its chosen face"},
-      {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote", "theme": "scholarship intervenes when annotation is insufficient"},
-      {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing", "theme": "urgent routes still listen to neighboring communities"},
-      {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room", "theme": "a place to return is not a chain"},
-      {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars", "theme": "uncertainty is public information rather than failure"},
-      {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive", "theme": "confession names the author of concealment"},
-      {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor", "theme": "repair honors memory without impersonating return"}
+      {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate", "art": "command.relief-watch", "theme": "protection remains answerable to both banks"},
+      {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast", "art": "command.errata-storm", "theme": "revision publishes the error it corrects"},
+      {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names", "art": "command.living-keepsake", "theme": "remembrance returns names to living owners"},
+      {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift", "art": "command.night-handoff", "theme": "maintenance and handoff complete public promises"},
+      {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger", "art": "command.private-route", "theme": "witnesses retain the right to privacy"},
+      {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet", "art": "command.named-offcut", "theme": "commitment leaves room around its chosen face"},
+      {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote", "art": "command.door-note", "theme": "scholarship intervenes when annotation is insufficient"},
+      {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing", "art": "command.wayleave", "theme": "urgent routes still listen to neighboring communities"},
+      {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room", "art": "command.returning-wind", "theme": "a place to return is not a chain"},
+      {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars", "art": "command.error-range", "theme": "uncertainty is public information rather than failure"},
+      {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive", "art": "command.open-convening", "theme": "confession names the author of concealment"},
+      {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor", "art": "command.second-sounding", "theme": "repair honors memory without impersonating return"}
     ]
   }
 }

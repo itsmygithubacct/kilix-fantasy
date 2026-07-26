@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "b1aaeba7"
+EXPECTED_CRC = "daf076e6"
 
 
 class CharacterStoryTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class CharacterStoryTests(unittest.TestCase):
             first,
             "PASS character-story game=kilix-fantasy stories=12 "
             "roster=complete choices=equivalent skip=equivalent "
-            "optional=independent persistence=v11 "
+            "optional=independent arts=12 unlock=story persistence=v11 "
             f"hash={EXPECTED_CRC}\n",
         )
 

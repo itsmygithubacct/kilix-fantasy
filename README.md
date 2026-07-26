@@ -44,10 +44,13 @@ Broader content-scale production remains in progress.
   twelve scenes is anchored near a visible story marker, opens after the Pale
   Orchard reunion and any relevant recruitment, offers two authored responses
   that converge on one durable completion state, and never gates critical
-  progression. Exact-position interaction priority keeps a scene selectable
-  beside an older marker. `--character-story-test` freezes discoverability,
-  prerequisite rejection, both choices, skip equivalence, replay idempotence,
-  and version-11 choice continuation at CRC `b1aaeba7`.
+  progression. Completion unlocks a member-specific second signature art
+  without changing the version-11 save envelope. Exact-position interaction
+  priority keeps a scene selectable beside an older marker.
+  `--character-story-test` freezes discoverability, prerequisite rejection,
+  both choices, skip equivalence, replay idempotence, all twelve art
+  lock/unlock and battle paths, and version-11 choice and art continuation at
+  CRC `daf076e6`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -162,8 +165,8 @@ Broader content-scale production remains in progress.
   equipment sort order; older spell-only cursors decode as catalog/loadout,
   while existing page cursors retain their page and spell.
   `--party-information-test` audits all 24 gear records, 24 spells, 18
-  summons, and 17 signature commands in a deterministic 64-byte report at CRC
-  `70c1a69b`.
+  summons, and 29 signature commands in a deterministic 64-byte report at CRC
+  `b60ee63e`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -318,15 +321,17 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 755 stable IDs, including
+portable packages. The rules manifest freezes 767 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
-services, sidequests, scripts, authored events, and map interactions.
+services, sidequests, signature arts, scripts, authored events, and map
+interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
-The current audit meets 10 of 17 primary targets, including 100 classified
-enemy records, 160 formations, and 26 optional sequences; every enemy appears
-in combat, every formation is reachable from a region or authored event, and
-all twelve permanent heroes have a bound character story.
+The current audit meets 11 of 17 primary targets, including 53 spells and
+signature arts, 100 classified enemy records, 160 formations, and 26 optional
+sequences; every enemy appears in combat, every formation is reachable from a
+region or authored event, and all twelve permanent heroes have a bound
+character story and secondary art.
 `make test-scale` reports current progress without treating incomplete scale as
 a release failure; the dashboard is also validated inside portable packages.
 The release-blocking
@@ -388,8 +393,8 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 125-case compiler rejection corpus covering
-all 32 authored record families, 77 cross-record relations, and 16 spell
+the 126-case compiler rejection corpus covering
+all 32 authored record families, 78 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller

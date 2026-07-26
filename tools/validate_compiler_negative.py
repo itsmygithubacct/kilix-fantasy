@@ -136,6 +136,7 @@ RELATION_CATEGORIES = (
     "character-story-member",
     "character-story-event",
     "character-story-completion",
+    "character-story-art",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",

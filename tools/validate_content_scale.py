@@ -173,7 +173,7 @@ def validate_dashboard(
     )
     character_stories = validate_classification_entries(
         classifications["character_stories"],
-        {"id", "member", "event", "completion", "theme"},
+        {"id", "member", "event", "completion", "art", "theme"},
         "sidequest",
         "character story",
     )
@@ -309,31 +309,57 @@ def validate_dashboard(
     )
     require(
         len({entry["event"] for entry in character_stories}) == 12
-        and len({entry["completion"] for entry in character_stories}) == 12,
-        "character story events and completion flags must be unique",
+        and len({entry["completion"] for entry in character_stories}) == 12
+        and len({entry["art"] for entry in character_stories}) == 12,
+        "character story events, completion flags, and arts must be unique",
     )
+    command_by_id = {
+        command.get("id"): command
+        for command in commands
+        if isinstance(command, dict)
+    }
     optional_events = {entry["event"] for entry in optional}
     require(
         all(
             entry["event"] in optional_events
+            and entry["art"] in command_by_id
+            and command_by_id[entry["art"]].get("behavior") == "direct"
             and isinstance(entry["theme"], str)
             and 12 <= len(entry["theme"]) <= 80
             for entry in character_stories
         ),
-        "character stories must be optional and have bounded themes",
+        "character stories must be optional, award direct arts, "
+        "and have bounded themes",
+    )
+    permanent_by_id = {
+        member.get("id"): member
+        for member in roster
+        if isinstance(member, dict) and member.get("role") == "permanent"
+    }
+    require(
+        all(
+            isinstance(
+                permanent_by_id[entry["member"]].get("commands"), list
+            )
+            and permanent_by_id[entry["member"]]["commands"][-1:] ==
+                [entry["art"]]
+            and len(permanent_by_id[entry["member"]]["commands"]) == 2
+            for entry in character_stories
+        ),
+        "character story arts must complete two-command permanent kits",
     )
     require(
         [
             {
                 key: entry.get(key)
-                for key in ("id", "member", "event", "completion")
+                for key in ("id", "member", "event", "completion", "art")
             }
             for entry in campaign_character_stories
             if isinstance(entry, dict)
         ] == [
             {
                 key: entry[key]
-                for key in ("id", "member", "event", "completion")
+                for key in ("id", "member", "event", "completion", "art")
             }
             for entry in character_stories
         ],

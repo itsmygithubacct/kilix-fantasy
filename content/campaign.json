@@ -1044,6 +1044,174 @@
       "flags": ["magical", "all"],
       "sequence": [1, 2, 0],
       "granted_spell": "spell.thunder"
+    },
+    {
+      "id": "command.relief-watch",
+      "name": "Relief Watch",
+      "description": "Name the next relief, brace the line, and advance every ally's readiness.",
+      "behavior": "direct",
+      "target": "all-allies",
+      "element": "none",
+      "power": 0,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["all", "cover", "intercept", "gauge"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.errata-storm",
+      "name": "Errata Storm",
+      "description": "Publish a corrected storm line across the opposition and expose every reading.",
+      "behavior": "direct",
+      "target": "all-enemies",
+      "element": "lightning",
+      "power": 28,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["magical", "all", "scan"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.living-keepsake",
+      "name": "Living Keepsake",
+      "description": "Return memory as healing and release every removable burden from the party.",
+      "behavior": "direct",
+      "target": "all-allies",
+      "element": "holy",
+      "power": 20,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["magical", "heal", "cleanse", "all"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.night-handoff",
+      "name": "Night Handoff",
+      "description": "Pass the working line cleanly, restoring the party and advancing its readiness.",
+      "behavior": "direct",
+      "target": "all-allies",
+      "element": "wind",
+      "power": 12,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["heal", "all", "gauge"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.private-route",
+      "name": "Private Route",
+      "description": "Strike through a route whose witness controls what the public may retain.",
+      "behavior": "direct",
+      "target": "single-enemy",
+      "element": "shadow",
+      "power": 26,
+      "resource": -1,
+      "duration": 120,
+      "flags": ["physical", "status"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.named-offcut",
+      "name": "Named Offcut",
+      "description": "Send every retained facet through one opposing row without discarding the rest.",
+      "behavior": "direct",
+      "target": "row",
+      "element": "earth",
+      "power": 28,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["physical", "all"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.door-note",
+      "name": "Door Note",
+      "description": "Interrupt the field with a witnessed warning that exposes and slows every foe.",
+      "behavior": "direct",
+      "target": "all-enemies",
+      "element": "none",
+      "power": 18,
+      "resource": -1,
+      "duration": 150,
+      "flags": ["magical", "all", "scan", "status"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.wayleave",
+      "name": "Wayleave",
+      "description": "Make room for a neighboring path, calming one foe without erasing its place.",
+      "behavior": "direct",
+      "target": "single-enemy",
+      "element": "water",
+      "power": 0,
+      "resource": -1,
+      "duration": 180,
+      "flags": ["magical", "status"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.returning-wind",
+      "name": "Returning Wind",
+      "description": "Cross every enemy line and leave an opening for the party to act.",
+      "behavior": "direct",
+      "target": "all-enemies",
+      "element": "wind",
+      "power": 30,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["physical", "all", "gauge"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.error-range",
+      "name": "Error Range",
+      "description": "Publish a bounded forecast that exposes the field and slows the opposition.",
+      "behavior": "direct",
+      "target": "all-enemies",
+      "element": "lightning",
+      "power": 16,
+      "resource": -1,
+      "duration": 120,
+      "flags": ["magical", "all", "scan", "status"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.open-convening",
+      "name": "Open Convening",
+      "description": "Restore the whole party through a chorus whose sources remain named.",
+      "behavior": "direct",
+      "target": "all-allies",
+      "element": "holy",
+      "power": 24,
+      "resource": -1,
+      "duration": 0,
+      "flags": ["magical", "heal", "all"],
+      "sequence": [],
+      "granted_spell": null
+    },
+    {
+      "id": "command.second-sounding",
+      "name": "Second Sounding",
+      "description": "Sound the living harbor, striking and slowing every opposing line.",
+      "behavior": "direct",
+      "target": "all-enemies",
+      "element": "water",
+      "power": 24,
+      "resource": -1,
+      "duration": 120,
+      "flags": ["magical", "all", "status"],
+      "sequence": [],
+      "granted_spell": null
     }
   ],
   "roster": [
@@ -1059,7 +1227,7 @@
       "armor": 6, "accessory": 18, "relic2": -1, "summon": 0,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 0,
       "required": true, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.oath"]
+      "commands": ["command.oath", "command.relief-watch"]
     },
     {
       "id": "roster.mira", "name": "Mira", "job": "Storm Reader",
@@ -1073,7 +1241,7 @@
       "armor": 14, "accessory": 17, "relic2": -1, "summon": 1,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.weave"]
+      "commands": ["command.weave", "command.errata-storm"]
     },
     {
       "id": "roster.sol", "name": "Sol", "job": "Namekeeper",
@@ -1087,7 +1255,7 @@
       "armor": 7, "accessory": 8, "relic2": 20, "summon": 2,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 2,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.refrain"]
+      "commands": ["command.refrain", "command.living-keepsake"]
     },
     {
       "id": "roster.tamsin", "name": "Tamsin", "job": "Reedwright",
@@ -1101,7 +1269,7 @@
       "armor": 6, "accessory": 15, "relic2": 21, "summon": 3,
       "initial_condition": "ready", "initial_party": 0, "initial_slot": 3,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.rig"]
+      "commands": ["command.rig", "command.night-handoff"]
     },
     {
       "id": "roster.nyra", "name": "Nyra", "job": "Margin Courier",
@@ -1115,7 +1283,7 @@
       "armor": 14, "accessory": 21, "relic2": -1, "summon": 13,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.borrow"]
+      "commands": ["command.borrow", "command.private-route"]
     },
     {
       "id": "roster.ilex", "name": "Ilex", "job": "Facet Cutter",
@@ -1129,7 +1297,7 @@
       "armor": 13, "accessory": 16, "relic2": -1, "summon": 5,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.facet"]
+      "commands": ["command.facet", "command.named-offcut"]
     },
     {
       "id": "roster.oru", "name": "Oru", "job": "Archive Glossator",
@@ -1143,7 +1311,7 @@
       "armor": 14, "accessory": 22, "relic2": -1, "summon": 10,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.gloss"]
+      "commands": ["command.gloss", "command.door-note"]
     },
     {
       "id": "roster.fen", "name": "Fen", "job": "Field Listener",
@@ -1157,7 +1325,7 @@
       "armor": 13, "accessory": 18, "relic2": -1, "summon": 8,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.accord"]
+      "commands": ["command.accord", "command.wayleave"]
     },
     {
       "id": "roster.kiva", "name": "Kiva", "job": "Sky Courier",
@@ -1171,7 +1339,7 @@
       "armor": 14, "accessory": 15, "relic2": 21, "summon": 7,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.traverse"]
+      "commands": ["command.traverse", "command.returning-wind"]
     },
     {
       "id": "roster.rue", "name": "Rue", "job": "Lumen Measurer",
@@ -1185,7 +1353,7 @@
       "armor": 14, "accessory": 17, "relic2": 22, "summon": 11,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.measure"]
+      "commands": ["command.measure", "command.error-range"]
     },
     {
       "id": "roster.ione", "name": "Ione", "job": "Verse Keeper",
@@ -1199,7 +1367,7 @@
       "armor": 7, "accessory": 20, "relic2": 22, "summon": 15,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.convene"]
+      "commands": ["command.convene", "command.open-convening"]
     },
     {
       "id": "roster.edda", "name": "Edda", "job": "Lantern Captain",
@@ -1213,7 +1381,7 @@
       "armor": 13, "accessory": 18, "relic2": 23, "summon": 16,
       "initial_condition": "unrecruited", "initial_party": -1, "initial_slot": -1,
       "required": false, "equipment_locked": false, "persistent_growth": true,
-      "commands": ["command.sounding"]
+      "commands": ["command.sounding", "command.second-sounding"]
     },
     {
       "id": "guest.cairn", "name": "Cairn", "job": "Living Route-Sigil",
@@ -2196,18 +2364,18 @@
     }
   ],
   "character_stories": [
-    {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate"},
-    {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast"},
-    {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names"},
-    {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift"},
-    {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger"},
-    {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet"},
-    {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote"},
-    {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing"},
-    {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room"},
-    {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars"},
-    {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive"},
-    {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor"}
+    {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate", "art": "command.relief-watch"},
+    {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast", "art": "command.errata-storm"},
+    {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names", "art": "command.living-keepsake"},
+    {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift", "art": "command.night-handoff"},
+    {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger", "art": "command.private-route"},
+    {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet", "art": "command.named-offcut"},
+    {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote", "art": "command.door-note"},
+    {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing", "art": "command.wayleave"},
+    {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room", "art": "command.returning-wind"},
+    {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars", "art": "command.error-range"},
+    {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive", "art": "command.open-convening"},
+    {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor", "art": "command.second-sounding"}
   ],
   "scripts": [
     {

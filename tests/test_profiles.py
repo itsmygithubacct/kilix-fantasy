@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 755)
+        self.assertEqual(report["stable_ids"], 767)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 20)
+        self.assertEqual(report["contract_version"], 21)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -331,10 +331,28 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "dialogue contract"
         ):
             self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["character_stories"]["art_count"] = 11
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story art contract"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["character_stories"]["audit"]["art_execution"] = "sampled"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story audit"
+        ):
+            self.validate(rules=rules)
         campaign = deepcopy(self.campaign)
         campaign["character_stories"][0]["member"] = "roster.mira"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "character story identity"
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["character_stories"][0]["art"] = "command.oath"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story art binding"
         ):
             self.validate(campaign=campaign)
         campaign = deepcopy(self.campaign)
