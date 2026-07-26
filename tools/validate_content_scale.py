@@ -135,9 +135,14 @@ def validate_dashboard(
     require(isinstance(rules, dict), "rules must be an object")
     try:
         item_ids = rules["stable_ids"]["collections"]["item"]
+        formation_ids = rules["stable_ids"]["collections"]["formation"]
     except (KeyError, TypeError) as exc:
-        raise ScaleError("rules item collection is absent") from exc
+        raise ScaleError("rules item or formation collection is absent") from exc
     require(isinstance(item_ids, list), "rules item collection must be an array")
+    require(
+        isinstance(formation_ids, list),
+        "rules formation collection must be an array",
+    )
 
     classifications = require_object(
         document["classifications"],
@@ -569,6 +574,50 @@ def validate_dashboard(
     require(
         reachable_encounters == set(range(len(encounters))),
         "encounter formations must all be reachable from regions or events",
+    )
+    require(
+        len(formation_ids) == len(encounters),
+        "stable formation IDs must cover every encounter exactly once",
+    )
+    require(
+        formation_ids[-7:] == [
+            "formation.reedmaze-flood-court",
+            "formation.registry-drowned-appeal",
+            "formation.blackwake-sounding-choir",
+            "formation.meridian-ordinance-rain",
+            "formation.rootward-canopy-vote",
+            "formation.tideward-living-migration",
+            "formation.skyward-starline-revision",
+        ],
+        "boss expansion stable formation bindings differ",
+    )
+    boss_encounters = [
+        encounter
+        for encounter in encounters
+        if isinstance(encounter, dict) and encounter.get("boss") == 1
+    ]
+    boss_signatures = [
+        (
+            encounter.get("zone"),
+            encounter.get("formation"),
+            tuple(encounter.get("enemies", [])),
+        )
+        for encounter in boss_encounters
+    ]
+    require(
+        len(boss_signatures) == len(set(boss_signatures)),
+        "boss set-piece signatures must be unique",
+    )
+    require(
+        all(
+            encounter.get("escape") == "locked"
+            and isinstance(encounter.get("objective"), dict)
+            and encounter["objective"].get("kind") == "defeat-all"
+            and isinstance(encounter.get("enemies"), list)
+            and encounter["enemies"]
+            for encounter in boss_encounters
+        ),
+        "boss set-pieces must be locked defeat-all encounters",
     )
 
     shop_services = [

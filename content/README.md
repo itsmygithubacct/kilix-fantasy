@@ -66,6 +66,9 @@ The version-12 schema requires:
   scripted objective, escape policy, an optional one-to-four participant cap,
   optional configured item/quantity rewards, and optional suppression of all
   ordinary battle rewards for reusable challenges;
+- 24 unique, locked, reachable boss set pieces, including seven append-only
+  three-enemy story battles with stable formation IDs and resumable event
+  bindings;
 - encounter regions with at most eight reachable formation choices; and
 - finite event programs with atomic, balance-checked wager operations,
   skip-safe durable postconditions, and bounded inspection of inventory,
@@ -87,8 +90,9 @@ labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
 bindings. The scale audit additionally rejects enemy records that appear in no
-encounter and formation records that are not reachable from a region or
-authored event.
+encounter, formation records that are not reachable from a region or authored
+event, boss signatures that are duplicated, and boss encounters that are not
+locked defeat-all set pieces.
 Generated headers are written to a same-directory temporary file and atomically
 replaced only after validation and durable flushes succeed.
 

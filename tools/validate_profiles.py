@@ -56,7 +56,7 @@ COLLECTION_COUNTS = {
     "item": 80,
     "zone": 97,
     "enemy": 100,
-    "formation": 160,
+    "formation": 167,
     "vehicle": 4,
     "destination": 4,
     "world": 3,
@@ -753,8 +753,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 24,
-            "rules contract version must be 24")
+    require(document["contract_version"] == 25,
+            "rules contract version must be 25")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1953,7 +1953,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "roles", "formation_coverage", "required_bindings",
             "optional_path", "enemy_graphics",
             "minimum_authored_templates", "enemy_catalog_capacity",
-            "region_formation_capacity", "persistence", "audit",
+            "region_formation_capacity", "persistence", "boss_catalog",
+            "audit",
         },
         "encounter kit contract",
     )
@@ -2029,6 +2030,30 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "save-v12-mid-battle-event-continuation",
         "encounter kit persistence differs",
     )
+    boss_catalog = require_keys(
+        encounter_kits["boss_catalog"],
+        {
+            "count", "multipart_count", "append_only_start",
+            "append_only_count", "objective", "escape", "binding",
+            "persistence", "runtime_mode", "report_bytes",
+        },
+        "boss catalog contract",
+    )
+    require(
+        boss_catalog == {
+            "count": 24,
+            "multipart_count": 23,
+            "append_only_start": 160,
+            "append_only_count": 7,
+            "objective": "defeat-all",
+            "escape": "locked",
+            "binding": "one-resumable-story-script-per-addition",
+            "persistence": "save-v12",
+            "runtime_mode": "boss-catalog-test",
+            "report_bytes": 128,
+        },
+        "boss catalog contract differs",
+    )
     encounter_audit = require_keys(
         encounter_kits["audit"],
         {"runtime_mode", "report_bytes", "role_count"},
@@ -2064,6 +2089,51 @@ def validate_rules(data: Any, campaign: Any | None = None,
             len(campaign_enemies) <=
             encounter_kits["enemy_catalog_capacity"],
             "campaign exceeds the enemy catalog capacity",
+        )
+        transform_enemies = {
+            index
+            for index, enemy in enumerate(campaign_enemies)
+            if (
+                isinstance(enemy, dict) and
+                "transform" in enemy.get("traits", [])
+            )
+        }
+        boss_encounters = [
+            encounter
+            for encounter in campaign_encounters
+            if (
+                isinstance(encounter, dict) and
+                encounter.get("boss") == 1
+            )
+        ]
+        multipart_bosses = [
+            encounter
+            for encounter in boss_encounters
+            if (
+                len(encounter.get("enemies", [])) > 1 or
+                any(
+                    enemy in transform_enemies
+                    for enemy in encounter.get("enemies", [])
+                )
+            )
+        ]
+        require(
+            len(boss_encounters) == boss_catalog["count"] and
+            len(multipart_bosses) == boss_catalog["multipart_count"] and
+            len(campaign_encounters) ==
+                boss_catalog["append_only_start"] +
+                boss_catalog["append_only_count"] and
+            all(
+                encounter.get("boss") == 1 and
+                encounter.get("escape") == boss_catalog["escape"] and
+                isinstance(encounter.get("objective"), dict) and
+                encounter["objective"].get("kind") ==
+                    boss_catalog["objective"]
+                for encounter in campaign_encounters[
+                    boss_catalog["append_only_start"]:
+                ]
+            ),
+            "campaign boss catalog differs",
         )
         require(
             all(
@@ -2253,6 +2323,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     if source_text is not None:
         require(
             "game_encounter_kit_selftest(" in source_text and
+            "game_boss_catalog_selftest(" in source_text and
             "game_enemy_sprite(" in source_text and
             "enemy_learning_mask(" in source_text,
             "encounter kit runtime audit or enemy mapping is absent",

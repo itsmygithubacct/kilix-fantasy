@@ -7,8 +7,7 @@ the Sky Archive, and the multipart Crowned Wyrm, then through the Open Margin
 and Census of Rain into three Manyroad scenarios, ten settlement covenants,
 the Last Atlas confrontation, three eligibility-based endings, a traversable
 postgame, and twelve optional character stories spanning the permanent roster.
-All primary content-scale targets are met; broader boss coverage remains in
-progress.
+All primary content-scale targets and secondary scale goals are met.
 
 ## Implemented campaign and RPG systems
 
@@ -47,7 +46,15 @@ progress.
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
   resumable battle, version-12 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `025c263b`.
+  packaged enemy-atlas mappings at CRC `fb1bfdc7`.
+- The complete 24-encounter boss catalog includes seven three-enemy set pieces
+  woven into Reedmaze, the Drowned Registry, Blackwake, Meridian, Rootward,
+  Tideward, and Skyward. Each addition pairs transformation and final-action
+  pressure with a distinct formation, a bounded story introduction, one
+  resumable script binding, locked escape, and a defeat-all objective.
+  `--boss-catalog-test` freezes all 24 unique signatures, 23 multipart designs,
+  all seven new victories, their exact story bindings, and byte-identical
+  version-12 continuation of the final set piece at CRC `28e8147a`.
 - Every permanent hero has an optional Manyroad character story. Each of the
   twelve scenes is anchored near a visible story marker, opens after the Pale
   Orchard reunion and any relevant recruitment, offers two authored responses
@@ -58,7 +65,7 @@ progress.
   `--character-story-test` freezes discoverability, prerequisite rejection,
   both choices, skip equivalence, replay idempotence, all twelve art
   lock/unlock and battle paths, and version-12 choice and art continuation at
-  CRC `46ece5e1`.
+  CRC `333eeb09`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -86,7 +93,7 @@ progress.
   completion, world variant, and objective progress into four local variables;
   story flags and local values provide the two direct branch families.
   `--event-state-test` freezes all eight condition families, six inspection
-  kinds, 30 operations, and exact version-12 continuation at CRC `8410fd87`.
+  kinds, 30 operations, and exact version-12 continuation at CRC `ba8ecbd1`.
   Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
@@ -106,7 +113,7 @@ progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `dee2a4dc`, alongside
+  and scripted-outcome save/resume behavior at CRC `d427adc5`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -347,7 +354,7 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,195 stable IDs, including
+portable packages. The rules manifest freezes 1,202 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.
@@ -356,18 +363,20 @@ primary-profile production targets to actual authored campaign records.
 The current audit meets all 17 primary targets, including 80 physical minor
 interiors, 48 weapons, 72
 defensive gear records, 48 relics, 80 goods, 30 shop inventories, 53 spells
-and signature arts, 100 classified enemy records, 160 formations, and 26
+and signature arts, 100 classified enemy records, 167 formations, and 26
 optional sequences; every enemy appears in combat, every
 formation is reachable from a region or authored event, every regional shop
 range is reachable and disjoint, and all twelve permanent heroes have a bound
 character story and secondary art.
-`make test-scale` reports exact target and subtarget progress; the dashboard is
-also validated inside portable packages.
+All three secondary targets are also met with twelve distinct permanent command
+kits, 24 unique boss set pieces, and 23 multipart designs. `make test-scale`
+reports exact target and subtarget progress; the dashboard is also validated
+inside portable packages.
 The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 228
+must account for every media hash. `make test-release-clean` scans all 229
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -429,7 +438,7 @@ fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 27
+checksum/traversal rejection, byte-reproducible packaging, and 28
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be

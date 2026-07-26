@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "8410fd87"
+EXPECTED_CRC = "ba8ecbd1"
 
 
 class EventStateContractTests(unittest.TestCase):

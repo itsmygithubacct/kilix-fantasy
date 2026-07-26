@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 24,
+  "contract_version": 25,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -694,6 +694,18 @@
     "enemy_catalog_capacity": 128,
     "region_formation_capacity": 8,
     "persistence": "save-v12-mid-battle-event-continuation",
+    "boss_catalog": {
+      "count": 24,
+      "multipart_count": 23,
+      "append_only_start": 160,
+      "append_only_count": 7,
+      "objective": "defeat-all",
+      "escape": "locked",
+      "binding": "one-resumable-story-script-per-addition",
+      "persistence": "save-v12",
+      "runtime_mode": "boss-catalog-test",
+      "report_bytes": 128
+    },
     "audit": {
       "runtime_mode": "encounter-kit-test",
       "report_bytes": 128,
@@ -1658,7 +1670,14 @@
         "formation.emberstep-routes-preemptive-1",
         "formation.emberstep-routes-back-2",
         "formation.emberstep-routes-pincer-3",
-        "formation.emberstep-routes-side-4"
+        "formation.emberstep-routes-side-4",
+        "formation.reedmaze-flood-court",
+        "formation.registry-drowned-appeal",
+        "formation.blackwake-sounding-choir",
+        "formation.meridian-ordinance-rain",
+        "formation.rootward-canopy-vote",
+        "formation.tideward-living-migration",
+        "formation.skyward-starline-revision"
       ],
       "vehicle": [
         "vehicle.reed-skiff",

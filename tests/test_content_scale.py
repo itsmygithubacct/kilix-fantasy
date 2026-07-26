@@ -45,13 +45,13 @@ class ContentScaleTests(unittest.TestCase):
         report = self.validate()
         self.assertEqual((report["met"], report["total"]), (17, 17))
         self.assertEqual(
-            (report["subtargets_met"], report["subtargets_total"]), (2, 3)
+            (report["subtargets_met"], report["subtargets_total"]), (3, 3)
         )
         self.assertEqual(report["metrics"]["major_hubs"], 10)
         self.assertEqual(report["metrics"]["major_sites"], 24)
         self.assertEqual(report["metrics"]["minor_interiors"], 80)
         self.assertEqual(report["metrics"]["enemy_records"], 100)
-        self.assertEqual(report["metrics"]["encounter_formations"], 160)
+        self.assertEqual(report["metrics"]["encounter_formations"], 167)
         self.assertEqual(report["metrics"]["optional_sequences"], 26)
         self.assertEqual(report["metrics"]["character_stories"], 12)
         self.assertEqual(report["metrics"]["spells_arts"], 53)
@@ -60,7 +60,7 @@ class ContentScaleTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["defensive_gear"], 72)
         self.assertEqual(report["metrics"]["relics"], 48)
         self.assertEqual(report["metrics"]["goods"], 80)
-        self.assertEqual(report["submetrics"]["boss_setpieces"], 17)
+        self.assertEqual(report["submetrics"]["boss_setpieces"], 24)
 
     def test_targets_are_exact_and_cannot_be_lowered(self) -> None:
         dashboard = deepcopy(self.dashboard)
@@ -96,6 +96,20 @@ class ContentScaleTests(unittest.TestCase):
         campaign["encounters"].append(deepcopy(campaign["encounters"][-1]))
         with self.assertRaisesRegex(
             VALIDATOR.ScaleError, "must all be reachable"
+        ):
+            self.validate(campaign=campaign)
+
+    def test_boss_counts_require_distinct_locked_setpieces(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][-1] = deepcopy(campaign["encounters"][-2])
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "set-piece signatures must be unique"
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["encounters"][-1]["escape"] = "normal"
+        with self.assertRaisesRegex(
+            VALIDATOR.ScaleError, "locked defeat-all encounters"
         ):
             self.validate(campaign=campaign)
 

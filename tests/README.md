@@ -171,7 +171,7 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `8410fd87`. It freezes all eight condition families, six inspection
+against CRC `ba8ecbd1`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-12 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
@@ -213,13 +213,20 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-12 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`025c263b`. Its 128-byte report freezes all five encounter roles and formation
+`fb1bfdc7`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
 
+`test_boss_catalog.py` runs the complete set-piece audit twice against CRC
+`28e8147a`. Its 128-byte report freezes 24 unique bosses, 23 multipart designs,
+all seven appended encounter definitions, their transformation and
+final-action pairings, distinct formations, authored introductions, exactly
+one resumable story binding apiece, runtime setup and victory, and
+byte-identical version-12 continuation through the final encounter.
+
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `46ece5e1`. Its 64-byte report covers all twelve member, event,
+against CRC `333eeb09`. Its 64-byte report covers all twelve member, event,
 completion, and secondary-art bindings; exact-position discoverability;
 prerequisite rejection; pre-completion art rejection; both response branches;
 full/skip convergence; completed-scene idempotence; post-completion battle
@@ -275,7 +282,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `dee2a4dc`. The in-process fixture rejects an underfunded Open
+against CRC `d427adc5`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,

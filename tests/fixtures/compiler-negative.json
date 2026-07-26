@@ -627,7 +627,7 @@
       "document": "campaign",
       "coverage": "relation:script-formation",
       "path": ["scripts", 4, "program", 1, "args", 0],
-      "value": 160,
+      "value": 167,
       "error": "script 4 program instruction 1 contract is invalid"
     },
     {

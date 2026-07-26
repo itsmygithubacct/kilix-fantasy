@@ -14353,6 +14353,8 @@
       "program": [
         {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Hold the weir. If the lock turns twice, the missing road drowns."},
         {"op": "battle", "args": [13, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Three flood voices remain. Break the shell, heed the warning, then turn the lock."},
+        {"op": "battle", "args": [160, 0, 0], "text": ""},
         {"op": "roster", "args": [3, 1, 0], "text": ""},
         {"op": "vehicle", "args": [0, 0, 0], "text": ""},
         {"op": "objective", "args": [11, 0, 0], "text": "Objective: take the Reed Skiff to the Drowned Registry."},
@@ -14371,6 +14373,8 @@
       "program": [
         {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The Registry calls us blank because its paper stops at the waterline."},
         {"op": "battle", "args": [16, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The drowned appeal found its bailiff. Keep each living name clear of its decree."},
+        {"op": "battle", "args": [161, 0, 0], "text": ""},
         {"op": "roster", "args": [4, 1, 0], "text": ""},
         {"op": "goods", "args": [0, 2, 3], "text": ""},
         {"op": "objective", "args": [12, 0, 0], "text": "Objective: carry Nyra's recovered names to Blackwake Lighthouse."},
@@ -14391,6 +14395,8 @@
       "program": [
         {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Blackwake still shines. The Census simply stopped looking seaward."},
         {"op": "battle", "args": [19, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Three false signals braid one command. Read the moth, bell, and sounding in order."},
+        {"op": "battle", "args": [162, 0, 0], "text": ""},
         {"op": "roster", "args": [11, 1, 0], "text": ""},
         {"op": "vehicle", "args": [0, 1, 0], "text": ""},
         {"op": "objective", "args": [13, 0, 0], "text": "Objective: question Rue about the blank ink beneath Sable Quay."},
@@ -14484,6 +14490,8 @@
         {"op": "roster", "args": [14, 2, 0], "text": ""},
         {"op": "dialogue", "args": [14, 0, 0], "text": "Quoin: The engine can hold one safe map. Debate after the flood is contained."},
         {"op": "battle", "args": [22, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: The ordinance rebuilds from erased margins. We answer all three clauses."},
+        {"op": "battle", "args": [163, 0, 0], "text": ""},
         {"op": "objective", "args": [17, 0, 0], "text": "Objective: confront Quoin at the Overprint table."},
         {"op": "dialogue", "args": [2, 1, 0], "text": "Sol: Safety without a witness is only another locked gate."},
         {"op": "end", "args": [0, 0, 0], "text": ""}
@@ -14565,6 +14573,8 @@
         {"op": "transition", "args": [11, 8, 4], "text": ""},
         {"op": "dialogue", "args": [12, 0, 0], "text": "Cairn: A route begins by asking the lives already rooted here."},
         {"op": "battle", "args": [28, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [12, 0, 0], "text": "Cairn: The canopy kept one final vote. Let every witness finish before we answer."},
+        {"op": "battle", "args": [164, 0, 0], "text": ""},
         {"op": "cinematic", "args": [0, 0, 0], "text": "cin.rootward-consent"},
         {"op": "flag", "args": [0, "principle.consent", 0], "text": ""},
         {"op": "objective", "args": [21, 0, 0], "text": "Rootward complete: Parliament Root records consent as a route condition."},
@@ -14588,6 +14598,8 @@
         {"op": "transition", "args": [10, 8, 4], "text": ""},
         {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: We carry the drowned names beside the people still changing them."},
         {"op": "battle", "args": [26, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The migration knotted around its witness. Separate lantern, tick, and living path."},
+        {"op": "battle", "args": [165, 0, 0], "text": ""},
         {"op": "cinematic", "args": [0, 0, 0], "text": "cin.tideward-witness"},
         {"op": "flag", "args": [0, "principle.witness", 0], "text": ""},
         {"op": "objective", "args": [21, 0, 0], "text": "Tideward complete: Mosswake accepts memory only with living witnesses."},
@@ -14610,6 +14622,8 @@
         {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: A forecast is useful only while everyone can correct its sky."},
         {"op": "form", "args": [1, 0, 0], "text": ""},
         {"op": "battle", "args": [31, 0, 0], "text": ""},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Three forecasts claim certainty. Revise the moth, gear, and kite together."},
+        {"op": "battle", "args": [166, 0, 0], "text": ""},
         {"op": "form", "args": [1, -1, 0], "text": ""},
         {"op": "cinematic", "args": [0, 0, 0], "text": "cin.skyward-revision"},
         {"op": "flag", "args": [0, "principle.revision", 0], "text": ""},
@@ -21543,7 +21557,14 @@
     {"zone": 16, "boss": 0, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [95, 96]},
     {"zone": 16, "boss": 0, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [96]},
     {"zone": 16, "boss": 0, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [97, 99]},
-    {"zone": 16, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [98, 99, 94]}
+    {"zone": 16, "boss": 0, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "normal", "enemies": [98, 99, 94]},
+    {"zone": 6, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [57, 56, 54]},
+    {"zone": 7, "boss": 1, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [61, 60, 59]},
+    {"zone": 8, "boss": 1, "formation": "back", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [65, 64, 62]},
+    {"zone": 9, "boss": 1, "formation": "normal", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [69, 68, 66]},
+    {"zone": 11, "boss": 1, "formation": "preemptive", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [77, 76, 74]},
+    {"zone": 10, "boss": 1, "formation": "side", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [73, 72, 71]},
+    {"zone": 12, "boss": 1, "formation": "pincer", "objective": {"kind": "defeat-all", "value": 0, "target": -1}, "escape": "locked", "enemies": [81, 80, 79]}
   ],
   "encounter_regions": [
     {

@@ -30639,6 +30639,438 @@ bool game_encounter_kit_selftest(
     return true;
 }
 
+enum {
+    TEST_BOSS_CATALOG_FIRST = 160,
+    TEST_BOSS_CATALOG_NEW_COUNT = 7,
+    TEST_BOSS_CATALOG_TOTAL = 24,
+    TEST_BOSS_CATALOG_MULTIPART = 23
+};
+
+static void test_boss_catalog_report_field(
+    uint8_t report[128], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 128u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+bool game_boss_catalog_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    static const int expected_zones[TEST_BOSS_CATALOG_NEW_COUNT] = {
+        6, 7, 8, 9, 11, 10, 12
+    };
+    static const fantasy_formation
+        expected_formations[TEST_BOSS_CATALOG_NEW_COUNT] = {
+            FANTASY_FORMATION_SIDE,
+            FANTASY_FORMATION_PINCER,
+            FANTASY_FORMATION_BACK,
+            FANTASY_FORMATION_NORMAL,
+            FANTASY_FORMATION_PREEMPTIVE,
+            FANTASY_FORMATION_SIDE,
+            FANTASY_FORMATION_PINCER
+        };
+    static const int
+        expected_enemies[TEST_BOSS_CATALOG_NEW_COUNT]
+                        [FANTASY_ENEMY_COUNT] = {
+            {57, 56, 54},
+            {61, 60, 59},
+            {65, 64, 62},
+            {69, 68, 66},
+            {77, 76, 74},
+            {73, 72, 71},
+            {81, 80, 79}
+        };
+    static const char
+        *expected_events[TEST_BOSS_CATALOG_NEW_COUNT] = {
+            "event.reedmaze-weir",
+            "event.drowned-registry",
+            "event.blackwake-lighthouse",
+            "event.meridian-route-crisis",
+            "event.rootward-consent",
+            "event.tideward-witness",
+            "event.skyward-revision"
+        };
+    static const int expected_speakers[TEST_BOSS_CATALOG_NEW_COUNT] = {
+        3, 4, 11, 2, 12, 4, 1
+    };
+    uint8_t report[128] = {0};
+    uint8_t payload[GAME_SAVE_BYTES];
+    uint8_t canonical_payload[GAME_SAVE_BYTES];
+    uint8_t completed_payload[GAME_SAVE_BYTES];
+    uint8_t restored_completed_payload[GAME_SAVE_BYTES];
+    uint32_t runtime_digests[TEST_BOSS_CATALOG_NEW_COUNT] = {0u};
+    uint32_t boss_digest = UINT32_C(2166136261);
+    uint32_t zone_digest = UINT32_C(2166136261);
+    uint32_t enemy_digest = UINT32_C(2166136261);
+    uint32_t binding_digest = UINT32_C(2166136261);
+    uint32_t formation_mask = 0u;
+    uint32_t payload_crc = 0u;
+    int binding_counts[TEST_BOSS_CATALOG_NEW_COUNT] = {0};
+    int boss_count = 0;
+    int multipart_count = 0;
+    int victories = 0;
+    int global_bindings = 0;
+    int encounter_index;
+    int new_index;
+    size_t report_offset = 0u;
+
+    if (FANTASY_ENCOUNTER_COUNT !=
+            TEST_BOSS_CATALOG_FIRST + TEST_BOSS_CATALOG_NEW_COUNT)
+        return fail_test(
+            error, error_size,
+            "boss catalog encounter count or append-only boundary differs");
+
+    for (encounter_index = 0;
+         encounter_index < FANTASY_ENCOUNTER_COUNT;
+         ++encounter_index) {
+        const fantasy_encounter_data *encounter =
+            &FANTASY_ENCOUNTERS[encounter_index];
+        int enemy;
+        bool multipart = encounter->enemy_count > 1;
+        if (encounter->boss == 0) continue;
+        boss_count++;
+        for (enemy = 0; enemy < encounter->enemy_count; ++enemy) {
+            int kind = encounter->enemies[enemy];
+            if (kind < 0 || kind >= FANTASY_ENEMY_CATALOG_COUNT)
+                return fail_test(
+                    error, error_size,
+                    "boss catalog contains an invalid enemy binding");
+            if ((FANTASY_ENEMY_CATALOG[kind].traits &
+                 FANTASY_TRAIT_TRANSFORM) != 0u)
+                multipart = true;
+            boss_digest =
+                (boss_digest ^ (uint32_t)kind) * UINT32_C(16777619);
+        }
+        if (multipart) multipart_count++;
+        boss_digest =
+            (boss_digest ^ (uint32_t)encounter_index) *
+            UINT32_C(16777619);
+        boss_digest =
+            (boss_digest ^ (uint32_t)encounter->zone) *
+            UINT32_C(16777619);
+        boss_digest =
+            (boss_digest ^ (uint32_t)encounter->formation) *
+            UINT32_C(16777619);
+
+        {
+            int prior_index;
+            for (prior_index = 0;
+                 prior_index < encounter_index;
+                 ++prior_index) {
+                const fantasy_encounter_data *prior =
+                    &FANTASY_ENCOUNTERS[prior_index];
+                if (
+                    prior->boss != 0 &&
+                    prior->zone == encounter->zone &&
+                    prior->formation == encounter->formation &&
+                    prior->enemy_count == encounter->enemy_count &&
+                    memcmp(
+                        prior->enemies, encounter->enemies,
+                        sizeof encounter->enemies) == 0
+                )
+                    return fail_test(
+                        error, error_size,
+                        "boss catalog contains a duplicate set-piece signature");
+            }
+        }
+    }
+    if (
+        boss_count != TEST_BOSS_CATALOG_TOTAL ||
+        multipart_count != TEST_BOSS_CATALOG_MULTIPART
+    )
+        return fail_test(
+            error, error_size,
+            "boss catalog total or multipart coverage differs");
+
+    for (new_index = 0;
+         new_index < TEST_BOSS_CATALOG_NEW_COUNT;
+         ++new_index) {
+        int event_index = test_event_index_by_id(expected_events[new_index]);
+        const fantasy_event_data *event;
+        int instruction_index;
+        if (event_index < 0)
+            return fail_test(
+                error, error_size,
+                "boss catalog story event binding is absent");
+        event = &FANTASY_EVENTS[event_index];
+        if (event->kind != FANTASY_EVENT_SCRIPT)
+            return fail_test(
+                error, error_size,
+                "boss catalog story binding is not resumable");
+        for (instruction_index = 0;
+             instruction_index < event->script_count;
+             ++instruction_index) {
+            const fantasy_event_instruction *instruction =
+                &FANTASY_EVENT_INSTRUCTIONS[
+                    event->script_start + instruction_index];
+            if (
+                instruction->op == FANTASY_EVENT_OP_BATTLE &&
+                instruction->a ==
+                    TEST_BOSS_CATALOG_FIRST + new_index
+            ) {
+                const fantasy_event_instruction *introduction;
+                if (instruction_index == 0)
+                    return fail_test(
+                        error, error_size,
+                        "boss catalog battle lacks its story introduction");
+                introduction = &FANTASY_EVENT_INSTRUCTIONS[
+                    event->script_start + instruction_index - 1];
+                if (
+                    introduction->op != FANTASY_EVENT_OP_DIALOGUE ||
+                    introduction->a != expected_speakers[new_index] ||
+                    !introduction->text ||
+                    introduction->text[0] == '\0'
+                )
+                    return fail_test(
+                        error, error_size,
+                        "boss catalog story introduction differs");
+                binding_counts[new_index]++;
+                binding_digest =
+                    (binding_digest ^ (uint32_t)event_index) *
+                    UINT32_C(16777619);
+                binding_digest =
+                    (binding_digest ^ (uint32_t)instruction_index) *
+                    UINT32_C(16777619);
+                binding_digest =
+                    (binding_digest ^
+                     kilixstate_crc32(
+                         (const uint8_t *)introduction->text,
+                         strlen(introduction->text))) *
+                    UINT32_C(16777619);
+            }
+        }
+    }
+
+    {
+        int event_index;
+        for (event_index = 0;
+             event_index < FANTASY_EVENT_COUNT;
+             ++event_index) {
+            const fantasy_event_data *event = &FANTASY_EVENTS[event_index];
+            int instruction_index;
+            for (instruction_index = 0;
+                 instruction_index < event->script_count;
+                 ++instruction_index) {
+                const fantasy_event_instruction *instruction =
+                    &FANTASY_EVENT_INSTRUCTIONS[
+                        event->script_start + instruction_index];
+                if (
+                    instruction->op == FANTASY_EVENT_OP_BATTLE &&
+                    instruction->a >= TEST_BOSS_CATALOG_FIRST &&
+                    instruction->a <
+                        TEST_BOSS_CATALOG_FIRST +
+                        TEST_BOSS_CATALOG_NEW_COUNT
+                ) {
+                    int bound_index =
+                        instruction->a - TEST_BOSS_CATALOG_FIRST;
+                    if (
+                        strcmp(
+                            event->id,
+                            expected_events[bound_index]) != 0
+                    )
+                        return fail_test(
+                            error, error_size,
+                            "boss catalog battle is bound to the wrong story");
+                    global_bindings++;
+                }
+            }
+        }
+    }
+    for (new_index = 0;
+         new_index < TEST_BOSS_CATALOG_NEW_COUNT;
+         ++new_index)
+        if (binding_counts[new_index] != 1)
+            return fail_test(
+                error, error_size,
+                "boss catalog story binding count differs");
+    if (global_bindings != TEST_BOSS_CATALOG_NEW_COUNT)
+        return fail_test(
+            error, error_size,
+            "boss catalog contains duplicate story battle bindings");
+
+    for (new_index = 0;
+         new_index < TEST_BOSS_CATALOG_NEW_COUNT;
+         ++new_index) {
+        int id = TEST_BOSS_CATALOG_FIRST + new_index;
+        const fantasy_encounter_data *encounter = &FANTASY_ENCOUNTERS[id];
+        const fantasy_event_data *story_event =
+            &FANTASY_EVENTS[
+                test_event_index_by_id(expected_events[new_index])];
+        game_state game;
+        game_state restored;
+        int world = test_first_world_in_mask(story_event->world_mask);
+        int enemy;
+        uint32_t runtime_digest = UINT32_C(2166136261);
+        if (
+            encounter->zone != expected_zones[new_index] ||
+            encounter->boss != 1 ||
+            encounter->formation != expected_formations[new_index] ||
+            encounter->objective != FANTASY_OBJECTIVE_DEFEAT_ALL ||
+            encounter->objective_value != 0 ||
+            encounter->objective_target != -1 ||
+            encounter->escape_allowed != 0 ||
+            encounter->enemy_count != FANTASY_ENEMY_COUNT ||
+            memcmp(
+                encounter->enemies, expected_enemies[new_index],
+                sizeof encounter->enemies) != 0 ||
+            (FANTASY_ENEMY_CATALOG[encounter->enemies[0]].traits &
+             FANTASY_TRAIT_TRANSFORM) == 0u ||
+            (FANTASY_ENEMY_CATALOG[encounter->enemies[1]].traits &
+             FANTASY_TRAIT_FINAL_ACTION) == 0u
+        )
+            return fail_test(
+                error, error_size,
+                "boss catalog authored set-piece contract differs");
+
+        formation_mask |=
+            UINT32_C(1) << (unsigned int)encounter->formation;
+        zone_digest =
+            (zone_digest ^ (uint32_t)encounter->zone) *
+            UINT32_C(16777619);
+        game_init(&game);
+        if (
+            world < 0 ||
+            !game_set_world_state(
+                &game, (fantasy_world_state)world,
+                story_event->zone, story_event->x, story_event->y) ||
+            game_begin_encounter_id(&game, id) != GAME_EVENT_ENCOUNTER ||
+            game.encounter_id != id ||
+            game.boss_phase != 1 ||
+            game.formation != encounter->formation ||
+            game.objective != FANTASY_OBJECTIVE_DEFEAT_ALL ||
+            game.escape_allowed != 0 ||
+            game.enemy_count != FANTASY_ENEMY_COUNT ||
+            !game_validate(&game, NULL, 0u)
+        )
+            return fail_test(
+                error, error_size,
+                "boss catalog runtime setup differs");
+        for (enemy = 0; enemy < game.enemy_count; ++enemy) {
+            if (game.enemies[enemy].kind !=
+                    expected_enemies[new_index][enemy])
+                return fail_test(
+                    error, error_size,
+                    "boss catalog runtime enemy order differs");
+            enemy_digest =
+                (enemy_digest ^ (uint32_t)game.enemies[enemy].kind) *
+                UINT32_C(16777619);
+            runtime_digest =
+                (runtime_digest ^ (uint32_t)game.enemies[enemy].kind) *
+                UINT32_C(16777619);
+            runtime_digest =
+                (runtime_digest ^ (uint32_t)game.enemies[enemy].max_hp) *
+                UINT32_C(16777619);
+            runtime_digest =
+                (runtime_digest ^ (uint32_t)game.enemies[enemy].row) *
+                UINT32_C(16777619);
+        }
+        runtime_digests[new_index] = runtime_digest;
+
+        if (new_index == TEST_BOSS_CATALOG_NEW_COUNT - 1) {
+            if (
+                game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
+                !game_save_decode(&restored, payload, sizeof payload) ||
+                game_save_encode(&restored, canonical_payload) !=
+                    GAME_SAVE_BYTES ||
+                memcmp(payload, canonical_payload, sizeof payload) != 0 ||
+                restored.mode != GAME_MODE_ENCOUNTER ||
+                restored.encounter_id != id ||
+                restored.boss_phase != 1 ||
+                restored.formation != expected_formations[new_index] ||
+                restored.escape_allowed != 0 ||
+                restored.enemy_count != FANTASY_ENEMY_COUNT ||
+                !game_validate(&restored, NULL, 0u)
+            )
+                return fail_test(
+                    error, error_size,
+                    "boss catalog save-v12 continuation differs");
+            payload_crc = kilixstate_crc32(payload, sizeof payload);
+            if (
+                !test_finish_encounter_immediately(&game, 256) ||
+                !test_finish_encounter_immediately(&restored, 256) ||
+                game.mode != GAME_MODE_WORLD ||
+                restored.mode != GAME_MODE_WORLD ||
+                game_save_encode(&game, completed_payload) !=
+                    GAME_SAVE_BYTES ||
+                game_save_encode(
+                    &restored, restored_completed_payload) !=
+                    GAME_SAVE_BYTES ||
+                memcmp(
+                    completed_payload, restored_completed_payload,
+                    sizeof completed_payload) != 0
+            )
+                return fail_test(
+                    error, error_size,
+                    "boss catalog restored victory diverged");
+        } else if (
+            !test_finish_encounter_immediately(&game, 256) ||
+            game.mode != GAME_MODE_WORLD ||
+            !game_validate(&game, NULL, 0u)
+        )
+            return fail_test(
+                error, error_size,
+                "boss catalog runtime victory failed");
+        victories++;
+    }
+
+    test_boss_catalog_report_field(
+        report, &report_offset, UINT32_C(0xb055ca71));
+    test_boss_catalog_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ENCOUNTER_COUNT |
+        ((uint32_t)boss_count << 16u));
+    test_boss_catalog_report_field(
+        report, &report_offset,
+        (uint32_t)multipart_count |
+        ((uint32_t)TEST_BOSS_CATALOG_NEW_COUNT << 16u));
+    test_boss_catalog_report_field(
+        report, &report_offset, formation_mask);
+    test_boss_catalog_report_field(
+        report, &report_offset, zone_digest);
+    test_boss_catalog_report_field(
+        report, &report_offset, enemy_digest);
+    test_boss_catalog_report_field(
+        report, &report_offset, binding_digest);
+    test_boss_catalog_report_field(
+        report, &report_offset, boss_digest);
+    test_boss_catalog_report_field(
+        report, &report_offset, payload_crc);
+    test_boss_catalog_report_field(
+        report, &report_offset,
+        (uint32_t)victories | ((uint32_t)global_bindings << 16u));
+    test_boss_catalog_report_field(
+        report, &report_offset,
+        (uint32_t)(TEST_BOSS_CATALOG_FIRST +
+                   TEST_BOSS_CATALOG_NEW_COUNT - 1) |
+        ((uint32_t)GAME_SAVE_VERSION << 16u));
+    for (new_index = 0;
+         new_index < TEST_BOSS_CATALOG_NEW_COUNT;
+         ++new_index) {
+        const fantasy_encounter_data *encounter =
+            &FANTASY_ENCOUNTERS[TEST_BOSS_CATALOG_FIRST + new_index];
+        test_boss_catalog_report_field(
+            report, &report_offset,
+            (uint32_t)(TEST_BOSS_CATALOG_FIRST + new_index) |
+            ((uint32_t)encounter->zone << 16u));
+        test_boss_catalog_report_field(
+            report, &report_offset,
+            (uint32_t)encounter->formation |
+            ((uint32_t)encounter->enemies[0] << 8u) |
+            ((uint32_t)encounter->enemies[1] << 16u) |
+            ((uint32_t)encounter->enemies[2] << 24u));
+        test_boss_catalog_report_field(
+            report, &report_offset, runtime_digests[new_index]);
+    }
+    if (report_offset != sizeof report)
+        return fail_test(
+            error, error_size,
+            "boss catalog report field count is incomplete");
+    if (hash) *hash = kilixstate_crc32(report, sizeof report);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static void test_character_story_report_field(
     uint8_t report[64], size_t *offset, uint32_t value)
 {
