@@ -86,6 +86,18 @@
 #define GAME_CAMPAIGN_ROUTE_PROFILE_COUNT 5
 #define GAME_CAMPAIGN_ROUTE_SAVE_COUNT 5
 #define GAME_CAMPAIGN_ROUTE_REPORT_BYTES 256
+#define GAME_PERFORMANCE_REPORT_BYTES 128u
+#define GAME_PERFORMANCE_LOW_WIDTH 320
+#define GAME_PERFORMANCE_LOW_HEIGHT 240
+#define GAME_PERFORMANCE_STANDARD_WIDTH 640
+#define GAME_PERFORMANCE_STANDARD_HEIGHT 480
+#define GAME_PERFORMANCE_SCHEDULE_TICKS 60
+#define GAME_PERFORMANCE_FRAME_COUNT 225
+#define GAME_PERFORMANCE_SCENE_COUNT 14
+#define GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES 52428800u
+#define GAME_PERFORMANCE_INIT_BUDGET_NS UINT64_C(10000000000)
+#define GAME_PERFORMANCE_FRAME_BUDGET_NS UINT64_C(2000000000)
+#define GAME_PERFORMANCE_TOTAL_BUDGET_NS UINT64_C(60000000000)
 #define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
 #define FANTASY_BATTLE_SPEED_COUNT 5
 #define FANTASY_ENEMY_ATTACK_TICKS 14
@@ -145,6 +157,7 @@
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0x835da8b9)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x83abadbb)
 
 typedef enum game_mode {
     GAME_MODE_WORLD = 0,
@@ -1896,6 +1909,18 @@ typedef struct game_graphics {
     bool cache_ready;
 } game_graphics;
 
+typedef struct game_performance_result {
+    uint32_t hash;
+    uint32_t frames;
+    uint32_t scenes;
+    size_t graphics_bytes;
+    uint64_t initialization_ns;
+    uint64_t effect_ns;
+    uint64_t render_ns;
+    uint64_t maximum_frame_ns;
+    uint64_t total_ns;
+} game_performance_result;
+
 extern const game_profile GAME_PROFILE;
 
 const char *game_party_name(int index);
@@ -2283,10 +2308,16 @@ bool game_graphics_backdrop(const game_graphics *graphics, int index,
 bool game_graphics_cinematic(const game_graphics *graphics, int index,
                              ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
+size_t game_graphics_runtime_bytes(const game_graphics *graphics);
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics);
 bool game_render_localization_stress(
     ki_td_soft_renderer *renderer, game_localization_domain domain);
+bool game_prepare_performance_battle(
+    game_state *game, char *error, size_t error_size);
+bool game_performance_selftest(
+    const char *asset_root, game_performance_result *result,
+    char *error, size_t error_size);
 
 #endif

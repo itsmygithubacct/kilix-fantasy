@@ -53,7 +53,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (80, 3, 0),
+            (81, 2, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
@@ -63,7 +63,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1271)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 34)
+        self.assertEqual(report["contract_version"], 35)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -108,6 +108,20 @@ class ProfileContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "hard-pause freeze set"
+        ):
+            self.validate(rules=rules)
+
+    def test_performance_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["performance"]["render_rates_hz"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "performance render rates"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["performance"]["budgets"]["graphics_bytes"] += 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "performance budgets"
         ):
             self.validate(rules=rules)
 

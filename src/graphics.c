@@ -413,6 +413,19 @@ size_t game_graphics_loaded_count(const game_graphics *graphics)
     return count;
 }
 
+size_t game_graphics_runtime_bytes(const game_graphics *graphics)
+{
+    const size_t motion_bytes =
+        (size_t)CHARACTER_CELL * (size_t)CHARACTER_CELL * 4u *
+        (size_t)FANTASY_PARTY_COUNT *
+        (size_t)GAME_HERO_MOTION_VARIANT_COUNT;
+    if (!graphics || !graphics->cache_ready ||
+        !graphics->hero_motion_pixels ||
+        graphics->cache.byte_count > SIZE_MAX - motion_bytes)
+        return 0u;
+    return graphics->cache.byte_count + motion_bytes;
+}
+
 bool game_graphics_cell(const game_graphics *graphics,
                         game_graphics_atlas atlas, int column, int row,
                         ki_td_rgba8 *image)

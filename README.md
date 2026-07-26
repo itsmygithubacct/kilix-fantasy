@@ -332,6 +332,16 @@ All primary content-scale targets and secondary scale goals are met.
   all three encounter cadences, all four scale choices, runtime audio-bus
   targets, and version-12 persistence. Existing version-12 saves decode with
   standard presentation, automatic scaling, text cues, and full volume.
+- The release-blocking performance audit renders a maximum seven-actor battle
+  after exercising the 64-effect resolution limit, a four-actor authored
+  event, a Manyroad overworld, and all eleven cinematics. It schedules one
+  fixed-step second at 15, 30, 60, and 120 Hz for 225 frames, proves rendering
+  leaves canonical saves byte-identical at every rate, and covers a 320x240
+  reduced-motion, flash-free, 1x, muted low-resource route. The deterministic
+  128-byte report passes at CRC `83abadbb`; decoded graphics plus generated
+  hero motion use 46,869,312 of the 52,428,800-byte ceiling, with conservative
+  initialization, single-frame, and whole-audit time limits documented in
+  [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - An original graphics pack with party animation, nine illustrated enemy
   families explicitly mapped across all 100 catalog enemies, deterministic
   missing-asset fallbacks, thirty-two
@@ -447,7 +457,7 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 238
+must account for every media hash. `make test-release-clean` scans all 241
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 154 archive entries, 120 shipped media files, and fourteen
@@ -504,13 +514,15 @@ full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit, the 1,997-string
 localization compiler and four-domain runtime/render stress audits,
+the seven-actor/64-effect maximum-load renderer, four supported render-rate
+schedule, fourteen-scene golden, resource ceilings, and timing budgets,
 the 132-case compiler rejection corpus covering
 all 34 authored record families, 82 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
 repeat and hot-plug checks,
-checksum/traversal rejection, byte-reproducible packaging, and 34
+checksum/traversal rejection, byte-reproducible packaging, and 35
 extracted-package simulations. The clean-release rejection matrix rebuilds
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
@@ -531,6 +543,9 @@ high-contrast, and two missing-asset fallbacks, and enforces aggregate and
 standalone cinematic, loadout, and inventory goldens.
 The dedicated localization renderer additionally freezes the longest complete
 pseudolocale value in each of the four text domains.
+The performance renderer additionally freezes 225 scheduled low-resource
+frames and fourteen maximum-load, overworld, event, and cinematic scenes while
+checking byte-identical fixed-step state and runtime resource/time ceilings.
 Packages include approved
 640x360 and 320x180
 cinematic derivatives and the validated scale dashboard while omitting the

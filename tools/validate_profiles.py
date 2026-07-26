@@ -135,6 +135,19 @@ SETTING_TIMING_ASSISTS = [
 SETTING_MEMORY_OPTIONS = ["command", "cursor", "turn-confirmation"]
 SETTING_AUDIO_BUSES = ["music", "effects", "ambience"]
 SETTING_AUDIO_LEVELS = [100, 75, 50, 25, 0]
+PERFORMANCE_RENDER_RATES = [15, 30, 60, 120]
+PERFORMANCE_SCENE_FAMILIES = [
+    "maximum-battle", "authored-event", "overworld", "cinematics",
+    "low-resource",
+]
+PERFORMANCE_LOW_RESOURCE_SETTINGS = {
+    "presentation": "reduced-motion",
+    "flash": "off",
+    "encounters": "off",
+    "display_scale": "1x",
+    "color_cues": "text",
+    "audio_buses": "muted",
+}
 ACTION_PHASES = [
     "selected", "preparing", "executing", "resolving", "recovering",
     "complete", "cancelled",
@@ -902,15 +915,15 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "party_information",
             "loadout_management", "settings", "audio_state",
             "campaign_routes", "field_guide",
-            "world_transformation",
+            "world_transformation", "performance",
             "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 34,
-            "rules contract version must be 34")
+    require(document["contract_version"] == 35,
+            "rules contract version must be 35")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -3672,6 +3685,160 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 len(set(values)) == len(WORLD_TRANSFORM_STATES),
                 f"campaign transformed {domain} are not distinct",
             )
+
+    performance = require_keys(
+        document["performance"],
+        {
+            "runtime_mode", "report_bytes", "logical_framebuffer",
+            "standard_framebuffer", "render_rates_hz", "schedule_ticks",
+            "scheduled_frames", "scene_families", "capacity",
+            "low_resource_settings", "budgets", "audit",
+        },
+        "performance contract",
+    )
+    require(
+        performance["runtime_mode"] == "performance-test" and
+        performance["report_bytes"] == 128,
+        "performance runtime audit differs",
+    )
+    require_exact_list(
+        performance["logical_framebuffer"], [320, 240],
+        "performance logical framebuffer",
+    )
+    require_exact_list(
+        performance["standard_framebuffer"], [640, 480],
+        "performance standard framebuffer",
+    )
+    require_exact_list(
+        performance["render_rates_hz"], PERFORMANCE_RENDER_RATES,
+        "performance render rates",
+    )
+    require(
+        performance["render_rates_hz"] ==
+        document["clock"]["cadence_matrix"]["render_rates_hz"] and
+        performance["schedule_ticks"] == 60 and
+        performance["scheduled_frames"] ==
+        sum(PERFORMANCE_RENDER_RATES),
+        "performance render schedule differs",
+    )
+    require_exact_list(
+        performance["scene_families"], PERFORMANCE_SCENE_FAMILIES,
+        "performance scene families",
+    )
+    capacity = require_keys(
+        performance["capacity"],
+        {
+            "party_actors", "enemy_actors", "event_actors",
+            "effects_per_action", "battle_log_entries", "cinematics",
+        },
+        "performance capacity",
+    )
+    require(
+        capacity == {
+            "party_actors": 4,
+            "enemy_actors": 3,
+            "event_actors": 4,
+            "effects_per_action": 64,
+            "battle_log_entries": 16,
+            "cinematics": 11,
+        },
+        "performance maximum-load capacity differs",
+    )
+    require(
+        performance["low_resource_settings"] ==
+        PERFORMANCE_LOW_RESOURCE_SETTINGS,
+        "performance low-resource settings differ",
+    )
+    budgets = require_keys(
+        performance["budgets"],
+        {
+            "graphics_bytes", "initialization_ns", "single_frame_ns",
+            "total_audit_ns",
+        },
+        "performance budgets",
+    )
+    require(
+        budgets == {
+            "graphics_bytes": 52428800,
+            "initialization_ns": 10000000000,
+            "single_frame_ns": 2000000000,
+            "total_audit_ns": 60000000000,
+        },
+        "performance budgets differ",
+    )
+    require(
+        performance["audit"] == {
+            "golden": "crc32",
+            "render_state_access": "read-only",
+            "rate_comparison": "canonical-save",
+            "scene_count": 14,
+        },
+        "performance audit contract differs",
+    )
+    if campaign is not None:
+        require(
+            isinstance(campaign.get("encounters"), list) and
+            any(
+                isinstance(encounter, dict) and
+                len(encounter.get("enemies", [])) ==
+                capacity["enemy_actors"]
+                for encounter in campaign["encounters"]
+            ),
+            "campaign lacks a maximum-actor performance encounter",
+        )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "GAME_PERFORMANCE_REPORT_BYTES",
+                r"([0-9]+)u",
+            ) == performance["report_bytes"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_LOW_WIDTH",
+                r"([0-9]+)",
+            ) == performance["logical_framebuffer"][0] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_LOW_HEIGHT",
+                r"([0-9]+)",
+            ) == performance["logical_framebuffer"][1] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_STANDARD_WIDTH",
+                r"([0-9]+)",
+            ) == performance["standard_framebuffer"][0] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_STANDARD_HEIGHT",
+                r"([0-9]+)",
+            ) == performance["standard_framebuffer"][1] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_SCHEDULE_TICKS",
+                r"([0-9]+)",
+            ) == performance["schedule_ticks"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_FRAME_COUNT",
+                r"([0-9]+)",
+            ) == performance["scheduled_frames"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_SCENE_COUNT",
+                r"([0-9]+)",
+            ) == performance["audit"]["scene_count"] and
+            parse_define(
+                header_text,
+                "GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES",
+                r"([0-9]+)u",
+            ) == budgets["graphics_bytes"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_INIT_BUDGET_NS",
+                r"UINT64_C\(([0-9]+)\)",
+            ) == budgets["initialization_ns"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_FRAME_BUDGET_NS",
+                r"UINT64_C\(([0-9]+)\)",
+            ) == budgets["single_frame_ns"] and
+            parse_define(
+                header_text, "GAME_PERFORMANCE_TOTAL_BUDGET_NS",
+                r"UINT64_C\(([0-9]+)\)",
+            ) == budgets["total_audit_ns"],
+            "performance runtime constants differ",
+        )
 
     stable = require_keys(
         document["stable_ids"],

@@ -354,6 +354,16 @@ The runtime audit freezes catalog lookup, formatting, complete wrapping, and
 buffer-boundary behavior at CRC `b6324cb7`; a separate four-frame raster audit
 renders each domain's longest expanded value at CRC `b2230841`.
 
+`test_performance.py` runs the release-blocking maximum-load audit. It covers
+all seven battle actors, the 64-effect resolution and 16-entry battle-log
+limits, four event actors, a Manyroad overworld, all eleven cinematics, and a
+320x240 low-resource route. One fixed-step second is rendered at 15, 30, 60,
+and 120 Hz for 225 scheduled frames; every render preserves a byte-identical
+version-12 payload and every rate reaches the same final state. Fourteen scene
+goldens and the frame/state digests pass in a deterministic 128-byte report at
+CRC `83abadbb`, while decoded graphics, initialization, single-frame, and
+whole-audit ceilings remain release blocking.
+
 The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
 eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,
 and renders world,
@@ -371,7 +381,8 @@ Unbound presentation.
 completion claims, safe evidence, Active/Wait and battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
 contracts, the comprehensive game-settings matrix, the party-information and
-loadout-management audits, stable
+loadout-management audits, the maximum-load performance schedule and budgets,
+stable
 namespaces, campaign index bindings, and save/runtime constant agreement.
 `test_campaign_compiler.py`, `test_world_graph.py`,
 `test_cinematic_compiler.py`, and `test_content_scale.py` cover schema

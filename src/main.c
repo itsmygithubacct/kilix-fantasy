@@ -2390,6 +2390,35 @@ static int localization_test(void)
     return EXIT_SUCCESS;
 }
 
+static int performance_test(void)
+{
+    game_performance_result result;
+    char error[160];
+    if (!game_performance_selftest(
+            ".", &result, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL performance: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (result.hash != GAME_EXPECTED_PERFORMANCE_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL performance hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_PERFORMANCE_CRC, result.hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS performance game=%s actors=%d effects=%d "
+        "rates=15/30/60/120 ticks=%d frames=%u scenes=%u "
+        "low=%dx%d graphics=%zu/%u budgets=pass hash=%08x\n",
+        GAME_PROFILE.id, FANTASY_TARGET_CAPACITY,
+        FANTASY_EFFECT_BUDGET, GAME_PERFORMANCE_SCHEDULE_TICKS,
+        result.frames, result.scenes,
+        GAME_PERFORMANCE_LOW_WIDTH, GAME_PERFORMANCE_LOW_HEIGHT,
+        result.graphics_bytes,
+        GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES, result.hash);
+    return EXIT_SUCCESS;
+}
+
 static int party_information_test(void)
 {
     char error[160];
@@ -2678,7 +2707,7 @@ static void usage(const char *program)
         "--dungeon-kit-test | --town-service-test | "
         "--encounter-kit-test | --boss-catalog-test | "
         "--character-story-test | "
-        "--air-travel-test | --localization-test | "
+        "--air-travel-test | --localization-test | --performance-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--localization-render-test FILE | "
@@ -2757,6 +2786,8 @@ int main(int argc, char **argv)
         return air_travel_test();
     if (argc == 2 && strcmp(argv[1], "--localization-test") == 0)
         return localization_test();
+    if (argc == 2 && strcmp(argv[1], "--performance-test") == 0)
+        return performance_test();
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)
         return party_information_test();
     if (argc == 2 && strcmp(argv[1], "--loadout-safety-test") == 0)

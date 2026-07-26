@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 34,
+  "contract_version": 35,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -1232,6 +1232,50 @@
     "traversal_proof": "authored-world-graph-plus-runtime-matrix",
     "music_scene_count": 8,
     "backdrop_count": 4
+  },
+  "performance": {
+    "runtime_mode": "performance-test",
+    "report_bytes": 128,
+    "logical_framebuffer": [320, 240],
+    "standard_framebuffer": [640, 480],
+    "render_rates_hz": [15, 30, 60, 120],
+    "schedule_ticks": 60,
+    "scheduled_frames": 225,
+    "scene_families": [
+      "maximum-battle",
+      "authored-event",
+      "overworld",
+      "cinematics",
+      "low-resource"
+    ],
+    "capacity": {
+      "party_actors": 4,
+      "enemy_actors": 3,
+      "event_actors": 4,
+      "effects_per_action": 64,
+      "battle_log_entries": 16,
+      "cinematics": 11
+    },
+    "low_resource_settings": {
+      "presentation": "reduced-motion",
+      "flash": "off",
+      "encounters": "off",
+      "display_scale": "1x",
+      "color_cues": "text",
+      "audio_buses": "muted"
+    },
+    "budgets": {
+      "graphics_bytes": 52428800,
+      "initialization_ns": 10000000000,
+      "single_frame_ns": 2000000000,
+      "total_audit_ns": 60000000000
+    },
+    "audit": {
+      "golden": "crc32",
+      "render_state_access": "read-only",
+      "rate_comparison": "canonical-save",
+      "scene_count": 14
+    }
   },
   "stable_ids": {
     "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+(?:-[a-z0-9]+)*$",

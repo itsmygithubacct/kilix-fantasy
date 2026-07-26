@@ -51,7 +51,7 @@ class ReleaseCleanTests(unittest.TestCase):
         first = VALIDATOR.validate_source(ROOT, self.policy)
         second = VALIDATOR.validate_source(ROOT, self.policy)
         self.assertEqual(first, second)
-        self.assertEqual(first.files, 238)
+        self.assertEqual(first.files, 241)
         self.assertEqual(first.media, 130)
         self.assertEqual(first.submodules, 8)
         self.assertEqual(first.licenses, 16)

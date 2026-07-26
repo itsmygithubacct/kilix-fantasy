@@ -18416,6 +18416,50 @@ static bool test_log_has_reaction(const game_state *game, uint32_t flag)
     return false;
 }
 
+bool game_prepare_performance_battle(
+    game_state *game, char *error, size_t error_size)
+{
+    fantasy_actor_ref source;
+    fantasy_effect effect;
+    fantasy_resolution resolution = {0};
+    int index;
+    if (!game)
+        return fail_test(
+            error, error_size, "performance battle state is absent");
+    game_init(game);
+    if (game_begin_encounter_id(game, 2) != GAME_EVENT_ENCOUNTER ||
+        game->enemy_count != FANTASY_ENEMY_COUNT)
+        return fail_test(
+            error, error_size,
+            "performance battle did not load maximum actors");
+    source = test_party_actor(game, FANTASY_JOB_KNIGHT);
+    effect = (fantasy_effect){
+        .kind = FANTASY_EFFECT_SCAN,
+        .target = {
+            .mode = FANTASY_TARGET_ALL_ENEMIES,
+            .selection = FANTASY_SELECTION_AUTOMATIC,
+            .side = FANTASY_TARGET_SIDE_OPPOSING,
+            .row = FANTASY_TARGET_ROW_EITHER,
+            .count = FANTASY_TARGET_CAPACITY
+        },
+        .chance = UINT16_MAX
+    };
+    for (index = 0; index < 24; ++index)
+        apply_effect(game, source, &effect, &resolution);
+    game->last_effect_count = resolution.effect_count;
+    game->last_reaction_depth = resolution.maximum_depth;
+    game->resolution_capped = resolution.capped ? 1 : 0;
+    if (resolution.effect_count != FANTASY_EFFECT_BUDGET ||
+        !resolution.capped ||
+        game->battle_log_count != FANTASY_BATTLE_LOG_CAPACITY ||
+        !game_validate(game, NULL, 0u))
+        return fail_test(
+            error, error_size,
+            "performance effect or battle-log budget diverged");
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
 static bool test_phase2_damage_and_reactions(char *error,
                                              size_t error_size)
 {
@@ -18970,31 +19014,9 @@ static bool test_phase2_damage_and_reactions(char *error,
         return fail_test(error, error_size,
                          "reaction recursion limit failed");
 
-    game_init(&game);
-    if (game_begin_encounter_id(&game, 2) != GAME_EVENT_ENCOUNTER)
-        return fail_test(error, error_size,
-                         "effect budget setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
-    effect = (fantasy_effect){
-        .kind = FANTASY_EFFECT_SCAN,
-        .target = {
-            .mode = FANTASY_TARGET_ALL_ENEMIES,
-            .selection = FANTASY_SELECTION_AUTOMATIC,
-            .side = FANTASY_TARGET_SIDE_OPPOSING,
-            .row = FANTASY_TARGET_ROW_EITHER,
-            .count = FANTASY_TARGET_CAPACITY
-        },
-        .chance = UINT16_MAX
-    };
-    resolution = (fantasy_resolution){0};
-    for (index = 0; index < 24; ++index)
-        apply_effect(&game, source, &effect, &resolution);
-    if (resolution.effect_count != FANTASY_EFFECT_BUDGET ||
-        !resolution.capped ||
-        game.battle_log_count != FANTASY_BATTLE_LOG_CAPACITY ||
-        !game_validate(&game, NULL, 0u))
-        return fail_test(error, error_size,
-                         "effect budget or circular log limit failed");
+    if (!game_prepare_performance_battle(
+            &game, error, error_size))
+        return false;
     return true;
 }
 
