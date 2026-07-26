@@ -42,8 +42,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 121-case malformed-content corpus at
-CRC `90b01ac3`. Every one of 31 campaign/cinematic record families, 74
+`test_compiler_negative.py` freezes the 125-case malformed-content corpus at
+CRC `2124a659`. Every one of 32 campaign/cinematic record families, 77
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -161,7 +161,7 @@ animation and audio selection, highest-useful-value automatic selection, and
 one-tick instant versus four-tick ordinary execution.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `c0a9edcc`. It freezes all eight condition families, six inspection
+against CRC `6b508119`. It freezes all eight condition families, six inspection
 kinds, all 30 event operations, stable boss-completion binding, four local
 variables, and exact version-11 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
@@ -184,7 +184,7 @@ separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`8639061d`. Its 128-byte report binds all five authored roles, rejects the
+`000437c9`. Its 128-byte report binds all five authored roles, rejects the
 formation desk before its semantic flag, freezes BUY/SELL rounding in two
 regions, and checks affordability, stack capacity, protected-record
 exclusion, ordinary-item sales, unequipped-gear sales, equipped-gear
@@ -192,10 +192,17 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-11 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`b419c1c4`. Its 128-byte report freezes all five encounter roles and formation
+`9bbc4f2f`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
+
+`test_character_stories.py` runs the permanent-roster story audit twice
+against CRC `b1aaeba7`. Its 64-byte report covers all twelve member, event, and
+completion bindings; exact-position discoverability; prerequisite rejection;
+both response branches; full/skip convergence; completed-scene idempotence;
+optional-path independence; and byte-identical version-11 choice
+continuation.
 
 `test_air_travel.py` runs the Starling Kite audit twice against CRC
 `72d7dfaa`. Its 64-byte report covers the four authored destinations, locked
@@ -246,7 +253,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `faa82528`. The in-process fixture rejects an underfunded Open
+against CRC `f3ba8555`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,

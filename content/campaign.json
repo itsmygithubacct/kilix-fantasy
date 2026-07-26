@@ -79,7 +79,19 @@
     "shortcut.rootglass-relay-return",
     "boss.rootglass-relay-warden",
     "quest.glassfin-shoals-heard",
-    "boss.bellray-heart"
+    "boss.bellray-heart",
+    "story.character-arden-open-gate",
+    "story.character-mira-honest-forecast",
+    "story.character-sol-living-names",
+    "story.character-tamsin-night-shift",
+    "story.character-nyra-returned-ledger",
+    "story.character-ilex-chosen-facet",
+    "story.character-oru-necessary-footnote",
+    "story.character-fen-patient-crossing",
+    "story.character-kiva-landing-room",
+    "story.character-rue-error-bars",
+    "story.character-ione-open-archive",
+    "story.character-edda-second-harbor"
   ],
   "start": {"world": "world.crowned", "zone": 0, "x": 2, "y": 2},
   "progression": {
@@ -2183,6 +2195,20 @@
       "boss_flag": "boss.bellray-heart"
     }
   ],
+  "character_stories": [
+    {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate"},
+    {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast"},
+    {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names"},
+    {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift"},
+    {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger"},
+    {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet"},
+    {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote"},
+    {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing"},
+    {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room"},
+    {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars"},
+    {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive"},
+    {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor"}
+  ],
   "scripts": [
     {
       "id": "script.overprint-awakening",
@@ -2905,6 +2931,210 @@
         {"op": "goods", "args": [1, 20, 1], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
+    },
+    {
+      "id": "script.character-arden-open-gate",
+      "program": [
+        {"op": "dialogue", "args": [0, 0, 0], "text": "Arden: I closed this bridge once because an office called the far bank expendable."},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: The new gate needs a keeper who can be overruled. Will you take first watch?"},
+        {"op": "choice", "args": [0, 0, 1], "text": "Open under named watch|Close for repairs"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [0, 0, 0], "text": "Arden: Close it tonight, publish the damage, and name tomorrow's reviewer."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [0, 0, 0], "text": "Arden: Open it with my name on the watchboard and both banks holding the key."},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Good. Protection starts by naming who may challenge it."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-mira-honest-forecast",
+      "program": [
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: This chart is mine. The caravan followed it, and the storm arrived early."},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: A correction can hide the failed line or publish why it failed."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Publish the failed line|Erase the chart"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: No. Erasure would make the next reader repeat it without warning."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Print the failed line beside the correction. Let the error teach."},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: Then the forecast becomes accountable instead of permanent."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-sol-living-names",
+      "program": [
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: I carried these lost names so faithfully that I stopped asking what they fed."},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: The Registry offers a sealed memorial copy and the living pages."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Keep one memorial copy|Return every page"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Return every page. Memory cannot become another office that owns a name."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Keep one witnessed copy, then return the pages while their owners can answer."},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: Remembrance can travel with people instead of pinning them in place."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-tamsin-night-shift",
+      "program": [
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Everyone praised the crossing. Nobody wrote down who oils the night winch."},
+        {"op": "dialogue", "args": [0, 0, 0], "text": "Arden: The covenant can name one keeper or rotate the work between both banks."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Name a lead keeper|Rotate every night"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Rotate it, but publish the handoff. Shared work still needs an owner tonight."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [3, 0, 0], "text": "Tamsin: Name a lead, a relief, and the hour either bank can call for help."},
+        {"op": "dialogue", "args": [0, 0, 0], "text": "Arden: Maintenance is part of the promise, not the work after it."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-nyra-returned-ledger",
+      "program": [
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: I stole this ledger to return its names. Keeping it made me another gate."},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Meridian offers a public reading or private returns to each household."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Read the omissions aloud|Return pages privately"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: Return them privately. Being omitted never made their lives public property."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [4, 0, 0], "text": "Nyra: Read only the omissions their owners chose to publish, then return the pages."},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Trust begins when the witness can refuse the witness stand."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-ilex-chosen-facet",
+      "program": [
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: Every cut saves one face and closes ten others. I used possibility as an alibi."},
+        {"op": "dialogue", "args": [7, 0, 0], "text": "Fen: Rootglass needs a public marker. The offcuts can remain unclaimed."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Cut the covenant face|Leave the stone whole"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: Leaving it whole is still a choice. I will mark the path without owning it."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: I choose the covenant face and leave every offcut named, usable, and free."},
+        {"op": "dialogue", "args": [7, 0, 0], "text": "Fen: Commitment can leave room around itself."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-oru-necessary-footnote",
+      "program": [
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: I annotated the danger perfectly and still left someone else to enter it."},
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: The Archive asks whether your warning belongs in a margin or at the door."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Post it at the door|Preserve it in the margin"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: A margin preserves context, but this warning must interrupt the reader."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: Put it at the door in my hand. Scholarship has reached its moment to act."},
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Then the footnote becomes an intervention without becoming an order."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-fen-patient-crossing",
+      "program": [
+        {"op": "dialogue", "args": [7, 0, 0], "text": "Fen: The migration herd refuses our marked road. Urgency does not make consent vanish."},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: The tide closes soon. We can wait here or move the markers toward their path."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Move the human markers|Wait through the tide"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [7, 0, 0], "text": "Fen: We wait. A slower crossing is still a crossing if everyone arrives."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [7, 0, 0], "text": "Fen: Move our markers, not the herd. The route can revise itself around a neighbor."},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Then the tide table will name two communities, not one obstacle."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-kiva-landing-room",
+      "program": [
+        {"op": "dialogue", "args": [8, 0, 0], "text": "Kiva: I know every landing by the room it leaves for departure."},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Orrery offers a permanent berth or a clear field with no claim on you."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Accept the named berth|Keep the field unclaimed"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [8, 0, 0], "text": "Kiva: Keep the field open, but let my landing there count as a visit, not an escape."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [8, 0, 0], "text": "Kiva: Put my name on the berth. A place to return is not a chain."},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Landing can be a promise about arrival as well as departure."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-rue-error-bars",
+      "program": [
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: Meridian wants one route number. My honest answer is a range with a warning."},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Publish the range now or delay until the instruments agree."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Publish the uncertain range|Wait for one number"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: Waiting would hide today's risk behind tomorrow's precision."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [9, 0, 0], "text": "Rue: Publish the range, the error bars, and the hour we measure again."},
+        {"op": "dialogue", "args": [1, 0, 0], "text": "Mira: Accuracy begins by admitting the sky can answer back."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-ione-open-archive",
+      "program": [
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: I sealed the Keepers' corrections because I feared another wandering."},
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: Pale Orchard can publish every page now or stage them with living witnesses."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Publish every sealed page|Stage witnessed readings"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Stage the readings, but never restore my power to withhold a page."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Publish them all with my seal intact, so the concealment has an author."},
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: An open archive can preserve context without preserving authority."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.character-edda-second-harbor",
+      "program": [
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Farside rebuilt the harbor I left. It is a memory, not the people I lost."},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Blackwake offers to keep its old name or name the new quay for its living crew."},
+        {"op": "choice", "args": [0, 0, 1], "text": "Keep the remembered name|Name the living quay"},
+        {"op": "branch", "args": [0, 0, 6], "text": ""},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Name the living quay. Repair cannot demand that new hands impersonate the lost."},
+        {"op": "branch", "args": [1, 0, 7], "text": ""},
+        {"op": "dialogue", "args": [11, 0, 0], "text": "Edda: Keep the remembered name beside the new crew list, never above it."},
+        {"op": "dialogue", "args": [2, 0, 0], "text": "Sol: Then memory marks the harbor without claiming to resurrect it."},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
     }
   ],
   "events": [
@@ -3061,7 +3291,19 @@
     {"id": "event.lumen-formation", "zone": 1, "x": 6, "y": 7, "kind": "service", "worlds": ["world.crowned"], "arg": 17, "flag": null, "requires": ["capability.formation-ledger"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The formation desk opens after the glass mural lesson.", "", ""]},
     {"id": "event.lumen-waystone", "zone": 1, "x": 15, "y": 4, "kind": "save_point", "worlds": ["world.crowned"], "arg": 18, "flag": null, "requires": [], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["The village waystone records position without charging for rest.", "", ""]},
     {"id": "event.glassfin-shoals-clue", "zone": 8, "x": 10, "y": 6, "kind": "dialogue", "worlds": ["world.manyroad"], "arg": 0, "flag": "quest.glassfin-shoals-heard", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": null, "lines": ["Blackwake's drowned second bell rings against the tide.", "Edda hears no keeper; Rue marks a safe answering route.", "Optional route charted: Glassfin Shoals."]},
-    {"id": "event.glassfin-shoals", "zone": 8, "x": 8, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.bellray-heart", "requires": ["quest.glassfin-shoals-heard"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.glassfin-shoals", "lines": ["The Bellray Heart sounds a warning beneath the Glassfin Shoals.", "", ""]}
+    {"id": "event.glassfin-shoals", "zone": 8, "x": 8, "y": 7, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "boss.bellray-heart", "requires": ["quest.glassfin-shoals-heard"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.glassfin-shoals", "lines": ["The Bellray Heart sounds a warning beneath the Glassfin Shoals.", "", ""]},
+    {"id": "event.character-arden-open-gate", "zone": 5, "x": 8, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-arden-open-gate", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-arden-open-gate", "lines": ["A repaired bridge asks Arden who may close it and who may object.", "", ""]},
+    {"id": "event.character-mira-honest-forecast", "zone": 12, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-mira-honest-forecast", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-mira-honest-forecast", "lines": ["Mira finds the failed forecast that ended her Survey apprenticeship.", "", ""]},
+    {"id": "event.character-sol-living-names", "zone": 7, "x": 11, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-sol-living-names", "requires": ["story.pale-orchard-reunion"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-sol-living-names", "lines": ["Sol decides whether remembrance will preserve pages or return them.", "", ""]},
+    {"id": "event.character-tamsin-night-shift", "zone": 6, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-tamsin-night-shift", "requires": ["story.pale-orchard-reunion", "recruit.tamsin"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-tamsin-night-shift", "lines": ["Tamsin writes the missing night-shift terms into Bracken's covenant.", "", ""]},
+    {"id": "event.character-nyra-returned-ledger", "zone": 9, "x": 13, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-nyra-returned-ledger", "requires": ["story.pale-orchard-reunion", "recruit.nyra"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-nyra-returned-ledger", "lines": ["Nyra returns a stolen ledger without surrendering its people to spectacle.", "", ""]},
+    {"id": "event.character-ilex-chosen-facet", "zone": 2, "x": 9, "y": 3, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-ilex-chosen-facet", "requires": ["story.pale-orchard-reunion", "recruit.ilex"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-ilex-chosen-facet", "lines": ["Ilex must choose one public face for a many-sided rootglass marker.", "", ""]},
+    {"id": "event.character-oru-necessary-footnote", "zone": 3, "x": 4, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-oru-necessary-footnote", "requires": ["story.pale-orchard-reunion", "recruit.oru"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-oru-necessary-footnote", "lines": ["Oru chooses when an exact annotation must interrupt the reader.", "", ""]},
+    {"id": "event.character-fen-patient-crossing", "zone": 11, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-fen-patient-crossing", "requires": ["story.pale-orchard-reunion", "recruit.fen"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-fen-patient-crossing", "lines": ["Fen negotiates a crossing with a migration herd that refuses the marked road.", "", ""]},
+    {"id": "event.character-kiva-landing-room", "zone": 12, "x": 10, "y": 9, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-kiva-landing-room", "requires": ["story.pale-orchard-reunion", "recruit.kiva"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-kiva-landing-room", "lines": ["Kiva decides whether a named berth can remain a place of freedom.", "", ""]},
+    {"id": "event.character-rue-error-bars", "zone": 9, "x": 15, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-rue-error-bars", "requires": ["story.pale-orchard-reunion", "recruit.rue"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-rue-error-bars", "lines": ["Rue is asked to replace an honest range with one reassuring route number.", "", ""]},
+    {"id": "event.character-ione-open-archive", "zone": 13, "x": 9, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-ione-open-archive", "requires": ["story.pale-orchard-reunion", "recruit.ione"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-ione-open-archive", "lines": ["Ione opens the corrections she once sealed against another Wandering.", "", ""]},
+    {"id": "event.character-edda-second-harbor", "zone": 8, "x": 12, "y": 4, "kind": "script", "worlds": ["world.manyroad"], "arg": 0, "flag": "story.character-edda-second-harbor", "requires": ["story.pale-orchard-reunion", "recruit.edda"], "forbids": [], "next_zone": -1, "next_x": 0, "next_y": 0, "script": "script.character-edda-second-harbor", "lines": ["Edda names a repaired harbor without pretending it restores the dead.", "", ""]}
   ],
   "enemies": [
     {"name": "Slime Knight", "sprite": 0, "level": 1, "hp": 34, "attack": 7, "defense": 2, "magic_defense": 1, "element": "none", "weakness": "ice", "resists": [], "immune": [], "absorbs": [], "status_immunities": [], "traits": [], "ai": 0, "xp": 10, "gil": 12, "magic_points": 2},

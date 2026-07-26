@@ -140,6 +140,7 @@ def validate_dashboard(
             "interiors",
             "enemy_families",
             "optional_sequences",
+            "character_stories",
         },
         "scale classifications",
     )
@@ -170,6 +171,12 @@ def validate_dashboard(
         "optional",
         "optional sequence",
     )
+    character_stories = validate_classification_entries(
+        classifications["character_stories"],
+        {"id", "member", "event", "completion", "theme"},
+        "sidequest",
+        "character story",
+    )
 
     zones = campaign.get("zones")
     events = campaign.get("events")
@@ -186,6 +193,7 @@ def validate_dashboard(
     interactions = campaign.get("map_interactions")
     regions = campaign.get("encounter_regions")
     scripts = campaign.get("scripts")
+    campaign_character_stories = campaign.get("character_stories")
     for label, collection in (
         ("zones", zones),
         ("events", events),
@@ -202,6 +210,7 @@ def validate_dashboard(
         ("map interactions", interactions),
         ("encounter regions", regions),
         ("scripts", scripts),
+        ("character stories", campaign_character_stories),
     ):
         require(isinstance(collection, list), f"campaign {label} must be an array")
 
@@ -287,6 +296,66 @@ def validate_dashboard(
         )
     for entry in optional:
         require(entry["event"] in event_ids, f"{entry['id']} references no event")
+    permanent_ids = [
+        member.get("id")
+        for member in roster
+        if isinstance(member, dict) and member.get("role") == "permanent"
+    ]
+    require(
+        len(character_stories) == 12
+        and [entry["member"] for entry in character_stories] ==
+            permanent_ids,
+        "character stories must cover every permanent member in order",
+    )
+    require(
+        len({entry["event"] for entry in character_stories}) == 12
+        and len({entry["completion"] for entry in character_stories}) == 12,
+        "character story events and completion flags must be unique",
+    )
+    optional_events = {entry["event"] for entry in optional}
+    require(
+        all(
+            entry["event"] in optional_events
+            and isinstance(entry["theme"], str)
+            and 12 <= len(entry["theme"]) <= 80
+            for entry in character_stories
+        ),
+        "character stories must be optional and have bounded themes",
+    )
+    require(
+        [
+            {
+                key: entry.get(key)
+                for key in ("id", "member", "event", "completion")
+            }
+            for entry in campaign_character_stories
+            if isinstance(entry, dict)
+        ] == [
+            {
+                key: entry[key]
+                for key in ("id", "member", "event", "completion")
+            }
+            for entry in character_stories
+        ],
+        "character story classifications differ from the campaign catalog",
+    )
+    event_by_id = {
+        event.get("id"): event
+        for event in events
+        if isinstance(event, dict)
+    }
+    require(
+        all(
+            isinstance(event_by_id.get(entry["event"]), dict)
+            and event_by_id[entry["event"]].get("kind") == "script"
+            and event_by_id[entry["event"]].get("flag") ==
+                entry["completion"]
+            and event_by_id[entry["event"]].get("worlds") ==
+                ["world.manyroad"]
+            for entry in character_stories
+        ),
+        "character story event bindings are invalid",
+    )
 
     classified_enemies: list[str] = []
     for family in families:
@@ -390,6 +459,7 @@ def validate_dashboard(
             if isinstance(service, dict) and service.get("kind") == "shop"
         ),
         "optional_sequences": len(optional),
+        "character_stories": len(character_stories),
     }
     transform_enemies = {
         index

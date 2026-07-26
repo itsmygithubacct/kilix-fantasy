@@ -39,6 +39,7 @@ MAX_MAP_INTERACTIONS = 64
 MAX_DUNGEON_TEMPLATES = 16
 MAX_TOWN_TEMPLATES = 16
 MAX_ENCOUNTER_TEMPLATES = 16
+MAX_CHARACTER_STORIES = 12
 MAX_AIR_DESTINATIONS = 16
 ENEMY_SPRITE_ROWS = 9
 MAX_U32 = (1 << 32) - 1
@@ -2383,6 +2384,98 @@ def load_campaign(
             )
 
     event_by_id = {event["id"]: event for event in events}
+    script_by_id = {script["id"]: script for script in scripts}
+    character_stories = data.get("character_stories")
+    if (
+        not isinstance(character_stories, list)
+        or len(character_stories) != MAX_CHARACTER_STORIES
+    ):
+        fail(
+            "character_stories must contain exactly "
+            f"{MAX_CHARACTER_STORIES} records"
+        )
+    character_story_ids: set[str] = set()
+    character_story_events: set[str] = set()
+    character_story_flags: set[str] = set()
+    expected_story_program = [
+        "dialogue", "dialogue", "choice", "branch", "dialogue",
+        "branch", "dialogue", "dialogue", "end",
+    ]
+    for index, story in enumerate(character_stories):
+        if not isinstance(story, dict) or set(story) != {
+            "id", "member", "event", "completion",
+        }:
+            fail(f"character story {index} fields are invalid")
+        story_id = story.get("id")
+        member_id = story.get("member")
+        event_id = story.get("event")
+        completion = story.get("completion")
+        if (
+            not isinstance(story_id, str)
+            or STABLE_ID.fullmatch(story_id) is None
+            or not story_id.startswith("sidequest.")
+            or story_id in character_story_ids
+            or member_id != EXPECTED_ROSTER_IDS[index]
+        ):
+            fail(f"character story {index} identity is invalid")
+        event = event_by_id.get(event_id)
+        if (
+            not isinstance(event_id, str)
+            or event_id in character_story_events
+            or event is None
+            or event["kind"] != "script"
+            or event["worlds"] != ["world.manyroad"]
+            or event["flag"] != completion
+        ):
+            fail(f"character story {index} event binding is invalid")
+        recruit_flag = (
+            f"recruit.{member_id.split('.', 1)[1]}"
+            if isinstance(member_id, str) and "." in member_id
+            else ""
+        )
+        expected_requirements = {"story.pale-orchard-reunion"}
+        if recruit_flag in story_flag_indexes:
+            expected_requirements.add(recruit_flag)
+        if (
+            completion not in story_flag_indexes
+            or completion in character_story_flags
+            or set(event["requires"]) != expected_requirements
+            or event["forbids"]
+        ):
+            fail(f"character story {index} completion binding is invalid")
+        script = script_by_id.get(event["script"])
+        program = script.get("program") if isinstance(script, dict) else None
+        skip = script.get("skip") if isinstance(script, dict) else None
+        if (
+            not isinstance(program, list)
+            or [instruction["op"] for instruction in program] !=
+                expected_story_program
+            or program[2]["args"] != [0, 0, 1]
+            or program[3]["args"] != [0, 0, 6]
+            or program[5]["args"] != [1, 0, 7]
+            or sum(
+                instruction["op"] == "dialogue"
+                and instruction["args"][0] == index
+                for instruction in program
+            ) < 2
+            or skip != [
+                {"op": "end", "args": [0, 0, 0], "text": ""}
+            ]
+            or script_battles[event["script"]]
+        ):
+            fail(f"character story {index} script contract is invalid")
+        character_story_ids.add(story_id)
+        character_story_events.add(event_id)
+        character_story_flags.add(completion)
+    if any(
+        (
+            set(event["requires"]) | set(event["forbids"])
+        ) & character_story_flags
+        for event in events
+        if event["id"] not in character_story_events
+    ):
+        fail("character story completion must remain optional")
+
     vehicle_by_id = {vehicle["id"]: vehicle for vehicle in vehicles}
     air_destinations = data.get("air_destinations")
     if (
@@ -2902,6 +2995,8 @@ def render_header(data: dict, source: Path) -> str:
         f"{len(data['town_templates'])}",
         f"#define FANTASY_ENCOUNTER_TEMPLATE_COUNT "
         f"{len(data['encounter_templates'])}",
+        f"#define FANTASY_CHARACTER_STORY_COUNT "
+        f"{len(data['character_stories'])}",
         f"#define FANTASY_AIR_DESTINATION_COUNT "
         f"{len(data['air_destinations'])}",
         f"#define FANTASY_EVENT_INSTRUCTION_COUNT "
@@ -3371,6 +3466,20 @@ def render_header(data: dict, source: Path) -> str:
         ]
         values.append("{" + ", ".join(c_string(line) for line in event["lines"]) + "}")
         lines.append("    {" + ", ".join(values) + "},")
+    lines.extend((
+        "};",
+        "static const fantasy_character_story_data "
+        "FANTASY_CHARACTER_STORIES[FANTASY_CHARACTER_STORY_COUNT] = {",
+    ))
+    for story in data["character_stories"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(story["id"]),
+                str(roster_indexes[story["member"]]),
+                str(event_indexes[story["event"]]),
+                str(story_flag_indexes[story["completion"]]),
+            )) + "},"
+        )
     lines.extend((
         "};",
         "static const fantasy_dungeon_template_data "

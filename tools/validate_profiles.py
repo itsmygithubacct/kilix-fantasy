@@ -62,9 +62,10 @@ COLLECTION_COUNTS = {
     "world": 3,
     "region": 32,
     "service": 19,
-    "script": 31,
-    "event": 136,
-    "story_flag": 78,
+    "sidequest": 12,
+    "script": 43,
+    "event": 148,
+    "story_flag": 90,
 }
 LEGACY_BINDINGS = {
     "roster": 4,
@@ -319,6 +320,10 @@ ENCOUNTER_KIT_REQUIRED_BINDINGS = [
     "encounter-region", "discoverability-clue", "scripted-boss",
     "checkpoint",
 ]
+CHARACTER_STORY_PROGRAM = [
+    "dialogue", "dialogue", "choice", "branch", "dialogue",
+    "branch", "dialogue", "dialogue", "end",
+]
 AIR_TRAVEL_SELECTION_MODES = [
     "free-traversal", "authored-destination", "local-safe-landing",
 ]
@@ -552,6 +557,7 @@ def validate_campaign_bindings(campaign: Any,
     dungeon_templates = campaign.get("dungeon_templates")
     town_templates = campaign.get("town_templates")
     encounter_templates = campaign.get("encounter_templates")
+    character_stories = campaign.get("character_stories")
     require(isinstance(zones, list), "campaign zones must be an array")
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
@@ -580,6 +586,8 @@ def validate_campaign_bindings(campaign: Any,
             "campaign town templates must be an array")
     require(isinstance(encounter_templates, list),
             "campaign encounter templates must be an array")
+    require(isinstance(character_stories, list),
+            "campaign character stories must be an array")
     zone_ids = [
         f"zone.{zone.get('id')}" if isinstance(zone, dict) else ""
         for zone in zones
@@ -652,6 +660,11 @@ def validate_campaign_bindings(campaign: Any,
         "stable service IDs differ from campaign index order",
     )
     require(
+        [entry.get("id") for entry in character_stories] ==
+        collections["sidequest"],
+        "stable sidequest IDs differ from campaign index order",
+    )
+    require(
         [entry.get("id") for entry in scripts] == collections["script"],
         "stable script IDs differ from campaign index order",
     )
@@ -696,7 +709,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "formations", "objectives", "special_sequences",
             "battle_rewards", "battle_explanations",
             "dungeon_interactions", "town_services", "encounter_kits",
-            "air_travel",
+            "character_stories", "air_travel",
             "party_information",
             "loadout_management", "world_transformation",
             "stable_ids", "save",
@@ -705,8 +718,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 19,
-            "rules contract version must be 19")
+    require(document["contract_version"] == 20,
+            "rules contract version must be 20")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1942,6 +1955,162 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "game_enemy_sprite(" in source_text and
             "enemy_learning_mask(" in source_text,
             "encounter kit runtime audit or enemy mapping is absent",
+        )
+
+    character_stories = require_keys(
+        document["character_stories"],
+        {
+            "count", "member_scope", "world", "prerequisite",
+            "dialogue_steps", "choice_policy", "optional_path", "skip",
+            "persistence", "audit",
+        },
+        "character story contract",
+    )
+    require(
+        character_stories["count"] == 12,
+        "character story count must be 12",
+    )
+    require(
+        character_stories["member_scope"] ==
+        "all-permanent-roster-members",
+        "character story member scope differs",
+    )
+    require(
+        character_stories["world"] == "world.manyroad" and
+        character_stories["prerequisite"] ==
+        "story.pale-orchard-reunion",
+        "character story world or prerequisite differs",
+    )
+    require(
+        character_stories["dialogue_steps"] == 5 and
+        character_stories["choice_policy"] ==
+        "two-responses-shared-postcondition",
+        "character story dialogue contract differs",
+    )
+    require(
+        character_stories["optional_path"] ==
+        "never-required-by-critical-events" and
+        character_stories["skip"] == "completion-flag-only",
+        "character story optional or skip policy differs",
+    )
+    require(
+        character_stories["persistence"] ==
+        "save-v11-choice-continuation",
+        "character story persistence differs",
+    )
+    story_audit = require_keys(
+        character_stories["audit"],
+        {"runtime_mode", "report_bytes"},
+        "character story audit",
+    )
+    require(
+        story_audit == {
+            "runtime_mode": "character-story-test",
+            "report_bytes": 64,
+        },
+        "character story audit differs",
+    )
+    if campaign is not None:
+        story_records = campaign.get("character_stories")
+        campaign_roster = campaign.get("roster")
+        campaign_events = campaign.get("events")
+        campaign_scripts = campaign.get("scripts")
+        require(
+            isinstance(story_records, list) and
+            isinstance(campaign_roster, list) and
+            isinstance(campaign_events, list) and
+            isinstance(campaign_scripts, list) and
+            len(story_records) == character_stories["count"],
+            "campaign character story records are absent",
+        )
+        events_by_id = {
+            event.get("id"): event
+            for event in campaign_events
+            if isinstance(event, dict)
+        }
+        scripts_by_id = {
+            script.get("id"): script
+            for script in campaign_scripts
+            if isinstance(script, dict)
+        }
+        story_event_ids = {
+            record.get("event")
+            for record in story_records
+            if isinstance(record, dict)
+        }
+        completion_flags = {
+            record.get("completion")
+            for record in story_records
+            if isinstance(record, dict)
+        }
+        require(
+            len(story_event_ids) == character_stories["count"] and
+            len(completion_flags) == character_stories["count"],
+            "campaign character story bindings overlap",
+        )
+        for index, record in enumerate(story_records):
+            require(
+                isinstance(record, dict) and
+                set(record) == {"id", "member", "event", "completion"} and
+                record.get("id", "").startswith("sidequest.") and
+                record.get("member") ==
+                    campaign_roster[index].get("id"),
+                "campaign character story identity differs",
+            )
+            event = events_by_id.get(record["event"])
+            require(
+                isinstance(event, dict) and
+                event.get("kind") == "script" and
+                event.get("worlds") == [character_stories["world"]] and
+                event.get("flag") == record["completion"] and
+                character_stories["prerequisite"] in
+                    event.get("requires", []),
+                "campaign character story event binding differs",
+            )
+            script = scripts_by_id.get(event.get("script"))
+            program = script.get("program") if isinstance(script, dict) else None
+            require(
+                isinstance(program, list) and
+                [
+                    instruction.get("op")
+                    for instruction in program
+                    if isinstance(instruction, dict)
+                ] == CHARACTER_STORY_PROGRAM and
+                program[2].get("args") == [0, 0, 1] and
+                program[3].get("args") == [0, 0, 6] and
+                program[5].get("args") == [1, 0, 7] and
+                script.get("skip") == [
+                    {"op": "end", "args": [0, 0, 0], "text": ""}
+                ],
+                "campaign character story program differs",
+            )
+        require(
+            not any(
+                (
+                    set(event.get("requires", [])) |
+                    set(event.get("forbids", []))
+                ) & completion_flags
+                for event in campaign_events
+                if (
+                    isinstance(event, dict) and
+                    event.get("id") not in story_event_ids
+                )
+            ),
+            "campaign character stories gate a non-story event",
+        )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text,
+                "FANTASY_PERMANENT_ROSTER_COUNT",
+                r"([0-9]+)",
+            ) == character_stories["count"],
+            "character story runtime roster count differs",
+        )
+    if source_text is not None:
+        require(
+            "game_character_story_selftest(" in source_text,
+            "character story runtime audit is absent",
         )
 
     air_travel = require_keys(

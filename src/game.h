@@ -88,7 +88,7 @@
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
 #define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x8710de93)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x866f8e7d)
-#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xfaa82528)
+#define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0xf3ba8555)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0x36bd2705)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
@@ -105,11 +105,12 @@
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0x088af748)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x64ea9b2e)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xf9a26b36)
-#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xc0a9edcc)
+#define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0x6b508119)
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0xf6cfb83d)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0xc5253be9)
-#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0x8639061d)
-#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0xb419c1c4)
+#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0x000437c9)
+#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x9bbc4f2f)
+#define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0xb1aaeba7)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0x72d7dfaa)
 #define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x70c1a69b)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0xc7d520ee)
@@ -1009,6 +1010,13 @@ typedef struct fantasy_encounter_template_data {
     int boss_flag;
 } fantasy_encounter_template_data;
 
+typedef struct fantasy_character_story_data {
+    const char *id;
+    int member;
+    int event;
+    int completion_flag;
+} fantasy_character_story_data;
+
 typedef struct fantasy_event_instruction {
     fantasy_event_opcode op;
     int a;
@@ -1904,6 +1912,8 @@ bool game_dungeon_kit_selftest(
 bool game_town_service_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_encounter_kit_selftest(
+    uint32_t *hash, char *error, size_t error_size);
+bool game_character_story_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);

@@ -181,6 +181,33 @@ class CampaignCompilerTests(unittest.TestCase):
         self.assertIn("FANTASY_ENCOUNTER_TEMPLATES", header)
         self.assertIn("encounter.glassfin-shoals", header)
 
+    def test_character_story_bindings_and_programs_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["character_stories"][0]["member"] = "roster.mira"
+        self.rejected(campaign, "character story 0 identity is invalid")
+        campaign = deepcopy(self.campaign)
+        campaign["events"][136]["requires"] = []
+        self.rejected(campaign, "character story 0 completion binding is invalid")
+        campaign = deepcopy(self.campaign)
+        script = next(
+            entry
+            for entry in campaign["scripts"]
+            if entry["id"] == "script.character-arden-open-gate"
+        )
+        script["program"][3]["args"][2] = 7
+        self.rejected(campaign, "character story 0 script contract is invalid")
+
+    def test_generated_header_contains_character_story_catalog(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_CHARACTER_STORY_COUNT 12", header)
+        self.assertIn("FANTASY_CHARACTER_STORIES", header)
+        self.assertIn("sidequest.arden-open-gate", header)
+        self.assertIn("sidequest.edda-second-harbor", header)
+
     def test_air_destinations_and_safe_landing_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["air_destinations"][0]["name"] = ""

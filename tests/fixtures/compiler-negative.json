@@ -28,6 +28,7 @@
     "dungeon-templates",
     "town-templates",
     "encounter-templates",
+    "character-stories",
     "cinematic-index",
     "cinematic-scenes",
     "cinematic-localization",
@@ -104,6 +105,9 @@
     "encounter-template-checkpoint",
     "encounter-template-flags",
     "encounter-template-optional",
+    "character-story-member",
+    "character-story-event",
+    "character-story-completion",
     "cinematic-localization",
     "cinematic-derivative",
     "derivative-asset",
@@ -1095,6 +1099,38 @@
       "path": ["events", 126, "requires"],
       "value": ["story.pale-orchard-reunion", "boss.bellray-heart"],
       "error": "encounter template 0 optional path is invalid"
+    },
+    {
+      "id": "negative.record.character-stories",
+      "document": "campaign",
+      "coverage": "record:character-stories",
+      "path": ["character_stories"],
+      "value": [],
+      "error": "character_stories must contain exactly 12 records"
+    },
+    {
+      "id": "negative.relation.character-story-member",
+      "document": "campaign",
+      "coverage": "relation:character-story-member",
+      "path": ["character_stories", 0, "member"],
+      "value": "roster.mira",
+      "error": "character story 0 identity is invalid"
+    },
+    {
+      "id": "negative.relation.character-story-event",
+      "document": "campaign",
+      "coverage": "relation:character-story-event",
+      "path": ["character_stories", 0, "event"],
+      "value": "event.missing-character-story",
+      "error": "character story 0 event binding is invalid"
+    },
+    {
+      "id": "negative.relation.character-story-completion",
+      "document": "campaign",
+      "coverage": "relation:character-story-completion",
+      "path": ["events", 136, "requires"],
+      "value": [],
+      "error": "character story 0 completion binding is invalid"
     }
   ]
 }

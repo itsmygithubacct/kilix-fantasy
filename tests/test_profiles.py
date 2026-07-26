@@ -60,10 +60,10 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 707)
+        self.assertEqual(report["stable_ids"], 755)
         self.assertEqual(report["save_bytes"], 4096)
         self.assertEqual(report["save_version"], 11)
-        self.assertEqual(report["contract_version"], 19)
+        self.assertEqual(report["contract_version"], 20)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -318,6 +318,32 @@ class ProfileContractTests(unittest.TestCase):
         ):
             self.validate(campaign=campaign)
 
+    def test_character_story_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["character_stories"]["count"] = 11
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story count"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["character_stories"]["choice_policy"] = "single-response"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "dialogue contract"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["character_stories"][0]["member"] = "roster.mira"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story identity"
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["events"][136]["requires"] = []
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "character story event binding"
+        ):
+            self.validate(campaign=campaign)
+
     def test_air_travel_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)
         rules["air_travel"]["selection_modes"].remove("free-traversal")
@@ -483,7 +509,10 @@ class ProfileContractTests(unittest.TestCase):
             campaign["roster"][1],
             campaign["roster"][0],
         )
-        with self.assertRaisesRegex(VALIDATOR.ContractError, "stable roster IDs"):
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "stable roster IDs|character story identity",
+        ):
             self.validate(campaign=campaign)
         campaign = deepcopy(self.campaign)
         campaign["commands"][0]["id"] = "command.changed"

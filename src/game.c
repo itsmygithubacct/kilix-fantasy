@@ -3000,23 +3000,28 @@ static bool tile_walkable(const game_state *game, int x, int y)
 static int event_at_or_near(const game_state *game)
 {
     uint32_t world_bit;
+    int target_distance;
     int index;
     if (!game || game->world_state < FANTASY_WORLD_CROWNED ||
         game->world_state > FANTASY_WORLD_MANYROAD)
         return -1;
     world_bit = UINT32_C(1) << (unsigned int)game->world_state;
-    for (index = 0; index < FANTASY_EVENT_COUNT; ++index) {
-        const fantasy_event_data *event = &FANTASY_EVENTS[index];
-        int distance;
-        if (event->zone != game->zone ||
-            (event->world_mask & world_bit) == 0u)
-            continue;
-        distance = (event->x > game->player_x ?
-                    event->x - game->player_x : game->player_x - event->x) +
-                   (event->y > game->player_y ?
-                    event->y - game->player_y : game->player_y - event->y);
-        if (distance <= 1) return index;
-    }
+    for (target_distance = 0; target_distance <= 1; ++target_distance)
+        for (index = 0; index < FANTASY_EVENT_COUNT; ++index) {
+            const fantasy_event_data *event = &FANTASY_EVENTS[index];
+            int distance;
+            if (event->zone != game->zone ||
+                (event->world_mask & world_bit) == 0u)
+                continue;
+            distance =
+                (event->x > game->player_x ?
+                 event->x - game->player_x :
+                 game->player_x - event->x) +
+                (event->y > game->player_y ?
+                 event->y - game->player_y :
+                 game->player_y - event->y);
+            if (distance == target_distance) return index;
+        }
     return -1;
 }
 
@@ -28890,6 +28895,462 @@ bool game_encounter_kit_selftest(
         return fail_test(
             error, error_size,
             "encounter template deterministic replays diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void test_character_story_report_field(
+    uint8_t report[64], size_t *offset, uint32_t value)
+{
+    if (!report || !offset || *offset + 4u > 64u) return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static uint32_t test_character_story_mix(
+    uint32_t digest, uint32_t value)
+{
+    return (digest ^ value) * UINT32_C(16777619);
+}
+
+static bool test_prepare_character_story(
+    game_state *game, const fantasy_character_story_data *story)
+{
+    const fantasy_event_data *event;
+    int flag;
+    int word;
+    if (
+        !game || !story ||
+        story->event < 0 ||
+        story->event >= FANTASY_EVENT_COUNT
+    )
+        return false;
+    event = &FANTASY_EVENTS[story->event];
+    game_init(game);
+    for (word = 0; word < FANTASY_STORY_FLAG_WORD_COUNT; ++word)
+        for (flag = 0; flag < 32; ++flag)
+            if (
+                (
+                    event->requires[word] &
+                    (UINT32_C(1) << (unsigned int)flag)
+                ) != 0u &&
+                !story_flag_assign(game, word * 32 + flag, true)
+            )
+                return false;
+    return game_set_world_state(
+               game, FANTASY_WORLD_MANYROAD,
+               event->zone, event->x, event->y) &&
+           event_at_or_near(game) == story->event &&
+           game_validate(game, NULL, 0u);
+}
+
+static bool test_character_story_fixture(
+    uint8_t report[64], char *error, size_t error_size)
+{
+    static const fantasy_event_opcode expected_program[9] = {
+        FANTASY_EVENT_OP_DIALOGUE,
+        FANTASY_EVENT_OP_DIALOGUE,
+        FANTASY_EVENT_OP_CHOICE,
+        FANTASY_EVENT_OP_BRANCH,
+        FANTASY_EVENT_OP_DIALOGUE,
+        FANTASY_EVENT_OP_BRANCH,
+        FANTASY_EVENT_OP_DIALOGUE,
+        FANTASY_EVENT_OP_DIALOGUE,
+        FANTASY_EVENT_OP_END,
+    };
+    uint8_t first_payload[GAME_SAVE_BYTES];
+    uint8_t second_payload[GAME_SAVE_BYTES];
+    uint8_t skipped_payload[GAME_SAVE_BYTES];
+    uint8_t middle_payload[GAME_SAVE_BYTES];
+    uint8_t resumed_payload[GAME_SAVE_BYTES];
+    uint8_t repeated_payload[GAME_SAVE_BYTES];
+    uint32_t member_mask = 0u;
+    uint32_t first_mask = 0u;
+    uint32_t second_mask = 0u;
+    uint32_t skipped_mask = 0u;
+    uint32_t resumed_mask = 0u;
+    uint32_t story_id_digest = UINT32_C(2166136261);
+    uint32_t event_id_digest = UINT32_C(2166136261);
+    uint32_t catalog_digest = UINT32_C(2166136261);
+    uint32_t first_payload_digest = UINT32_C(2166136261);
+    uint32_t alternate_payload_digest = UINT32_C(2166136261);
+    uint32_t continuation_digest = UINT32_C(2166136261);
+    uint32_t optional_dependencies = 0u;
+    int locked_rejections = 0;
+    int repeated_confirmations = 0;
+    int story_index;
+    size_t report_offset = 0u;
+
+    if (!report)
+        return fail_test(
+            error, error_size,
+            "character story report buffer is missing");
+    (void)memset(report, 0, 64u);
+    if (FANTASY_CHARACTER_STORY_COUNT !=
+            FANTASY_PERMANENT_ROSTER_COUNT)
+        return fail_test(
+            error, error_size,
+            "character story catalog does not cover the permanent roster");
+
+    for (story_index = 0;
+         story_index < FANTASY_CHARACTER_STORY_COUNT;
+         ++story_index) {
+        const fantasy_character_story_data *story =
+            &FANTASY_CHARACTER_STORIES[story_index];
+        const fantasy_event_data *event;
+        game_state gate;
+        game_state base;
+        game_state first;
+        game_state second;
+        game_state skipped;
+        game_state middle;
+        game_state restored;
+        game_event result;
+        int instruction_index;
+        int member_dialogue_count = 0;
+        int guard = 0;
+
+        if (
+            !story->id ||
+            strncmp(story->id, "sidequest.", 10u) != 0 ||
+            story->member != story_index ||
+            story->event < 0 ||
+            story->event >= FANTASY_EVENT_COUNT ||
+            story->completion_flag < 0 ||
+            story->completion_flag >= FANTASY_STORY_FLAG_COUNT
+        )
+            return fail_test(
+                error, error_size,
+                "character story identity or binding is invalid");
+        event = &FANTASY_EVENTS[story->event];
+        if (
+            event->kind != FANTASY_EVENT_SCRIPT ||
+            event->flag != story->completion_flag ||
+            event->world_mask !=
+                (UINT32_C(1) << FANTASY_WORLD_MANYROAD) ||
+            event->script_count != 9 ||
+            event->skip_count != 1 ||
+            FANTASY_EVENT_INSTRUCTIONS[event->skip_start].op !=
+                FANTASY_EVENT_OP_END
+        )
+            return fail_test(
+                error, error_size,
+                "character story event or skip binding is invalid");
+        for (instruction_index = 0;
+             instruction_index < event->script_count;
+             ++instruction_index) {
+            const fantasy_event_instruction *instruction =
+                &FANTASY_EVENT_INSTRUCTIONS[
+                    event->script_start + instruction_index];
+            if (instruction->op != expected_program[instruction_index])
+                return fail_test(
+                    error, error_size,
+                    "character story program shape drifted");
+            if (
+                instruction->op == FANTASY_EVENT_OP_DIALOGUE &&
+                instruction->a == story->member
+            )
+                member_dialogue_count++;
+        }
+        if (
+            member_dialogue_count < 2 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 2].a != 0 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 2].b != 0 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 2].c != 1 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 3].a != 0 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 3].b != 0 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 3].c != 6 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 5].a != 1 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 5].b != 0 ||
+            FANTASY_EVENT_INSTRUCTIONS[
+                event->script_start + 5].c != 7
+        )
+            return fail_test(
+                error, error_size,
+                "character story choice branches drifted");
+
+        for (instruction_index = 0;
+             instruction_index < FANTASY_EVENT_COUNT;
+             ++instruction_index) {
+            uint32_t bit =
+                UINT32_C(1) <<
+                ((unsigned int)story->completion_flag % 32u);
+            unsigned int word =
+                (unsigned int)story->completion_flag / 32u;
+            if (
+                instruction_index != story->event &&
+                (
+                    (
+                        FANTASY_EVENTS[instruction_index].requires[word] |
+                        FANTASY_EVENTS[instruction_index].forbids[word]
+                    ) & bit
+                ) != 0u
+            )
+                optional_dependencies++;
+        }
+
+        game_init(&gate);
+        if (
+            !game_set_world_state(
+                &gate, FANTASY_WORLD_MANYROAD,
+                event->zone, event->x, event->y) ||
+            event_at_or_near(&gate) != story->event ||
+            game_action(&gate) != GAME_EVENT_ERROR ||
+            gate.event_script >= 0 ||
+            story_flag_index_is_set(
+                &gate, story->completion_flag)
+        )
+            return fail_test(
+                error, error_size,
+                "character story prerequisite gate failed");
+        locked_rejections++;
+
+        if (!test_prepare_character_story(&base, story))
+            return fail_test(
+                error, error_size,
+                "character story setup or discoverability failed");
+        first = base;
+        second = base;
+        skipped = base;
+        if (
+            !test_run_script_event_id(
+                &first, event->id, false, false) ||
+            !test_run_script_event_id(
+                &second, event->id, false, true) ||
+            !test_run_script_event_id(
+                &skipped, event->id, true, false) ||
+            !story_flag_index_is_set(
+                &first, story->completion_flag) ||
+            !story_flag_index_is_set(
+                &second, story->completion_flag) ||
+            !story_flag_index_is_set(
+                &skipped, story->completion_flag) ||
+            game_save_encode(
+                &first, first_payload) != GAME_SAVE_BYTES ||
+            game_save_encode(
+                &second, second_payload) != GAME_SAVE_BYTES ||
+            game_save_encode(
+                &skipped, skipped_payload) != GAME_SAVE_BYTES ||
+            memcmp(
+                first_payload,
+                second_payload,
+                GAME_SAVE_BYTES) != 0 ||
+            memcmp(
+                first_payload,
+                skipped_payload,
+                GAME_SAVE_BYTES) != 0
+        )
+            return fail_test(
+                error, error_size,
+                "character story choice or skip postconditions diverged");
+
+        result = game_action(&first);
+        if (
+            result != GAME_EVENT_CONFIRM ||
+            first.event_script >= 0 ||
+            game_save_encode(
+                &first, repeated_payload) != GAME_SAVE_BYTES ||
+            memcmp(
+                first_payload,
+                repeated_payload,
+                GAME_SAVE_BYTES) != 0
+        )
+            return fail_test(
+                error, error_size,
+                "completed character story was not idempotent");
+        repeated_confirmations++;
+
+        middle = base;
+        if (!game_set_world_state(
+                &middle, FANTASY_WORLD_MANYROAD,
+                event->zone, event->x, event->y))
+            return fail_test(
+                error, error_size,
+                "character story continuation setup failed");
+        result = game_action(&middle);
+        while (
+            result != GAME_EVENT_ERROR &&
+            middle.event_script >= 0 &&
+            middle.mode != GAME_MODE_CHOICE &&
+            guard++ < 8
+        )
+            result = game_action(&middle);
+        if (
+            result == GAME_EVENT_ERROR ||
+            guard > 8 ||
+            middle.mode != GAME_MODE_CHOICE ||
+            middle.event_script != story->event
+        )
+            return fail_test(
+                error, error_size,
+                "character story did not reach its choice boundary");
+        if (
+            game_save_encode(
+                &middle, middle_payload) != GAME_SAVE_BYTES ||
+            !game_save_decode(
+                &restored, middle_payload, sizeof middle_payload) ||
+            restored.mode != GAME_MODE_CHOICE ||
+            restored.event_script != story->event ||
+            restored.event_pc != middle.event_pc
+        )
+            return fail_test(
+                error, error_size,
+                "character story choice boundary did not round-trip");
+        if (
+            game_move(&restored, 1, 0) != GAME_EVENT_CONFIRM ||
+            restored.event_choice != 1 ||
+            !drive_authored_event(&restored, 32) ||
+            !story_flag_index_is_set(
+                &restored, story->completion_flag) ||
+            game_save_encode(
+                &restored, resumed_payload) != GAME_SAVE_BYTES
+        )
+            return fail_test(
+                error, error_size,
+                "character story continuation did not complete");
+        if (
+            memcmp(
+                second_payload,
+                resumed_payload,
+                GAME_SAVE_BYTES) != 0
+        )
+            return fail_test(
+                error, error_size,
+                "character story continuation postcondition diverged");
+
+        member_mask |=
+            UINT32_C(1) << (unsigned int)story->member;
+        first_mask |= UINT32_C(1) << (unsigned int)story_index;
+        second_mask |= UINT32_C(1) << (unsigned int)story_index;
+        skipped_mask |= UINT32_C(1) << (unsigned int)story_index;
+        resumed_mask |= UINT32_C(1) << (unsigned int)story_index;
+        story_id_digest = test_character_story_mix(
+            story_id_digest,
+            kilixstate_crc32(
+                (const uint8_t *)story->id,
+                strlen(story->id)));
+        event_id_digest = test_character_story_mix(
+            event_id_digest,
+            kilixstate_crc32(
+                (const uint8_t *)event->id,
+                strlen(event->id)));
+        catalog_digest = test_character_story_mix(
+            catalog_digest,
+            (uint32_t)story->member |
+            ((uint32_t)story->event << 8u) |
+            ((uint32_t)story->completion_flag << 20u));
+        catalog_digest = test_character_story_mix(
+            catalog_digest,
+            (uint32_t)event->zone |
+            ((uint32_t)event->x << 8u) |
+            ((uint32_t)event->y << 16u));
+        first_payload_digest = test_character_story_mix(
+            first_payload_digest,
+            kilixstate_crc32(
+                first_payload, sizeof first_payload));
+        alternate_payload_digest = test_character_story_mix(
+            alternate_payload_digest,
+            kilixstate_crc32(
+                second_payload, sizeof second_payload));
+        alternate_payload_digest = test_character_story_mix(
+            alternate_payload_digest,
+            kilixstate_crc32(
+                skipped_payload, sizeof skipped_payload));
+        continuation_digest = test_character_story_mix(
+            continuation_digest,
+            kilixstate_crc32(
+                middle_payload, sizeof middle_payload));
+        continuation_digest = test_character_story_mix(
+            continuation_digest,
+            kilixstate_crc32(
+                resumed_payload, sizeof resumed_payload));
+    }
+    if (
+        optional_dependencies != 0u ||
+        member_mask != UINT32_C(0x0fff) ||
+        first_mask != UINT32_C(0x0fff) ||
+        second_mask != UINT32_C(0x0fff) ||
+        skipped_mask != UINT32_C(0x0fff) ||
+        resumed_mask != UINT32_C(0x0fff) ||
+        locked_rejections != FANTASY_CHARACTER_STORY_COUNT ||
+        repeated_confirmations != FANTASY_CHARACTER_STORY_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "character story coverage or optional independence failed");
+
+    test_character_story_report_field(
+        report, &report_offset, UINT32_C(0x43535431));
+    test_character_story_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_CHARACTER_STORY_COUNT |
+        ((uint32_t)FANTASY_STORY_FLAG_COUNT << 16u));
+    test_character_story_report_field(
+        report, &report_offset, member_mask);
+    test_character_story_report_field(
+        report, &report_offset, story_id_digest);
+    test_character_story_report_field(
+        report, &report_offset, event_id_digest);
+    test_character_story_report_field(
+        report, &report_offset, catalog_digest);
+    test_character_story_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_EVENT_COUNT |
+        ((uint32_t)FANTASY_EVENT_INSTRUCTION_COUNT << 16u));
+    test_character_story_report_field(
+        report, &report_offset,
+        (uint32_t)locked_rejections |
+        ((uint32_t)repeated_confirmations << 16u));
+    test_character_story_report_field(
+        report, &report_offset, first_mask);
+    test_character_story_report_field(
+        report, &report_offset, second_mask);
+    test_character_story_report_field(
+        report, &report_offset, skipped_mask);
+    test_character_story_report_field(
+        report, &report_offset, resumed_mask);
+    test_character_story_report_field(
+        report, &report_offset, first_payload_digest);
+    test_character_story_report_field(
+        report, &report_offset, alternate_payload_digest);
+    test_character_story_report_field(
+        report, &report_offset, continuation_digest);
+    test_character_story_report_field(
+        report, &report_offset,
+        optional_dependencies |
+        ((uint32_t)GAME_SAVE_VERSION << 16u));
+    if (report_offset != 64u)
+        return fail_test(
+            error, error_size,
+            "character story report length drifted");
+    return true;
+}
+
+bool game_character_story_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[64] = {0};
+    uint8_t second[64] = {0};
+    if (
+        !test_character_story_fixture(
+            first, error, error_size) ||
+        !test_character_story_fixture(
+            second, error, error_size)
+    )
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "character story deterministic replays diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

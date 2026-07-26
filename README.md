@@ -5,8 +5,9 @@ on the Kilix shared terminal-game stack. Version 0.8.0 contains a coherent
 critical spine from the Verdant March through Lumen Village, Rootglass Hollow,
 the Sky Archive, and the multipart Crowned Wyrm, then through the Open Margin
 and Census of Rain into three Manyroad scenarios, ten settlement covenants,
-the Last Atlas confrontation, three eligibility-based endings, and a
-traversable postgame. Broader content-scale production remains in progress.
+the Last Atlas confrontation, three eligibility-based endings, a traversable
+postgame, and twelve optional character stories spanning the permanent roster.
+Broader content-scale production remains in progress.
 
 ## Implemented campaign and RPG systems
 
@@ -30,7 +31,7 @@ traversable postgame. Broader content-scale production remains in progress.
   first-compatible-member equipment preview. Sales accept ordinary items and
   unequipped shop gear only; equipped gear and protected records never enter
   the listing. `--town-service-test` freezes the 128-byte transaction,
-  progression, recovery, and save-v11 cursor audit at CRC `8639061d`.
+  progression, recovery, and save-v11 cursor audit at CRC `000437c9`.
 - Glassfin Shoals is the first reusable encounter template. Its five roles bind
   patrol, advantage, hazard, crossfire, and boss encounters to all five
   formation families, a prerequisite clue, an optional scripted boss, a
@@ -38,7 +39,15 @@ traversable postgame. Broader content-scale production remains in progress.
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
   resumable battle, version-11 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `b419c1c4`.
+  packaged enemy-atlas mappings at CRC `9bbc4f2f`.
+- Every permanent hero has an optional Manyroad character story. Each of the
+  twelve scenes is anchored near a visible story marker, opens after the Pale
+  Orchard reunion and any relevant recruitment, offers two authored responses
+  that converge on one durable completion state, and never gates critical
+  progression. Exact-position interaction priority keeps a scene selectable
+  beside an older marker. `--character-story-test` freezes discoverability,
+  prerequisite rejection, both choices, skip equivalence, replay idempotence,
+  and version-11 choice continuation at CRC `b1aaeba7`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -85,7 +94,7 @@ traversable postgame. Broader content-scale production remains in progress.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `faa82528`, alongside
+  and scripted-outcome save/resume behavior at CRC `f3ba8555`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -309,21 +318,22 @@ stable IDs, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-  portable packages. The rules manifest freezes 707 stable IDs, including
+portable packages. The rules manifest freezes 755 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
-services, scripts, authored events, and map interactions.
+services, sidequests, scripts, authored events, and map interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
-The current audit meets 9 of 17 primary targets, including 100 classified enemy
-records and 160 formations; every enemy appears in combat and every formation
-is reachable from a region or authored event.
+The current audit meets 10 of 17 primary targets, including 100 classified
+enemy records, 160 formations, and 26 optional sequences; every enemy appears
+in combat, every formation is reachable from a region or authored event, and
+all twelve permanent heroes have a bound character story.
 `make test-scale` reports current progress without treating incomplete scale as
 a release failure; the dashboard is also validated inside portable packages.
 The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 226
+must account for every media hash. `make test-release-clean` scans all 227
 candidate public-source files, exactly 130 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
 policy over all 153 archive entries, 120 shipped media files, and fourteen
@@ -378,8 +388,8 @@ row-rule, equipment-eligibility, action-lifecycle, and
 full-catalog enemy-AI and fixed-step cadence vectors, telemetry privacy checks,
 atomic save-boundary, storage-backed event-boundary, and event-state vectors,
 the complete party-information catalog and render audit,
-the 121-case compiler rejection corpus covering
-all 31 authored record families, 74 cross-record relations, and 16 spell
+the 125-case compiler rejection corpus covering
+all 32 authored record families, 77 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller

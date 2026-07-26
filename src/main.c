@@ -1383,6 +1383,31 @@ static int encounter_kit_test(void)
     return EXIT_SUCCESS;
 }
 
+static int character_story_test(void)
+{
+    char error[160];
+    uint32_t hash = 0u;
+    if (!game_character_story_selftest(
+            &hash, error, sizeof error)) {
+        (void)fprintf(
+            stderr, "FAIL character-story: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    if (hash != GAME_EXPECTED_CHARACTER_STORY_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL character-story hash expected=%08x actual=%08x\n",
+            GAME_EXPECTED_CHARACTER_STORY_CRC, hash);
+        return EXIT_FAILURE;
+    }
+    (void)printf(
+        "PASS character-story game=%s stories=12 roster=complete "
+        "choices=equivalent skip=equivalent optional=independent "
+        "persistence=v11 hash=%08x\n",
+        GAME_PROFILE.id, hash);
+    return EXIT_SUCCESS;
+}
+
 static int air_travel_test(void)
 {
     char error[160];
@@ -1684,7 +1709,8 @@ static void usage(const char *program)
         "--magic-contract-test | "
         "--event-state-test | --world-transform-test | "
         "--dungeon-kit-test | --town-service-test | "
-        "--encounter-kit-test | --air-travel-test | "
+        "--encounter-kit-test | --character-story-test | "
+        "--air-travel-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--cinematic-render-test FILE | "
@@ -1743,6 +1769,8 @@ int main(int argc, char **argv)
         return town_service_test();
     if (argc == 2 && strcmp(argv[1], "--encounter-kit-test") == 0)
         return encounter_kit_test();
+    if (argc == 2 && strcmp(argv[1], "--character-story-test") == 0)
+        return character_story_test();
     if (argc == 2 && strcmp(argv[1], "--air-travel-test") == 0)
         return air_travel_test();
     if (argc == 2 && strcmp(argv[1], "--party-information-test") == 0)

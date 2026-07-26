@@ -149,7 +149,33 @@
       {"id": "optional.seedvault-guard", "event": "event.seedvault-guard"},
       {"id": "optional.gale-vigil", "event": "event.gale-vigil"},
       {"id": "optional.rootglass-relay-warden", "event": "event.rootglass-relay-warden"},
-      {"id": "optional.glassfin-shoals", "event": "event.glassfin-shoals"}
+      {"id": "optional.glassfin-shoals", "event": "event.glassfin-shoals"},
+      {"id": "optional.character-arden-open-gate", "event": "event.character-arden-open-gate"},
+      {"id": "optional.character-mira-honest-forecast", "event": "event.character-mira-honest-forecast"},
+      {"id": "optional.character-sol-living-names", "event": "event.character-sol-living-names"},
+      {"id": "optional.character-tamsin-night-shift", "event": "event.character-tamsin-night-shift"},
+      {"id": "optional.character-nyra-returned-ledger", "event": "event.character-nyra-returned-ledger"},
+      {"id": "optional.character-ilex-chosen-facet", "event": "event.character-ilex-chosen-facet"},
+      {"id": "optional.character-oru-necessary-footnote", "event": "event.character-oru-necessary-footnote"},
+      {"id": "optional.character-fen-patient-crossing", "event": "event.character-fen-patient-crossing"},
+      {"id": "optional.character-kiva-landing-room", "event": "event.character-kiva-landing-room"},
+      {"id": "optional.character-rue-error-bars", "event": "event.character-rue-error-bars"},
+      {"id": "optional.character-ione-open-archive", "event": "event.character-ione-open-archive"},
+      {"id": "optional.character-edda-second-harbor", "event": "event.character-edda-second-harbor"}
+    ],
+    "character_stories": [
+      {"id": "sidequest.arden-open-gate", "member": "roster.arden", "event": "event.character-arden-open-gate", "completion": "story.character-arden-open-gate", "theme": "protection remains answerable to both banks"},
+      {"id": "sidequest.mira-honest-forecast", "member": "roster.mira", "event": "event.character-mira-honest-forecast", "completion": "story.character-mira-honest-forecast", "theme": "revision publishes the error it corrects"},
+      {"id": "sidequest.sol-living-names", "member": "roster.sol", "event": "event.character-sol-living-names", "completion": "story.character-sol-living-names", "theme": "remembrance returns names to living owners"},
+      {"id": "sidequest.tamsin-night-shift", "member": "roster.tamsin", "event": "event.character-tamsin-night-shift", "completion": "story.character-tamsin-night-shift", "theme": "maintenance and handoff complete public promises"},
+      {"id": "sidequest.nyra-returned-ledger", "member": "roster.nyra", "event": "event.character-nyra-returned-ledger", "completion": "story.character-nyra-returned-ledger", "theme": "witnesses retain the right to privacy"},
+      {"id": "sidequest.ilex-chosen-facet", "member": "roster.ilex", "event": "event.character-ilex-chosen-facet", "completion": "story.character-ilex-chosen-facet", "theme": "commitment leaves room around its chosen face"},
+      {"id": "sidequest.oru-necessary-footnote", "member": "roster.oru", "event": "event.character-oru-necessary-footnote", "completion": "story.character-oru-necessary-footnote", "theme": "scholarship intervenes when annotation is insufficient"},
+      {"id": "sidequest.fen-patient-crossing", "member": "roster.fen", "event": "event.character-fen-patient-crossing", "completion": "story.character-fen-patient-crossing", "theme": "urgent routes still listen to neighboring communities"},
+      {"id": "sidequest.kiva-landing-room", "member": "roster.kiva", "event": "event.character-kiva-landing-room", "completion": "story.character-kiva-landing-room", "theme": "a place to return is not a chain"},
+      {"id": "sidequest.rue-error-bars", "member": "roster.rue", "event": "event.character-rue-error-bars", "completion": "story.character-rue-error-bars", "theme": "uncertainty is public information rather than failure"},
+      {"id": "sidequest.ione-open-archive", "member": "roster.ione", "event": "event.character-ione-open-archive", "completion": "story.character-ione-open-archive", "theme": "confession names the author of concealment"},
+      {"id": "sidequest.edda-second-harbor", "member": "roster.edda", "event": "event.character-edda-second-harbor", "completion": "story.character-edda-second-harbor", "theme": "repair honors memory without impersonating return"}
     ]
   }
 }

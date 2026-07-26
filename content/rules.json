@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 19,
+  "contract_version": 20,
   "updated_at": "2026-07-25",
   "clock": {
     "fixed_step_hz": 60,
@@ -653,6 +653,21 @@
       "runtime_mode": "encounter-kit-test",
       "report_bytes": 128,
       "role_count": 5
+    }
+  },
+  "character_stories": {
+    "count": 12,
+    "member_scope": "all-permanent-roster-members",
+    "world": "world.manyroad",
+    "prerequisite": "story.pale-orchard-reunion",
+    "dialogue_steps": 5,
+    "choice_policy": "two-responses-shared-postcondition",
+    "optional_path": "never-required-by-critical-events",
+    "skip": "completion-flag-only",
+    "persistence": "save-v11-choice-continuation",
+    "audit": {
+      "runtime_mode": "character-story-test",
+      "report_bytes": 64
     }
   },
   "air_travel": {
@@ -1354,6 +1369,20 @@
         "service.lumen-formation",
         "service.lumen-waystone"
       ],
+      "sidequest": [
+        "sidequest.arden-open-gate",
+        "sidequest.mira-honest-forecast",
+        "sidequest.sol-living-names",
+        "sidequest.tamsin-night-shift",
+        "sidequest.nyra-returned-ledger",
+        "sidequest.ilex-chosen-facet",
+        "sidequest.oru-necessary-footnote",
+        "sidequest.fen-patient-crossing",
+        "sidequest.kiva-landing-room",
+        "sidequest.rue-error-bars",
+        "sidequest.ione-open-archive",
+        "sidequest.edda-second-harbor"
+      ],
       "script": [
         "script.overprint-awakening",
         "script.three-party-relay",
@@ -1385,7 +1414,19 @@
         "script.seedvault-guard",
         "script.gale-vigil",
         "script.rootglass-relay-warden",
-        "script.glassfin-shoals"
+        "script.glassfin-shoals",
+        "script.character-arden-open-gate",
+        "script.character-mira-honest-forecast",
+        "script.character-sol-living-names",
+        "script.character-tamsin-night-shift",
+        "script.character-nyra-returned-ledger",
+        "script.character-ilex-chosen-facet",
+        "script.character-oru-necessary-footnote",
+        "script.character-fen-patient-crossing",
+        "script.character-kiva-landing-room",
+        "script.character-rue-error-bars",
+        "script.character-ione-open-archive",
+        "script.character-edda-second-harbor"
       ],
       "event": [
         "event.ione-call",
@@ -1523,7 +1564,19 @@
         "event.lumen-formation",
         "event.lumen-waystone",
         "event.glassfin-shoals-clue",
-        "event.glassfin-shoals"
+        "event.glassfin-shoals",
+        "event.character-arden-open-gate",
+        "event.character-mira-honest-forecast",
+        "event.character-sol-living-names",
+        "event.character-tamsin-night-shift",
+        "event.character-nyra-returned-ledger",
+        "event.character-ilex-chosen-facet",
+        "event.character-oru-necessary-footnote",
+        "event.character-fen-patient-crossing",
+        "event.character-kiva-landing-room",
+        "event.character-rue-error-bars",
+        "event.character-ione-open-archive",
+        "event.character-edda-second-harbor"
       ],
       "story_flag": [
         "story.ione-call",
@@ -1603,7 +1656,19 @@
         "shortcut.rootglass-relay-return",
         "boss.rootglass-relay-warden",
         "quest.glassfin-shoals-heard",
-        "boss.bellray-heart"
+        "boss.bellray-heart",
+        "story.character-arden-open-gate",
+        "story.character-mira-honest-forecast",
+        "story.character-sol-living-names",
+        "story.character-tamsin-night-shift",
+        "story.character-nyra-returned-ledger",
+        "story.character-ilex-chosen-facet",
+        "story.character-oru-necessary-footnote",
+        "story.character-fen-patient-crossing",
+        "story.character-kiva-landing-room",
+        "story.character-rue-error-bars",
+        "story.character-ione-open-archive",
+        "story.character-edda-second-harbor"
       ]
     },
     "legacy_index_bindings": {

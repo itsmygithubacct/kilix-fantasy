@@ -19,7 +19,7 @@ assert SPEC is not None and SPEC.loader is not None
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
-EXPECTED_CRC = 0x90B01AC3
+EXPECTED_CRC = 0x2124A659
 
 
 class CompilerNegativeCorpusTests(unittest.TestCase):
@@ -31,11 +31,11 @@ class CompilerNegativeCorpusTests(unittest.TestCase):
         first = VALIDATOR.validate_corpus(CORPUS)
         second = VALIDATOR.validate_corpus(CORPUS)
         self.assertEqual(first, second)
-        self.assertEqual(first.cases, 121)
-        self.assertEqual(first.records, 31)
-        self.assertEqual(first.relations, 74)
+        self.assertEqual(first.cases, 125)
+        self.assertEqual(first.records, 32)
+        self.assertEqual(first.relations, 77)
         self.assertEqual(first.spell_fields, 16)
-        self.assertEqual(first.campaign_cases, 113)
+        self.assertEqual(first.campaign_cases, 117)
         self.assertEqual(first.cinematic_cases, 8)
         self.assertEqual(first.crc32, EXPECTED_CRC)
 
