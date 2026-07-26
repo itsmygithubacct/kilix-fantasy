@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 32,
+  "contract_version": 33,
   "updated_at": "2026-07-26",
   "clock": {
     "fixed_step_hz": 60,
@@ -527,7 +527,8 @@
       "form",
       "branch-flag",
       "wager",
-      "inspect"
+      "inspect",
+      "party-flex"
     ],
     "local_variable_count": 4,
     "continuation_step_limit": 32,
@@ -1122,9 +1123,37 @@
     "convergence": "durable-story-state-and-single-ending",
     "postgame": "explorable-manyroad",
     "persistence": "byte-stable-save-v12",
+    "endgame_party_viability": {
+      "roster_sizes": [10, 11, 12],
+      "optional_recruits": [
+        "roster.ilex",
+        "roster.oru"
+      ],
+      "availability_states": [
+        "unrecruited",
+        "unavailable",
+        "injured"
+      ],
+      "party_size": {
+        "minimum": 3,
+        "maximum": 4
+      },
+      "profiles": 5,
+      "distinct_final_parties": 5,
+      "required_roles": [
+        "physical",
+        "magical",
+        "recovery",
+        "support"
+      ],
+      "battle": "authored-last-atlas-confrontation",
+      "resolution": "runtime-atb-autopilot-no-hp-injection",
+      "prebattle_persistence": "byte-stable-save-v12",
+      "postgame": "available-roster-reunited-unavailable-state-preserved"
+    },
     "audit": {
       "runtime_mode": "campaign-route-test",
-      "report_bytes": 128
+      "report_bytes": 256
     }
   },
   "field_guide": {
@@ -2107,7 +2136,9 @@
         "script.character-kiva-landing-room",
         "script.character-rue-error-bars",
         "script.character-ione-open-archive",
-        "script.character-edda-second-harbor"
+        "script.character-edda-second-harbor",
+        "script.recruit-ilex",
+        "script.recruit-oru"
       ],
       "event": [
         "event.ione-call",
@@ -2357,7 +2388,9 @@
         "event.interior-orchard-graft-house",
         "event.interior-bellweather-clapper-loft",
         "event.interior-emberstep-cooling-gallery",
-        "event.interior-atlas-authority-leaf-cell"
+        "event.interior-atlas-authority-leaf-cell",
+        "event.recruit-ilex",
+        "event.recruit-oru"
       ],
       "lead": [
         "lead.ione-call",

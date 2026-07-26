@@ -191,8 +191,8 @@ compatibility with earlier version-12 saves, and appended learning progress
 through bit 31.
 
 `test_event_state_contract.py` runs the authored event-state matrix twice
-against CRC `ba8ecbd1`. It freezes all eight condition families, six inspection
-kinds, all 30 event operations, stable boss-completion binding, four local
+against CRC `a52be7a6`. It freezes all eight condition families, six inspection
+kinds, all 31 event operations, stable boss-completion binding, four local
 variables, and exact version-12 continuation of inventory, party ownership,
 roster lifecycle, boss, world, objective, and event-local state.
 
@@ -211,7 +211,7 @@ music/effects/ambience ducking; both timed transients; and save-version-12
 restoration through the same state-derived routing used by the live runtime.
 
 `test_interiors.py` walks the complete physical minor-interior catalog twice
-against CRC `9acf75fe`. Its 96-byte report covers all 80 maps and 240 world
+against CRC `74d6176b`. Its 96-byte report covers all 80 maps and 240 world
 variants, all 160 paired cross-zone routes, the exact 30 shop, 11 service,
 six treasure, and 33 story role distribution, representative role execution,
 treasure idempotence, and byte-identical version-12 continuation. The campaign
@@ -228,7 +228,7 @@ separately freeze template role coverage, binding integrity, interaction
 reachability, and destination safety.
 
 `test_town_services.py` runs the Lumen town/service audit twice against CRC
-`a6d572ee`. Its 144-byte report binds all five authored roles, all 30
+`ef67b625`. Its 144-byte report binds all five authored roles, all 30
 world-specific inventories, their 30 physical interior counters, the complete
 ten-hub/three-world coverage matrix, and all 239 uniquely partitioned
 listings. It rejects the
@@ -239,7 +239,7 @@ protection, exact equipment previews, paid recovery, information, waystone
 recovery, and byte-identical version-12 shop-mode and cursor persistence.
 
 `test_encounter_kits.py` runs the Glassfin Shoals audit twice against CRC
-`fb1bfdc7`. Its 128-byte report freezes all five encounter roles and formation
+`86c65d79`. Its 128-byte report freezes all five encounter roles and formation
 families, exact region and event bindings, clue gating, optional-path
 independence, full/skip reward convergence, resumable boss continuation,
 checkpoint recovery, and all 100 explicit packaged enemy-atlas mappings.
@@ -252,7 +252,7 @@ one resumable story binding apiece, runtime setup and victory, and
 byte-identical version-12 continuation through the final encounter.
 
 `test_character_stories.py` runs the permanent-roster story audit twice
-against CRC `333eeb09`. Its 64-byte report covers all twelve member, event,
+against CRC `2d16c908`. Its 64-byte report covers all twelve member, event,
 completion, and secondary-art bindings; exact-position discoverability;
 prerequisite rejection; pre-completion art rejection; both response branches;
 full/skip convergence; completed-scene idempotence; post-completion battle
@@ -286,12 +286,12 @@ row-independent magic, incoming physical protection, front/back target
 eligibility, front-row cover eligibility, back-attack pressure, and both
 formation-screen and in-battle row changes.
 
-The Phase 5 fixture executes all 30 event operations, saves during a timed
+The Phase 5 fixture executes all 31 event operations, saves during a timed
 camera move, scripted cinematic, party-selection service, and scripted battle,
 compares full and skipped postconditions, switches and reunites all three parties, transforms
 the world twice, exercises every service role, and boards, traverses, and lands
 all four vehicles. `test_world_graph.py` independently proves all 291
-world/zone variants, 248 events, 168 map interactions, four authored air
+world/zone variants, 250 events, 168 map interactions, four authored air
 destinations, one air-accessible optional event, 32 encounter regions, every
 recovery route, all three ending eligibility paths, and postgame reachability
 from authored data; its negative cases reject a stranded traversal role,
@@ -308,7 +308,7 @@ in-process fixture also proves that telemetry resets across a save/load
 session boundary.
 
 `test_special_sequences.py` replays five special-sequence families twice
-against CRC `d427adc5`. The in-process fixture rejects an underfunded Open
+against CRC `80a0543f`. The in-process fixture rejects an underfunded Open
 Ledger stake, proves skip settles the exact net prize once, keeps three
 spectators off the solo timeline, resumes protected-target and timed-survival
 objectives through saves, switches and restores an authored scenario party,
@@ -326,15 +326,19 @@ the dedicated ability browser, battle-settings panel, and Field Guide. It also v
 rejects malformed mappings or mappings that remove essential navigation.
 
 `test_campaign_routes.py` runs five Phase 6 route fixtures twice against CRC
-`20db2d18`. They traverse the authored Wyrm aftermath, Lantern Cut,
+`835da8b9`. They traverse the authored Wyrm aftermath, Lantern Cut,
 Open Margin, Census, missing-name, Quoin, Census Seal, Overprint, three
 order-independent scenarios, Pale Orchard reunion, settlement covenants, Last
 Atlas mechanisms, confrontation, and postgame as minimum-active-party,
 ordinary-formation, alternate-party/choice, completionist, and
-major-world-state profiles. They use real battles and all eleven cinematics,
-round-trip saves at five campaign boundaries per profile, cover all three
-persistent worlds and endings, and require identical durable story state where
-routes converge plus exactly one eligible ending.
+major-world-state profiles. They cover 10-, 11-, and 12-member rosters,
+optional absences, injuries, temporary unavailability, and three-member split
+parties. Five distinct formations each retain physical, magical, recovery, and
+support capabilities, round-trip a version-12 prebattle save, and defeat the
+authored final encounter through ordinary deterministic ATB actions without
+overriding enemy health. The 256-byte trace also binds action histories, five
+campaign saves per profile, all eleven cinematics, all three persistent worlds
+and endings, convergent durable story state, and exactly one eligible ending.
 The same module runs the Field Guide audit twice against CRC `16269890`.
 It freezes four controller-accessible pages, all 45 authored lead bindings,
 early and late non-linear branches, six-covenant progress, completed-route

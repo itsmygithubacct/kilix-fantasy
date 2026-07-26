@@ -4,7 +4,7 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-13 schema requires:
+The version-14 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
@@ -79,7 +79,9 @@ The version-13 schema requires:
 - finite event programs with atomic, balance-checked wager operations,
   skip-safe durable postconditions, and bounded inspection of inventory,
   party ownership, roster lifecycle, stable boss completion, world variant,
-  and objective progress into four local variables; and
+  and objective progress into four local variables; flexible party operations
+  may substitute one stable optional recruit or leave a scenario slot open
+  while retaining a three-member minimum; and
 - one-to-256 shop entries granting exactly one in-range item stack or gear
   unlock.
 
@@ -122,7 +124,7 @@ reusable dungeon, town, and encounter-kit bindings, the twelve-story
 permanent-roster and secondary-art contract,
 the four-page Field Guide, non-linear lead visibility, scan-gated bestiary
 privacy, discovered tutorial policy,
-all eight event condition families, six state inspection kinds, 30 operations,
+all eight event condition families, six state inspection kinds, 31 operations,
 stable content IDs, legacy index bindings, and the versioned save envelope
 before the larger runtime systems consume them. Run `make test-profiles` after
 changing either contract, campaign index order, or save constants.

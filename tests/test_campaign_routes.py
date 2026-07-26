@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "20db2d18"
+EXPECTED_CRC = "835da8b9"
 EXPECTED_FIELD_GUIDE_CRC = "16269890"
 
 
@@ -31,7 +31,8 @@ class CampaignRouteTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS campaign-route game=kilix-fantasy profiles=5 worlds=3 "
-            "endings=3 saves=25 convergence=durable-v12 "
+            "endings=3 saves=25 finale-trials=5 rosters=10/11/12 "
+            "parties=3-4 availability=covered convergence=durable-v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

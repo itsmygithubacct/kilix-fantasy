@@ -63,8 +63,8 @@ COLLECTION_COUNTS = {
     "region": 32,
     "service": 41,
     "sidequest": 12,
-    "script": 43,
-    "event": 248,
+    "script": 45,
+    "event": 250,
     "story_flag": 96,
     "lead": 45,
     "tutorial": 12,
@@ -320,7 +320,7 @@ EVENT_OPERATION_TYPES = [
     "roster", "camera", "wait", "audio", "effect", "flag", "variable",
     "goods", "money", "battle", "transition", "vehicle", "branch", "service",
     "world", "party-switch", "checkpoint", "end", "objective", "cinematic",
-    "form", "branch-flag", "wager", "inspect",
+    "form", "branch-flag", "wager", "inspect", "party-flex",
 ]
 SAVE_BOUNDARIES = [
     "world", "encounter", "dialogue", "shop", "equipment-menu",
@@ -695,8 +695,8 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 13,
-            "campaign schema version must be 13")
+    require(campaign.get("schema_version") == 14,
+            "campaign schema version must be 14")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
@@ -909,8 +909,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 32,
-            "rules contract version must be 32")
+    require(document["contract_version"] == 33,
+            "rules contract version must be 33")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -3334,7 +3334,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "ordered_scenarios_per_profile",
             "ordered_mechanisms_per_profile",
             "save_roundtrips_per_profile", "execution", "convergence",
-            "postgame", "persistence", "audit",
+            "postgame", "persistence", "endgame_party_viability", "audit",
         },
         "campaign route contract",
     )
@@ -3368,9 +3368,30 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "campaign route execution policy differs",
     )
     require(
+        routes["endgame_party_viability"] == {
+            "roster_sizes": [10, 11, 12],
+            "optional_recruits": ["roster.ilex", "roster.oru"],
+            "availability_states": [
+                "unrecruited", "unavailable", "injured",
+            ],
+            "party_size": {"minimum": 3, "maximum": 4},
+            "profiles": 5,
+            "distinct_final_parties": 5,
+            "required_roles": [
+                "physical", "magical", "recovery", "support",
+            ],
+            "battle": "authored-last-atlas-confrontation",
+            "resolution": "runtime-atb-autopilot-no-hp-injection",
+            "prebattle_persistence": "byte-stable-save-v12",
+            "postgame":
+                "available-roster-reunited-unavailable-state-preserved",
+        },
+        "campaign route endgame party viability differs",
+    )
+    require(
         routes["audit"] == {
             "runtime_mode": "campaign-route-test",
-            "report_bytes": 128,
+            "report_bytes": 256,
         },
         "campaign route audit differs",
     )
@@ -3400,6 +3421,9 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 for token in (
                     "test_phase6_story_profile(",
                     "test_story_route_checkpoint(",
+                    "test_prepare_finale_party(",
+                    "test_finish_encounter_with_autopilot(",
+                    "game_party_assign_flexible(",
                     "game_campaign_route_selftest(",
                 )
             ),

@@ -1,5 +1,5 @@
 {
-  "schema_version": 13,
+  "schema_version": 14,
   "campaign_id": "kilix-fantasy-crystal-road",
   "story_flags": [
     "story.ione-call",
@@ -15071,21 +15071,13 @@
     {
       "id": "script.missing-names",
       "program": [
-        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: The omitted households form a route. Someone selected every absence."},
-        {"op": "roster", "args": [5, 1, 0], "text": ""},
-        {"op": "flag", "args": [0, "recruit.ilex", 0], "text": ""},
-        {"op": "roster", "args": [6, 1, 0], "text": ""},
-        {"op": "flag", "args": [0, "recruit.oru", 0], "text": ""},
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: The omitted households form a route. Ask again here if you want my facet on the road."},
         {"op": "objective", "args": [16, 0, 0], "text": "Objective: stop the route crisis before Quoin seals the Census Engine."},
-        {"op": "dialogue", "args": [6, 1, 0], "text": "Oru: A public record needs witnesses at its margins. We are coming."},
+        {"op": "dialogue", "args": [6, 1, 0], "text": "Oru: A public record needs witnesses. Find me at the Archive sigil if you want my notes."},
         {"op": "goods", "args": [0, 76, 1], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [
-        {"op": "roster", "args": [5, 1, 0], "text": ""},
-        {"op": "flag", "args": [0, "recruit.ilex", 0], "text": ""},
-        {"op": "roster", "args": [6, 1, 0], "text": ""},
-        {"op": "flag", "args": [0, "recruit.oru", 0], "text": ""},
         {"op": "objective", "args": [16, 0, 0], "text": "Objective: stop the route crisis before Quoin seals the Census Engine."},
         {"op": "goods", "args": [0, 76, 1], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
@@ -15140,7 +15132,7 @@
         {"op": "party", "args": [2, 1, 0], "text": ""},
         {"op": "party", "args": [11, 1, 1], "text": ""},
         {"op": "party", "args": [4, 1, 2], "text": ""},
-        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party-flex", "args": [6, 1, 3], "text": "roster.ilex"},
         {"op": "party", "args": [1, 2, 0], "text": ""},
         {"op": "party", "args": [8, 2, 1], "text": ""},
         {"op": "party", "args": [9, 2, 2], "text": ""},
@@ -15159,7 +15151,7 @@
         {"op": "party", "args": [2, 1, 0], "text": ""},
         {"op": "party", "args": [11, 1, 1], "text": ""},
         {"op": "party", "args": [4, 1, 2], "text": ""},
-        {"op": "party", "args": [6, 1, 3], "text": ""},
+        {"op": "party-flex", "args": [6, 1, 3], "text": "roster.ilex"},
         {"op": "party", "args": [1, 2, 0], "text": ""},
         {"op": "party", "args": [8, 2, 1], "text": ""},
         {"op": "party", "args": [9, 2, 2], "text": ""},
@@ -15255,7 +15247,8 @@
         {"op": "party", "args": [2, 0, -1], "text": ""},
         {"op": "party", "args": [11, 0, -1], "text": ""},
         {"op": "party", "args": [4, 0, -1], "text": ""},
-        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [5, 0, -1], "text": ""},
         {"op": "party", "args": [1, 0, -1], "text": ""},
         {"op": "party", "args": [8, 0, -1], "text": ""},
         {"op": "party", "args": [9, 0, -1], "text": ""},
@@ -15273,7 +15266,8 @@
         {"op": "party", "args": [2, 0, -1], "text": ""},
         {"op": "party", "args": [11, 0, -1], "text": ""},
         {"op": "party", "args": [4, 0, -1], "text": ""},
-        {"op": "party", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [5, 0, -1], "text": ""},
         {"op": "party", "args": [1, 0, -1], "text": ""},
         {"op": "party", "args": [8, 0, -1], "text": ""},
         {"op": "party", "args": [9, 0, -1], "text": ""},
@@ -15290,27 +15284,27 @@
       "id": "script.last-atlas-opening",
       "program": [
         {"op": "dialogue", "args": [10, 0, 0], "text": "Ione: Six covenants grant a visit, never permanent authority."},
-        {"op": "party", "args": [2, 1, 0], "text": ""},
-        {"op": "party", "args": [11, 1, 1], "text": ""},
-        {"op": "party", "args": [4, 1, 2], "text": ""},
-        {"op": "party", "args": [6, 1, 3], "text": ""},
-        {"op": "party", "args": [1, 2, 0], "text": ""},
-        {"op": "party", "args": [8, 2, 1], "text": ""},
-        {"op": "party", "args": [9, 2, 2], "text": ""},
-        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "party-flex", "args": [2, 1, 0], "text": ""},
+        {"op": "party-flex", "args": [11, 1, 1], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [4, 1, 2], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [6, 1, 3], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [1, 2, 0], "text": ""},
+        {"op": "party-flex", "args": [8, 2, 1], "text": ""},
+        {"op": "party-flex", "args": [9, 2, 2], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [10, 2, 3], "text": ""},
         {"op": "objective", "args": [26, 0, 0], "text": "Objective: disable the Needle, Measure, and Seal mechanisms."},
         {"op": "goods", "args": [0, 79, 1], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [
-        {"op": "party", "args": [2, 1, 0], "text": ""},
-        {"op": "party", "args": [11, 1, 1], "text": ""},
-        {"op": "party", "args": [4, 1, 2], "text": ""},
-        {"op": "party", "args": [6, 1, 3], "text": ""},
-        {"op": "party", "args": [1, 2, 0], "text": ""},
-        {"op": "party", "args": [8, 2, 1], "text": ""},
-        {"op": "party", "args": [9, 2, 2], "text": ""},
-        {"op": "party", "args": [10, 2, 3], "text": ""},
+        {"op": "party-flex", "args": [2, 1, 0], "text": ""},
+        {"op": "party-flex", "args": [11, 1, 1], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [4, 1, 2], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [6, 1, 3], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [1, 2, 0], "text": ""},
+        {"op": "party-flex", "args": [8, 2, 1], "text": ""},
+        {"op": "party-flex", "args": [9, 2, 2], "text": "roster.ilex"},
+        {"op": "party-flex", "args": [10, 2, 3], "text": ""},
         {"op": "objective", "args": [26, 0, 0], "text": "Objective: disable the Needle, Measure, and Seal mechanisms."},
         {"op": "goods", "args": [0, 79, 1], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
@@ -15398,14 +15392,15 @@
         {"op": "flag", "args": [0, "ending.living-atlas", 0], "text": ""},
         {"op": "branch-flag", "args": [1, "ending.living-atlas", 11], "text": ""},
         {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lumen-crossroads-ending"},
-        {"op": "party", "args": [2, 0, -1], "text": ""},
-        {"op": "party", "args": [11, 0, -1], "text": ""},
-        {"op": "party", "args": [4, 0, -1], "text": ""},
-        {"op": "party", "args": [6, 0, -1], "text": ""},
-        {"op": "party", "args": [1, 0, -1], "text": ""},
-        {"op": "party", "args": [8, 0, -1], "text": ""},
-        {"op": "party", "args": [9, 0, -1], "text": ""},
-        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [2, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [11, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [4, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [5, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [1, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [8, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [9, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [10, 0, -1], "text": ""},
         {"op": "world", "args": [2, 1, 513], "text": ""},
         {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
         {"op": "objective", "args": [99, 0, 0], "text": "The road remains open. Explore the Manyroad and review the Chronicle."},
@@ -15422,14 +15417,15 @@
         {"op": "flag", "args": [0, "ending.living-atlas", 0], "text": ""},
         {"op": "branch-flag", "args": [1, "ending.living-atlas", 9], "text": ""},
         {"op": "cinematic", "args": [0, 0, 0], "text": "cin.lumen-crossroads-ending"},
-        {"op": "party", "args": [2, 0, -1], "text": ""},
-        {"op": "party", "args": [11, 0, -1], "text": ""},
-        {"op": "party", "args": [4, 0, -1], "text": ""},
-        {"op": "party", "args": [6, 0, -1], "text": ""},
-        {"op": "party", "args": [1, 0, -1], "text": ""},
-        {"op": "party", "args": [8, 0, -1], "text": ""},
-        {"op": "party", "args": [9, 0, -1], "text": ""},
-        {"op": "party", "args": [10, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [2, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [11, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [4, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [6, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [5, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [1, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [8, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [9, 0, -1], "text": ""},
+        {"op": "party-flex", "args": [10, 0, -1], "text": ""},
         {"op": "world", "args": [2, 1, 513], "text": ""},
         {"op": "checkpoint", "args": [1, 0, 0], "text": ""},
         {"op": "objective", "args": [99, 0, 0], "text": "The road remains open. Explore the Manyroad and review the Chronicle."},
@@ -15728,6 +15724,30 @@
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ],
       "skip": [
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.recruit-ilex",
+      "program": [
+        {"op": "dialogue", "args": [5, 0, 0], "text": "Ilex: I will cut no official face. I will travel beside the names and let each facet answer."},
+        {"op": "roster", "args": [5, 1, 0], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [5, 1, 0], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ]
+    },
+    {
+      "id": "script.recruit-oru",
+      "program": [
+        {"op": "dialogue", "args": [6, 0, 0], "text": "Oru: Observation has reached its limit. I will join before another note becomes a grave."},
+        {"op": "roster", "args": [6, 1, 0], "text": ""},
+        {"op": "end", "args": [0, 0, 0], "text": ""}
+      ],
+      "skip": [
+        {"op": "roster", "args": [6, 1, 0], "text": ""},
         {"op": "end", "args": [0, 0, 0], "text": ""}
       ]
     }
@@ -21899,6 +21919,59 @@
         "A single brass leaf once authorized the Atlas to speak for every road.",
         "Now it rests behind glass with the key hanging outside.",
         "The label asks who benefits whenever one answer claims to be final."
+      ]
+    },
+    {
+      "id": "event.recruit-ilex",
+      "zone": 9,
+      "x": 14,
+      "y": 5,
+      "kind": "script",
+      "worlds": [
+        "world.crowned",
+        "world.overprint",
+        "world.manyroad"
+      ],
+      "arg": 0,
+      "flag": "recruit.ilex",
+      "requires": [
+        "story.missing-names-disclosed"
+      ],
+      "forbids": [],
+      "next_zone": -1,
+      "next_x": 0,
+      "next_y": 0,
+      "script": "script.recruit-ilex",
+      "lines": [
+        "Ilex waits beside the restored names, ready to join if asked.",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "event.recruit-oru",
+      "zone": 3,
+      "x": 5,
+      "y": 4,
+      "kind": "script",
+      "worlds": [
+        "world.overprint",
+        "world.manyroad"
+      ],
+      "arg": 0,
+      "flag": "recruit.oru",
+      "requires": [
+        "story.missing-names-disclosed"
+      ],
+      "forbids": [],
+      "next_zone": -1,
+      "next_x": 0,
+      "next_y": 0,
+      "script": "script.recruit-oru",
+      "lines": [
+        "Oru closes the observation ledger and offers to travel.",
+        "",
+        ""
       ]
     }
   ],

@@ -352,8 +352,15 @@ static int encounter_party_limit(const game_state *game)
 bool game_party_member_participates(
     const game_state *game, int index)
 {
-    return game && index >= 0 &&
-           index < encounter_party_limit(game);
+    const fantasy_party_member *member;
+    if (!game || index < 0 ||
+        index >= encounter_party_limit(game))
+        return false;
+    member = &game->party[index];
+    return member->party_owner == game->active_party_group &&
+           member->party_slot == index &&
+           (member->condition == FANTASY_ROSTER_READY ||
+            member->condition == FANTASY_ROSTER_GUEST);
 }
 
 static bool battle_setting_enabled(
@@ -1595,7 +1602,8 @@ bool game_roster_set_condition(game_state *game, int roster_id,
              reserve < FANTASY_ROSTER_COUNT; ++reserve) {
             fantasy_party_member *replacement = &game->party[reserve];
             if (replacement->party_owner == game->active_party_group &&
-                replacement->condition == FANTASY_ROSTER_READY &&
+                (replacement->condition == FANTASY_ROSTER_READY ||
+                 replacement->condition == FANTASY_ROSTER_GUEST) &&
                 roster_member_can_battle(replacement) &&
                 game_formation_assign(game, position,
                                       replacement->roster_id))
@@ -1668,7 +1676,8 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
             fantasy_party_member *replacement = &game->party[reserve];
             if (replacement->party_owner ==
                     game->active_party_group &&
-                replacement->condition == FANTASY_ROSTER_READY &&
+                (replacement->condition == FANTASY_ROSTER_READY ||
+                 replacement->condition == FANTASY_ROSTER_GUEST) &&
                 roster_member_can_battle(replacement) &&
                 game_formation_assign(
                     game, position, replacement->roster_id))
@@ -1687,6 +1696,55 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
              member->condition == FANTASY_ROSTER_SEPARATED)
         member->condition = FANTASY_ROSTER_READY;
     return true;
+}
+
+static int roster_id_from_stable_id(const char *id)
+{
+    int roster_id;
+    if (!id || id[0] == '\0') return -1;
+    for (roster_id = 0; roster_id < FANTASY_ROSTER_COUNT; ++roster_id)
+        if (strcmp(FANTASY_ROSTER_DATA[roster_id].id, id) == 0)
+            return roster_id;
+    return -1;
+}
+
+static bool game_party_assign_flexible(
+    game_state *game, int roster_id, int party_group, int party_slot,
+    const char *fallback_id)
+{
+    fantasy_party_member *member;
+    int fallback;
+    if (!game || roster_id < 0 || roster_id >= FANTASY_ROSTER_COUNT ||
+        party_group < 0 || party_group >= FANTASY_PARTY_GROUP_COUNT ||
+        party_slot < -1 || party_slot >= FANTASY_PARTY_COUNT)
+        return false;
+    if (party_slot >= 0)
+        game->party_minimum[party_group] =
+            minimum_int(
+                game->party_minimum[party_group],
+                FANTASY_PARTY_COUNT - 1);
+    member = game_roster_member_mut(game, roster_id);
+    if (member && roster_condition_can_form(member->condition) &&
+        roster_member_can_battle(member)) {
+        if (party_slot < 0 &&
+            member->party_owner == party_group &&
+            roster_position(game, roster_id) < FANTASY_PARTY_COUNT)
+            return true;
+        return game_party_assign_owner(
+            game, roster_id, party_group, party_slot);
+    }
+    fallback = roster_id_from_stable_id(fallback_id);
+    if (fallback < 0) return !fallback_id || fallback_id[0] == '\0';
+    member = game_roster_member_mut(game, fallback);
+    if (!member || !roster_condition_can_form(member->condition) ||
+        !roster_member_can_battle(member))
+        return true;
+    if (party_slot < 0 &&
+        member->party_owner == party_group &&
+        roster_position(game, fallback) < FANTASY_PARTY_COUNT)
+        return true;
+    return game_party_assign_owner(
+        game, fallback, party_group, party_slot);
 }
 
 bool game_switch_party_group(game_state *game, int party_group)
@@ -1743,6 +1801,7 @@ bool game_switch_party_group(game_state *game, int party_group)
                 game->active_party_group)
             game->party[index].condition = FANTASY_ROSTER_SEPARATED;
     for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        if (roster_ids[slot] < 0) continue;
         int position = roster_position(game, roster_ids[slot]);
         if (position < 0) return false;
         swap_roster_positions(game, slot, position);
@@ -10618,6 +10677,10 @@ static bool apply_event_operation(
     case FANTASY_EVENT_OP_PARTY:
         return game_party_assign_owner(
             game, instruction->a, instruction->b, instruction->c);
+    case FANTASY_EVENT_OP_PARTY_FLEX:
+        return game_party_assign_flexible(
+            game, instruction->a, instruction->b, instruction->c,
+            instruction->text);
     case FANTASY_EVENT_OP_ROSTER:
         return game_roster_set_condition(
             game, instruction->a,
@@ -14558,8 +14621,8 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
               (member->party_owner < 0 ||
                member->party_owner == game->active_party_group)) ||
              (index < FANTASY_PARTY_COUNT &&
-              (member->party_owner != game->active_party_group ||
-               member->party_slot != index ||
+              member->party_owner == game->active_party_group &&
+              (member->party_slot != index ||
                (member->condition != FANTASY_ROSTER_READY &&
                 member->condition != FANTASY_ROSTER_GUEST))) ||
              (index >= FANTASY_PARTY_COUNT &&
@@ -19612,6 +19675,7 @@ static bool test_phase3_roster_and_formation(char *error, size_t error_size)
 static bool test_phase3_multi_party(char *error, size_t error_size)
 {
     game_state game;
+    game_state battle;
     game_state restored;
     fantasy_party_member *nyra;
     uint8_t payload[GAME_SAVE_BYTES];
@@ -19626,13 +19690,15 @@ static bool test_phase3_multi_party(char *error, size_t error_size)
             return fail_test(error, error_size,
                              "multi-party recruitment failed");
     for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
-        if (!game_party_assign_owner(
-                &game, FANTASY_ROSTER_NYRA + slot, 1, slot) ||
+        if ((slot < FANTASY_PARTY_COUNT - 1 &&
+             !game_party_assign_owner(
+                 &game, FANTASY_ROSTER_NYRA + slot, 1, slot)) ||
             !game_party_assign_owner(
                 &game, FANTASY_ROSTER_KIVA + slot, 2, slot))
             return fail_test(error, error_size,
                              "multi-party ownership assignment failed");
     }
+    game.party_minimum[1] = FANTASY_PARTY_COUNT - 1;
     game.party_required[1] =
         UINT32_C(1) << FANTASY_ROSTER_NYRA;
     game.party_required[2] =
@@ -19645,10 +19711,24 @@ static bool test_phase3_multi_party(char *error, size_t error_size)
     if (!game_switch_party_group(&game, 1))
         return fail_test(error, error_size,
                          "first scenario party did not activate");
-    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot)
+    for (slot = 0; slot < FANTASY_PARTY_COUNT - 1; ++slot)
         if (game.party[slot].roster_id != FANTASY_ROSTER_NYRA + slot)
             return fail_test(error, error_size,
                              "scenario party order is unstable");
+    if (game_party_member_participates(
+            &game, FANTASY_PARTY_COUNT - 1))
+        return fail_test(error, error_size,
+                         "stored fourth member joined three-member party");
+    battle = game;
+    if (game_begin_encounter_id(&battle, 0) != GAME_EVENT_ENCOUNTER ||
+        battle.party_atb[FANTASY_PARTY_COUNT - 1].phase !=
+            FANTASY_ATB_REMOVED ||
+        !game_party_member_participates(&battle, 0) ||
+        !game_party_member_participates(&battle, 1) ||
+        !game_party_member_participates(&battle, 2) ||
+        !game_validate(&battle, NULL, 0u))
+        return fail_test(error, error_size,
+                         "three-member battle participation is invalid");
     if (game_roster_state(&game, FANTASY_ROSTER_NYRA) !=
             FANTASY_ROSTER_STATE_ACTIVE ||
         game_roster_state(&game, FANTASY_ROSTER_ARDEN) !=
@@ -21429,6 +21509,92 @@ static bool test_finish_encounter_immediately(game_state *game, int limit)
            game->mode != GAME_MODE_ENCOUNTER;
 }
 
+enum {
+    TEST_NATURAL_BATTLE_TRACE_BYTES = 4096,
+    TEST_NATURAL_BATTLE_TICK_LIMIT = 100000
+};
+
+typedef struct test_natural_battle_result {
+    uint32_t actions;
+    uint32_t ticks;
+    uint32_t trace_crc;
+} test_natural_battle_result;
+
+static bool test_record_natural_battle_action(
+    const game_state *game,
+    uint8_t trace[TEST_NATURAL_BATTLE_TRACE_BYTES],
+    size_t *offset, uint32_t *actions)
+{
+    const fantasy_battle_action *action;
+    const fantasy_party_member *member;
+    uint32_t action_code;
+    if (!game || !trace || !offset || !actions ||
+        !game->battle_action.active ||
+        game->battle_action.side != FANTASY_ACTOR_PARTY ||
+        game->battle_action.actor < 0 ||
+        game->battle_action.actor >= FANTASY_PARTY_COUNT ||
+        *offset + 16u > TEST_NATURAL_BATTLE_TRACE_BYTES)
+        return false;
+    action = &game->battle_action;
+    member = &game->party[action->actor];
+    action_code =
+        (uint32_t)member->roster_id |
+        (uint32_t)action->command << 8u |
+        (uint32_t)(action->spell + 1) << 16u |
+        (uint32_t)(action->unique_command + 1) << 24u;
+    put_u32(trace + *offset, game->atb_tick);
+    put_u32(trace + *offset + 4u, action_code);
+    put_u32(trace + *offset + 8u, action->target_enemy_id);
+    put_u32(trace + *offset + 12u, action->target_party_id);
+    *offset += 16u;
+    (*actions)++;
+    return true;
+}
+
+static bool test_finish_encounter_with_autopilot(
+    game_state *game, int expected_encounter,
+    test_natural_battle_result *result)
+{
+    uint8_t trace[TEST_NATURAL_BATTLE_TRACE_BYTES] = {0};
+    uint32_t victories;
+    uint32_t defeats;
+    size_t trace_offset = 0u;
+    uint32_t actions = 0u;
+    uint32_t ticks = 0u;
+    if (!game || !result || game->mode != GAME_MODE_ENCOUNTER ||
+        game->encounter_id != expected_encounter)
+        return false;
+    victories = game->telemetry.victories;
+    defeats = game->telemetry.defeats;
+    while (game->mode == GAME_MODE_ENCOUNTER &&
+           ticks < TEST_NATURAL_BATTLE_TICK_LIMIT) {
+        bool action_was_active = game->battle_action.active;
+        game_autopilot(game);
+        if (!action_was_active && game->battle_action.active &&
+            game->battle_action.side == FANTASY_ACTOR_PARTY &&
+            !test_record_natural_battle_action(
+                game, trace, &trace_offset, &actions))
+            return false;
+        action_was_active = game->battle_action.active;
+        game_update(game);
+        if (!action_was_active && game->battle_action.active &&
+            game->battle_action.side == FANTASY_ACTOR_PARTY &&
+            !test_record_natural_battle_action(
+                game, trace, &trace_offset, &actions))
+            return false;
+        ticks++;
+    }
+    if (game->mode == GAME_MODE_ENCOUNTER ||
+        game->telemetry.victories != victories + 1u ||
+        game->telemetry.defeats != defeats || actions == 0u)
+        return false;
+    result->actions = actions;
+    result->ticks = ticks;
+    result->trace_crc =
+        kilixstate_crc32(trace, trace_offset);
+    return true;
+}
+
 static bool test_run_plain_event_id(game_state *game, const char *id)
 {
     const fantasy_event_data *event;
@@ -21460,12 +21626,14 @@ static bool test_run_plain_event_id(game_state *game, const char *id)
            game_validate(game, NULL, 0u);
 }
 
-static bool test_run_script_event_id(
-    game_state *game, const char *id, bool skip, bool choose_second)
+static bool test_run_script_event_id_with_battle(
+    game_state *game, const char *id, bool skip, bool choose_second,
+    int natural_encounter, test_natural_battle_result *natural_result)
 {
     const fantasy_event_data *event;
     int event_index = test_event_index_by_id(id);
     int guard = 0;
+    bool natural_seen = false;
     game_event result;
     if (!game || event_index < 0) return false;
     event = &FANTASY_EVENTS[event_index];
@@ -21506,15 +21674,30 @@ static bool test_run_script_event_id(
                    game->mode == GAME_MODE_SHOP) {
             (void)game_back(game);
         } else if (game->mode == GAME_MODE_ENCOUNTER) {
-            if (!test_finish_encounter_immediately(game, 128))
+            if (game->encounter_id == natural_encounter) {
+                if (natural_seen || !natural_result ||
+                    !test_finish_encounter_with_autopilot(
+                        game, natural_encounter, natural_result))
+                    return false;
+                natural_seen = true;
+            } else if (!test_finish_encounter_immediately(game, 128)) {
                 return false;
+            }
         } else {
             return false;
         }
     }
     return game->event_script < 0 &&
            game->mode == GAME_MODE_WORLD &&
+           (natural_encounter < 0 || natural_seen) &&
            game_validate(game, NULL, 0u);
+}
+
+static bool test_run_script_event_id(
+    game_state *game, const char *id, bool skip, bool choose_second)
+{
+    return test_run_script_event_id_with_battle(
+        game, id, skip, choose_second, -1, NULL);
 }
 
 static bool test_prepare_special_sequence(game_state *game, int gil)
@@ -26910,6 +27093,14 @@ typedef struct test_campaign_route_result {
     uint32_t world_mask;
     uint32_t ending;
     uint32_t active_party;
+    uint32_t roster_summary;
+    uint32_t availability_mask;
+    uint32_t finale_party;
+    uint32_t prebattle_crc;
+    uint32_t finale_actions;
+    uint32_t finale_ticks;
+    uint32_t finale_trace_crc;
+    uint32_t finale_role_mask;
     size_t checkpoint_count;
 } test_campaign_route_result;
 
@@ -26965,6 +27156,53 @@ static const char *const TEST_PHASE6_MECHANISM_ORDERS[
     {"event.atlas-needle", "event.atlas-seal", "event.atlas-measure"}
 };
 
+enum {
+    TEST_FINALE_ROLE_PHYSICAL = UINT32_C(1) << 0,
+    TEST_FINALE_ROLE_MAGICAL = UINT32_C(1) << 1,
+    TEST_FINALE_ROLE_RECOVERY = UINT32_C(1) << 2,
+    TEST_FINALE_ROLE_SUPPORT = UINT32_C(1) << 3,
+    TEST_FINALE_ROLE_ALL =
+        TEST_FINALE_ROLE_PHYSICAL |
+        TEST_FINALE_ROLE_MAGICAL |
+        TEST_FINALE_ROLE_RECOVERY |
+        TEST_FINALE_ROLE_SUPPORT
+};
+
+static const int TEST_FINALE_PARTIES[
+    GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+][FANTASY_PARTY_COUNT] = {
+    {
+        FANTASY_ROSTER_ARDEN,
+        FANTASY_ROSTER_TAMSIN,
+        FANTASY_ROSTER_FEN,
+        FANTASY_ROSTER_CAIRN
+    },
+    {
+        FANTASY_ROSTER_ARDEN,
+        FANTASY_ROSTER_SOL,
+        FANTASY_ROSTER_ILEX,
+        FANTASY_ROSTER_KIVA
+    },
+    {
+        FANTASY_ROSTER_ARDEN,
+        FANTASY_ROSTER_MIRA,
+        FANTASY_ROSTER_ORU,
+        FANTASY_ROSTER_EDDA
+    },
+    {
+        FANTASY_ROSTER_ARDEN,
+        FANTASY_ROSTER_TAMSIN,
+        FANTASY_ROSTER_KIVA,
+        FANTASY_ROSTER_IONE
+    },
+    {
+        FANTASY_ROSTER_ARDEN,
+        FANTASY_ROSTER_SOL,
+        FANTASY_ROSTER_ILEX,
+        FANTASY_ROSTER_ORU
+    }
+};
+
 static bool test_story_save_roundtrip(
     game_state *game, uint32_t *save_crc)
 {
@@ -26978,6 +27216,218 @@ static bool test_story_save_roundtrip(
         *save_crc = kilixstate_crc32(payload, sizeof payload);
     *game = restored;
     return game_validate(game, NULL, 0u);
+}
+
+static uint32_t test_finale_member_role_mask(
+    const game_state *game, const fantasy_party_member *member)
+{
+    const fantasy_roster_data *data = member_roster_data(member);
+    uint32_t roles = 0u;
+    int count;
+    int index;
+    if (!game || !member || !data) return 0u;
+    if (data->attack > 0 &&
+        (member->traits & FANTASY_TRAIT_REPLACE_ATTACK) == 0u)
+        roles |= TEST_FINALE_ROLE_PHYSICAL;
+    count = game_member_command_count(game, member);
+    for (index = 0; index < count; ++index) {
+        int command = game_member_command_index(game, member, index);
+        uint32_t flags;
+        if (command < 0 || command >= FANTASY_SIGNATURE_COMMAND_COUNT)
+            continue;
+        flags = FANTASY_SIGNATURE_COMMANDS[command].flags;
+        if ((flags & FANTASY_COMMAND_FLAG_PHYSICAL) != 0u)
+            roles |= TEST_FINALE_ROLE_PHYSICAL;
+        if ((flags & FANTASY_COMMAND_FLAG_MAGICAL) != 0u)
+            roles |= TEST_FINALE_ROLE_MAGICAL;
+        if ((flags &
+             (FANTASY_COMMAND_FLAG_HEAL |
+              FANTASY_COMMAND_FLAG_CLEANSE)) != 0u)
+            roles |= TEST_FINALE_ROLE_RECOVERY;
+        if ((flags &
+             (FANTASY_COMMAND_FLAG_CLEANSE |
+              FANTASY_COMMAND_FLAG_COVER |
+              FANTASY_COMMAND_FLAG_INTERCEPT |
+              FANTASY_COMMAND_FLAG_COUNTER |
+              FANTASY_COMMAND_FLAG_GAUGE |
+              FANTASY_COMMAND_FLAG_SCAN |
+              FANTASY_COMMAND_FLAG_STATUS)) != 0u)
+            roles |= TEST_FINALE_ROLE_SUPPORT;
+    }
+    for (index = 0; index < FANTASY_SPELL_COUNT; ++index) {
+        const fantasy_spell_data *spell = &FANTASY_SPELLS[index];
+        if (!member_spell_available(member, index)) continue;
+        if (spell->effect == FANTASY_EFFECT_DAMAGE &&
+            (spell->flags & FANTASY_SPELL_FLAG_MAGICAL) != 0u)
+            roles |= TEST_FINALE_ROLE_MAGICAL;
+        if (spell->effect == FANTASY_EFFECT_HEAL ||
+            spell->effect == FANTASY_EFFECT_REVIVE ||
+            spell->effect == FANTASY_EFFECT_REMOVE_STATUS ||
+            spell->effect == FANTASY_EFFECT_MODIFY_RESOURCE)
+            roles |= TEST_FINALE_ROLE_RECOVERY;
+        if (spell->effect == FANTASY_EFFECT_ADD_STATUS ||
+            spell->effect == FANTASY_EFFECT_REMOVE_STATUS ||
+            spell->effect == FANTASY_EFFECT_MODIFY_GAUGE ||
+            spell->effect == FANTASY_EFFECT_MODIFY_RESOURCE ||
+            spell->effect == FANTASY_EFFECT_SCAN)
+            roles |= TEST_FINALE_ROLE_SUPPORT;
+    }
+    return roles;
+}
+
+static bool test_prepare_finale_party(
+    game_state *game, int profile,
+    uint32_t *party_signature, uint32_t *role_mask)
+{
+    uint32_t signature = 0u;
+    uint32_t roles = 0u;
+    int slot;
+    if (!game || !party_signature || !role_mask ||
+        profile < 0 || profile >= GAME_CAMPAIGN_ROUTE_PROFILE_COUNT ||
+        game->mode != GAME_MODE_WORLD ||
+        game->active_party_group != 0)
+        return false;
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        int roster_id = TEST_FINALE_PARTIES[profile][slot];
+        const fantasy_party_member *member =
+            game_roster_member(game, roster_id);
+        if (!member || !roster_condition_can_form(member->condition) ||
+            !roster_member_can_battle(member))
+            return false;
+        if (member->party_owner != game->active_party_group &&
+            !game_party_assign_owner(
+                game, roster_id, game->active_party_group, -1))
+            return false;
+    }
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        int roster_id = TEST_FINALE_PARTIES[profile][slot];
+        if (!game_formation_assign(game, slot, roster_id))
+            return false;
+    }
+    game->party_minimum[game->active_party_group] = FANTASY_PARTY_COUNT;
+    if (!active_party_contract_valid(game)) return false;
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        if (game->party[slot].roster_id !=
+                TEST_FINALE_PARTIES[profile][slot])
+            return false;
+        signature |=
+            (uint32_t)game->party[slot].roster_id <<
+            (unsigned int)(slot * 4);
+        roles |= test_finale_member_role_mask(game, &game->party[slot]);
+    }
+    *party_signature = signature;
+    *role_mask = roles;
+    return true;
+}
+
+static bool test_capture_finale_roster(
+    const game_state *game, test_campaign_route_result *result)
+{
+    int recruited = 0;
+    int available = 0;
+    int unavailable = 0;
+    int injured = 0;
+    uint32_t optional = 0u;
+    int roster;
+    if (!game || !result) return false;
+    for (roster = FANTASY_ROSTER_ARDEN;
+         roster <= FANTASY_ROSTER_EDDA; ++roster) {
+        const fantasy_party_member *member =
+            game_roster_member(game, roster);
+        fantasy_roster_state state =
+            game_roster_state(game, roster);
+        if (!member) return false;
+        result->availability_mask |=
+            UINT32_C(1) << (unsigned int)state;
+        if (member->condition != FANTASY_ROSTER_UNRECRUITED &&
+            member->condition != FANTASY_ROSTER_DEPARTED)
+            recruited++;
+        if (roster_condition_can_form(member->condition))
+            available++;
+        if (member->condition == FANTASY_ROSTER_UNAVAILABLE)
+            unavailable++;
+        if (member->condition == FANTASY_ROSTER_INJURED)
+            injured++;
+        if (roster == FANTASY_ROSTER_ILEX &&
+            member->condition != FANTASY_ROSTER_UNRECRUITED)
+            optional |= UINT32_C(1);
+        if (roster == FANTASY_ROSTER_ORU &&
+            member->condition != FANTASY_ROSTER_UNRECRUITED)
+            optional |= UINT32_C(2);
+    }
+    if (recruited > 15 || available > 15 ||
+        unavailable > 15 || injured > 15)
+        return false;
+    result->roster_summary =
+        (uint32_t)recruited |
+        (uint32_t)available << 4u |
+        (uint32_t)unavailable << 8u |
+        (uint32_t)injured << 12u |
+        optional << 16u;
+    return true;
+}
+
+static bool test_run_finale_trial(
+    const game_state *source, int profile,
+    test_campaign_route_result *result, int *failed_stage)
+{
+    game_state trial;
+    test_natural_battle_result battle;
+    uint32_t party_signature;
+    uint32_t role_mask;
+    int surrender_flag;
+    int slot;
+    if (failed_stage) *failed_stage = 1;
+    if (!source || !result) return false;
+    trial = *source;
+    memset(&battle, 0, sizeof battle);
+    surrender_flag =
+        game_story_flag_find("quoin.surrender-available");
+    if (failed_stage) *failed_stage = 2;
+    if (surrender_flag < 0 ||
+        !test_prepare_finale_party(
+            &trial, profile, &party_signature, &role_mask) ||
+        role_mask != TEST_FINALE_ROLE_ALL ||
+        !story_flag_assign(&trial, surrender_flag, false))
+        return false;
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        const fantasy_party_member *member =
+            game_roster_member(
+                &trial, TEST_FINALE_PARTIES[profile][slot]);
+        if (!member ||
+            (!member_loadout_locked(member) &&
+             !game_optimize_gear(
+                 &trial, TEST_FINALE_PARTIES[profile][slot])))
+            return false;
+    }
+    restore_party(&trial, true);
+    if (failed_stage) *failed_stage = 3;
+    if (!test_story_save_roundtrip(
+            &trial, &result->prebattle_crc))
+        return false;
+    if (failed_stage) *failed_stage = 4;
+    if (!test_prepare_finale_party(
+            &trial, profile, &party_signature, &role_mask))
+        return false;
+    if (failed_stage) *failed_stage = 5;
+    if (!test_run_script_event_id_with_battle(
+            &trial, "event.last-atlas-confrontation",
+            false, false, 39, &battle))
+        return false;
+    if (failed_stage) *failed_stage = 6;
+    if (!game_story_flag(&trial, "story.last-atlas-complete") ||
+        battle.actions == 0u ||
+        battle.actions >= UINT32_C(256) ||
+        battle.ticks >= (UINT32_C(1) << 24u))
+        return false;
+    result->finale_party = party_signature;
+    result->finale_role_mask = role_mask;
+    result->finale_actions = battle.actions;
+    result->finale_ticks = battle.ticks;
+    result->finale_trace_crc = battle.trace_crc;
+    result->roster_summary |= role_mask << 20u;
+    if (failed_stage) *failed_stage = 7;
+    return game_validate(&trial, NULL, 0u);
 }
 
 static bool test_story_route_checkpoint(
@@ -27039,7 +27489,7 @@ static bool test_phase6_story_profile(
     };
     game_state game;
     test_campaign_route_result result;
-    bool skip = profile == 0;
+    bool skip = false;
     bool choose_second = profile == 3;
     int index;
     int roster;
@@ -27112,6 +27562,10 @@ static bool test_phase6_story_profile(
     if (!test_run_script_event_id(
             &game, "event.missing-names", skip, false))
         return false;
+    if ((profile == 1 || profile == 2 || profile == 4) &&
+        !test_run_script_event_id(
+            &game, "event.recruit-ilex", false, false))
+        return false;
     if (failed_stage) *failed_stage = 92;
     if (!test_run_script_event_id(
             &game, "event.meridian-route-crisis", skip, false))
@@ -27147,14 +27601,31 @@ static bool test_phase6_story_profile(
         game_roster_state(&game, FANTASY_ROSTER_NERAL_QUOIN) !=
             FANTASY_ROSTER_STATE_DEPARTED)
         return false;
+    if ((profile == 2 || profile == 3 || profile == 4) &&
+        !test_run_script_event_id(
+            &game, "event.recruit-oru", false, false))
+        return false;
     if (failed_stage) *failed_stage = 11;
-    for (roster = FANTASY_ROSTER_NYRA;
-         roster <= FANTASY_ROSTER_EDDA; ++roster)
-        if (game_roster_state(&game, roster) ==
-                FANTASY_ROSTER_STATE_UNRECRUITED ||
-            game_roster_state(&game, roster) ==
-                FANTASY_ROSTER_STATE_DEPARTED)
+    for (roster = FANTASY_ROSTER_ARDEN;
+         roster <= FANTASY_ROSTER_EDDA; ++roster) {
+        bool optional_expected =
+            (roster == FANTASY_ROSTER_ILEX &&
+             (profile == 1 || profile == 2 || profile == 4)) ||
+            (roster == FANTASY_ROSTER_ORU &&
+             (profile == 2 || profile == 3 || profile == 4));
+        bool optional =
+            roster == FANTASY_ROSTER_ILEX ||
+            roster == FANTASY_ROSTER_ORU;
+        fantasy_roster_state state =
+            game_roster_state(&game, roster);
+        if ((!optional || optional_expected) &&
+            (state == FANTASY_ROSTER_STATE_UNRECRUITED ||
+             state == FANTASY_ROSTER_STATE_DEPARTED))
             return false;
+        if (optional && !optional_expected &&
+            state != FANTASY_ROSTER_STATE_UNRECRUITED)
+            return false;
+    }
     if (failed_stage) *failed_stage = 12;
     if (choose_second) {
         if (!game_story_flag(&game, "principle.revision") ||
@@ -27172,8 +27643,10 @@ static bool test_phase6_story_profile(
         return false;
     if (failed_stage) *failed_stage = 15;
     if (!test_run_script_event_id(
-            &game, "event.manyroad-overview", skip, false) ||
-        !test_story_route_checkpoint(&game, &result))
+            &game, "event.manyroad-overview", skip, false))
+        return false;
+    if (failed_stage) *failed_stage = 151;
+    if (!test_story_route_checkpoint(&game, &result))
         return false;
     if (failed_stage) *failed_stage = 16;
     for (index = 0; index < 3; ++index) {
@@ -27208,6 +27681,19 @@ static bool test_phase6_story_profile(
                 &game, "event.ten-covenant-federation"))
             return false;
     }
+    if (failed_stage) *failed_stage = 195;
+    if ((profile == 3 &&
+         !game_roster_set_condition(
+             &game, FANTASY_ROSTER_NYRA,
+             FANTASY_ROSTER_INJURED)) ||
+        (profile == 4 &&
+         (!game_roster_set_condition(
+              &game, FANTASY_ROSTER_EDDA,
+              FANTASY_ROSTER_UNAVAILABLE) ||
+          !game_roster_set_condition(
+              &game, FANTASY_ROSTER_RUE,
+              FANTASY_ROSTER_INJURED))))
+        return false;
     if (failed_stage) *failed_stage = 20;
     if (!test_run_script_event_id(
             &game, "event.last-atlas-opening", skip, false))
@@ -27220,6 +27706,19 @@ static bool test_phase6_story_profile(
     if (!test_run_script_event_id(
             &game, "event.cairn-refusal", skip, false))
         return false;
+    if (failed_stage) *failed_stage = 205;
+    if (!test_capture_finale_roster(&game, &result))
+        return false;
+    if (failed_stage) *failed_stage = 206;
+    {
+        int trial_stage = 0;
+        if (!test_run_finale_trial(
+                &game, profile, &result, &trial_stage)) {
+            if (failed_stage)
+                *failed_stage = 2060 + trial_stage;
+            return false;
+        }
+    }
     if (failed_stage) *failed_stage = 21;
     if (!test_run_script_event_id(
             &game, "event.last-atlas-confrontation",
@@ -27250,14 +27749,30 @@ static bool test_phase6_story_profile(
         return false;
     if (failed_stage) *failed_stage = 23;
     for (roster = FANTASY_ROSTER_ARDEN;
-         roster <= FANTASY_ROSTER_EDDA; ++roster)
-        if (game_roster_state(&game, roster) ==
-                FANTASY_ROSTER_STATE_UNRECRUITED ||
-            game_roster_state(&game, roster) ==
-                FANTASY_ROSTER_STATE_DEPARTED ||
-            game_roster_state(&game, roster) ==
-                FANTASY_ROSTER_STATE_SEPARATED)
+         roster <= FANTASY_ROSTER_EDDA; ++roster) {
+        fantasy_roster_state expected =
+            FANTASY_ROSTER_STATE_RESERVE;
+        fantasy_roster_state state =
+            game_roster_state(&game, roster);
+        if ((roster == FANTASY_ROSTER_ILEX &&
+             !(profile == 1 || profile == 2 || profile == 4)) ||
+            (roster == FANTASY_ROSTER_ORU &&
+             !(profile == 2 || profile == 3 || profile == 4)))
+            expected = FANTASY_ROSTER_STATE_UNRECRUITED;
+        else if (profile == 3 && roster == FANTASY_ROSTER_NYRA)
+            expected = FANTASY_ROSTER_STATE_INJURED;
+        else if (profile == 4 && roster == FANTASY_ROSTER_EDDA)
+            expected = FANTASY_ROSTER_STATE_UNAVAILABLE;
+        else if (profile == 4 && roster == FANTASY_ROSTER_RUE)
+            expected = FANTASY_ROSTER_STATE_INJURED;
+        if (expected == FANTASY_ROSTER_STATE_RESERVE) {
+            if (state != FANTASY_ROSTER_STATE_ACTIVE &&
+                state != FANTASY_ROSTER_STATE_RESERVE)
+                return false;
+        } else if (state != expected) {
             return false;
+        }
+    }
     if (failed_stage) *failed_stage = 24;
     if ((profile == 2) !=
             game_story_flag(&game, "quoin.surrender-available") ||
@@ -27312,6 +27827,21 @@ static bool test_phase6_story_replays(
     uint8_t report[GAME_CAMPAIGN_ROUTE_REPORT_BYTES],
     char *error, size_t error_size)
 {
+    static const uint8_t expected_recruited[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ] = {10, 11, 12, 11, 12};
+    static const uint8_t expected_available[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ] = {10, 11, 12, 10, 10};
+    static const uint8_t expected_unavailable[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ] = {0, 0, 0, 0, 1};
+    static const uint8_t expected_injured[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ] = {0, 0, 0, 1, 1};
+    static const uint8_t expected_optional[
+        GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
+    ] = {0, 1, 3, 2, 3};
     test_campaign_route_result results[
         GAME_CAMPAIGN_ROUTE_PROFILE_COUNT
     ];
@@ -27319,6 +27849,7 @@ static bool test_phase6_story_replays(
     uint32_t mechanism_codes[GAME_CAMPAIGN_ROUTE_PROFILE_COUNT];
     uint32_t ending_mask = 0u;
     uint32_t world_mask = 0u;
+    uint32_t availability_mask = 0u;
     size_t report_offset = 0u;
     int profile;
     int prior;
@@ -27343,25 +27874,55 @@ static bool test_phase6_story_replays(
                     profile, failed_stage);
             return false;
         }
-        for (prior = 0; prior < profile; ++prior)
-            if (scenario_codes[prior] == scenario_codes[profile] ||
-                mechanism_codes[prior] == mechanism_codes[profile])
+        {
+            uint32_t expected_roster =
+                (uint32_t)expected_recruited[profile] |
+                (uint32_t)expected_available[profile] << 4u |
+                (uint32_t)expected_unavailable[profile] << 8u |
+                (uint32_t)expected_injured[profile] << 12u |
+                (uint32_t)expected_optional[profile] << 16u |
+                TEST_FINALE_ROLE_ALL << 20u;
+            if (results[profile].roster_summary != expected_roster ||
+                results[profile].finale_role_mask !=
+                    TEST_FINALE_ROLE_ALL ||
+                results[profile].finale_actions == 0u ||
+                results[profile].prebattle_crc == 0u)
                 return fail_test(
                     error, error_size,
-                    "Phase 6 route orders are not profile-distinct");
+                    "Phase 6 finale roster contract differs");
+        }
+        for (prior = 0; prior < profile; ++prior)
+            if (scenario_codes[prior] == scenario_codes[profile] ||
+                mechanism_codes[prior] == mechanism_codes[profile] ||
+                results[prior].finale_party ==
+                    results[profile].finale_party)
+                return fail_test(
+                    error, error_size,
+                    "Phase 6 routes or finale parties are not distinct");
         ending_mask |= UINT32_C(1) << results[profile].ending;
         world_mask |= results[profile].world_mask;
+        availability_mask |= results[profile].availability_mask;
     }
     if (ending_mask != UINT32_C(7) || world_mask != UINT32_C(7))
         return fail_test(
             error, error_size,
             "Phase 6 routes do not cover every world and ending");
+    if ((availability_mask &
+         ((UINT32_C(1) << FANTASY_ROSTER_STATE_UNRECRUITED) |
+          (UINT32_C(1) << FANTASY_ROSTER_STATE_UNAVAILABLE) |
+          (UINT32_C(1) << FANTASY_ROSTER_STATE_INJURED))) !=
+        ((UINT32_C(1) << FANTASY_ROSTER_STATE_UNRECRUITED) |
+         (UINT32_C(1) << FANTASY_ROSTER_STATE_UNAVAILABLE) |
+         (UINT32_C(1) << FANTASY_ROSTER_STATE_INJURED)))
+        return fail_test(
+            error, error_size,
+            "Phase 6 routes do not cover roster availability states");
     if (!report) {
         if (error && error_size > 0u) error[0] = '\0';
         return true;
     }
     memset(report, 0, GAME_CAMPAIGN_ROUTE_REPORT_BYTES);
-    test_campaign_route_report_field(report, &report_offset, UINT32_C(1));
+    test_campaign_route_report_field(report, &report_offset, UINT32_C(2));
     test_campaign_route_report_field(
         report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
     test_campaign_route_report_field(
@@ -27381,6 +27942,28 @@ static bool test_phase6_story_replays(
         report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
     test_campaign_route_report_field(
         report, &report_offset, GAME_CAMPAIGN_ROUTE_PROFILE_COUNT);
+    test_campaign_route_report_field(
+        report, &report_offset, UINT32_C(0x45475031));
+    test_campaign_route_report_field(
+        report, &report_offset,
+        UINT32_C(10) | UINT32_C(11) << 8u |
+        UINT32_C(12) << 16u);
+    test_campaign_route_report_field(
+        report, &report_offset,
+        (uint32_t)FANTASY_ROSTER_ILEX |
+        (uint32_t)FANTASY_ROSTER_ORU << 8u);
+    test_campaign_route_report_field(
+        report, &report_offset, availability_mask);
+    test_campaign_route_report_field(
+        report, &report_offset, TEST_FINALE_ROLE_ALL);
+    test_campaign_route_report_field(
+        report, &report_offset, UINT32_C(39));
+    test_campaign_route_report_field(
+        report, &report_offset,
+        UINT32_C(3) |
+        (uint32_t)FANTASY_PARTY_COUNT << 8u |
+        (uint32_t)GAME_CAMPAIGN_ROUTE_PROFILE_COUNT << 16u |
+        (uint32_t)GAME_CAMPAIGN_ROUTE_PROFILE_COUNT << 24u);
     for (profile = 0;
          profile < GAME_CAMPAIGN_ROUTE_PROFILE_COUNT; ++profile) {
         uint8_t checkpoint_bytes[
@@ -27414,6 +27997,18 @@ static bool test_phase6_story_replays(
                 GAME_CAMPAIGN_ROUTE_SAVE_COUNT - 1]);
         test_campaign_route_report_field(
             report, &report_offset, route_signature);
+        test_campaign_route_report_field(
+            report, &report_offset, results[profile].roster_summary);
+        test_campaign_route_report_field(
+            report, &report_offset, results[profile].finale_party);
+        test_campaign_route_report_field(
+            report, &report_offset,
+            results[profile].finale_actions |
+            results[profile].finale_ticks << 8u);
+        test_campaign_route_report_field(
+            report, &report_offset, results[profile].finale_trace_crc);
+        test_campaign_route_report_field(
+            report, &report_offset, results[profile].prebattle_crc);
     }
     if (report_offset != GAME_CAMPAIGN_ROUTE_REPORT_BYTES)
         return fail_test(

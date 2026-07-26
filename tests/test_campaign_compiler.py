@@ -51,7 +51,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["schema_version"] = 10
-        self.rejected(campaign, "schema_version must be 13")
+        self.rejected(campaign, "schema_version must be 14")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -376,6 +376,26 @@ class CampaignCompilerTests(unittest.TestCase):
             for _ in range(33)
         ]
         self.rejected(campaign, "32-step resumable-event limit")
+        campaign = deepcopy(self.campaign)
+        flexible = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "party-flex"
+        )
+        flexible["text"] = "roster.not-authored"
+        self.rejected(campaign, "instruction .* contract")
+        campaign = deepcopy(self.campaign)
+        flexible = next(
+            instruction
+            for script in campaign["scripts"]
+            for instruction in script["program"]
+            if instruction["op"] == "party-flex"
+        )
+        flexible["text"] = campaign["roster"][
+            flexible["args"][0]
+        ]["id"]
+        self.rejected(campaign, "instruction .* contract")
 
     def test_event_catalog_fits_the_save_continuation_index(self) -> None:
         campaign = deepcopy(self.campaign)

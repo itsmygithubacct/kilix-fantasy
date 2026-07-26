@@ -38,7 +38,7 @@ All primary content-scale targets and secondary scale goals are met.
   event per hub and variant plus one physical interior counter for every shop
   service, with no overlapping or unreachable inventory ranges.
   `--town-service-test` freezes the 144-byte transaction, network, progression,
-  recovery, and save-v12 cursor audit at CRC `a6d572ee`.
+  recovery, and save-v12 cursor audit at CRC `ef67b625`.
 - Glassfin Shoals is the first reusable encounter template. Its five roles bind
   patrol, advantage, hazard, crossfire, and boss encounters to all five
   formation families, a prerequisite clue, an optional scripted boss, a
@@ -46,7 +46,7 @@ All primary content-scale targets and secondary scale goals are met.
   independent of required progression, while full play and skip converge on
   the same boss flag and Hush Bell reward. `--encounter-kit-test` freezes the
   resumable battle, version-12 continuation, role coverage, and all 100 explicit
-  packaged enemy-atlas mappings at CRC `fb1bfdc7`.
+  packaged enemy-atlas mappings at CRC `86c65d79`.
 - The complete 24-encounter boss catalog includes seven three-enemy set pieces
   woven into Reedmaze, the Drowned Registry, Blackwake, Meridian, Rootward,
   Tideward, and Skyward. Each addition pairs transformation and final-action
@@ -65,7 +65,7 @@ All primary content-scale targets and secondary scale goals are met.
   `--character-story-test` freezes discoverability, prerequisite rejection,
   both choices, skip equivalence, replay idempotence, all twelve art
   lock/unlock and battle paths, and version-12 choice and art continuation at
-  CRC `333eeb09`.
+  CRC `2d16c908`.
 - Persistent quests and world flags unlock routes, spells, equipment,
   formation commands, boss encounters, four common vehicles, and two major
   world transformations. The Reed Skiff, Lantern Barge, Rootstrider, and
@@ -90,7 +90,7 @@ All primary content-scale targets and secondary scale goals are met.
   and ambience duck independently while transient states retain the correct
   underlying scene. `--audio-state-test` freezes routing, fades, and
   version-12-derived restoration at CRC `4df74201`.
-- A resumable event VM executes 30 bounded operations for dialogue, choices,
+- A resumable event VM executes 31 bounded operations for dialogue, choices,
   map actors, party/roster changes, camera, waits, audio/effects, flags,
   variables, goods, money, atomic wagers, battles, transitions, vehicles, services, world
   changes, party control, checkpoints, objectives, cinematics, temporary
@@ -99,22 +99,28 @@ All primary content-scale targets and secondary scale goals are met.
   completion, world variant, and objective progress into four local variables;
   story flags and local values provide the two direct branch families.
   `--event-state-test` freezes all eight condition families, six inspection
-  kinds, 30 operations, and exact version-12 continuation at CRC `ba8ecbd1`.
+  kinds, 31 operations, and exact version-12 continuation at CRC `a52be7a6`.
   Programs are limited to 32 steps
   with forward-only branches; atomic skip programs converge on the same
   durable postcondition without applying rewards twice.
 - Rootward, Tideward, and Skyward can be completed in different orders with
-  independent four-member parties. Their consent, witness, and revision
+  independent three- or four-member parties. Their consent, witness, and revision
   outcomes reunite at the Pale Orchard, where six covenants open the Last
   Atlas and all ten enable Quoin's surrender. The Common Road, Open Margin,
   and Living Atlas endings are selected from durable route history, and each
-  returns the full roster to an explorable Manyroad.
+  returns every available member to an explorable Manyroad while preserving
+  injuries and temporary unavailability. Ilex and Oru are clue-discovered
+  optional recruits rather than critical-path grants.
   `--campaign-route-test` replays minimum-roster, ordinary, completionist,
   alternate-party, and major-world-state profiles through authored events,
-  battles, and all eleven cinematics. Its 128-byte report freezes all three
-  worlds, all three endings, 25 version-12 save continuations, distinct
-  scenario and Last Atlas orders, and durable postgame convergence at CRC
-  `20db2d18`.
+  battles, and all eleven cinematics. Five distinct role-complete parties
+  defeat the authored final encounter through normal ATB runtime actions
+  after a byte-stable prebattle save; no enemy-health override is used. Its
+  256-byte report freezes 10-, 11-, and 12-member rosters, unrecruited,
+  unavailable, and injured states, three- and four-member split parties, all
+  three worlds and endings, 25 version-12 save continuations, distinct
+  scenario and Last Atlas orders, action traces, and durable postgame
+  convergence at CRC `835da8b9`.
 - Three optional Manyroad rule sequences compose the event and objective
   systems without special-case combat: the Open Ledger atomically stakes a
   witnessed purse before a rewardless duel, Seedvault Guard requires threats
@@ -125,7 +131,7 @@ All primary content-scale targets and secondary scale goals are met.
   sequence contract additionally covers authored multi-party switching and
   scripted victory/defeat. The deterministic `--special-sequence-test`
   freezes solo-duel, protected-target, timed-survival, multi-party-switch,
-  and scripted-outcome save/resume behavior at CRC `d427adc5`, alongside
+  and scripted-outcome save/resume behavior at CRC `80a0543f`, alongside
   replay, refusal, insufficient-funds, skip, and failure paths.
 - A stable fifteen-record roster contains twelve permanent heroes, two
   combat guests, and one noncombatant witness. Recruitment, active/reserve,
@@ -407,7 +413,7 @@ stable IDs, Field Guide discovery policy, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
 deterministic 95-requirement report and rejects status, evidence, identifier,
 campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,267 stable IDs, including
+portable packages. The rules manifest freezes 1,271 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
 services, sidequests, signature arts, scripts, authored events, and map
 interactions.

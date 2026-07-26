@@ -53,17 +53,17 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
-            (78, 5, 0),
+            (79, 4, 0),
         )
         self.assertEqual(
             tuple(report["secondary"][key]
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 1267)
+        self.assertEqual(report["stable_ids"], 1271)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 32)
+        self.assertEqual(report["contract_version"], 33)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -323,6 +323,22 @@ class ProfileContractTests(unittest.TestCase):
         rules["campaign_routes"]["save_roundtrips_per_profile"] = 4
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "campaign route save count"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["campaign_routes"]["endgame_party_viability"][
+            "roster_sizes"
+        ].remove(10)
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "endgame party viability"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["campaign_routes"]["endgame_party_viability"][
+            "resolution"
+        ] = "instant"
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "endgame party viability"
         ):
             self.validate(rules=rules)
         rules = deepcopy(self.rules)

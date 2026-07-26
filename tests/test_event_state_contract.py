@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "ba8ecbd1"
+EXPECTED_CRC = "a52be7a6"
 
 
 class EventStateContractTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class EventStateContractTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS event-state game=kilix-fantasy conditions=8 "
-            "inspections=6 operations=30 roundtrip=v12 "
+            "inspections=6 operations=31 roundtrip=v12 "
             f"hash={EXPECTED_CRC}\n",
         )
 

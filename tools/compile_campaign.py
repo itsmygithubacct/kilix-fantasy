@@ -153,6 +153,7 @@ EVENT_OPCODES = {
     "branch-flag": "FANTASY_EVENT_OP_BRANCH_FLAG",
     "wager": "FANTASY_EVENT_OP_WAGER",
     "inspect": "FANTASY_EVENT_OP_INSPECT",
+    "party-flex": "FANTASY_EVENT_OP_PARTY_FLEX",
     "end": "FANTASY_EVENT_OP_END",
 }
 EVENT_STATE_KINDS = {
@@ -559,8 +560,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 13:
-        fail("schema_version must be 13")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 14:
+        fail("schema_version must be 14")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -2107,6 +2108,18 @@ def load_campaign(
                         not 0 <= a < len(roster)
                         or not 0 <= b < MAX_PARTY_GROUPS
                         or not -1 <= c < 4 or text
+                    ))
+                    or (op == "party-flex" and (
+                        not 0 <= a < len(roster)
+                        or not 0 <= b < MAX_PARTY_GROUPS
+                        or not -1 <= c < 4
+                        or (
+                            text
+                            and (
+                                text not in roster_ids
+                                or text == roster[a]["id"]
+                            )
+                        )
                     ))
                     or (op == "roster" and (
                         not 0 <= a < len(roster)

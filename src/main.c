@@ -354,7 +354,8 @@ static int campaign_route_test(void)
     }
     (void)printf(
         "PASS campaign-route game=%s profiles=%u worlds=%u endings=3 "
-        "saves=%u convergence=durable-v12 hash=%08x\n",
+        "saves=%u finale-trials=5 rosters=10/11/12 parties=3-4 "
+        "availability=covered convergence=durable-v12 hash=%08x\n",
         GAME_PROFILE.id,
         (unsigned int)GAME_CAMPAIGN_ROUTE_PROFILE_COUNT,
         (unsigned int)FANTASY_WORLD_STATE_COUNT,
@@ -787,8 +788,8 @@ static int event_state_contract_test(void)
     }
     (void)printf(
         "PASS event-state game=%s conditions=8 inspections=6 "
-        "operations=30 roundtrip=v12 hash=%08x\n",
-        GAME_PROFILE.id, hash);
+        "operations=%u roundtrip=v12 hash=%08x\n",
+        GAME_PROFILE.id, (unsigned int)FANTASY_EVENT_OP_COUNT, hash);
     return EXIT_SUCCESS;
 }
 
