@@ -32,7 +32,7 @@ check_one kilixstate_migrate
 check_one kilix_story_apply_actions
 check_one sr_text_shadow
 check_one kilix_asset_manifest_load_json
-check_one kilix_ui_draw_panel
-check_one kilix_ui_draw_shop
+check_one kilix_ui_focus_init
+check_one kilix_ui_focus_apply
 
-echo "PASS: one assets, RPG UI, story, world/top-down, semantic input/gamepad, runtime audio/signal, state codec, and raster stack"
+echo "PASS: one assets, UI focus, story, world/top-down, semantic input/gamepad, runtime audio/signal, state codec, and raster stack"

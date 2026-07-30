@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "028eca4a"
+EXPECTED_CRC = "41376810"
 EXPECTED_BATTLE_SPEED_CRC = "d0c86d0d"
 
 
@@ -42,7 +42,7 @@ class CadenceTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS cadence game=kilix-fantasy rates=4 pauses=5 "
-            "messages=5 presentation=3 actions=8 "
+            "messages=5 presentation=4 actions=8 "
             f"hash={EXPECTED_CRC}\n",
         )
 

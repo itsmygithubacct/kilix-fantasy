@@ -56,12 +56,12 @@ class LocalizationCompilerTests(unittest.TestCase):
 
     def test_checked_in_catalog_is_complete_and_deterministic(self) -> None:
         data = self.load()
-        self.assertEqual(len(data["records"]), 1997)
+        self.assertEqual(len(data["records"]), 2050)
         self.assertEqual(
             data["domain_counts"],
             {
-                "dialogue": 1211,
-                "battle": 260,
+                "dialogue": 1233,
+                "battle": 291,
                 "equipment": 336,
                 "ability": 190,
             },

@@ -2,11 +2,29 @@
 #include "localization.h"
 
 #include "generated_campaign.h"
+#include "generated_field_maps.h"
+#include "kilix_ui.h"
 
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+_Static_assert(
+    FANTASY_SPEAKER_COUNT == GAME_NAMED_SPEAKER_COUNT,
+    "campaign supporting-cast count");
+_Static_assert(
+    GAME_FIELD_NPC_ROW_START + GAME_REUSABLE_NPC_COUNT ==
+        GAME_FIELD_NAMED_ROW_START,
+    "field NPC row ranges");
+_Static_assert(
+    GAME_FIELD_NAMED_ROW_START + GAME_NAMED_SPEAKER_COUNT ==
+        GAME_FIELD_CHARACTER_ROW_COUNT,
+    "field character atlas rows");
+_Static_assert(
+    GAME_PORTRAIT_NAMED_COLUMN_START + GAME_NAMED_SPEAKER_COUNT ==
+        GAME_PORTRAIT_IDENTITY_COUNT,
+    "portrait atlas identities");
 
 #define GAME_SAVE_MAGIC UINT32_C(0x544e464b)
 #define GAME_SAVE_VERSION UINT32_C(12)
@@ -324,12 +342,33 @@ static void set_message(game_state *game, const char *message)
     (void)snprintf(game->message, sizeof game->message, "%s", message);
 }
 
+/*
+ * Spec 10.5/10.2: the renderer needs to know which frame the visible
+ * message text last changed -- to time the dialogue reveal and to expire
+ * the field footer. Dozens of call sites write game->message directly with
+ * snprintf rather than through set_message, so the stamp watches the buffer
+ * contents instead of trying to instrument every writer.
+ */
+static uint32_t message_fingerprint(const game_state *game)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    const char *cursor;
+    if (!game) return hash;
+    for (cursor = game->message; *cursor != '\0'; ++cursor) {
+        hash ^= (uint32_t)(unsigned char)*cursor;
+        hash *= UINT32_C(16777619);
+    }
+    return hash;
+}
+
 static void clear_standard_attack(game_state *game)
 {
     if (!game) return;
     game->standard_attack_ticks = 0;
     game->standard_attack_actor = -1;
     game->standard_attack_target = -1;
+    game->standard_attack_damage = 0;
+    game->standard_attack_outcome = FANTASY_ATTACK_OUTCOME_NONE;
 }
 
 static void clear_enemy_attack(game_state *game)
@@ -450,7 +489,7 @@ static int accessible_flash_ticks(
     const game_state *game, int requested)
 {
     if (!game || requested <= 0 ||
-        game->accessibility_mode == 2 ||
+        game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ||
         game_setting_value(game, GAME_SETTING_FLASH) ==
             GAME_FLASH_OFF)
         return 0;
@@ -580,6 +619,7 @@ static void clear_battle_runtime(game_state *game)
     game->last_reaction_depth = 0;
     game->resolution_capped = 0;
     (void)memset(game->battle_log, 0, sizeof game->battle_log);
+    game->encounter_intro_ticks = 0;
     for (index = 0; index < FANTASY_ROSTER_COUNT; ++index) {
         fantasy_party_member *member = &game->party[index];
         const fantasy_roster_data *data = member_roster_data(member);
@@ -600,6 +640,7 @@ static void initialize_battle_runtime(game_state *game)
     int objective_value = game->objective_value;
     int objective_target = game->objective_target;
     int escape_allowed = game->escape_allowed;
+    int intro_ticks = game->encounter_intro_ticks;
     int index;
     clear_battle_runtime(game);
     game->formation = formation;
@@ -607,6 +648,7 @@ static void initialize_battle_runtime(game_state *game)
     game->objective_value = objective_value;
     game->objective_target = objective_target;
     game->escape_allowed = escape_allowed;
+    game->encounter_intro_ticks = intro_ticks;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         game->party_atb[index].phase =
             game_party_member_participates(game, index) &&
@@ -2053,10 +2095,10 @@ game_event game_move_air_destination(game_state *game, int direction)
         game->input_system_cursor = count - 1;
     game->input_system_cursor %= count;
     (void)snprintf(
-        game->message, sizeof game->message, "Air route: %s // %s.",
+        game->message, sizeof game->message, "Air route: %s. %s.",
         game_air_destination_name(game->input_system_cursor),
         game_air_destination_available(
-            game, game->input_system_cursor) ? "READY" : "LOCKED");
+            game, game->input_system_cursor) ? "Ready" : "Locked");
     return GAME_EVENT_CONFIRM;
 }
 
@@ -2186,8 +2228,8 @@ game_event game_vehicle_action(game_state *game)
         reset_encounter_cadence(game);
         (void)snprintf(
             game->message, sizeof game->message,
-            "Boarded %s // %s // speed %d.",
-            data->name, data->role, data->speed);
+            "Boarded %s, the %s.",
+            data->name, data->role);
         return GAME_EVENT_QUEST;
     }
     set_message(game, "No unlocked parked vehicle is within boarding range.");
@@ -2292,39 +2334,67 @@ const char *game_enemy_name(int kind)
            FANTASY_ENEMY_CATALOG[kind].name : "MONSTER";
 }
 
+/*
+ * Spec 10.2 keeps ordinary player-facing labels in title case and free of
+ * internal abbreviations. The spellings live in the runtime locale catalog
+ * (content/locales/en-US/game.json); the fallbacks below only matter if a
+ * catalog record is ever absent.
+ */
+typedef struct interface_label {
+    const char *id;
+    const char *fallback;
+} interface_label;
+
+static const char *interface_label_text(const interface_label *label)
+{
+    const char *text = game_localization_lookup(label->id);
+    return text != NULL ? text : label->fallback;
+}
+
 const char *game_status_name(fantasy_status status)
 {
-    switch (status) {
-    case FANTASY_STATUS_KO: return "KO";
-    case FANTASY_STATUS_POISON: return "POISON";
-    case FANTASY_STATUS_SILENCE: return "SILENCE";
-    case FANTASY_STATUS_BLIND: return "BLIND";
-    case FANTASY_STATUS_SLEEP: return "SLEEP";
-    case FANTASY_STATUS_CONFUSION: return "CONFUSE";
-    case FANTASY_STATUS_BERSERK: return "BERSERK";
-    case FANTASY_STATUS_CHARM: return "CHARM";
-    case FANTASY_STATUS_HASTE: return "HASTE";
-    case FANTASY_STATUS_SLOW: return "SLOW";
-    case FANTASY_STATUS_STOP: return "STOP";
-    case FANTASY_STATUS_REFLECT: return "REFLECT";
-    case FANTASY_STATUS_REGEN: return "REGEN";
-    case FANTASY_STATUS_SAP: return "SAP";
-    case FANTASY_STATUS_FLOAT: return "FLOAT";
-    case FANTASY_STATUS_DOOM: return "DOOM";
-    case FANTASY_STATUS_VANISH: return "VANISH";
-    default: return "OK";
-    }
+    static const interface_label labels[FANTASY_STATUS_COUNT] = {
+        [FANTASY_STATUS_NONE] = {"battle.condition-none.label", "OK"},
+        [FANTASY_STATUS_KO] = {"battle.condition-ko.label", "KO"},
+        [FANTASY_STATUS_POISON] =
+            {"battle.condition-poison.label", "Poison"},
+        [FANTASY_STATUS_SILENCE] =
+            {"battle.condition-silence.label", "Silence"},
+        [FANTASY_STATUS_BLIND] = {"battle.condition-blind.label", "Blind"},
+        [FANTASY_STATUS_SLEEP] = {"battle.condition-sleep.label", "Sleep"},
+        [FANTASY_STATUS_CONFUSION] =
+            {"battle.condition-confusion.label", "Confuse"},
+        [FANTASY_STATUS_BERSERK] =
+            {"battle.condition-berserk.label", "Berserk"},
+        [FANTASY_STATUS_CHARM] = {"battle.condition-charm.label", "Charm"},
+        [FANTASY_STATUS_HASTE] = {"battle.condition-haste.label", "Haste"},
+        [FANTASY_STATUS_SLOW] = {"battle.condition-slow.label", "Slow"},
+        [FANTASY_STATUS_STOP] = {"battle.condition-stop.label", "Stop"},
+        [FANTASY_STATUS_REFLECT] =
+            {"battle.condition-reflect.label", "Reflect"},
+        [FANTASY_STATUS_REGEN] = {"battle.condition-regen.label", "Regen"},
+        [FANTASY_STATUS_SAP] = {"battle.condition-sap.label", "Sap"},
+        [FANTASY_STATUS_FLOAT] = {"battle.condition-float.label", "Float"},
+        [FANTASY_STATUS_DOOM] = {"battle.condition-doom.label", "Doom"},
+        [FANTASY_STATUS_VANISH] =
+            {"battle.condition-vanish.label", "Vanish"}
+    };
+
+    return status > FANTASY_STATUS_NONE &&
+           status < FANTASY_STATUS_COUNT ?
+           interface_label_text(&labels[(int)status]) :
+           interface_label_text(&labels[FANTASY_STATUS_NONE]);
 }
 
 const char *game_status_mask_name(uint32_t statuses)
 {
     fantasy_status status;
-    if (statuses == 0u) return "OK";
+    if (statuses == 0u) return game_status_name(FANTASY_STATUS_NONE);
     for (status = FANTASY_STATUS_KO;
          status < FANTASY_STATUS_COUNT;
          status = (fantasy_status)(status + 1))
         if (has_status(statuses, status)) return game_status_name(status);
-    return "OK";
+    return game_status_name(FANTASY_STATUS_NONE);
 }
 
 const char *game_formation_name(fantasy_formation formation)
@@ -2340,12 +2410,131 @@ const char *game_formation_name(fantasy_formation formation)
 
 const char *game_objective_name(fantasy_objective objective)
 {
-    switch (objective) {
-    case FANTASY_OBJECTIVE_SURVIVE: return "SURVIVE";
-    case FANTASY_OBJECTIVE_PROTECT: return "PROTECT";
-    case FANTASY_OBJECTIVE_SCRIPTED: return "SCRIPTED";
-    default: return "DEFEAT ALL";
+    static const interface_label labels[FANTASY_OBJECTIVE_COUNT] = {
+        [FANTASY_OBJECTIVE_DEFEAT_ALL] =
+            {"battle.objective-defeat-all.label", "Defeat All"},
+        [FANTASY_OBJECTIVE_SURVIVE] =
+            {"battle.objective-survive.label", "Survive"},
+        [FANTASY_OBJECTIVE_PROTECT] =
+            {"battle.objective-protect.label", "Protect"},
+        [FANTASY_OBJECTIVE_SCRIPTED] =
+            {"battle.objective-scripted.label", "Scripted"}
+    };
+
+    return interface_label_text(
+        objective >= FANTASY_OBJECTIVE_DEFEAT_ALL &&
+        objective < FANTASY_OBJECTIVE_COUNT ?
+        &labels[(int)objective] :
+        &labels[FANTASY_OBJECTIVE_DEFEAT_ALL]);
+}
+
+static const fantasy_event_instruction *active_dialogue_instruction(
+    const game_state *game)
+{
+    const fantasy_event_data *event;
+    int step;
+    int instruction_index;
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        game->event_script < 0 ||
+        game->event_script >= FANTASY_EVENT_COUNT)
+        return NULL;
+    event = &FANTASY_EVENTS[game->event_script];
+    step = game->event_pc - 1;
+    instruction_index = event->script_start + step;
+    if (step < 0 || step >= event->script_count ||
+        instruction_index < 0 ||
+        instruction_index >= FANTASY_EVENT_INSTRUCTION_COUNT ||
+        FANTASY_EVENT_INSTRUCTIONS[instruction_index].op !=
+            FANTASY_EVENT_OP_DIALOGUE)
+        return NULL;
+    return &FANTASY_EVENT_INSTRUCTIONS[instruction_index];
+}
+
+int game_dialogue_speaker_roster(const game_state *game)
+{
+    const fantasy_event_instruction *instruction =
+        active_dialogue_instruction(game);
+    int roster_id;
+    if (instruction && instruction->a >= 0 &&
+        instruction->a < FANTASY_ROSTER_COUNT)
+        return instruction->a;
+    if (!game) return -1;
+    for (roster_id = 0;
+         roster_id < FANTASY_ROSTER_COUNT; ++roster_id) {
+        const char *name = game_party_name(roster_id);
+        size_t length = strlen(name);
+        if (strncmp(game->message, name, length) == 0 &&
+            game->message[length] == ':')
+            return roster_id;
     }
+    return -1;
+}
+
+int game_dialogue_speaker_npc(const game_state *game)
+{
+    int speaker;
+    if (!game) return -1;
+    if (game->mode == GAME_MODE_DIALOGUE &&
+        game->dialogue_event >= 0 &&
+        game->dialogue_event < FANTASY_EVENT_COUNT &&
+        game->dialogue_line >= 0 && game->dialogue_line < 3) {
+        speaker =
+            FANTASY_EVENTS[game->dialogue_event]
+                .speakers[game->dialogue_line];
+        if (speaker >= 0 && speaker < FANTASY_SPEAKER_COUNT)
+            return speaker;
+    }
+    for (speaker = 0; speaker < FANTASY_SPEAKER_COUNT; ++speaker) {
+        const char *name = FANTASY_SPEAKERS[speaker].name;
+        size_t length = strlen(name);
+        if (strncmp(game->message, name, length) == 0 &&
+            game->message[length] == ':')
+            return speaker;
+    }
+    return -1;
+}
+
+int game_dialogue_portrait(const game_state *game)
+{
+    int roster = game_dialogue_speaker_roster(game);
+    int speaker;
+    if (roster >= 0 && roster < FANTASY_ROSTER_COUNT)
+        return roster;
+    speaker = game_dialogue_speaker_npc(game);
+    return speaker >= 0 && speaker < FANTASY_SPEAKER_COUNT ?
+        FANTASY_SPEAKERS[speaker].portrait : -1;
+}
+
+const char *game_dialogue_speaker_name(const game_state *game)
+{
+    int roster = game_dialogue_speaker_roster(game);
+    int speaker;
+    if (roster >= 0 && roster < FANTASY_ROSTER_COUNT)
+        return game_party_name(roster);
+    speaker = game_dialogue_speaker_npc(game);
+    return speaker >= 0 && speaker < FANTASY_SPEAKER_COUNT ?
+        FANTASY_SPEAKERS[speaker].name : NULL;
+}
+
+int game_dialogue_expression(const game_state *game)
+{
+    const fantasy_event_instruction *instruction =
+        active_dialogue_instruction(game);
+    if (instruction) return instruction->b != 0 ? 1 : 0;
+    if (game && game->mode == GAME_MODE_DIALOGUE &&
+        game->dialogue_event >= 0 &&
+        game->dialogue_event < FANTASY_EVENT_COUNT &&
+        game->dialogue_line >= 0 && game->dialogue_line < 3 &&
+        FANTASY_EVENTS[game->dialogue_event]
+            .speakers[game->dialogue_line] >= 0)
+        return FANTASY_EVENTS[game->dialogue_event]
+            .expressions[game->dialogue_line];
+    return game && game->dialogue_line > 0 ? 1 : 0;
+}
+
+int game_named_speaker_count(void)
+{
+    return FANTASY_SPEAKER_COUNT;
 }
 
 const char *game_element_name(fantasy_element element)
@@ -2367,6 +2556,12 @@ fantasy_element game_spell_element(int spell)
 {
     return spell >= 0 && spell < FANTASY_SPELL_COUNT ?
            FANTASY_SPELLS[spell].element : FANTASY_ELEMENT_NONE;
+}
+
+fantasy_target_mode game_spell_target_mode(int spell)
+{
+    return spell >= 0 && spell < FANTASY_SPELL_COUNT ?
+           FANTASY_SPELLS[spell].target_mode : FANTASY_TARGET_MODE_COUNT;
 }
 
 int game_spell_animation(int spell)
@@ -2402,6 +2597,96 @@ int game_enemy_sprite(int kind)
 {
     return kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT ?
            FANTASY_ENEMY_CATALOG[kind].sprite : -1;
+}
+
+int game_boss_visual_row(int encounter_id)
+{
+    int index;
+    int ordinal = 0;
+    if (encounter_id < 0 || encounter_id >= FANTASY_ENCOUNTER_COUNT ||
+        FANTASY_ENCOUNTERS[encounter_id].boss == 0)
+        return -1;
+    for (index = 0; index < encounter_id; ++index)
+        if (FANTASY_ENCOUNTERS[index].boss != 0)
+            ordinal++;
+    if (ordinal < 0 || ordinal >= GAME_ENEMY_BOSS_VISUAL_COUNT)
+        return -1;
+    return GAME_ENEMY_BOSS_VISUAL_START + ordinal;
+}
+
+int game_enemy_battle_visual(const game_state *game, int enemy_index)
+{
+    int visual;
+    if (!game || enemy_index < 0 || enemy_index >= game->enemy_count)
+        return GAME_ENEMY_FALLBACK_VISUAL;
+    if (
+        enemy_index == 0 &&
+        game->encounter_id >= 0 &&
+        game->encounter_id < FANTASY_ENCOUNTER_COUNT &&
+        FANTASY_ENCOUNTERS[game->encounter_id].boss != 0
+    ) {
+        visual = game_boss_visual_row(game->encounter_id);
+        if (visual >= GAME_ENEMY_BOSS_VISUAL_START &&
+            visual < GAME_ENEMY_FALLBACK_VISUAL)
+            return visual;
+    }
+    visual = game_enemy_sprite(game->enemies[enemy_index].kind);
+    return visual >= 0 && visual < FANTASY_ENEMY_SPRITE_ROW_COUNT ?
+           visual : GAME_ENEMY_FALLBACK_VISUAL;
+}
+
+bool game_backdrop_asset_id(
+    int index, char *identifier, size_t identifier_size)
+{
+    static const char *const core[GAME_GRAPHICS_CORE_BACKDROP_COUNT] = {
+        "verdant-march",
+        "rootglass-hollow",
+        "sky-archive",
+        "crown-crater"
+    };
+    int written;
+    if (!identifier || identifier_size == 0u ||
+        index < 0 || index >= GAME_GRAPHICS_BACKDROP_COUNT)
+        return false;
+    if (index < GAME_GRAPHICS_CORE_BACKDROP_COUNT) {
+        written = snprintf(
+            identifier, identifier_size, "%s", core[index]);
+        return written > 0 && (size_t)written < identifier_size;
+    }
+    if (
+        index >= GAME_GRAPHICS_REGION_BACKDROP_START &&
+        index <
+            GAME_GRAPHICS_REGION_BACKDROP_START +
+            GAME_GRAPHICS_REGION_BACKDROP_COUNT
+    ) {
+        int region = index - GAME_GRAPHICS_REGION_BACKDROP_START;
+        if (region < 0 || region >= FANTASY_ENCOUNTER_REGION_COUNT)
+            return false;
+        written = snprintf(
+            identifier, identifier_size, "battle-%s",
+            FANTASY_ENCOUNTER_REGIONS[region].id);
+        return written > 0 && (size_t)written < identifier_size;
+    }
+    written = snprintf(
+        identifier, identifier_size, "battle-boss-%02d",
+        index - GAME_GRAPHICS_BOSS_BACKDROP_START);
+    return written > 0 && (size_t)written < identifier_size;
+}
+
+/* Battlefield row of a backdrop's foreground contact plane, spec 9.3:
+ * "the backdrop declares a shared ground line or individual anchor
+ * surfaces".  Mirrors the ground_y field carried by every backdrop record
+ * in assets/graphics/manifest.json.  Every backdrop still answers with the
+ * single shared default; no backdrop has been redrawn on the native grid,
+ * so no individual anchor surface has been reviewed or declared yet.
+ * Returns -1 for an unknown backdrop so callers can fall back rather than
+ * stage actors on a made-up line.                                      */
+int game_backdrop_ground_y(int backdrop_index)
+{
+    if (backdrop_index < 0 ||
+        backdrop_index >= GAME_GRAPHICS_BACKDROP_COUNT)
+        return -1;
+    return GAME_BACKDROP_DEFAULT_GROUND_Y;
 }
 
 fantasy_element_outcome game_enemy_affinity(int kind,
@@ -2463,6 +2748,40 @@ int game_item_price(int index)
            FANTASY_ITEMS[index].price : 0;
 }
 
+/*
+ * Spec 10.4 requires the Items screen to show the item's target, which is
+ * the family the item resolves against (fantasy_item_data.target_mode) and
+ * not whichever ally the cursor currently sits on. Player-facing wording
+ * only: no enum ids, no internal abbreviations (spec 10.2).
+ */
+const char *game_item_target_name(int index)
+{
+    if (index < 0 || index >= FANTASY_INVENTORY_COUNT) return "";
+    switch (FANTASY_ITEMS[index].target_mode) {
+    case FANTASY_TARGET_SELF: return "Self";
+    case FANTASY_TARGET_SINGLE_ALLY: return "One ally";
+    case FANTASY_TARGET_ALL_ALLIES: return "All allies";
+    case FANTASY_TARGET_SINGLE_ENEMY: return "One foe";
+    case FANTASY_TARGET_ALL_ENEMIES: return "All foes";
+    case FANTASY_TARGET_SIDE: return "One side";
+    case FANTASY_TARGET_RANDOM: return "Random";
+    case FANTASY_TARGET_DEAD_ALLY: return "Fallen ally";
+    case FANTASY_TARGET_ROW: return "One row";
+    case FANTASY_TARGET_EVERYONE: return "Everyone";
+    case FANTASY_TARGET_OBJECTIVE: return "Objective";
+    case FANTASY_TARGET_MODE_COUNT: break;
+    }
+    return "";
+}
+
+/* Spec 10.4 keeps icons sparse and semantic, so the renderer needs the
+ * item's role family rather than its inventory slot. */
+fantasy_item_role game_item_role(int index)
+{
+    return index >= 0 && index < FANTASY_INVENTORY_COUNT ?
+           FANTASY_ITEMS[index].role : FANTASY_ITEM_ROLE_COUNT;
+}
+
 const char *game_gear_name(int index)
 {
     return index >= 0 && index < FANTASY_GEAR_COUNT ?
@@ -2516,10 +2835,213 @@ int game_encounter_backdrop(const game_state *game)
 {
     const fantasy_encounter_region_data *region =
         current_encounter_region(game);
+    int boss_visual;
+    if (
+        game &&
+        game->encounter_id >= 0 &&
+        game->encounter_id < FANTASY_ENCOUNTER_COUNT &&
+        FANTASY_ENCOUNTERS[game->encounter_id].boss != 0
+    ) {
+        boss_visual = game_boss_visual_row(game->encounter_id);
+        if (
+            boss_visual >= GAME_ENEMY_BOSS_VISUAL_START &&
+            boss_visual < GAME_ENEMY_FALLBACK_VISUAL
+        )
+            return
+                GAME_GRAPHICS_BOSS_BACKDROP_START +
+                boss_visual - GAME_ENEMY_BOSS_VISUAL_START;
+    }
     if (region && region->backdrop >= 0 &&
         region->backdrop < GAME_GRAPHICS_BACKDROP_COUNT)
         return region->backdrop;
     return game_world_backdrop(game);
+}
+
+int game_environment_kit(const game_state *game)
+{
+    static const int major[17] = {
+        0, 3, 18, 19, 20, 21, 4, 22, 23,
+        5, 6, 24, 25, 26, 27, 7, 8
+    };
+    int cycle;
+    if (!game) return 30;
+    if (game->zone == 0) {
+        int world = (int)game->world_state;
+        return world >= FANTASY_WORLD_CROWNED &&
+               world <= FANTASY_WORLD_MANYROAD ? world : 0;
+    }
+    if (game->zone > 0 && game->zone < 17)
+        return major[game->zone];
+    if (game->zone >= 17) {
+        cycle = (game->zone - 17) % 29;
+        return cycle < 4 ? 9 + cycle : 13 + cycle - 4;
+    }
+    return 30;
+}
+
+const fantasy_field_map *game_field_map(const game_state *game)
+{
+    int index;
+    if (!game) return NULL;
+    for (index = 0; index < FANTASY_FIELD_MAP_COUNT; ++index) {
+        const fantasy_field_map *map = &FANTASY_FIELD_MAPS[index];
+        if (map->zone == game->zone &&
+            map->world == (int)game->world_state)
+            return map;
+    }
+    return NULL;
+}
+
+/*
+ * Authored maps only cover the logical 20x12 board. The renderer also asks for
+ * the padding ring outside it, which keeps the shared variant hash.
+ */
+static int field_map_cell(int x, int y)
+{
+    if (x < 0 || x >= GAME_WORLD_COLUMNS ||
+        y < 0 || y >= GAME_WORLD_ROWS)
+        return -1;
+    return y * GAME_WORLD_COLUMNS + x;
+}
+
+static unsigned int environment_variant(
+    const game_state *game, int x, int y)
+{
+    unsigned int zone = game && game->zone >= 0 ?
+        (unsigned int)game->zone : 0u;
+    unsigned int world = game ?
+        (unsigned int)game->world_state : 0u;
+    unsigned int safe_x = x >= 0 ?
+        (unsigned int)x : (unsigned int)(-x);
+    unsigned int safe_y = y >= 0 ?
+        (unsigned int)y : (unsigned int)(-y);
+    return (
+        zone * 17u + world * 11u + safe_x * 7u + safe_y * 13u
+    ) & 15u;
+}
+
+int game_environment_base_tile(
+    const game_state *game, char tile, int x, int y)
+{
+    const fantasy_field_map *map = game_field_map(game);
+    unsigned int variant = environment_variant(game, x, y);
+    unsigned int frame = game && game->accessibility_mode != 2 ?
+        (game->tick / UINT32_C(8)) & UINT32_C(3) : 0u;
+    if (map) {
+        int cell = field_map_cell(x, y);
+        if (cell >= 0 && map->base[cell] >= 0)
+            return (int)map->base[cell] +
+                   (map->base_animated[cell] ? (int)frame : 0);
+    }
+    switch (tile) {
+    case '#': {
+        int safe_x = x < 0 ? 0 :
+            (x >= GAME_WORLD_COLUMNS ? GAME_WORLD_COLUMNS - 1 : x);
+        int safe_y = y < 0 ? 0 :
+            (y >= GAME_WORLD_ROWS ? GAME_WORLD_ROWS - 1 : y);
+        int north_y = safe_y > 0 ? safe_y - 1 : safe_y;
+        int east_x =
+            safe_x < GAME_WORLD_COLUMNS - 1 ? safe_x + 1 : safe_x;
+        int south_y =
+            safe_y < GAME_WORLD_ROWS - 1 ? safe_y + 1 : safe_y;
+        int west_x = safe_x > 0 ? safe_x - 1 : safe_x;
+        int mask = 0;
+        if (game_zone_tile(game, safe_x, north_y) == '#') mask |= 1;
+        if (game_zone_tile(game, east_x, safe_y) == '#') mask |= 2;
+        if (game_zone_tile(game, safe_x, south_y) == '#') mask |= 4;
+        if (game_zone_tile(game, west_x, safe_y) == '#') mask |= 8;
+        return GAME_ENVIRONMENT_STRUCTURE_START + mask;
+    }
+    case '~':
+        return GAME_ENVIRONMENT_ANIMATED_START +
+               (int)((frame + variant) & UINT32_C(3));
+    case '^':
+        return GAME_ENVIRONMENT_ANIMATED_START + 4 +
+               (int)((frame + variant) & UINT32_C(3));
+    case '=':
+        return GAME_ENVIRONMENT_ANIMATED_START + 8 +
+               (int)((frame + variant) & UINT32_C(3));
+    case '>':
+        return GAME_ENVIRONMENT_ENTRANCE_START +
+               (int)((frame + variant) & UINT32_C(3));
+    default:
+        return GAME_ENVIRONMENT_GROUND_START +
+               (variant % 13u < 3u ? 1 + (int)(variant % 3u) : 0);
+    }
+}
+
+int game_environment_decoration_tile(
+    const game_state *game, char tile, int x, int y)
+{
+    const fantasy_field_map *map = game_field_map(game);
+    unsigned int variant;
+    if (map) {
+        int cell = field_map_cell(x, y);
+        if (cell >= 0) {
+            if (map->decoration[cell] >= 0) return map->decoration[cell];
+            if (!map->decoration_fallback) return -1;
+        }
+    }
+    if (tile != '.' || !game) return -1;
+    variant = environment_variant(game, x, y);
+    if ((variant + (unsigned int)game->zone) % 13u != 0u) return -1;
+    return GAME_ENVIRONMENT_DECORATION_START + (int)variant;
+}
+
+int game_environment_overhead_tile(
+    const game_state *game, char tile, int x, int y)
+{
+    const fantasy_field_map *map = game_field_map(game);
+    unsigned int variant;
+    /*
+     * The shared path can only draw an overhead piece on a wall, which is why
+     * nothing has ever occluded an actor: '#' is exactly the set of cells no
+     * actor can stand on. An authored map answers first and is not restricted
+     * to '#', so a roof, eave, lintel or bunting line can sit over a walkable
+     * cell and pass in front of the party without touching collision
+     * (spec 8.4).
+     */
+    if (map) {
+        int cell = field_map_cell(x, y);
+        if (cell >= 0) {
+            if (map->overhead[cell] >= 0) return map->overhead[cell];
+            if (!map->overhead_fallback) return -1;
+        }
+    }
+    if (tile != '#' || !game ||
+        x <= 0 || x >= GAME_WORLD_COLUMNS - 1 ||
+        y <= 0 || y >= GAME_WORLD_ROWS - 1)
+        return -1;
+    variant = environment_variant(game, x, y);
+    if ((variant + (unsigned int)x) % 7u != 0u) return -1;
+    return GAME_ENVIRONMENT_OVERHEAD_START + (int)variant;
+}
+
+int game_environment_weather_tile(
+    const game_state *game, int x, int y)
+{
+    const fantasy_field_map *map = game_field_map(game);
+    unsigned int frame;
+    unsigned int family;
+    unsigned int variant;
+    if (!game) return -1;
+    frame = game->accessibility_mode == 2 ?
+        0u : (game->tick / UINT32_C(10)) & UINT32_C(3);
+    if (map) {
+        int cell = field_map_cell(x, y);
+        if (cell >= 0) {
+            if (map->weather[cell] >= 0)
+                return (int)map->weather[cell] +
+                       (map->weather_animated[cell] ? (int)frame : 0);
+            if (!map->weather_fallback) return -1;
+        }
+    }
+    variant = environment_variant(game, x, y);
+    if ((variant + (unsigned int)y) % 11u != 0u) return -1;
+    family = game->world_state == FANTASY_WORLD_OVERPRINT ?
+        2u : ((unsigned int)(game->zone >= 0 ? game->zone : 0) & 3u);
+    return GAME_ENVIRONMENT_WEATHER_START +
+           (int)(family * 4u + frame);
 }
 
 const char *game_vehicle_name(const game_state *game)
@@ -2615,6 +3137,88 @@ static bool story_mask_overlaps(
         if ((story_flag_word(game, word) & mask[word]) != 0u)
             return true;
     return false;
+}
+
+static bool field_event_matches(
+    const game_state *game, const fantasy_event_data *event,
+    int x, int y, int maximum_distance)
+{
+    uint32_t world_bit;
+    int dx;
+    int dy;
+    if (!game || !event ||
+        game->world_state < FANTASY_WORLD_CROWNED ||
+        game->world_state > FANTASY_WORLD_MANYROAD)
+        return false;
+    world_bit = UINT32_C(1) << (unsigned int)game->world_state;
+    if (event->zone != game->zone ||
+        (event->world_mask & world_bit) == 0u)
+        return false;
+    dx = event->x > x ? event->x - x : x - event->x;
+    dy = event->y > y ? event->y - y : y - event->y;
+    return dx + dy <= maximum_distance;
+}
+
+int game_field_npc_style(const game_state *game, int x, int y)
+{
+    const fantasy_event_data *role_event = NULL;
+    const char *zone_kind;
+    uint32_t selection;
+    int index;
+    int row_start = GAME_FIELD_NPC_ROW_START;
+    int row_count = GAME_FIELD_NPC_CIVILIAN_COUNT;
+    if (!game || x < 0 || x >= GAME_WORLD_COLUMNS ||
+        y < 0 || y >= GAME_WORLD_ROWS)
+        return GAME_FIELD_NPC_ROW_START;
+
+    for (index = 0; index < FANTASY_EVENT_COUNT; ++index) {
+        const fantasy_event_data *event = &FANTASY_EVENTS[index];
+        int line;
+        if (!field_event_matches(game, event, x, y, 1))
+            continue;
+        for (line = 0; line < 3; ++line) {
+            int speaker = event->speakers[line];
+            if (speaker >= 0 && speaker < FANTASY_SPEAKER_COUNT)
+                return FANTASY_SPEAKERS[speaker].sprite;
+        }
+        if (!role_event || field_event_matches(game, event, x, y, 0))
+            role_event = event;
+    }
+
+    if (role_event &&
+        (
+            role_event->kind == FANTASY_EVENT_SHOP ||
+            role_event->kind == FANTASY_EVENT_SAVE_POINT ||
+            role_event->kind == FANTASY_EVENT_SERVICE
+        )) {
+        row_start += GAME_FIELD_NPC_CIVILIAN_COUNT;
+        row_count = GAME_FIELD_NPC_CIVIC_COUNT;
+    } else if (role_event &&
+               (
+                   role_event->kind == FANTASY_EVENT_BOSS ||
+                   role_event->kind == FANTASY_EVENT_CUTSCENE ||
+                   role_event->kind == FANTASY_EVENT_SCRIPT
+               )) {
+        row_start +=
+            GAME_FIELD_NPC_CIVILIAN_COUNT +
+            GAME_FIELD_NPC_CIVIC_COUNT;
+        row_count = GAME_FIELD_NPC_HOSTILE_COUNT;
+    } else {
+        zone_kind = zone_data(game)->kind;
+        if (zone_kind && strstr(zone_kind, "dungeon") != NULL) {
+            row_start +=
+                GAME_FIELD_NPC_CIVILIAN_COUNT +
+                GAME_FIELD_NPC_CIVIC_COUNT;
+            row_count = GAME_FIELD_NPC_HOSTILE_COUNT;
+        }
+    }
+
+    selection =
+        (uint32_t)game->zone +
+        (uint32_t)game->world_state +
+        (uint32_t)x * UINT32_C(3) +
+        (uint32_t)y * UINT32_C(5);
+    return row_start + (int)(selection % (uint32_t)row_count);
 }
 
 static bool map_interaction_matches(
@@ -3824,6 +4428,39 @@ int game_standard_attack_damage(game_state *game, int party_index)
     return damage;
 }
 
+const char *game_attack_outcome_label(fantasy_attack_outcome outcome)
+{
+    switch (outcome) {
+    case FANTASY_ATTACK_OUTCOME_MISS: return "MISS";
+    case FANTASY_ATTACK_OUTCOME_BLOCK: return "BLOCK";
+    case FANTASY_ATTACK_OUTCOME_ABSORB: return "ABSORB";
+    case FANTASY_ATTACK_OUTCOME_IMMUNE: return "IMMUNE";
+    case FANTASY_ATTACK_OUTCOME_REFLECT: return "REFLECT";
+    default: return "";
+    }
+}
+
+fantasy_attack_outcome game_standard_attack_outcome(const game_state *game)
+{
+    if (!game || game->standard_attack_ticks <= 0)
+        return FANTASY_ATTACK_OUTCOME_NONE;
+    return game->standard_attack_outcome;
+}
+
+int game_standard_attack_result(const game_state *game)
+{
+    if (!game || game->standard_attack_ticks <= 0 ||
+        game->standard_attack_outcome != FANTASY_ATTACK_OUTCOME_HIT)
+        return 0;
+    return game->standard_attack_damage;
+}
+
+bool game_encounter_intro_active(const game_state *game)
+{
+    return game != NULL && game->mode == GAME_MODE_ENCOUNTER &&
+           game->encounter_intro_ticks > 0;
+}
+
 game_event game_standard_attack(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
@@ -4955,9 +5592,9 @@ static int calculate_damage(game_state *game, fantasy_actor_ref source,
          (*outcome != FANTASY_ELEMENT_IMMUNE &&
           *outcome != FANTASY_ELEMENT_ABSORB)))
         damage = 1;
-    if (damage > 9999) damage = 9999;
+    if (damage > FANTASY_DAMAGE_CAP) damage = FANTASY_DAMAGE_CAP;
     if (damage > 0) damage = maximum_int(1, damage);
-    if (damage < -9999) damage = -9999;
+    if (damage < -FANTASY_DAMAGE_CAP) damage = -FANTASY_DAMAGE_CAP;
     return damage;
 }
 
@@ -6296,6 +6933,27 @@ void game_update(game_state *game)
     if (battle_simulation_is_paused(game)) return;
     telemetry_begin_tick(game);
     game->tick++;
+    /* Spec 8.1: stamp the frame the party entered the current zone variant. */
+    if (game->zone != game->observed_zone ||
+        (int)game->world_state != game->observed_world_state) {
+        game->observed_zone = game->zone;
+        game->observed_world_state = (int)game->world_state;
+        game->zone_entry_tick = game->tick;
+    }
+    /* Spec 10.3: stamp the frame the system overlay selection last changed so
+     * the renderer can run the open transition from a single observation. */
+    if (game->input_system_open != game->observed_system_overlay) {
+        game->observed_system_overlay = game->input_system_open;
+        game->system_overlay_tick = game->tick;
+    }
+    /* Spec 10.5/10.2: stamp the frame the visible message text changed. */
+    {
+        uint32_t fingerprint = message_fingerprint(game);
+        if (fingerprint != game->observed_message_hash) {
+            game->observed_message_hash = fingerprint;
+            game->message_tick = game->tick;
+        }
+    }
     for (roster_index = 0;
          roster_index < FANTASY_ROSTER_COUNT; ++roster_index) {
         fantasy_party_member *member = &game->party[roster_index];
@@ -6316,6 +6974,7 @@ void game_update(game_state *game)
         if (game->enemy_attack_ticks == 0)
             clear_enemy_attack(game);
     }
+    if (game->encounter_intro_ticks > 0) game->encounter_intro_ticks--;
     if (game->walk_ticks > 0u) {
         game->walk_ticks--;
         game->walk_phase++;
@@ -6363,6 +7022,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
     game->mode = GAME_MODE_ENCOUNTER;
     clear_standard_attack(game);
     game->battle_round = 0;
+    /* Spec 9.2: the objective states itself once, then resolves visually. */
+    game->encounter_intro_ticks = FANTASY_ENCOUNTER_INTRO_TICKS;
     game->defend_mask = 0u;
     game->enemy_count = encounter->enemy_count;
     game->encounter_id = encounter_id;
@@ -6808,7 +7469,7 @@ static game_event begin_cinematic(game_state *game, int index, bool replay)
     game->chronicle_page = 0;
     clear_standard_attack(game);
     (void)snprintf(game->message, sizeof game->message,
-                   "%s // %s", cinematic->title, cinematic->location);
+                   "%s - %s", cinematic->title, cinematic->location);
     return replay ? GAME_EVENT_CONFIRM : GAME_EVENT_CINEMATIC_START;
 }
 
@@ -6865,7 +7526,7 @@ static game_event move_chronicle(game_state *game, int dx, int dy)
         game->chronicle_page %= cinematic->page_count;
     }
     (void)snprintf(game->message, sizeof game->message,
-                   "Chronicle: %s // transcript %d/%d.",
+                   "Chronicle: %s, page %d of %d.",
                    cinematic->title, game->chronicle_page + 1,
                    cinematic->page_count);
     return GAME_EVENT_CONFIRM;
@@ -7055,10 +7716,10 @@ game_event game_move(game_state *game, int dx, int dy)
     )
         set_message(game, "An event is nearby. Press Enter to interact.");
     else
-        (void)snprintf(game->message, sizeof game->message,
-                       "%s // %s route // step %u", game_zone_name(game),
-                       game_zone_kind(game),
-                       game->steps);
+        (void)snprintf(
+            game->message, sizeof game->message,
+            "%s, along the %s route.",
+            game_zone_name(game), game_zone_kind(game));
     for (party_index = 0;
          party_index < FANTASY_PARTY_COUNT; ++party_index)
         encounter_hooks |=
@@ -7264,14 +7925,26 @@ game_event game_set_command_input(game_state *game, int input)
 
 const char *game_command_name(fantasy_command command)
 {
-    static const char *const names[FANTASY_COMMAND_COUNT] = {
-        "ATTACK", "MAGIC", "ITEM", "DEFEND",
-        "ROW", "SCAN", "KIT", "SUMMON"
+    static const interface_label unknown =
+        {"battle.command-unknown.label", "Command"};
+    static const interface_label labels[FANTASY_COMMAND_COUNT] = {
+        [FANTASY_COMMAND_ATTACK] =
+            {"battle.command-attack.label", "Attack"},
+        [FANTASY_COMMAND_MAGIC] = {"battle.command-magic.label", "Magic"},
+        [FANTASY_COMMAND_ITEM] = {"battle.command-item.label", "Item"},
+        [FANTASY_COMMAND_DEFEND] =
+            {"battle.command-defend.label", "Defend"},
+        [FANTASY_COMMAND_ROW] = {"battle.command-row.label", "Row"},
+        [FANTASY_COMMAND_SCAN] = {"battle.command-scan.label", "Scan"},
+        [FANTASY_COMMAND_UNIQUE] = {"battle.command-unique.label", "Kit"},
+        [FANTASY_COMMAND_SUMMON] =
+            {"battle.command-summon.label", "Summon"}
     };
 
-    return command >= FANTASY_COMMAND_ATTACK &&
-           command < FANTASY_COMMAND_COUNT ?
-           names[(int)command] : "COMMAND";
+    return interface_label_text(
+        command >= FANTASY_COMMAND_ATTACK &&
+        command < FANTASY_COMMAND_COUNT ?
+        &labels[(int)command] : &unknown);
 }
 
 game_event game_select_input_command(game_state *game, int direction)
@@ -7303,14 +7976,23 @@ void game_set_prompt_device(game_state *game, game_prompt_device device)
 
 const char *game_system_menu_name(int index)
 {
-    static const char *const names[GAME_SYSTEM_MENU_COUNT] = {
-        "RESUME", "SAVE", "LOAD", "ITEMS",
-        "PROTECTED LEDGER", "FIELD GUIDE", "GAME SETTINGS",
-        "BATTLE SETTINGS", "QUIT"
+    static const interface_label unknown =
+        {"dialogue.system-menu-unknown.label", "System"};
+    static const interface_label labels[GAME_SYSTEM_MENU_COUNT] = {
+        {"dialogue.system-menu-resume.label", "Resume"},
+        {"dialogue.system-menu-save.label", "Save"},
+        {"dialogue.system-menu-load.label", "Load"},
+        {"dialogue.system-menu-items.label", "Items"},
+        {"dialogue.system-menu-ledger.label", "Ledger"},
+        {"dialogue.system-menu-guide.label", "Guide"},
+        {"dialogue.system-menu-settings.label", "Settings"},
+        {"dialogue.system-menu-battle.label", "Battle"},
+        {"dialogue.system-menu-quit.label", "Quit"}
     };
 
-    return index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
-           names[index] : "SYSTEM";
+    return interface_label_text(
+        index >= 0 && index < GAME_SYSTEM_MENU_COUNT ?
+        &labels[index] : &unknown);
 }
 
 game_event game_open_system_menu(game_state *game)
@@ -7336,18 +8018,48 @@ game_event game_close_system_menu(game_state *game)
 
 game_event game_move_system_menu(game_state *game, int direction)
 {
+    kilix_ui_focus focus;
+    kilix_ui_action action;
     if (game == NULL ||
         game->input_system_open != GAME_INPUT_OVERLAY_SYSTEM ||
         direction == 0)
         return GAME_EVENT_NONE;
-    game->input_system_cursor += direction < 0 ? -1 : 1;
-    if (game->input_system_cursor < 0)
-        game->input_system_cursor = GAME_SYSTEM_MENU_COUNT - 1;
-    game->input_system_cursor %= GAME_SYSTEM_MENU_COUNT;
+    kilix_ui_focus_init(
+        &focus, (size_t)GAME_SYSTEM_MENU_COUNT,
+        (size_t)GAME_SYSTEM_MENU_COUNT);
+    focus.selected = (size_t)game->input_system_cursor;
+    action = direction < 0 ?
+        KILIX_UI_ACTION_UP : KILIX_UI_ACTION_DOWN;
+    if (!kilix_ui_focus_apply(&focus, action, NULL))
+        return GAME_EVENT_NONE;
+    game->input_system_cursor = (int)focus.selected;
     (void)snprintf(
         game->message, sizeof game->message, "System: %s.",
         game_system_menu_name(game->input_system_cursor));
     return GAME_EVENT_CONFIRM;
+}
+
+game_event game_open_help(game_state *game)
+{
+    if (game == NULL ||
+        game->mode != GAME_MODE_WORLD ||
+        game->input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_HELP;
+    game->accessibility_page = 0;
+    set_message(game, "Contextual help opened.");
+    return GAME_EVENT_MENU;
+}
+
+game_event game_close_help(game_state *game)
+{
+    if (game == NULL ||
+        game->input_system_open != GAME_INPUT_OVERLAY_HELP)
+        return GAME_EVENT_NONE;
+    game->input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+    game->accessibility_page = 0;
+    set_message(game, "Contextual help closed.");
+    return GAME_EVENT_MENU;
 }
 
 const char *game_save_entry_name(int index)
@@ -7925,8 +8637,9 @@ game_event game_adjust_battle_setting(game_state *game, int direction)
 void game_setting_label(
     const game_state *game, int index, char *text, size_t text_size)
 {
-    static const char *const presentation_names[3] = {
-        "STANDARD", "HIGH CONTRAST", "REDUCED MOTION"
+    static const char *const presentation_names[
+        GAME_ACCESSIBILITY_MODE_COUNT] = {
+        "STANDARD", "HIGH CONTRAST", "REDUCED MOTION", "LARGE TEXT"
     };
     static const char *const flash_names[3] = {
         "STANDARD", "REDUCED", "OFF"
@@ -7948,7 +8661,7 @@ void game_setting_label(
     }
     if (!presentation_settings_are_valid(game) ||
         game->accessibility_mode < 0 ||
-        game->accessibility_mode > 2 ||
+        game->accessibility_mode >= GAME_ACCESSIBILITY_MODE_COUNT ||
         game->battle_speed < 0 ||
         game->battle_speed >= FANTASY_BATTLE_SPEED_COUNT ||
         game->message_speed < 0 ||
@@ -8093,11 +8806,12 @@ game_event game_adjust_setting(game_state *game, int direction)
     maximum = 0;
     switch (setting) {
     case GAME_SETTING_PRESENTATION:
-        maximum = 2;
+        maximum = GAME_ACCESSIBILITY_MODE_COUNT - 1;
         value += direction < 0 ? -1 : 1;
         if (value < 0) value = maximum;
         if (value > maximum) value = 0;
         game->accessibility_mode = value;
+        game->accessibility_page = 0;
         break;
     case GAME_SETTING_FLASH:
         maximum = GAME_FLASH_OFF;
@@ -9708,6 +10422,49 @@ game_event game_battle_command_record(game_state *game,
     return result;
 }
 
+/*
+ * Spec 9.10 asks the battlefield for a damage numeral or a compact callout
+ * word at the target. apply_effect keeps no return value, so recover what it
+ * decided from the newest damage entry the attacker produced, exactly as the
+ * enemy-attack presentation already does.
+ */
+static void record_standard_attack_outcome(game_state *game,
+                                           fantasy_actor_ref source)
+{
+    int offset;
+    game->standard_attack_damage = 0;
+    game->standard_attack_outcome = FANTASY_ATTACK_OUTCOME_NONE;
+    for (offset = 0; offset < game->battle_log_count; ++offset) {
+        const fantasy_battle_log_entry *entry =
+            game_battle_log_recent(game, offset);
+        fantasy_element_outcome affinity;
+        if (!entry || entry->kind != FANTASY_LOG_DAMAGE ||
+            entry->source_actor_id != source.actor_id)
+            continue;
+        affinity = battle_log_element_outcome(entry);
+        if (entry->target_actor_id == source.actor_id)
+            game->standard_attack_outcome =
+                FANTASY_ATTACK_OUTCOME_REFLECT;
+        else if (affinity == FANTASY_ELEMENT_ABSORB)
+            game->standard_attack_outcome =
+                FANTASY_ATTACK_OUTCOME_ABSORB;
+        else if (affinity == FANTASY_ELEMENT_IMMUNE)
+            game->standard_attack_outcome =
+                (entry->flags &
+                 FANTASY_LOG_DETAIL_TARGET_VANISH) != 0u ?
+                FANTASY_ATTACK_OUTCOME_MISS :
+                FANTASY_ATTACK_OUTCOME_IMMUNE;
+        else if (entry->amount > 0) {
+            game->standard_attack_damage =
+                minimum_int(entry->amount, FANTASY_DAMAGE_CAP);
+            game->standard_attack_outcome = FANTASY_ATTACK_OUTCOME_HIT;
+        } else
+            game->standard_attack_outcome =
+                FANTASY_ATTACK_OUTCOME_BLOCK;
+        return;
+    }
+}
+
 static void resolve_party_action(game_state *game,
                                  const fantasy_battle_action *action)
 {
@@ -9819,6 +10576,7 @@ static void resolve_party_action(game_state *game,
         game->standard_attack_actor = action->actor;
         game->standard_attack_target = target;
         apply_effect(game, source, &attack, &resolution);
+        record_standard_attack_outcome(game, source);
         if (game->mode == GAME_MODE_ENCOUNTER)
             (void)snprintf(game->message, sizeof game->message,
                            "%s attacks selected %s.",
@@ -12579,7 +13337,7 @@ static bool party_information_loadout_line(
     switch (line) {
     case 0:
         (void)snprintf(
-            text, text_size, "WPN %.15s // OFF %.15s",
+            text, text_size, "Weapon %.15s   Offhand %.15s",
             member->weapon >= 0 ?
             game_gear_name(member->weapon) : "NONE",
             member->offhand >= 0 ?
@@ -12587,7 +13345,7 @@ static bool party_information_loadout_line(
         break;
     case 1:
         (void)snprintf(
-            text, text_size, "HEAD %.14s // BODY %.14s",
+            text, text_size, "Head %.14s   Body %.14s",
             member->head >= 0 ?
             game_gear_name(member->head) : "NONE",
             member->armor >= 0 ?
@@ -12595,7 +13353,7 @@ static bool party_information_loadout_line(
         break;
     case 2:
         (void)snprintf(
-            text, text_size, "R1 %.16s // R2 %.16s",
+            text, text_size, "Relic 1 %.16s   Relic 2 %.16s",
             member->accessory >= 0 ?
             game_gear_name(member->accessory) : "NONE",
             member->relic2 >= 0 ?
@@ -12609,14 +13367,14 @@ static bool party_information_loadout_line(
     case 4:
         (void)snprintf(
             text, text_size,
-            "HP %d/%d MP %d/%d // A%d M%d S%d",
+            "HP %d/%d   MP %d/%d   ATK %d  MAG %d  SPD %d",
             member->hp, member->max_hp, member->mp, member->max_mp,
             game_member_attack(member), game_member_magic(member),
             member->speed);
         break;
     case 5:
         (void)snprintf(
-            text, text_size, "D%d MD%d HIT%d EVA%d // %s",
+            text, text_size, "DEF %d  MDF %d  HIT %d  EVA %d   %s",
             game_member_defense(member),
             game_member_magic_defense(member),
             game_member_hit(member), game_member_evasion(member),
@@ -12624,7 +13382,7 @@ static bool party_information_loadout_line(
         break;
     case 6:
         (void)snprintf(
-            text, text_size, "SPELL %.14s // %s // MP %d",
+            text, text_size, "Spell %.14s   %s   %d MP",
             game_spell_name(spell),
             party_information_spell_state(member, spell),
             game_spell_cost(member, spell));
@@ -12643,7 +13401,7 @@ static bool party_information_loadout_line(
                 preview.clears_offhand ? " CLEAR OFF" : "");
         else
             (void)snprintf(
-                text, text_size, "NEXT // NO COMPATIBLE OWNED OPTION");
+                text, text_size, "No compatible owned replacement.");
         break;
     default:
         return false;
@@ -12704,7 +13462,7 @@ static bool party_information_status_line(
         break;
     case 4:
         (void)snprintf(
-            text, text_size, "DEF %d MDEF %d // HIT %d EVA %d",
+            text, text_size, "Defense %d   Magic defense %d   Hit %d   Evade %d",
             game_member_defense(member),
             game_member_magic_defense(member),
             game_member_hit(member), game_member_evasion(member));
@@ -12712,24 +13470,24 @@ static bool party_information_status_line(
     case 5:
         (void)snprintf(
             text, text_size,
-            "SPD %d = BASE %d + SUM %d + GEAR %d + FORM %d // CAP 255",
+            "Speed %d = base %d + summon %d + gear %d + form %d   Max 255",
             member->speed, base_speed, member->bonus_speed,
             gear_speed, form_speed);
         break;
     case 6:
         (void)snprintf(
-            text, text_size, "ROW %s // STYLE %s // STATUS %s",
+            text, text_size, "Row %s   Style %s   Status %s",
             member->row == 0 ? "FRONT" : "BACK",
             game_weapon_style_name(game_weapon_style(member)), statuses);
         break;
     case 7:
         if (member->level >= FANTASY_LEVEL_CAP)
             (void)snprintf(
-                text, text_size, "LEVEL %d // XP %d // NEXT MAX",
+                text, text_size, "Level %d   XP %d   Maximum level",
                 member->level, member->xp);
         else
             (void)snprintf(
-                text, text_size, "LEVEL %d // XP %d/%d // %d TO NEXT",
+                text, text_size, "Level %d   XP %d/%d   %d to next",
                 member->level, member->xp,
                 member->level * FANTASY_XP_FACTOR,
                 party_information_xp_to_next(member));
@@ -12769,7 +13527,7 @@ static bool party_information_affinity_line(
             game_member_absorbs(member), total, sizeof total);
         (void)snprintf(
             text, text_size,
-            "TOTAL ABSORB: %s // ORDER ABSORB>IMMUNE>RESIST>NORMAL",
+            "Total absorb: %s   Absorb > immune > resist > normal",
             total);
         break;
     case 3:
@@ -12779,7 +13537,7 @@ static bool party_information_affinity_line(
         break;
     case 4:
         (void)snprintf(
-            text, text_size, "SLOT %s // %.34s",
+            text, text_size, "Slot %s   %.34s",
             game->menu_slot < FANTASY_LOADOUT_SLOT_COUNT ?
             game_gear_slot_name(game->menu_slot) : "SUMMON",
             gear ? gear->name : "NO GEAR EFFECTS");
@@ -12854,12 +13612,12 @@ static bool party_information_command_line(
     switch (line) {
     case 0:
         (void)snprintf(
-            text, text_size, "KIT %s // %d COMMAND%s",
+            text, text_size, "Kit: %s   %d command%s",
             kit, count, count == 1 ? "" : "S");
         break;
     case 1:
         (void)snprintf(
-            text, text_size, "%s [%d/%d] // %s // SOURCE %.18s",
+            text, text_size, "%s [%d/%d]   %s   Source %.18s",
             command ? command->name : "NO SIGNATURE COMMAND",
             selected >= 0 ? selected + 1 : 0, count,
             command ?
@@ -12875,7 +13633,7 @@ static bool party_information_command_line(
         break;
     case 3:
         (void)snprintf(
-            text, text_size, "TARGET %s // ELEMENT %s // POWER %d",
+            text, text_size, "Target %s   Element %s   Power %d",
             command ?
             party_information_target_name(command->target_mode) : "-",
             command ? game_element_name(command->element) : "-",
@@ -12884,7 +13642,7 @@ static bool party_information_command_line(
     case 4:
         (void)snprintf(
             text, text_size,
-            "RESOURCE %d // DURATION %d // STATUS FLAG %s",
+            "Cost %d   Duration %d   Adds status: %s",
             command ? command->resource : -1,
             command ? command->duration : 0,
             command &&
@@ -12900,17 +13658,13 @@ static bool party_information_command_line(
         if (command && command->sequence_length > 0)
             (void)snprintf(
                 text, text_size,
-                "INPUT %d STEPS [%u,%u,%u,%u] // GRANTS %s",
+                "Sequence %d steps   Grants %s",
                 command->sequence_length,
-                (unsigned int)command->sequence[0],
-                (unsigned int)command->sequence[1],
-                (unsigned int)command->sequence[2],
-                (unsigned int)command->sequence[3],
                 command->granted_spell >= 0 ?
                 game_spell_name(command->granted_spell) : "-");
         else
             (void)snprintf(
-                text, text_size, "INPUT - // GRANTS %s",
+                text, text_size, "No sequence   Grants %s",
                 command && command->granted_spell >= 0 ?
                 game_spell_name(command->granted_spell) : "-");
         break;
@@ -12950,7 +13704,7 @@ static bool party_information_magic_line(
     switch (line) {
     case 0:
         (void)snprintf(
-            text, text_size, "FILTER %s // SORT %s // %d MATCH%s",
+            text, text_size, "Filter %s   Sort %s   %d match%s",
             game_ability_browser_filter_name(
                 game_ability_browser_filter(game)),
             game_ability_browser_sort_name(
@@ -12983,7 +13737,7 @@ static bool party_information_magic_line(
     case 3:
         if (spell)
             (void)snprintf(
-                text, text_size, "MP %d (BASE %d) // POWER %d // %s",
+                text, text_size, "MP %d (base %d)   Power %d   %s",
                 game_spell_cost(member, spell_index), spell->cost,
                 spell->power, spell->category);
         else
@@ -12992,7 +13746,7 @@ static bool party_information_magic_line(
     case 4:
         if (spell)
             (void)snprintf(
-                text, text_size, "TARGET %s // ELEMENT %s",
+                text, text_size, "Target %s   Element %s",
                 party_information_target_name(spell->target_mode),
                 game_element_name(spell->element));
         else
@@ -13002,10 +13756,12 @@ static bool party_information_magic_line(
         if (spell)
             (void)snprintf(
                 text, text_size,
-                "FX %s // ST %s // %u/65535",
+                "Effect %s   Status %s   Chance %u%%",
                 party_information_effect_name(spell->effect),
                 game_status_name(spell->status),
-                (unsigned int)spell->chance);
+                (unsigned int)(
+                    ((uint32_t)spell->chance * UINT32_C(100) +
+                     UINT32_C(32767)) / UINT32_C(65535)));
         else
             (void)snprintf(text, text_size, "-");
         break;
@@ -13013,7 +13769,7 @@ static bool party_information_magic_line(
         if (spell)
             (void)snprintf(
                 text, text_size,
-                "PROG %u%% // RATE MAX(1,MAGIC*%d/10)",
+                "Progress %u%%   Learning rate x%d",
                 (unsigned int)member->spell_progress[spell_index],
                 party_information_learning_rate(member, spell_index));
         else
@@ -13025,9 +13781,8 @@ static bool party_information_magic_line(
         if (spell)
             (void)snprintf(
                 text, text_size,
-                "FX %s // D%u AI%d V%d S%d",
-                flags, (unsigned int)spell->duration,
-                spell->ai_value, spell->animation, spell->audio);
+                "Traits %s   Duration %u",
+                flags, (unsigned int)spell->duration);
         else
             (void)snprintf(text, text_size, "-");
         break;
@@ -13056,18 +13811,18 @@ static bool party_information_summon_line(
     switch (line) {
     case 0:
         (void)snprintf(
-            text, text_size, "%.22s // %.22s",
+            text, text_size, "%.22s - %.22s",
             summon->name, summon->description);
         break;
     case 1:
         (void)snprintf(
-            text, text_size, "INVOKE MP %d // POWER %d // %s",
+            text, text_size, "Invoke %d MP   Power %d   %s",
             summon->cost, summon->power,
             party_information_effect_name(summon->effect));
         break;
     case 2:
         (void)snprintf(
-            text, text_size, "TARGET %s // ELEMENT %s // STATUS %s",
+            text, text_size, "Target %s   Element %s   Status %s",
             party_information_target_name(summon->target_mode),
             game_element_name(summon->element),
             game_status_name(summon->status));
@@ -13075,8 +13830,10 @@ static bool party_information_summon_line(
     case 3:
         (void)snprintf(
             text, text_size,
-            "CHANCE %u/65535 DUR %u // LEVEL BONUS %s +%d/LEVEL",
-            (unsigned int)summon->chance,
+            "Chance %u%%   Duration %u   Level bonus %s +%d",
+            (unsigned int)(
+                ((uint32_t)summon->chance * UINT32_C(100) +
+                 UINT32_C(32767)) / UINT32_C(65535)),
             (unsigned int)summon->duration,
             party_information_bonus_name(summon->level_bonus_stat),
             summon->level_bonus_amount);
@@ -13089,7 +13846,7 @@ static bool party_information_summon_line(
                 UINT32_C(1) << (unsigned int)spell;
             (void)snprintf(
                 text, text_size,
-                "LESSON %d %.15s // GAIN MAX(1,MAGIC PTS*%u/10) // %u%% %s",
+                "Lesson %d %.15s   Rate x%u   %u%% %s",
                 lesson + 1, game_spell_name(spell),
                 (unsigned int)summon->learning_rates[lesson],
                 (unsigned int)member->spell_progress[spell],
@@ -13844,7 +14601,7 @@ game_event game_formation_move(game_state *game, int direction)
             roster_member_can_battle(member)) {
             game->formation_cursor = roster_id;
             (void)snprintf(game->message, sizeof game->message,
-                           "%s // %s // target slot %d.",
+                           "%s is %s and ready for slot %d.",
                            game_party_name(roster_id),
                            game_roster_state_name(
                                game_roster_state(game, roster_id)),
@@ -13910,13 +14667,23 @@ game_event game_formation_toggle_row(game_state *game)
 game_event game_toggle_accessibility(game_state *game)
 {
     if (!game) return GAME_EVENT_NONE;
-    game->accessibility_mode = (game->accessibility_mode + 1) % 3;
+    game->accessibility_mode =
+        (game->accessibility_mode + 1) %
+        GAME_ACCESSIBILITY_MODE_COUNT;
+    game->accessibility_page = 0;
     game->flash_ticks =
         accessible_flash_ticks(game, game->flash_ticks);
-    if (game->accessibility_mode == 1)
+    if (game->accessibility_mode ==
+            GAME_ACCESSIBILITY_HIGH_CONTRAST)
         set_message(game, "Accessibility: high contrast labels enabled.");
-    else if (game->accessibility_mode == 2)
+    else if (game->accessibility_mode ==
+             GAME_ACCESSIBILITY_REDUCED_MOTION)
         set_message(game, "Accessibility: reduced motion and strong contrast.");
+    else if (game->accessibility_mode ==
+             GAME_ACCESSIBILITY_LARGE_TEXT)
+        set_message(
+            game,
+            "Accessibility: large text uses focused paginated layouts.");
     else
         set_message(game, "Accessibility: standard presentation.");
     return GAME_EVENT_CONFIRM;
@@ -14438,7 +15205,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->input_command_cursor >= FANTASY_COMMAND_COUNT ||
          game->input_system_open < GAME_INPUT_OVERLAY_NONE ||
          game->input_system_open >
-             GAME_INPUT_OVERLAY_FIELD_GUIDE ||
+             GAME_INPUT_OVERLAY_HELP ||
          game->input_system_cursor < 0 ||
          game->input_system_cursor >= GAME_SETTING_COUNT ||
          game->field_guide_page < GAME_FIELD_GUIDE_LEADS ||
@@ -14506,6 +15273,9 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
                         game,
                         (game_field_guide_page)
                             game->field_guide_page)))) ||
+         (game->input_system_open == GAME_INPUT_OVERLAY_HELP &&
+          (game->mode != GAME_MODE_WORLD ||
+           game->input_system_cursor >= GAME_SYSTEM_MENU_COUNT)) ||
          (game->input_system_open !=
               GAME_INPUT_OVERLAY_BATTLE_SETTINGS &&
           game->input_system_open !=
@@ -14555,6 +15325,22 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
               game->standard_attack_target >= 0 &&
               game->standard_attack_target < game->enemy_count))))))
         message = "standard attack presentation is invalid";
+    if (!message &&
+        (game->standard_attack_damage < 0 ||
+         game->standard_attack_damage > FANTASY_DAMAGE_CAP ||
+         game->standard_attack_outcome < FANTASY_ATTACK_OUTCOME_NONE ||
+         game->standard_attack_outcome >= FANTASY_ATTACK_OUTCOME_COUNT ||
+         (game->standard_attack_ticks == 0 &&
+          (game->standard_attack_damage != 0 ||
+           game->standard_attack_outcome !=
+               FANTASY_ATTACK_OUTCOME_NONE)) ||
+         (game->standard_attack_damage > 0 &&
+          game->standard_attack_outcome != FANTASY_ATTACK_OUTCOME_HIT)))
+        message = "standard attack outcome is invalid";
+    if (!message &&
+        (game->encounter_intro_ticks < 0 ||
+         game->encounter_intro_ticks > FANTASY_ENCOUNTER_INTRO_TICKS))
+        message = "encounter intro presentation is invalid";
     if (!message &&
         (game->enemy_attack_ticks < 0 ||
          game->enemy_attack_ticks > FANTASY_ENEMY_ATTACK_TICKS ||
@@ -15432,7 +16218,10 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
          game->escape_progress != 0))
         message = "inactive battle timeline is not clear";
     if (!message && (game->accessibility_mode < 0 ||
-                     game->accessibility_mode > 2 ||
+                     game->accessibility_mode >=
+                         GAME_ACCESSIBILITY_MODE_COUNT ||
+                     game->accessibility_page < 0 ||
+                     game->accessibility_page > 31 ||
                      !presentation_settings_are_valid(game) ||
                      game->vehicle_mode < 0 ||
                      game->vehicle_mode > FANTASY_VEHICLE_COUNT))
@@ -20928,7 +21717,12 @@ bool game_magic_contract_selftest(
     before = game.party[actor].mp;
     damage = game.enemies[0].hp;
     resolution = (fantasy_resolution){0};
-    if (effect.power != FANTASY_SPELLS[FANTASY_SPELL_FIRE].power ||
+    if (game_spell_target_mode(FANTASY_SPELL_FIRE) !=
+            FANTASY_TARGET_SINGLE_ENEMY ||
+        game_spell_target_mode(FANTASY_SPELL_CURE) !=
+            FANTASY_TARGET_SINGLE_ALLY ||
+        game_spell_target_mode(-1) != FANTASY_TARGET_MODE_COUNT ||
+        effect.power != FANTASY_SPELLS[FANTASY_SPELL_FIRE].power ||
         effect.elements !=
             FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_FIRE) ||
         effect.target.mode != FANTASY_TARGET_SINGLE_ENEMY ||
@@ -24410,7 +25204,7 @@ enum {
     TEST_CADENCE_RENDER_RATE_COUNT = 4,
     TEST_CADENCE_PAUSE_PATTERN_COUNT = 5,
     TEST_CADENCE_MESSAGE_SPEED_COUNT = 5,
-    TEST_CADENCE_PRESENTATION_COUNT = 3
+    TEST_CADENCE_PRESENTATION_COUNT = GAME_ACCESSIBILITY_MODE_COUNT
 };
 
 typedef enum test_cadence_pause_kind {
@@ -32835,6 +33629,21 @@ bool game_town_service_selftest(
     return true;
 }
 
+/*
+ * The sprite digest packs (catalog index, atlas row) into a single word.
+ * The stride must be at least FANTASY_ENEMY_SPRITE_ROW_COUNT so the two
+ * fields stay disjoint; a stride of 16 was only injective back when the
+ * enemy atlas had nine shared rows.
+ */
+enum {
+    TEST_ENCOUNTER_KIT_SPRITE_DIGEST_STRIDE = 128
+};
+
+_Static_assert(
+    (int)TEST_ENCOUNTER_KIT_SPRITE_DIGEST_STRIDE >=
+        (int)FANTASY_ENEMY_SPRITE_ROW_COUNT,
+    "enemy sprite digest stride must cover every atlas row");
+
 static void test_encounter_kit_report_field(
     uint8_t report[128], size_t *offset, uint32_t value)
 {
@@ -32870,7 +33679,8 @@ static bool test_encounter_kit_fixture(
     size_t report_offset = 0u;
     uint32_t role_coverage = 0u;
     uint32_t formation_coverage = 0u;
-    uint32_t sprite_coverage = 0u;
+    uint8_t sprite_rows_seen[FANTASY_ENEMY_SPRITE_ROW_COUNT];
+    int sprite_rows_covered = 0;
     uint32_t sprite_digest = UINT32_C(2166136261);
     uint32_t optional_dependencies = 0u;
     game_event gate_result;
@@ -33016,6 +33826,7 @@ static bool test_encounter_kit_fixture(
             error, error_size,
             "optional boss completion gates another authored event");
 
+    memset(sprite_rows_seen, 0, sizeof sprite_rows_seen);
     for (index = 0; index < game_enemy_catalog_count(); ++index) {
         int sprite = game_enemy_sprite(index);
         if (
@@ -33025,16 +33836,30 @@ static bool test_encounter_kit_fixture(
             return fail_test(
                 error, error_size,
                 "enemy catalog sprite mapping is invalid");
-        sprite_coverage |=
-            UINT32_C(1) << (unsigned int)sprite;
+        if (sprite_rows_seen[sprite] == 0u) {
+            sprite_rows_seen[sprite] = 1u;
+            sprite_rows_covered++;
+        }
         sprite_digest =
-            (sprite_digest ^ (uint32_t)(index * 16 + sprite)) *
+            (
+                sprite_digest ^
+                (uint32_t)(
+                    index *
+                        TEST_ENCOUNTER_KIT_SPRITE_DIGEST_STRIDE +
+                    sprite)
+            ) *
             UINT32_C(16777619);
     }
-    if (sprite_coverage != UINT32_C(0x1ff))
-        return fail_test(
-            error, error_size,
-            "enemy atlas row coverage is incomplete");
+    if (sprite_rows_covered != FANTASY_ENEMY_SPRITE_ROW_COUNT) {
+        char detail[128];
+        (void)snprintf(
+            detail, sizeof detail,
+            "enemy atlas row coverage is incomplete "
+            "(%d of %d rows referenced)",
+            sprite_rows_covered,
+            (int)FANTASY_ENEMY_SPRITE_ROW_COUNT);
+        return fail_test(error, error_size, detail);
+    }
 
     game_init(&base);
     if (
@@ -33166,7 +33991,7 @@ static bool test_encounter_kit_fixture(
     test_encounter_kit_report_field(
         report, &report_offset, formation_coverage);
     test_encounter_kit_report_field(
-        report, &report_offset, sprite_coverage);
+        report, &report_offset, (uint32_t)sprite_rows_covered);
     test_encounter_kit_report_field(
         report, &report_offset, sprite_digest);
     test_encounter_kit_report_field(
@@ -35531,24 +36356,24 @@ static bool test_party_information_fixture(
                     information_coverage |= UINT32_C(1) << 2u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_COMMANDS &&
-                    line == 0 && strstr(text, "KIT ") != NULL)
+                    line == 0 && strstr(text, "Kit:") != NULL)
                     information_coverage |= UINT32_C(1) << 3u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_MAGIC &&
-                    line == 0 && strstr(text, "FILTER ") != NULL &&
-                    strstr(text, "SORT ") != NULL)
+                    line == 0 && strstr(text, "Filter ") != NULL &&
+                    strstr(text, "Sort ") != NULL)
                     information_coverage |= UINT32_C(1) << 4u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_SUMMON &&
-                    line == 4 && strstr(text, "LESSON") != NULL)
+                    line == 4 && strstr(text, "Lesson") != NULL)
                     information_coverage |= UINT32_C(1) << 5u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_SUMMON &&
-                    line == 3 && strstr(text, "LEVEL BONUS") != NULL)
+                    line == 3 && strstr(text, "Level bonus") != NULL)
                     information_coverage |= UINT32_C(1) << 6u;
                 if (page ==
                         FANTASY_PARTY_INFORMATION_STATUS &&
-                    line == 7 && strstr(text, "TO NEXT") != NULL)
+                    line == 7 && strstr(text, "to next") != NULL)
                     information_coverage |= UINT32_C(1) << 7u;
             }
         }
@@ -36782,6 +37607,566 @@ bool game_loadout_safety_selftest(
         return fail_test(
             error, error_size,
             "loadout safety deterministic audits diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void enemy_presentation_report_field(
+    uint8_t report[GAME_ENEMY_PRESENTATION_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    if (
+        !report || !offset ||
+        *offset + 4u > GAME_ENEMY_PRESENTATION_REPORT_BYTES
+    )
+        return;
+    put_u32(report + *offset, value);
+    *offset += 4u;
+}
+
+static bool test_enemy_presentation_fixture(
+    uint8_t report[GAME_ENEMY_PRESENTATION_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    uint32_t record_digest = UINT32_C(2166136261);
+    uint32_t boss_digest = UINT32_C(2166136261);
+    uint32_t multipart_digest = UINT32_C(2166136261);
+    uint32_t visual_masks[4] = {0u, 0u, 0u, 0u};
+    int boss_count = 0;
+    int multipart_count = 0;
+    size_t offset = 0u;
+    int index;
+
+    if (
+        FANTASY_ENEMY_CATALOG_COUNT != FANTASY_ENEMY_SPRITE_ROW_COUNT ||
+        FANTASY_ENEMY_SPRITE_ROW_COUNT != 100 ||
+        GAME_ENEMY_FAMILY_COUNT != 50 ||
+        GAME_ENEMY_BOSS_VISUAL_COUNT != 24 ||
+        GAME_ENEMY_VISUAL_IDENTITY_COUNT != 125 ||
+        GAME_ENEMY_FALLBACK_VISUAL !=
+            GAME_ENEMY_VISUAL_IDENTITY_COUNT - 1 ||
+        GAME_ENEMY_ATLAS_COLUMNS !=
+            GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW *
+            GAME_ENEMY_POSE_COUNT ||
+        GAME_ENEMY_ATLAS_ROWS *
+            GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW <
+            GAME_ENEMY_VISUAL_IDENTITY_COUNT
+    )
+        return fail_test(
+            error, error_size,
+            "enemy presentation totals differ from the native contract");
+
+    for (index = 0; index < FANTASY_ENEMY_CATALOG_COUNT; ++index) {
+        int visual = game_enemy_sprite(index);
+        unsigned int word;
+        uint32_t bit;
+        if (visual != index ||
+            visual < 0 || visual >= FANTASY_ENEMY_SPRITE_ROW_COUNT)
+            return fail_test(
+                error, error_size,
+                "enemy record lacks its record-specific visual");
+        word = (unsigned int)visual / 32u;
+        bit = UINT32_C(1) << ((unsigned int)visual % 32u);
+        if ((visual_masks[word] & bit) != 0u)
+            return fail_test(
+                error, error_size,
+                "enemy record visual is duplicated");
+        visual_masks[word] |= bit;
+        record_digest =
+            (
+                record_digest ^
+                (uint32_t)(
+                    visual |
+                    (FANTASY_ENEMY_CATALOG[index].level << 8) |
+                    (FANTASY_ENEMY_CATALOG[index].ai_pattern << 16)
+                )
+            ) * UINT32_C(16777619);
+    }
+    if (
+        visual_masks[0] != UINT32_MAX ||
+        visual_masks[1] != UINT32_MAX ||
+        visual_masks[2] != UINT32_MAX ||
+        visual_masks[3] != UINT32_C(0x0000000f)
+    )
+        return fail_test(
+            error, error_size,
+            "enemy record visual coverage is incomplete");
+
+    for (index = 0; index < FANTASY_ENCOUNTER_COUNT; ++index) {
+        const fantasy_encounter_data *encounter =
+            &FANTASY_ENCOUNTERS[index];
+        game_state game;
+        int visual;
+        int part;
+        if (encounter->boss == 0) continue;
+        visual = game_boss_visual_row(index);
+        if (
+            visual != GAME_ENEMY_BOSS_VISUAL_START + boss_count ||
+            visual < GAME_ENEMY_BOSS_VISUAL_START ||
+            visual >= GAME_ENEMY_FALLBACK_VISUAL
+        )
+            return fail_test(
+                error, error_size,
+                "boss encounter lacks its set-piece visual");
+        game_init(&game);
+        if (
+            game_begin_encounter_id(&game, index) != GAME_EVENT_ENCOUNTER ||
+            game_enemy_battle_visual(&game, 0) != visual
+        )
+            return fail_test(
+                error, error_size,
+                "boss set-piece visual did not bind at runtime");
+        if (encounter->enemy_count > 1) multipart_count++;
+        for (part = 1; part < game.enemy_count; ++part) {
+            int part_visual = game_enemy_battle_visual(&game, part);
+            if (
+                part_visual !=
+                    game_enemy_sprite(game.enemies[part].kind) ||
+                part_visual == visual
+            )
+                return fail_test(
+                    error, error_size,
+                    "multipart target visual is not independently bound");
+            multipart_digest =
+                (
+                    multipart_digest ^
+                    (uint32_t)(
+                        index * 257 + part * 17 + part_visual
+                    )
+                ) * UINT32_C(16777619);
+        }
+        boss_digest =
+            (
+                boss_digest ^
+                (uint32_t)(
+                    index |
+                    (visual << 8) |
+                    (encounter->enemy_count << 24)
+                )
+            ) * UINT32_C(16777619);
+        boss_count++;
+    }
+    if (
+        boss_count != GAME_ENEMY_BOSS_VISUAL_COUNT ||
+        multipart_count != 18 ||
+        game_boss_visual_row(-1) != -1 ||
+        game_boss_visual_row(0) != -1 ||
+        game_enemy_battle_visual(NULL, 0) != GAME_ENEMY_FALLBACK_VISUAL
+    )
+        return fail_test(
+            error, error_size,
+            "enemy boss or fallback visual coverage is incomplete");
+
+    enemy_presentation_report_field(
+        report, &offset, UINT32_C(0x454e5052));
+    enemy_presentation_report_field(report, &offset, UINT32_C(1));
+    enemy_presentation_report_field(
+        report, &offset, FANTASY_ENEMY_CATALOG_COUNT);
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_FAMILY_COUNT);
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_BOSS_VISUAL_COUNT);
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_VISUAL_IDENTITY_COUNT);
+    enemy_presentation_report_field(
+        report, &offset,
+        GAME_ENEMY_POSE_COUNT |
+        (GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW << 8) |
+        (GAME_ENEMY_ATLAS_COLUMNS << 16) |
+        (GAME_ENEMY_ATLAS_ROWS << 24));
+    enemy_presentation_report_field(
+        report, &offset,
+        GAME_ENEMY_CELL_WIDTH | (GAME_ENEMY_CELL_HEIGHT << 16));
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_BOSS_VISUAL_START);
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_FALLBACK_VISUAL);
+    enemy_presentation_report_field(
+        report, &offset, (uint32_t)boss_count);
+    enemy_presentation_report_field(
+        report, &offset, (uint32_t)multipart_count);
+    enemy_presentation_report_field(report, &offset, visual_masks[0]);
+    enemy_presentation_report_field(report, &offset, visual_masks[1]);
+    enemy_presentation_report_field(report, &offset, visual_masks[2]);
+    enemy_presentation_report_field(report, &offset, visual_masks[3]);
+    enemy_presentation_report_field(report, &offset, record_digest);
+    enemy_presentation_report_field(report, &offset, boss_digest);
+    enemy_presentation_report_field(report, &offset, multipart_digest);
+    enemy_presentation_report_field(
+        report, &offset, FANTASY_ENCOUNTER_COUNT);
+    enemy_presentation_report_field(
+        report, &offset, FANTASY_ENEMY_COUNT);
+    enemy_presentation_report_field(
+        report, &offset, UINT32_C(0x18173232));
+    for (index = 0; index < 8; ++index)
+        enemy_presentation_report_field(
+            report, &offset,
+            (uint32_t)(
+                game_boss_visual_row(
+                    index == 0 ? 5 :
+                    index == 1 ? 7 :
+                    index == 2 ? 8 :
+                    index == 3 ? 13 :
+                    index == 4 ? 16 :
+                    index == 5 ? 19 :
+                    index == 6 ? 22 : 23
+                )
+            )
+        );
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_PRESENTATION_REPORT_BYTES);
+    enemy_presentation_report_field(
+        report, &offset, GAME_ENEMY_VISUAL_IDENTITY_COUNT * 3);
+    if (offset != GAME_ENEMY_PRESENTATION_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "enemy presentation report length drifted");
+    return true;
+}
+
+bool game_enemy_presentation_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[GAME_ENEMY_PRESENTATION_REPORT_BYTES] = {0};
+    uint8_t second[GAME_ENEMY_PRESENTATION_REPORT_BYTES] = {0};
+    if (!test_enemy_presentation_fixture(
+            first, error, error_size) ||
+        !test_enemy_presentation_fixture(
+            second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "enemy presentation deterministic audits diverged");
+    if (hash) *hash = kilixstate_crc32(first, sizeof first);
+    if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+static void npc_presentation_report_field(
+    uint8_t report[GAME_NPC_PRESENTATION_REPORT_BYTES],
+    size_t *offset, uint32_t value)
+{
+    report[(*offset)++] = (uint8_t)(value & UINT32_C(0xff));
+    report[(*offset)++] =
+        (uint8_t)((value >> 8u) & UINT32_C(0xff));
+    report[(*offset)++] =
+        (uint8_t)((value >> 16u) & UINT32_C(0xff));
+    report[(*offset)++] =
+        (uint8_t)((value >> 24u) & UINT32_C(0xff));
+}
+
+static uint32_t npc_presentation_hash_text(
+    uint32_t hash, const char *text)
+{
+    if (!text) return hash;
+    while (*text) {
+        hash =
+            (hash ^ (uint32_t)(unsigned char)*text) *
+            UINT32_C(16777619);
+        ++text;
+    }
+    return hash;
+}
+
+static bool test_npc_presentation_fixture(
+    uint8_t report[GAME_NPC_PRESENTATION_REPORT_BYTES],
+    char *error, size_t error_size)
+{
+    uint64_t reusable_mask = UINT64_C(0);
+    uint32_t named_mask = 0u;
+    uint32_t named_field_mask = 0u;
+    uint32_t named_event_mask = 0u;
+    uint32_t expression_mask = 0u;
+    uint32_t world_mask = 0u;
+    uint32_t style_digest = UINT32_C(2166136261);
+    uint32_t speaker_digest = UINT32_C(2166136261);
+    uint32_t dialogue_digest = UINT32_C(2166136261);
+    uint32_t mapping_digest = UINT32_C(2166136261);
+    uint32_t region_digest = UINT32_C(2166136261);
+    uint32_t civilian_observations = 0u;
+    uint32_t civic_observations = 0u;
+    uint32_t hostile_observations = 0u;
+    uint32_t named_observations = 0u;
+    uint32_t binding_count = 0u;
+    uint32_t mapped_n_count = 0u;
+    game_state game;
+    size_t offset = 0u;
+    int speaker;
+    int event_index;
+    int zone;
+    int world;
+
+    if (FANTASY_SPEAKER_COUNT != GAME_NAMED_SPEAKER_COUNT)
+        return fail_test(
+            error, error_size,
+            "supporting-cast count differs from runtime contract");
+    for (speaker = 0; speaker < FANTASY_SPEAKER_COUNT; ++speaker) {
+        const fantasy_speaker_data *data = &FANTASY_SPEAKERS[speaker];
+        if (!data->id || !data->name || !data->role ||
+            strncmp(data->id, "speaker.", 8u) != 0 ||
+            data->region < 0 || data->region >= FANTASY_ZONE_COUNT ||
+            data->sprite != GAME_FIELD_NAMED_ROW_START + speaker ||
+            data->portrait !=
+                GAME_PORTRAIT_NAMED_COLUMN_START + speaker)
+            return fail_test(
+                error, error_size,
+                "supporting-cast native identity is invalid");
+        speaker_digest =
+            npc_presentation_hash_text(speaker_digest, data->id);
+        speaker_digest =
+            npc_presentation_hash_text(speaker_digest, data->name);
+        speaker_digest =
+            npc_presentation_hash_text(speaker_digest, data->role);
+        region_digest =
+            (region_digest ^ (uint32_t)data->region) *
+            UINT32_C(16777619);
+    }
+
+    game_init(&game);
+    for (event_index = 0;
+         event_index < FANTASY_EVENT_COUNT; ++event_index) {
+        const fantasy_event_data *event = &FANTASY_EVENTS[event_index];
+        int line;
+        for (line = 0; line < 3; ++line) {
+            int bound = event->speakers[line];
+            if (bound < 0) continue;
+            if (bound >= FANTASY_SPEAKER_COUNT ||
+                event->expressions[line] >=
+                    GAME_PORTRAIT_EXPRESSION_COUNT)
+                return fail_test(
+                    error, error_size,
+                    "dialogue speaker binding is outside its atlas");
+            game.mode = GAME_MODE_DIALOGUE;
+            game.dialogue_event = event_index;
+            game.dialogue_line = line;
+            game.event_script = -1;
+            (void)snprintf(
+                game.message, sizeof game.message, "%s",
+                event->lines[line]);
+            if (game_dialogue_speaker_roster(&game) != -1 ||
+                game_dialogue_speaker_npc(&game) != bound ||
+                game_dialogue_portrait(&game) !=
+                    FANTASY_SPEAKERS[bound].portrait ||
+                game_dialogue_speaker_name(&game) !=
+                    FANTASY_SPEAKERS[bound].name ||
+                game_dialogue_expression(&game) !=
+                    event->expressions[line])
+                return fail_test(
+                    error, error_size,
+                    "dialogue speaker presentation did not resolve");
+            named_mask |= UINT32_C(1) << (unsigned int)bound;
+            named_event_mask |=
+                UINT32_C(1) << (unsigned int)bound;
+            expression_mask |=
+                UINT32_C(1) <<
+                (unsigned int)event->expressions[line];
+            binding_count++;
+            dialogue_digest =
+                (
+                    dialogue_digest ^
+                    (uint32_t)(
+                        event_index * 97 + line * 17 +
+                        bound * 5 + event->expressions[line]
+                    )
+                ) * UINT32_C(16777619);
+
+            for (world = FANTASY_WORLD_CROWNED;
+                 world <= FANTASY_WORLD_MANYROAD; ++world) {
+                static const int offsets[5][2] = {
+                    {0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}
+                };
+                uint32_t bit =
+                    UINT32_C(1) << (unsigned int)world;
+                int candidate;
+                if ((event->world_mask & bit) == 0u)
+                    continue;
+                for (candidate = 0; candidate < 5; ++candidate) {
+                    int x = event->x + offsets[candidate][0];
+                    int y = event->y + offsets[candidate][1];
+                    if (x < 0 || x >= GAME_WORLD_COLUMNS ||
+                        y < 0 || y >= GAME_WORLD_ROWS ||
+                        FANTASY_ZONES[event->zone]
+                            .variants[world].rows[y][x] != 'N')
+                        continue;
+                    game.zone = event->zone;
+                    game.world_state = (fantasy_world_state)world;
+                    if (game_field_npc_style(&game, x, y) !=
+                        FANTASY_SPEAKERS[bound].sprite)
+                        return fail_test(
+                            error, error_size,
+                            "named field sprite differs from dialogue "
+                            "identity");
+                    named_field_mask |=
+                        UINT32_C(1) << (unsigned int)bound;
+                    world_mask |= bit;
+                    break;
+                }
+            }
+        }
+    }
+    if (named_mask !=
+            (UINT32_C(1) << GAME_NAMED_SPEAKER_COUNT) - UINT32_C(1) ||
+        named_field_mask != named_mask ||
+        named_event_mask != named_mask ||
+        (expression_mask & UINT32_C(0x7)) != UINT32_C(0x7))
+        return fail_test(
+            error, error_size,
+            "supporting-cast dialogue or field coverage is incomplete");
+
+    game_init(&game);
+    for (zone = 0; zone < FANTASY_ZONE_COUNT; ++zone) {
+        for (world = FANTASY_WORLD_CROWNED;
+             world <= FANTASY_WORLD_MANYROAD; ++world) {
+            int y;
+            game.zone = zone;
+            game.world_state = (fantasy_world_state)world;
+            for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+                int x;
+                for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+                    int style;
+                    if (FANTASY_ZONES[zone]
+                            .variants[world].rows[y][x] != 'N')
+                        continue;
+                    style = game_field_npc_style(&game, x, y);
+                    if (style !=
+                        game_field_npc_style(&game, x, y) ||
+                        style < GAME_FIELD_NPC_ROW_START ||
+                        style >= GAME_FIELD_CHARACTER_ROW_COUNT)
+                        return fail_test(
+                            error, error_size,
+                            "field NPC selection is unstable or invalid");
+                    if (style < GAME_FIELD_NAMED_ROW_START) {
+                        int reusable =
+                            style - GAME_FIELD_NPC_ROW_START;
+                        reusable_mask |=
+                            UINT64_C(1) << (unsigned int)reusable;
+                        if (reusable <
+                            GAME_FIELD_NPC_CIVILIAN_COUNT)
+                            civilian_observations++;
+                        else if (reusable <
+                                 GAME_FIELD_NPC_CIVILIAN_COUNT +
+                                 GAME_FIELD_NPC_CIVIC_COUNT)
+                            civic_observations++;
+                        else
+                            hostile_observations++;
+                    } else {
+                        named_observations++;
+                    }
+                    mapped_n_count++;
+                    style_digest =
+                        (
+                            style_digest ^
+                            (uint32_t)(
+                                zone * 257 + world * 67 +
+                                x * 13 + y * 7 + style
+                            )
+                        ) * UINT32_C(16777619);
+                    mapping_digest =
+                        (
+                            mapping_digest ^
+                            (uint32_t)(
+                                style |
+                                (world << 8) |
+                                ((zone & 0xffff) << 10)
+                            )
+                        ) * UINT32_C(16777619);
+                }
+            }
+        }
+    }
+    if (reusable_mask !=
+            (UINT64_C(1) << GAME_REUSABLE_NPC_COUNT) - UINT64_C(1) ||
+        civilian_observations == 0u ||
+        civic_observations == 0u ||
+        hostile_observations == 0u ||
+        named_observations == 0u ||
+        world_mask != UINT32_C(0x7))
+        return fail_test(
+            error, error_size,
+            "reusable NPC role coverage is incomplete");
+
+    npc_presentation_report_field(report, &offset, UINT32_C(0x4e504352));
+    npc_presentation_report_field(report, &offset, UINT32_C(1));
+    npc_presentation_report_field(
+        report, &offset, GAME_FIELD_CHARACTER_ROW_COUNT);
+    npc_presentation_report_field(
+        report, &offset,
+        GAME_FIELD_ROSTER_ROW_COUNT |
+        (GAME_REUSABLE_NPC_COUNT << 16));
+    npc_presentation_report_field(
+        report, &offset,
+        GAME_FIELD_NPC_CIVILIAN_COUNT |
+        (GAME_FIELD_NPC_CIVIC_COUNT << 8) |
+        (GAME_FIELD_NPC_HOSTILE_COUNT << 16));
+    npc_presentation_report_field(
+        report, &offset,
+        GAME_NAMED_SPEAKER_COUNT |
+        (GAME_FIELD_POSE_COLUMN_COUNT << 16));
+    npc_presentation_report_field(
+        report, &offset,
+        GAME_PORTRAIT_IDENTITY_COUNT |
+        (GAME_PORTRAIT_EXPRESSION_COUNT << 16));
+    npc_presentation_report_field(
+        report, &offset,
+        GAME_FIELD_NPC_ROW_START |
+        (GAME_FIELD_NAMED_ROW_START << 16));
+    npc_presentation_report_field(
+        report, &offset, GAME_PORTRAIT_NAMED_COLUMN_START);
+    npc_presentation_report_field(
+        report, &offset, (uint32_t)reusable_mask);
+    npc_presentation_report_field(
+        report, &offset, (uint32_t)(reusable_mask >> 32u));
+    npc_presentation_report_field(report, &offset, named_mask);
+    npc_presentation_report_field(report, &offset, named_field_mask);
+    npc_presentation_report_field(report, &offset, expression_mask);
+    npc_presentation_report_field(report, &offset, binding_count);
+    npc_presentation_report_field(report, &offset, mapped_n_count);
+    npc_presentation_report_field(
+        report, &offset, civilian_observations);
+    npc_presentation_report_field(
+        report, &offset, civic_observations);
+    npc_presentation_report_field(
+        report, &offset, hostile_observations);
+    npc_presentation_report_field(
+        report, &offset, named_observations);
+    npc_presentation_report_field(report, &offset, style_digest);
+    npc_presentation_report_field(report, &offset, speaker_digest);
+    npc_presentation_report_field(report, &offset, dialogue_digest);
+    npc_presentation_report_field(report, &offset, mapping_digest);
+    npc_presentation_report_field(report, &offset, FANTASY_ZONE_COUNT);
+    npc_presentation_report_field(report, &offset, FANTASY_EVENT_COUNT);
+    npc_presentation_report_field(report, &offset, world_mask);
+    npc_presentation_report_field(report, &offset, named_event_mask);
+    npc_presentation_report_field(report, &offset, region_digest);
+    npc_presentation_report_field(
+        report, &offset, UINT32_C(0x00050301));
+    npc_presentation_report_field(
+        report, &offset, GAME_NPC_PRESENTATION_REPORT_BYTES);
+    npc_presentation_report_field(
+        report, &offset, FANTASY_SPEAKER_COUNT);
+    if (offset != GAME_NPC_PRESENTATION_REPORT_BYTES)
+        return fail_test(
+            error, error_size,
+            "NPC presentation report length drifted");
+    return true;
+}
+
+bool game_npc_presentation_selftest(
+    uint32_t *hash, char *error, size_t error_size)
+{
+    uint8_t first[GAME_NPC_PRESENTATION_REPORT_BYTES] = {0};
+    uint8_t second[GAME_NPC_PRESENTATION_REPORT_BYTES] = {0};
+    if (!test_npc_presentation_fixture(
+            first, error, error_size) ||
+        !test_npc_presentation_fixture(
+            second, error, error_size))
+        return false;
+    if (memcmp(first, second, sizeof first) != 0)
+        return fail_test(
+            error, error_size,
+            "NPC presentation deterministic audits diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
     return true;

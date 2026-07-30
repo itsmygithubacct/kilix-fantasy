@@ -26,7 +26,7 @@ KILIX_CONTENT_DIR ?= third_party/kilix-content
 KILIX_GAME_TOOLS_DIR ?= third_party/kilix-game-tools
 KILIX_GAME_TOOLS_ROOT := $(abspath $(KILIX_GAME_TOOLS_DIR))
 KILIX_GAME_TOOLS_PYTHONPATH := $(KILIX_GAME_TOOLS_ROOT)/src:$(abspath $(KILIX_CONTENT_DIR))/src
-SOUND_GENERATOR_DIR ?= ../../python_sound_generator
+SOUND_GENERATOR_DIR ?= ../../kilix-apps/python_sound_generator
 
 override CPPFLAGS += -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L \
 	-Ibuild $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_TD_CPPFLAGS) \
@@ -49,21 +49,32 @@ OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
 CAMPAIGN_HEADER := build/generated_campaign.h
+FIELD_MAP_SOURCE := content/field_maps.json
+FIELD_MAP_COMPILER := tools/compile_field_maps.py
+FIELD_MAP_HEADER := build/generated_field_maps.h
 COMPILER_NEGATIVE_CORPUS := tests/fixtures/compiler-negative.json
 COMPILER_NEGATIVE_VALIDATOR := tools/validate_compiler_negative.py
 PROFILE_MANIFEST := content/profiles.json
 RULES_MANIFEST := content/rules.json
 SCALE_MANIFEST := content/scale.json
 RELEASE_CLEAN_POLICY := content/release-clean.json
+RENDER_GOLDEN_LEDGER := content/render-goldens.json
 RELEASE_CLEAN_VALIDATOR := tools/validate_release_clean.py
 PROFILE_VALIDATOR := tools/validate_profiles.py
 WORLD_GRAPH_VALIDATOR := tools/validate_world_graph.py
 SCALE_VALIDATOR := tools/validate_content_scale.py
+RENDER_GOLDEN_VALIDATOR := tools/validate_render_goldens.py
+RENDER_GOLDEN_BUILDER := tools/build_render_goldens.py
+PROVING_SLICE_DIR := build/proving-slice
+RENDER_GOLDEN_DIR := build/goldens/v1
 CINEMATIC_INDEX := assets/graphics/cinematics/index.json
 CINEMATIC_LOCALE := content/locales/en-US/cinematics.json
 CINEMATIC_DERIVATIVES := assets/graphics/cinematics/derivatives.json
 CINEMATIC_COMPILER := tools/compile_cinematics.py
 CINEMATIC_HEADER := build/generated_cinematics.h
+NATIVE_CINEMATIC_SOURCE := assets/graphics/cinematics/native-scenes.json
+NATIVE_CINEMATIC_COMPILER := tools/compile_native_cinematics.py
+NATIVE_CINEMATIC_HEADER := build/generated_native_cinematics.h
 LOCALIZATION_LOCALE := content/locales/en-US/game.json
 LOCALIZATION_COMPILER := tools/compile_localization.py
 LOCALIZATION_HEADER := build/generated_localization.h
@@ -73,13 +84,19 @@ AUDIO_PROVIDER := rpg
 AUDIO_STYLE_FLAG := --theme
 AUDIO_STYLE := fantasy
 AUDIO_CHECK_CUE := encounter
-AUDIO_FOLEY_MIX ?= 0.35
+AUDIO_FOLEY_MIX ?= 0.92
 AUDIO_OUTPUT_DIR := assets/audio/core/$(AUDIO_STYLE)
 AUDIO_MANIFEST := $(AUDIO_OUTPUT_DIR)/manifest.json
 AUDIO_LEDGER := assets/audio/source-provenance.json
 MUSIC_GENERATOR := tools/generate_music.py
 GRAPHICS_MANIFEST := assets/graphics/manifest.json
+CHARACTER_ATLAS_TOOL := tools/repack_character_atlases.py
+UI_ATLAS_TOOL := tools/repack_ui_atlases.py
+BACKDROP_TOOL := tools/repack_backdrops.py
+NATIVE_GRAPHICS_VALIDATOR := tools/validate_native_graphics.py
+ENVIRONMENT_ATLAS_TOOL := tools/repack_environment_atlas.py
 ENEMY_ATLAS_TOOL := tools/repack_enemy_atlas.py
+VEHICLE_ATLAS_TOOL := tools/repack_vehicle_atlas.py
 
 all: $(BIN)
 
@@ -90,6 +107,7 @@ $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/%.o: src/%.c src/game.h src/input.h src/localization.h src/production.h \
+	src/font5x7.h \
 	$(KILIX_TD_PUBLIC_HEADERS) \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h \
@@ -98,8 +116,9 @@ build/%.o: src/%.c src/game.h src/input.h src/localization.h src/production.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
-build/game.o: $(CAMPAIGN_HEADER)
+build/game.o: $(CAMPAIGN_HEADER) $(FIELD_MAP_HEADER)
 build/cinematics.o: $(CINEMATIC_HEADER)
+build/render.o: $(NATIVE_CINEMATIC_HEADER)
 build/localization.o: $(LOCALIZATION_HEADER)
 
 $(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) \
@@ -110,10 +129,22 @@ $(CAMPAIGN_HEADER): $(CAMPAIGN_SOURCE) $(CAMPAIGN_COMPILER) \
 		--rules $(RULES_MANIFEST) --locale $(LOCALIZATION_LOCALE) \
 		$(CAMPAIGN_SOURCE) $@
 
+$(FIELD_MAP_HEADER): $(FIELD_MAP_SOURCE) $(FIELD_MAP_COMPILER) \
+		$(CAMPAIGN_SOURCE) | build
+	$(PYTHON) $(FIELD_MAP_COMPILER) --campaign $(CAMPAIGN_SOURCE) \
+		$(FIELD_MAP_SOURCE) $@
+
 $(CINEMATIC_HEADER): $(CINEMATIC_INDEX) $(CINEMATIC_LOCALE) \
 		$(CINEMATIC_DERIVATIVES) $(CINEMATIC_COMPILER) | build
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) $@
+
+$(NATIVE_CINEMATIC_HEADER): $(NATIVE_CINEMATIC_SOURCE) \
+		$(CINEMATIC_INDEX) $(CINEMATIC_DERIVATIVES) \
+		$(NATIVE_CINEMATIC_COMPILER) | build
+	$(PYTHON) $(NATIVE_CINEMATIC_COMPILER) \
+		$(NATIVE_CINEMATIC_SOURCE) $(CINEMATIC_INDEX) $@ \
+		--derivatives $(CINEMATIC_DERIVATIVES)
 
 $(LOCALIZATION_HEADER): $(CAMPAIGN_SOURCE) $(RULES_MANIFEST) \
 		$(LOCALIZATION_LOCALE) $(LOCALIZATION_COMPILER) | build
@@ -174,7 +205,13 @@ test-headless: $(BIN) | build
 	./$(BIN) --controls-check controls.cfg
 	./$(BIN) --telemetry-test build/telemetry.json
 	./$(BIN) --render-test build/skeleton.ppm
+	mkdir -p build/presentation
+	./$(BIN) --presentation-render-test build/presentation
+	mkdir -p build/proving-slice
+	./$(BIN) --proving-slice-capture build/proving-slice
 	./$(BIN) --localization-render-test build/localization.ppm
+	mkdir -p build/native-cinematics
+	./$(BIN) --native-cinematic-render-test build/native-cinematics
 	./$(BIN) --cinematic-render-test build/cinematic.ppm
 	mkdir -p build/state-test
 	./$(BIN) --save-test "$(abspath build/state-test)"
@@ -183,7 +220,8 @@ test-headless: $(BIN) | build
 	./$(BIN) --audio-state-test
 	./$(BIN) --graphics-test
 
-test-content: test-profiles test-world-graph test-scale test-compiler-negative
+test-content: test-profiles test-world-graph test-scale test-compiler-negative \
+	test-render-goldens test-field-maps
 	$(PYTHON) $(CAMPAIGN_COMPILER) --check-only \
 		--cinematic-index $(CINEMATIC_INDEX) \
 		--rules $(RULES_MANIFEST) --locale $(LOCALIZATION_LOCALE) \
@@ -212,16 +250,44 @@ test-scale:
 	$(PYTHON) $(SCALE_VALIDATOR) $(SCALE_MANIFEST) \
 		$(CAMPAIGN_SOURCE) $(RULES_MANIFEST)
 
+# The ledger names an exact 1x PNG, an integer-scaled PNG and a palette report
+# per row (spec 19). The builder materialises exactly those files from the
+# captures the game wrote, and fails when the ledger and the captures disagree,
+# so no row can name evidence that does not exist. It writes no checksum.
+test-render-goldens: $(BIN)
+	$(PYTHON) $(RENDER_GOLDEN_VALIDATOR) $(RENDER_GOLDEN_LEDGER) \
+		$(RULES_MANIFEST)
+	mkdir -p $(PROVING_SLICE_DIR)
+	./$(BIN) --proving-slice-capture $(PROVING_SLICE_DIR)
+	$(PYTHON) $(RENDER_GOLDEN_BUILDER) $(RENDER_GOLDEN_LEDGER) \
+		$(PROVING_SLICE_DIR) --out $(RENDER_GOLDEN_DIR)
+
+test-field-maps:
+	$(PYTHON) $(FIELD_MAP_COMPILER) --campaign $(CAMPAIGN_SOURCE) \
+		$(FIELD_MAP_SOURCE) --check-only
+
 test-audio:
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-audio $(AUDIO_MANIFEST) $(AUDIO_LEDGER)
 
 test-graphics:
+	$(PYTHON) $(CHARACTER_ATLAS_TOOL)
+	$(PYTHON) $(UI_ATLAS_TOOL)
+	$(PYTHON) $(BACKDROP_TOOL)
+	$(PYTHON) $(ENVIRONMENT_ATLAS_TOOL)
 	$(PYTHON) $(ENEMY_ATLAS_TOOL)
+	$(PYTHON) $(VEHICLE_ATLAS_TOOL)
+	$(PYTHON) $(NATIVE_GRAPHICS_VALIDATOR)
+	$(PYTHON) $(NATIVE_CINEMATIC_COMPILER) \
+		$(NATIVE_CINEMATIC_SOURCE) $(CINEMATIC_INDEX) \
+		--derivatives $(CINEMATIC_DERIVATIVES) --check-only
 	$(PYTHON) $(CINEMATIC_COMPILER) $(CINEMATIC_INDEX) \
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
+
+test-graphics-approval:
+	$(PYTHON) $(NATIVE_GRAPHICS_VALIDATOR) --release
 
 test-release-clean:
 	$(PYTHON) $(RELEASE_CLEAN_VALIDATOR) $(RELEASE_CLEAN_POLICY) \
@@ -235,8 +301,23 @@ cinematic-assets:
 		--source-root "$(CINEMATIC_SOURCE_ROOT)" \
 		--output-root assets/graphics/cinematics
 
+character-atlases:
+	$(PYTHON) $(CHARACTER_ATLAS_TOOL) --write
+
+ui-atlases:
+	$(PYTHON) $(UI_ATLAS_TOOL) --write
+
+battle-backdrops:
+	$(PYTHON) $(BACKDROP_TOOL) --write
+
+environment-atlas:
+	$(PYTHON) $(ENVIRONMENT_ATLAS_TOOL) --write
+
 enemy-atlas:
 	$(PYTHON) $(ENEMY_ATLAS_TOOL) --write
+
+vehicle-atlas:
+	$(PYTHON) $(VEHICLE_ATLAS_TOOL) --write
 
 test-link: $(BIN)
 	NM=$(NM) tools/verify_shared_link.sh ./$(BIN)
@@ -308,7 +389,8 @@ release-gate:
 
 authoring-gate: release-gate audio-check
 
-package: all test-graphics test-profiles test-scale test-release-clean
+package: all test-graphics test-graphics-approval test-profiles test-scale \
+		test-release-clean
 	$(PYTHON) tools/package_release.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
 		--rules $(RULES_MANIFEST) --scale $(SCALE_MANIFEST) \
@@ -337,8 +419,11 @@ clean:
 	$(RM) -r build $(BIN) $(RELEASE_DIR)
 
 .PHONY: all test test-headless test-content test-profiles test-world-graph \
-	test-scale test-compiler-negative test-audio test-graphics enemy-atlas \
+	test-scale test-compiler-negative test-render-goldens \
+	test-audio test-graphics \
+	character-atlases ui-atlases battle-backdrops environment-atlas \
+	enemy-atlas vehicle-atlas \
 	test-release-clean test-link audio music \
 	audio-check test-shared test-clang sanitize release-gate package clean
 
-.PHONY: authoring-gate cinematic-assets test-package
+.PHONY: authoring-gate cinematic-assets test-package test-graphics-approval

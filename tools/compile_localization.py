@@ -89,6 +89,53 @@ DEFAULT_TEMPLATES = [
     },
 ]
 TEXT_INSTRUCTION_OPS = {"dialogue", "choice", "objective"}
+# Interface chrome owned by the runtime rather than by campaign content.
+# Spec 10.2 requires ordinary labels in title case with no internal
+# abbreviations, so the player-facing spelling lives here and the runtime
+# reads it through game_localization_lookup().
+INTERFACE_STRINGS: list[tuple[str, str, str]] = [
+    ("battle", "command-attack", "Attack"),
+    ("battle", "command-magic", "Magic"),
+    ("battle", "command-item", "Item"),
+    ("battle", "command-defend", "Defend"),
+    ("battle", "command-row", "Row"),
+    ("battle", "command-scan", "Scan"),
+    ("battle", "command-unique", "Kit"),
+    ("battle", "command-summon", "Summon"),
+    ("battle", "command-unknown", "Command"),
+    ("battle", "objective-defeat-all", "Defeat All"),
+    ("battle", "objective-survive", "Survive"),
+    ("battle", "objective-protect", "Protect"),
+    ("battle", "objective-scripted", "Scripted"),
+    ("battle", "condition-none", "OK"),
+    ("battle", "condition-ko", "KO"),
+    ("battle", "condition-poison", "Poison"),
+    ("battle", "condition-silence", "Silence"),
+    ("battle", "condition-blind", "Blind"),
+    ("battle", "condition-sleep", "Sleep"),
+    ("battle", "condition-confusion", "Confuse"),
+    ("battle", "condition-berserk", "Berserk"),
+    ("battle", "condition-charm", "Charm"),
+    ("battle", "condition-haste", "Haste"),
+    ("battle", "condition-slow", "Slow"),
+    ("battle", "condition-stop", "Stop"),
+    ("battle", "condition-reflect", "Reflect"),
+    ("battle", "condition-regen", "Regen"),
+    ("battle", "condition-sap", "Sap"),
+    ("battle", "condition-float", "Float"),
+    ("battle", "condition-doom", "Doom"),
+    ("battle", "condition-vanish", "Vanish"),
+    ("dialogue", "system-menu-resume", "Resume"),
+    ("dialogue", "system-menu-save", "Save"),
+    ("dialogue", "system-menu-load", "Load"),
+    ("dialogue", "system-menu-items", "Items"),
+    ("dialogue", "system-menu-ledger", "Ledger"),
+    ("dialogue", "system-menu-guide", "Guide"),
+    ("dialogue", "system-menu-settings", "Settings"),
+    ("dialogue", "system-menu-battle", "Battle"),
+    ("dialogue", "system-menu-quit", "Quit"),
+    ("dialogue", "system-menu-unknown", "System"),
+]
 
 
 def fail(message: str) -> None:
@@ -206,6 +253,16 @@ def extract_strings(
             record.get("name"),
         )
 
+    for record in campaign.get("speakers", []):
+        record_id = record.get("id") if isinstance(record, dict) else None
+        if not isinstance(record_id, str):
+            fail("speaker localization identity is invalid")
+        add(
+            source_string_id("dialogue", record_id, "name"),
+            "dialogue",
+            record.get("name"),
+        )
+
     for event in campaign.get("events", []):
         event_id = event.get("id") if isinstance(event, dict) else None
         lines = event.get("lines") if isinstance(event, dict) else None
@@ -288,6 +345,9 @@ def extract_strings(
                     "dialogue",
                     record.get(field),
                 )
+
+    for domain, record_id, value in INTERFACE_STRINGS:
+        add(source_string_id(domain, record_id, "label"), domain, value)
 
     return dict(sorted(extracted.items()))
 
@@ -506,6 +566,8 @@ def apply_localized_strings(
         campaign["enemies"], enemy_ids, strict=True
     ):
         record["name"] = text("battle", record_id, "name")
+    for record in campaign["speakers"]:
+        record["name"] = text("dialogue", record["id"], "name")
     for event in campaign["events"]:
         event["lines"] = [
             text("dialogue", event["id"], f"line-{index + 1}")

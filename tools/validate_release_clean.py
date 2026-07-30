@@ -77,6 +77,21 @@ MEDIA_ROOTS = [
     "assets/graphics/cinematics/runtime",
 ]
 FORBIDDEN_EXECUTABLE_OPTIONS = ["--cheat", "--debug", "--grant-all"]
+GRAPHICS_ATLAS_COUNT = 8
+# The vendored art sources under assets/graphics/source/.  Sixteen since the
+# authored Kilix Land bestiary sheet was vendored alongside the character and
+# portrait sheets it is imported with.
+GRAPHICS_SOURCE_COUNT = 16
+GRAPHICS_CORE_BITMAPS = 4
+GRAPHICS_REGION_BITMAPS = 32
+GRAPHICS_BOSS_BITMAPS = 24
+GRAPHICS_CINEMATIC_BITMAPS = 11
+GRAPHICS_BITMAP_COUNT = (
+    GRAPHICS_CORE_BITMAPS
+    + GRAPHICS_REGION_BITMAPS
+    + GRAPHICS_BOSS_BITMAPS
+    + GRAPHICS_CINEMATIC_BITMAPS
+)
 LICENSE_MAPPINGS = [
     {
         "source": "third_party/kilix-game-kit/LICENSE",
@@ -376,8 +391,8 @@ def _validate_audio(
     require(manifest.get("schema_version") == 1, "audio schema must be 1")
     artifacts = manifest.get("artifacts")
     require(
-        isinstance(artifacts, list) and len(artifacts) == 72,
-        "audio artifact inventory must contain 72 records",
+        isinstance(artifacts, list) and len(artifacts) == 73,
+        "audio artifact inventory must contain 73 records",
     )
     ledger = require_keys(
         provenance,
@@ -503,6 +518,57 @@ def _validate_audio(
     return result
 
 
+SOURCE_LINEAGE_KEYS = {
+    "origin_project",
+    "origin_path",
+    "origin_sha256",
+    "relationship",
+    "note",
+}
+SOURCE_LINEAGE_RELATIONSHIPS = {"byte-identical-import"}
+
+
+def _validate_source_lineage(
+    path: str, digest: str, lineage: Any
+) -> None:
+    """Check a cross-project origin recorded against a vendored source file.
+
+    A graphics source may be imported from another project of the same owner
+    (the Kilix Land cast sheets are).  Release packaging still resolves every
+    shipped pixel through the in-tree copy, so the lineage is additional
+    provenance rather than a second edge in the media graph: it names the
+    origin project, the path inside that project, and the digest that must
+    match the vendored bytes for a byte-identical import.
+    """
+    entry = require_keys(
+        lineage, SOURCE_LINEAGE_KEYS, f"graphics source lineage: {path}"
+    )
+    require(
+        isinstance(entry["origin_project"], str)
+        and bool(entry["origin_project"])
+        and "/" not in entry["origin_project"],
+        f"graphics source lineage names no origin project: {path}",
+    )
+    safe_path(entry["origin_path"])
+    require_sha256(
+        entry["origin_sha256"], f"graphics source lineage: {path}"
+    )
+    require(
+        entry["relationship"] in SOURCE_LINEAGE_RELATIONSHIPS,
+        f"graphics source lineage relationship is unknown: {path}",
+    )
+    require(
+        isinstance(entry["note"], str) and bool(entry["note"].strip()),
+        f"graphics source lineage records no explanation: {path}",
+    )
+    if entry["relationship"] == "byte-identical-import":
+        require(
+            entry["origin_sha256"] == digest,
+            f"graphics source lineage claims a byte-identical import but "
+            f"the digests differ: {path}",
+        )
+
+
 def _validate_graphics(
     manifest: dict[str, Any],
     source_manifest: dict[str, Any],
@@ -541,14 +607,21 @@ def _validate_graphics(
     )
     source_records = source_document["assets"]
     require(
-        isinstance(source_records, list) and len(source_records) == 10,
-        "graphics source inventory must contain ten records",
+        isinstance(source_records, list)
+        and len(source_records) == GRAPHICS_SOURCE_COUNT,
+        f"graphics source inventory must contain "
+        f"{GRAPHICS_SOURCE_COUNT} records",
     )
     source_media: dict[str, str] = {}
     source_edges: dict[str, list[str]] = {}
     for record in source_records:
+        require(
+            isinstance(record, dict), "graphics source asset must be an object"
+        )
+        lineage = record.get("lineage")
         entry = require_keys(
-            record, {"path", "sha256", "used_by"},
+            {key: value for key, value in record.items() if key != "lineage"},
+            {"path", "sha256", "used_by"},
             "graphics source asset",
         )
         path = _add_media(
@@ -559,6 +632,8 @@ def _validate_graphics(
             path.startswith("assets/graphics/source/"),
             f"graphics source path is outside its root: {path}",
         )
+        if lineage is not None:
+            _validate_source_lineage(path, entry["sha256"], lineage)
         targets = entry["used_by"]
         require(
             isinstance(targets, list)
@@ -571,12 +646,14 @@ def _validate_graphics(
     atlases = manifest.get("atlases")
     bitmaps = manifest.get("bitmaps")
     require(
-        isinstance(atlases, list) and len(atlases) == 7,
-        "graphics atlas inventory must contain seven records",
+        isinstance(atlases, list) and len(atlases) == GRAPHICS_ATLAS_COUNT,
+        f"graphics atlas inventory must contain "
+        f"{GRAPHICS_ATLAS_COUNT} records",
     )
     require(
-        isinstance(bitmaps, list) and len(bitmaps) == 15,
-        "graphics bitmap inventory must contain fifteen records",
+        isinstance(bitmaps, list) and len(bitmaps) == GRAPHICS_BITMAP_COUNT,
+        f"graphics bitmap inventory must contain "
+        f"{GRAPHICS_BITMAP_COUNT} records",
     )
     packaged: dict[str, str] = {}
     atlas_outputs: set[str] = set()
@@ -608,7 +685,7 @@ def _validate_graphics(
         next_visiting = visiting | {path}
         targets = source_edges[path]
         for target in targets:
-            if target in atlas_outputs:
+            if target in packaged:
                 continue
             require(
                 target in source_edges,

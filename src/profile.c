@@ -15,13 +15,14 @@ const game_profile GAME_PROFILE = {
         "assets/audio/core/fantasy/inventory/item_equip.wav",
         "assets/audio/core/fantasy/inventory/inventory_open.wav",
         "assets/audio/core/fantasy/interface/menu_error.wav",
-        "assets/audio/core/fantasy/battle/attack_hit.wav",
+        "assets/audio/core/fantasy/battle/attack_swing.wav",
         "assets/audio/core/fantasy/magic/magic_cast.wav",
         "assets/audio/core/fantasy/items/potion_drink.wav",
         "assets/audio/core/fantasy/battle/defend.wav",
         "assets/audio/core/fantasy/battle/row_change.wav",
         "assets/audio/core/fantasy/battle/victory.wav",
-        "assets/audio/core/fantasy/battle/defeat.wav"
+        "assets/audio/core/fantasy/battle/defeat.wav",
+        "assets/audio/core/fantasy/battle/enemy_attack.wav"
     },
     .music_paths = {
         "assets/audio/core/fantasy/music/crystal-road.wav",

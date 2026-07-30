@@ -13,25 +13,96 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GAME_LOGICAL_WIDTH 320
-#define GAME_LOGICAL_HEIGHT 240
+/*
+ * Painted presentation canvas.
+ *
+ * The retired SNES parity contract fixed a 256x224 hardware canvas so the
+ * shipped art could be a 16-bit sprite reduction. The owner's painted target
+ * replaces that premise: the art is high-resolution painted work, drawn at the
+ * scale the sibling Kilix Land project already authored this cast for --
+ * a 480x270 (16:9) logical canvas with 92x92 actors. Only the RESOLUTION
+ * changes; the Final Fantasy grammar (side-view battle, compact blue windows,
+ * ATB gauges, text-led dialogue, tile field maps) is unchanged.
+ *
+ * 480x270 is one sixteenth of 1920x1080, so every common display lands on an
+ * exact integer scale (2x = 960x540, 4x = 1920x1080).
+ */
+#define GAME_LOGICAL_WIDTH 480
+#define GAME_LOGICAL_HEIGHT 270
+/*
+ * The large-text profile stays a genuinely alternate LAYOUT rather than a
+ * zoom: 384x216 is exactly 0.8x of 480x270, so it keeps the 16:9 frame and the
+ * same fit maths, while the 8px face drawn at scale 2 covers 16/216 = 7.4% of
+ * the canvas height against 8/270 = 3.0% at base. That is the same ~2.5x
+ * relative gain the retired 320x240 profile bought against 256x224.
+ */
+#define GAME_ACCESSIBILITY_LOGICAL_WIDTH 384
+#define GAME_ACCESSIBILITY_LOGICAL_HEIGHT 216
+/*
+ * Battle split. 270 divides exactly 2:1 into a 480x180 battlefield over a
+ * 480x90 interface band -- the owner's "~180 over ~90" stated as an exact
+ * partition with no leftover row. 180 rows carry a 92-tall actor column with
+ * headroom over a declared ground line; 90 rows carry the 8px face at the
+ * 14px row pitch the command window and the four-member status block use
+ * (4 rows + frame = 62px) with the frame and a divider still inside the band.
+ *
+ * The large-text canvas takes the same 2:1 grammar at its own size, so the
+ * battle reads identically in both profiles instead of inventing a split.
+ */
+#define GAME_BATTLEFIELD_HEIGHT 180
+#define GAME_BATTLE_UI_HEIGHT 90
+#define GAME_ACCESSIBILITY_BATTLEFIELD_HEIGHT 144
+#define GAME_ACCESSIBILITY_BATTLE_UI_HEIGHT 72
+/*
+ * Authored actor size. Kilix Land draws this same cast at 92x92 on this same
+ * 480x270 canvas, so 92 is the authored intent rather than a number chosen
+ * here. Battle staging bands, clamps and the ground line are all sized from
+ * it. NOTE: GAME_BATTLE_CELL_WIDTH/HEIGHT below still describe the 24x32
+ * atlas the abandoned small-sprite import left behind -- the atlases are a
+ * later item -- so battlers currently DRAW small inside correctly sized
+ * staging.
+ */
+#define GAME_BATTLE_ACTOR_SIZE 92
 #define GAME_WORLD_COLUMNS 20
 #define GAME_WORLD_ROWS 12
 #define GAME_SAVE_BYTES 8192u
 #define GAME_LEGACY_SAVE_BYTES 4096u
-#define GAME_AUDIO_CUE_COUNT 16u
+#define GAME_AUDIO_CUE_COUNT 17u
 #define GAME_MUSIC_TRACK_COUNT 8u
 #define GAME_AUDIO_BANK_COUNT \
     (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
-#define GAME_GRAPHICS_ATLAS_COUNT 6
-#define GAME_GRAPHICS_BACKDROP_COUNT 4
+#define GAME_GRAPHICS_ATLAS_COUNT 8
+#define GAME_GRAPHICS_CORE_BACKDROP_COUNT 4
+#define GAME_GRAPHICS_REGION_BACKDROP_START 4
+#define GAME_GRAPHICS_REGION_BACKDROP_COUNT 32
+#define GAME_GRAPHICS_BOSS_BACKDROP_START 36
+#define GAME_GRAPHICS_BOSS_BACKDROP_COUNT 24
+#define GAME_GRAPHICS_BACKDROP_COUNT 60
 #define GAME_GRAPHICS_RESOURCE_COUNT \
     (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
+/*
+ * Backdrop source size. Every shipped backdrop is still the 256x152 raster the
+ * retired contract authored, so the loader validates against these rather than
+ * against the canvas, and the renderer upscales the plate to fill the 480x180
+ * battlefield. That keeps the build runnable across the canvas move; the
+ * plates are visibly soft until painted 480x180 backdrops are imported.
+ */
+#define GAME_BACKDROP_SOURCE_WIDTH 256
+#define GAME_BACKDROP_SOURCE_HEIGHT 152
+/* Spec 9.3/9.6: the backdrop -- not the actor tables -- declares where the
+ * foreground contact plane sits, in battlefield rows from the top of the
+ * 480x180 battle scene.  Every backdrop currently shares this one default
+ * so the number is explicit and reviewable instead of implicit; it is the
+ * contact row a lone enemy is already staged on.  104 of 152 rows carried
+ * onto 180 rows is 104 * 180 / 152 = 123, so the existing plates keep their
+ * own horizon while they are upscaled.  Individual anchor surfaces get
+ * declared per record once each backdrop is repainted at 480x180, and this
+ * value is provisional until that review.                              */
+#define GAME_BACKDROP_DEFAULT_GROUND_Y 123
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
 #define GAME_TELEMETRY_SCHEMA_VERSION 1u
 #define GAME_TELEMETRY_REPORT_CAPACITY 16384u
-#define GAME_HERO_MOTION_VARIANT_COUNT 5
 #define GAME_SYSTEM_MENU_COUNT 9
 #define GAME_BATTLE_SETTING_COUNT 5
 #define GAME_SETTING_COUNT 10
@@ -42,12 +113,54 @@
 #define GAME_FIELD_GUIDE_REPORT_BYTES 128
 #define GAME_OPTIONAL_WORLD_REPORT_BYTES 128u
 #define GAME_PARTY_INFORMATION_REPORT_BYTES 96
+#define GAME_NPC_PRESENTATION_REPORT_BYTES 128
+#define GAME_ENEMY_PRESENTATION_REPORT_BYTES 128
 #define GAME_SETTINGS_REPORT_BYTES 96
 #define GAME_AUTO_BATTLE_OFFERED 0
 #define GAME_WORLD_FLAG_FORMATION UINT32_C(64)
 #define FANTASY_PARTY_COUNT 4
 #define FANTASY_PERMANENT_ROSTER_COUNT 12
 #define FANTASY_ROSTER_COUNT 15
+#define GAME_FIELD_CHARACTER_ROW_COUNT 68
+/* Spec 8.6 field pose vocabulary: four-direction idle, a three-frame walk
+ * cycle per direction, and the turn, talk, surprise, kneel, celebrate,
+ * signature-work, sit, and carry reads. */
+#define GAME_FIELD_POSE_COLUMN_COUNT 24
+#define GAME_FIELD_CELL_WIDTH 16
+#define GAME_FIELD_CELL_HEIGHT 24
+#define GAME_FIELD_FOOT_ANCHOR_X 8
+#define GAME_FIELD_FOOT_ANCHOR_Y 23
+/* Spec 9.4 battle sheet: separately authored from the field sheet, twelve
+ * poses on the same foot line. The reviewer selected the spec 9.4 24x32
+ * allowance ("allow 24x32 only for a silhouette that needs it") so the cast's
+ * hats, cloaks and raised props survive the reduction onto the native grid. */
+#define GAME_BATTLE_POSE_COLUMN_COUNT 12
+#define GAME_BATTLE_CELL_WIDTH 24
+#define GAME_BATTLE_CELL_HEIGHT 32
+#define GAME_BATTLE_FOOT_ANCHOR_X 12
+#define GAME_BATTLE_FOOT_ANCHOR_Y 31
+#define GAME_FIELD_ROSTER_ROW_COUNT 16
+#define GAME_REUSABLE_NPC_COUNT 40
+#define GAME_FIELD_NPC_ROW_START 16
+#define GAME_FIELD_NPC_CIVILIAN_COUNT 24
+#define GAME_FIELD_NPC_CIVIC_COUNT 8
+#define GAME_FIELD_NPC_HOSTILE_COUNT 8
+#define GAME_FIELD_NAMED_ROW_START 56
+#define GAME_NAMED_SPEAKER_COUNT 12
+#define GAME_ENVIRONMENT_KIT_COUNT 38
+#define GAME_ENVIRONMENT_TILE_COUNT 128
+#define GAME_ENVIRONMENT_GROUND_START 0
+#define GAME_ENVIRONMENT_STRUCTURE_START 16
+#define GAME_ENVIRONMENT_ANIMATED_START 32
+#define GAME_ENVIRONMENT_ENTRANCE_START 48
+#define GAME_ENVIRONMENT_DECORATION_START 64
+#define GAME_ENVIRONMENT_INTERACTION_START 80
+#define GAME_ENVIRONMENT_OVERHEAD_START 96
+#define GAME_ENVIRONMENT_WEATHER_START 112
+#define GAME_PORTRAIT_ROSTER_COLUMN_COUNT 15
+#define GAME_PORTRAIT_NAMED_COLUMN_START 15
+#define GAME_PORTRAIT_IDENTITY_COUNT 27
+#define GAME_PORTRAIT_EXPRESSION_COUNT 4
 #define FANTASY_PARTY_GROUP_COUNT 3
 #define FANTASY_WORLD_STATE_COUNT 3
 #define FANTASY_VEHICLE_COUNT 4
@@ -88,10 +201,14 @@
 #define GAME_CAMPAIGN_ROUTE_SAVE_COUNT 5
 #define GAME_CAMPAIGN_ROUTE_REPORT_BYTES 256
 #define GAME_PERFORMANCE_REPORT_BYTES 128u
-#define GAME_PERFORMANCE_LOW_WIDTH 320
-#define GAME_PERFORMANCE_LOW_HEIGHT 240
-#define GAME_PERFORMANCE_STANDARD_WIDTH 640
-#define GAME_PERFORMANCE_STANDARD_HEIGHT 480
+/* The performance harness measures the shipped canvas: exact 1x and the 2x
+ * integer multiple of the painted 480x270 canvas. Spelled as literals because
+ * content/rules.json declares the same two framebuffers and
+ * tools/validate_profiles.py matches the two documents on the number. */
+#define GAME_PERFORMANCE_LOW_WIDTH 480
+#define GAME_PERFORMANCE_LOW_HEIGHT 270
+#define GAME_PERFORMANCE_STANDARD_WIDTH 960
+#define GAME_PERFORMANCE_STANDARD_HEIGHT 540
 #define GAME_PERFORMANCE_SCHEDULE_TICKS 60
 #define GAME_PERFORMANCE_FRAME_COUNT 225
 #define GAME_PERFORMANCE_SCENE_COUNT 14
@@ -110,6 +227,10 @@
 #define FANTASY_ATB_GAUGE_MAX UINT32_C(65535)
 #define FANTASY_BATTLE_SPEED_COUNT 5
 #define FANTASY_ENEMY_ATTACK_TICKS 14
+/* Lifetime of the spec 9.2 compact battle-opening message, in 60 Hz ticks. */
+#define FANTASY_ENCOUNTER_INTRO_TICKS 90
+/* Widest damage numeral a spec 9.10 callout ever has to draw. */
+#define FANTASY_DAMAGE_CAP 9999
 #define FANTASY_TARGET_CAPACITY \
     (FANTASY_PARTY_COUNT + FANTASY_ENEMY_COUNT)
 #define FANTASY_TARGET_RECORD_COUNT_LIMIT 16
@@ -124,50 +245,110 @@
     (UINT32_C(7) << FANTASY_COMMAND_MEMORY_SHIFT)
 #define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
-/* Updated by the deterministic tests after an intentional simulation change. */
+/*
+ * Updated by the deterministic tests after an intentional simulation change.
+ *
+ * These constants are REGRESSION TRIPWIRES, NOT APPROVAL RECORDS. Re-deriving
+ * one records "the output changed on purpose and must not change again by
+ * accident". It says nothing whatsoever about whether the pixels or strings
+ * behind it are visually correct, spec-conformant, or fit to ship. Visual
+ * approval lives only in the render-golden ledger and the presentation
+ * requirement states, and neither is advanced by editing this block.
+ *
+ * Re-pin one ONLY after the test that owns it has been shown to fail for a
+ * deliberate reason. Never re-pin to silence a test whose failure has not
+ * been explained: a CRC re-derived over an unexplained diff converts a real
+ * defect into a permanent false green.
+ *
+ * Spec 7.4: no G-V1 proving-slice capture may ever acquire a constant here.
+ * Those captures are review material and must stay outside every gate.
+ *
+ * CAST-1 re-pinned seven of these together. The party rows of both character
+ * sheets were replaced by the section 7.3 reduction of the authored Kilix
+ * Land cast, and the battle cell moved from 24x24 to the section 9.4 24x32
+ * allowance. Every constant below whose test renders a party actor therefore
+ * had to move; every constant whose test does not (--selftest, --campaign-*,
+ * the loadout/inventory/NPC/enemy reports, the whole simulation block) is
+ * unchanged, which is the evidence that the diff is the art and nothing else.
+ * The pixels are still only 'scaffold' in the graphics manifest: these
+ * constants record that the change was deliberate, not that it was approved.
+ *
+ * CAST-2 re-pinned four more. Twelve enemy visual identities and the four
+ * party portrait columns were replaced by the same section 7.3 reduction of
+ * the authored Kilix Land cast, so every test that rasterises an enemy moved:
+ * --render-test and --graphics-test stage battles, and both cinematic render
+ * tests compose `enemy` layers on rows 5-8, three of which are imported.
+ * --selftest, --presentation-render-test, --localization-render-test, the
+ * NPC/enemy data reports and the whole simulation block are unchanged, which
+ * is the evidence that this diff is the enemy and portrait art and nothing
+ * else. These pixels are 'scaffold' too.
+ */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xdad2cffe)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x50f24084)
-#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0xf00ec4a6)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x5b64f371)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x6754dd55)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x85b5253d)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x881d8abe)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
+#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x3e262823)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x287696fd)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xeeae6b63)
+#define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
+#define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x80a0543f)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x2e1048b4)
+/* 12 keyboard/controller scene pairs. Re-pinned when the spec 15.4 confirm
+ * mark replaced the retired "X Help" / "R Help" legend as the device prompt
+ * on the loadout and main-menu screens, and a settled main-menu pair was
+ * added to cover it. */
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xa9e5a7c1)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
 #define GAME_EXPECTED_ACTION_LIFECYCLE_CRC UINT32_C(0x4a3f1cea)
 #define GAME_EXPECTED_RESOLUTION_PRIORITY_CRC UINT32_C(0xabe96612)
 #define GAME_EXPECTED_ENEMY_AI_CRC UINT32_C(0xabaa5620)
-#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x028eca4a)
+#define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x41376810)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xd0c86d0d)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x8d210e7c)
-#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0x8277ea98)
+#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xeb28ed95)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xdf7e689a)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x038159f8)
 #define GAME_EXPECTED_SAVE_SYSTEM_CRC UINT32_C(0x3eeace86)
 #define GAME_EXPECTED_FIELD_GUIDE_CRC UINT32_C(0x16269890)
 #define GAME_EXPECTED_MAGIC_CONTRACT_CRC UINT32_C(0xd659a0f4)
 #define GAME_EXPECTED_EVENT_STATE_CRC UINT32_C(0xa52be7a6)
-#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x044046b6)
+#define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x35696beb)
 #define GAME_EXPECTED_INTERIOR_CRC UINT32_C(0x74d6176b)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0x80af7015)
 #define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xef67b625)
-#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0x86c65d79)
+/*
+ * Re-derived when the enemy atlas moved from nine shared sprite rows to one
+ * native row per catalog record (FANTASY_ENEMY_SPRITE_ROW_COUNT 9 -> 100).
+ * The encounter-kit report now carries the covered-row count instead of a
+ * 32-bit row bitmask, and the sprite digest packs (index, row) with a stride
+ * of 128 so the two fields stay disjoint.
+ */
+#define GAME_EXPECTED_ENCOUNTER_KIT_CRC UINT32_C(0xcccbd63d)
 #define GAME_EXPECTED_BOSS_CATALOG_CRC UINT32_C(0x28e8147a)
 #define GAME_EXPECTED_CHARACTER_STORY_CRC UINT32_C(0x2d16c908)
-#define GAME_EXPECTED_OPTIONAL_WORLD_CRC UINT32_C(0x3d9ac400)
+/* Folds GAME_EXPECTED_ENCOUNTER_KIT_CRC; re-derived alongside it. */
+#define GAME_EXPECTED_OPTIONAL_WORLD_CRC UINT32_C(0x83d39c5e)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x2228ad40)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x2e5595fb)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0x835da8b9)
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x83abadbb)
+/*
+ * Folds the runtime graphics byte total and the CRC of three rendered
+ * scenes, so it moves whenever a shipped atlas changes. Re-derived after the
+ * enemy and portrait atlases took the authored Kilix Land cast; the budget
+ * assertions above the hash are what actually gate performance, and they
+ * still pass unchanged.
+ */
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x9228b187)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -199,7 +380,8 @@ typedef enum game_input_overlay {
     GAME_INPUT_OVERLAY_AIR_DESTINATIONS = 3,
     GAME_INPUT_OVERLAY_SETTINGS = 4,
     GAME_INPUT_OVERLAY_SAVE_BROWSER = 5,
-    GAME_INPUT_OVERLAY_FIELD_GUIDE = 6
+    GAME_INPUT_OVERLAY_FIELD_GUIDE = 6,
+    GAME_INPUT_OVERLAY_HELP = 7
 } game_input_overlay;
 
 typedef enum game_field_guide_page {
@@ -283,6 +465,14 @@ typedef enum game_color_cues {
     GAME_COLOR_CUES_SHAPES_AND_TEXT = 1
 } game_color_cues;
 
+typedef enum game_accessibility_mode {
+    GAME_ACCESSIBILITY_STANDARD = 0,
+    GAME_ACCESSIBILITY_HIGH_CONTRAST = 1,
+    GAME_ACCESSIBILITY_REDUCED_MOTION = 2,
+    GAME_ACCESSIBILITY_LARGE_TEXT = 3,
+    GAME_ACCESSIBILITY_MODE_COUNT = 4
+} game_accessibility_mode;
+
 #define GAME_SETTING_FLASH_SHIFT 0u
 #define GAME_SETTING_ENCOUNTERS_SHIFT 2u
 #define GAME_SETTING_DISPLAY_SCALE_SHIFT 4u
@@ -298,14 +488,6 @@ typedef enum game_player_facing {
     GAME_PLAYER_RIGHT = 2,
     GAME_PLAYER_UP = 3
 } game_player_facing;
-
-typedef enum game_hero_motion_variant {
-    GAME_HERO_MOTION_DOWN_A = 0,
-    GAME_HERO_MOTION_DOWN_B = 1,
-    GAME_HERO_MOTION_UP_STEP = 2,
-    GAME_HERO_MOTION_MIRRORED_SIDE = 3,
-    GAME_HERO_MOTION_MIRRORED_WALK = 4
-} game_hero_motion_variant;
 
 typedef enum game_event {
     GAME_EVENT_NONE = 0,
@@ -345,7 +527,8 @@ typedef enum game_audio_cue {
     GAME_AUDIO_DEFEND = 12,
     GAME_AUDIO_ROW = 13,
     GAME_AUDIO_VICTORY = 14,
-    GAME_AUDIO_DEFEAT = 15
+    GAME_AUDIO_DEFEAT = 15,
+    GAME_AUDIO_ENEMY_ATTACK = 16
 } game_audio_cue;
 
 typedef enum game_music_scene {
@@ -379,7 +562,9 @@ typedef enum game_graphics_atlas {
     GAME_ATLAS_ENVIRONMENT = 2,
     GAME_ATLAS_INTERFACE = 3,
     GAME_ATLAS_ITEMS_EFFECTS = 4,
-    GAME_ATLAS_PORTRAITS = 5
+    GAME_ATLAS_PORTRAITS = 5,
+    GAME_ATLAS_VEHICLES = 6,
+    GAME_ATLAS_PARTY_BATTLE = 7
 } game_graphics_atlas;
 
 typedef enum fantasy_job {
@@ -740,6 +925,22 @@ typedef enum fantasy_element_outcome {
     FANTASY_ELEMENT_ABSORB = 4
 } fantasy_element_outcome;
 
+/*
+ * Spec 9.10 outcome callouts. FANTASY_ATTACK_OUTCOME_HIT carries a damage
+ * numeral; every other non-NONE value is a compact-font word drawn instead
+ * of a numeral. NONE means no attack result is currently on screen.
+ */
+typedef enum fantasy_attack_outcome {
+    FANTASY_ATTACK_OUTCOME_NONE = 0,
+    FANTASY_ATTACK_OUTCOME_HIT = 1,
+    FANTASY_ATTACK_OUTCOME_MISS = 2,
+    FANTASY_ATTACK_OUTCOME_BLOCK = 3,
+    FANTASY_ATTACK_OUTCOME_ABSORB = 4,
+    FANTASY_ATTACK_OUTCOME_IMMUNE = 5,
+    FANTASY_ATTACK_OUTCOME_REFLECT = 6,
+    FANTASY_ATTACK_OUTCOME_COUNT = 7
+} fantasy_attack_outcome;
+
 enum {
     FANTASY_TRAIT_NONE = 0,
     FANTASY_TRAIT_COVER = UINT32_C(1) << 0,
@@ -1031,7 +1232,18 @@ typedef enum fantasy_encounter_template_role {
 } fantasy_encounter_template_role;
 
 enum {
-    FANTASY_ENEMY_SPRITE_ROW_COUNT = 9
+    FANTASY_ENEMY_SPRITE_ROW_COUNT = 100,
+    GAME_ENEMY_FAMILY_COUNT = 50,
+    GAME_ENEMY_BOSS_VISUAL_START = 100,
+    GAME_ENEMY_BOSS_VISUAL_COUNT = 24,
+    GAME_ENEMY_FALLBACK_VISUAL = 124,
+    GAME_ENEMY_VISUAL_IDENTITY_COUNT = 125,
+    GAME_ENEMY_POSE_COUNT = 3,
+    GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW = 5,
+    GAME_ENEMY_ATLAS_COLUMNS = 15,
+    GAME_ENEMY_ATLAS_ROWS = 25,
+    GAME_ENEMY_CELL_WIDTH = 96,
+    GAME_ENEMY_CELL_HEIGHT = 112
 };
 
 typedef enum fantasy_event_opcode {
@@ -1144,6 +1356,46 @@ typedef struct fantasy_zone_data {
     fantasy_zone_variant_data variants[FANTASY_WORLD_STATE_COUNT];
 } fantasy_zone_data;
 
+#define GAME_FIELD_MAP_CELL_COUNT (GAME_WORLD_ROWS * GAME_WORLD_COLUMNS)
+
+/*
+ * An authored visual map document (spec 16.2), compiled from
+ * content/field_maps.json by tools/compile_field_maps.py. It is presentation
+ * only: the compiler checks every authored cell against the campaign grid, so
+ * a structure tile always lands on a '#' and a ground tile never does, and the
+ * record can never move a wall, a door or an interaction.
+ *
+ * Each layer holds -1 where nothing is authored. base always falls back to the
+ * shared variant hash there; the fallback flags say whether the remaining
+ * layers do the same (1) or stay empty (0), which is how a map declares "this
+ * town is clear" instead of inheriting scattered weather.
+ */
+typedef struct fantasy_field_map {
+    const char *zone_id;
+    const char *world_id;
+    const char *name;
+    int zone;
+    int world;
+    unsigned char decoration_fallback;
+    unsigned char overhead_fallback;
+    unsigned char weather_fallback;
+    int16_t base[GAME_FIELD_MAP_CELL_COUNT];
+    unsigned char base_animated[GAME_FIELD_MAP_CELL_COUNT];
+    int16_t decoration[GAME_FIELD_MAP_CELL_COUNT];
+    int16_t overhead[GAME_FIELD_MAP_CELL_COUNT];
+    int16_t weather[GAME_FIELD_MAP_CELL_COUNT];
+    unsigned char weather_animated[GAME_FIELD_MAP_CELL_COUNT];
+} fantasy_field_map;
+
+typedef struct fantasy_speaker_data {
+    const char *id;
+    const char *name;
+    const char *role;
+    int region;
+    int sprite;
+    int portrait;
+} fantasy_speaker_data;
+
 typedef struct fantasy_event_data {
     const char *id;
     int zone;
@@ -1162,6 +1414,8 @@ typedef struct fantasy_event_data {
     int script_count;
     int skip_start;
     int skip_count;
+    int speakers[3];
+    uint8_t expressions[3];
     const char *lines[3];
 } fantasy_event_data;
 
@@ -1838,7 +2092,26 @@ typedef struct game_state {
     int event_camera_x;
     int event_camera_y;
     int event_variables[FANTASY_EVENT_VARIABLE_COUNT];
+    /*
+     * Spec 8.1: the location name is a transient bounded to zone entry, not a
+     * banner on the first frames of a session. game_update watches these two
+     * observations so the ten places that assign game->zone do not each have
+     * to remember to stamp an entry time; nothing else reads them and they are
+     * presentation only, so they stay out of the save format.
+     */
+    int observed_zone;
+    int observed_world_state;
+    uint32_t zone_entry_tick;
+    /*
+     * Spec 10.3: the main menu opens and closes over 6-10 frames. game_update
+     * watches input_system_open the same way it watches the zone above, so the
+     * many call sites that raise or drop an overlay do not each have to reset a
+     * timer. Presentation only and out of the save format.
+     */
+    int observed_system_overlay;
+    uint32_t system_overlay_tick;
     int accessibility_mode;
+    int accessibility_page;
     uint32_t battle_settings;
     uint16_t presentation_settings;
     int flash_ticks;
@@ -1852,6 +2125,9 @@ typedef struct game_state {
     int standard_attack_ticks;
     int standard_attack_actor;
     int standard_attack_target;
+    int standard_attack_damage;
+    fantasy_attack_outcome standard_attack_outcome;
+    int encounter_intro_ticks;
     int enemy_attack_ticks;
     int enemy_attack_actor;
     int enemy_attack_target;
@@ -1897,6 +2173,15 @@ typedef struct game_state {
     game_event pending_event;
     bool quit;
     char message[128];
+    /*
+     * Spec 10.5/10.2 message timing. Runtime-only and deliberately absent
+     * from game_save_encode: it is a presentation clock, not save state.
+     * game_update stamps message_tick with the frame the visible text last
+     * changed, so the renderer can time the dialogue reveal and expire the
+     * field footer instead of parking it on screen forever.
+     */
+    uint32_t message_tick;
+    uint32_t observed_message_hash;
 } game_state;
 
 typedef struct game_audio {
@@ -1915,10 +2200,6 @@ typedef struct game_graphics {
     const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
-    const kilix_asset_image *cinematics[GAME_CINEMATIC_CAPACITY];
-    uint8_t *hero_motion_pixels;
-    ki_td_rgba8 hero_motion_cells[
-        FANTASY_PARTY_COUNT][GAME_HERO_MOTION_VARIANT_COUNT];
     bool cache_ready;
 } game_graphics;
 
@@ -1972,6 +2253,13 @@ uint32_t game_member_gear_hooks(const fantasy_party_member *member);
 const char *game_enemy_name(int kind);
 int game_enemy_catalog_count(void);
 int game_enemy_sprite(int kind);
+int game_boss_visual_row(int encounter_id);
+int game_enemy_battle_visual(const game_state *game, int enemy_index);
+bool game_backdrop_asset_id(
+    int index, char *identifier, size_t identifier_size);
+int game_backdrop_ground_y(int backdrop_index);
+bool game_enemy_presentation_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 const char *game_status_name(fantasy_status status);
 const char *game_status_mask_name(uint32_t statuses);
 const char *game_formation_name(fantasy_formation formation);
@@ -1979,6 +2267,7 @@ const char *game_objective_name(fantasy_objective objective);
 const char *game_element_name(fantasy_element element);
 int game_enemy_level(int kind);
 fantasy_element game_spell_element(int spell);
+fantasy_target_mode game_spell_target_mode(int spell);
 int game_spell_animation(int spell);
 int game_spell_audio(int spell);
 int game_spell_ai_value(int spell);
@@ -1994,6 +2283,10 @@ bool game_battle_forecast_text(
 const char *game_item_name(int index);
 const char *game_item_description(int index);
 int game_item_price(int index);
+/* Spec 10.4: the Items screen states the item's own target FAMILY, never
+ * the currently highlighted recipient. Returns "" for an invalid index. */
+const char *game_item_target_name(int index);
+fantasy_item_role game_item_role(int index);
 bool game_item_can_use(
     const game_state *game, int item, bool in_battle, int target);
 const char *game_gear_name(int index);
@@ -2015,9 +2308,26 @@ const char *game_world_state_name(const game_state *game);
 int game_world_music(const game_state *game);
 int game_world_backdrop(const game_state *game);
 int game_encounter_backdrop(const game_state *game);
+int game_environment_kit(const game_state *game);
+const fantasy_field_map *game_field_map(const game_state *game);
+int game_environment_base_tile(
+    const game_state *game, char tile, int x, int y);
+int game_environment_decoration_tile(
+    const game_state *game, char tile, int x, int y);
+int game_environment_overhead_tile(
+    const game_state *game, char tile, int x, int y);
+int game_environment_weather_tile(
+    const game_state *game, int x, int y);
 const char *game_vehicle_name(const game_state *game);
 const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
+int game_dialogue_speaker_roster(const game_state *game);
+int game_dialogue_speaker_npc(const game_state *game);
+int game_dialogue_portrait(const game_state *game);
+const char *game_dialogue_speaker_name(const game_state *game);
+int game_dialogue_expression(const game_state *game);
+int game_field_npc_style(const game_state *game, int x, int y);
+int game_named_speaker_count(void);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
 bool game_world_interaction_completed(const game_state *game, int x, int y);
@@ -2057,6 +2367,10 @@ bool game_battle_replay(game_state *game,
                         size_t input_count, uint32_t through_tick);
 game_event game_standard_attack(game_state *game);
 int game_standard_attack_damage(game_state *game, int party_index);
+const char *game_attack_outcome_label(fantasy_attack_outcome outcome);
+fantasy_attack_outcome game_standard_attack_outcome(const game_state *game);
+int game_standard_attack_result(const game_state *game);
+bool game_encounter_intro_active(const game_state *game);
 game_event game_begin_encounter(game_state *game);
 game_event game_begin_encounter_id(game_state *game, int encounter_id);
 game_event game_back(game_state *game);
@@ -2072,6 +2386,8 @@ const char *game_system_menu_name(int index);
 game_event game_open_system_menu(game_state *game);
 game_event game_close_system_menu(game_state *game);
 game_event game_move_system_menu(game_state *game, int direction);
+game_event game_open_help(game_state *game);
+game_event game_close_help(game_state *game);
 const char *game_save_entry_name(int index);
 const char *game_save_preview_status_name(game_save_preview_status status);
 game_event game_open_save_browser(game_state *game, bool load);
@@ -2276,6 +2592,8 @@ bool game_optional_world_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_air_travel_selftest(
     uint32_t *hash, char *error, size_t error_size);
+bool game_npc_presentation_selftest(
+    uint32_t *hash, char *error, size_t error_size);
 bool game_party_information_selftest(
     uint32_t *hash, char *error, size_t error_size);
 bool game_loadout_safety_selftest(
@@ -2315,13 +2633,11 @@ size_t game_graphics_loaded_count(const game_graphics *graphics);
 bool game_graphics_cell(const game_graphics *graphics,
                         game_graphics_atlas atlas, int column, int row,
                         ki_td_rgba8 *image);
-bool game_graphics_hero_motion_cell(
-    const game_graphics *graphics, int row,
-    game_hero_motion_variant variant, ki_td_rgba8 *image);
+bool game_graphics_enemy_cell(
+    const game_graphics *graphics, int column, int row,
+    ki_td_rgba8 *image, int *anchor_x, int *anchor_y);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image);
-bool game_graphics_cinematic(const game_graphics *graphics, int index,
-                             ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
 size_t game_graphics_runtime_bytes(const game_graphics *graphics);
 

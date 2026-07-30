@@ -1,115 +1,2370 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 1,
-  "updated_at": "2026-07-26",
+  "contract_version": 4,
+  "updated_at": "2026-07-27",
   "claims": {
     "primary": "in-development",
-    "secondary": "in-development"
+    "secondary": "in-development",
+    "presentation": "in-development"
   },
   "requirements": [
-    {"id": "KF-WORLD-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "tools/validate_world_graph.py", "tools/validate_content_scale.py", "tests/test_world_graph.py", "tests/test_interiors.py", "runtime:selftest", "runtime:interior-test"]},
-    {"id": "KF-WORLD-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.h", "src/game.c", "tests/test_campaign_compiler.py", "tests/test_event_state_contract.py", "runtime:event-state-test"]},
-    {"id": "KF-WORLD-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "content/rules.json", "assets/audio/core/fantasy/manifest.json", "src/game.c", "src/audio.c", "src/render.c", "tools/validate_world_graph.py", "tests/test_world_transform.py", "runtime:world-transform-test"]},
-    {"id": "KF-WORLD-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "tools/validate_world_graph.py", "tests/test_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-005", "profile": "primary", "priority": "P1", "status": "done", "phase": 6, "suite": "world-graph", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.h", "src/game.c", "src/render.c", "tools/validate_world_graph.py", "tests/test_campaign_compiler.py", "tests/test_dungeon_kit.py", "runtime:dungeon-kit-test"]},
-    {"id": "KF-WORLD-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "src/game.c", "tools/compile_campaign.py", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "src/game.c", "src/main.c", "src/render.c", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 6, "suite": "world-graph", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "tools/validate_world_graph.py", "tests/test_campaign_compiler.py", "tests/test_world_graph.py", "tests/test_air_travel.py", "runtime:air-travel-test"]},
-    {"id": "KF-WORLD-009", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "roster-property", "evidence": ["src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-010", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.c", "src/main.c", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-WORLD-011", "profile": "primary", "priority": "P2", "status": "done", "phase": 6, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/rules.json", "content/scale.json", "tools/compile_campaign.py", "tools/validate_profiles.py", "src/game.h", "src/game.c", "src/main.c", "tests/test_optional_world.py", "tests/test_profiles.py", "tests/test_encounter_kits.py", "tests/test_boss_catalog.py", "tests/test_character_stories.py", "tests/test_content_scale.py", "tests/test_interiors.py", "runtime:optional-world-test", "runtime:encounter-kit-test", "runtime:boss-catalog-test", "runtime:character-story-test", "runtime:interior-test"]},
-    {"id": "KF-WORLD-012", "profile": "primary", "priority": "P2", "status": "done", "phase": 6, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "tools/compile_campaign.py", "tests/test_campaign_routes.py", "tests/test_profiles.py", "runtime:campaign-route-test"]},
-
-    {"id": "KF-PARTY-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "roster-property", "evidence": ["src/game.h", "src/game.c", "src/render.c", "runtime:selftest", "runtime:campaign-test"]},
-    {"id": "KF-PARTY-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["src/game.c", "src/main.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-005", "profile": "primary", "priority": "P0", "status": "done", "phase": 3, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "content/scale.json", "tools/compile_campaign.py", "src/game.c", "tests/test_character_stories.py", "runtime:selftest", "runtime:character-story-test"]},
-    {"id": "KF-PARTY-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "economy-progression", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["content/campaign.json", "src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF-PARTY-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 3, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "runtime:party-information-test", "runtime:render-test", "runtime:graphics-test"]},
-    {"id": "KF-PARTY-009", "profile": "primary", "priority": "P2", "status": "done", "phase": 3, "suite": "roster-property", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "tests/test_loadout_safety.py", "runtime:loadout-safety-test"]},
-
-    {"id": "KF6-ATB-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-ATB-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["src/game.h", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-ATB-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-ATB-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "tests/test_action_lifecycle.py", "runtime:action-lifecycle-test"]},
-    {"id": "KF6-ATB-005", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "tests/test_enemy_ai.py", "runtime:enemy-ai-test"]},
-    {"id": "KF6-ATB-006", "profile": "primary", "priority": "P0", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/main.c", "src/game.c", "tests/test_cadence.py", "runtime:cadence-test"]},
-    {"id": "KF6-ATB-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "src/input.c", "controls.cfg", "tests/test_cadence.py", "runtime:battle-speed-test"]},
-    {"id": "KF6-ATB-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 1, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "tests/test_resolution_priority.py", "tests/test_profiles.py", "runtime:resolution-priority-test"]},
-    {"id": "KF6-ATB-009", "profile": "primary", "priority": "P1", "status": "done", "phase": 1, "suite": "atb-clock", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-ATB-010", "profile": "primary", "priority": "P2", "status": "done", "phase": 1, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "src/input.c", "src/render.c", "tests/test_battle_settings.py", "tests/test_input.py", "tests/test_profiles.py", "runtime:battle-settings-test", "runtime:input-test"]},
-
-    {"id": "KF6-BATTLE-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "runtime:selftest", "runtime:campaign-test"]},
-    {"id": "KF6-BATTLE-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["src/game.c", "tests/test_row_rules.py", "runtime:row-rules-test"]},
-    {"id": "KF6-BATTLE-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-005", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-006", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-007", "profile": "primary", "priority": "P0", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-009", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "tests/test_enemy_ai.py", "tests/test_profiles.py", "runtime:enemy-ai-test"]},
-    {"id": "KF6-BATTLE-010", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.c", "src/render.c", "tests/test_campaign_compiler.py", "tests/test_special_sequences.py", "runtime:special-sequence-test"]},
-    {"id": "KF6-BATTLE-011", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "economy-progression", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.c", "tests/test_battle_rewards.py", "tests/test_campaign_compiler.py", "tests/test_profiles.py", "runtime:battle-reward-test"]},
-    {"id": "KF6-BATTLE-012", "profile": "primary", "priority": "P1", "status": "done", "phase": 2, "suite": "battle-interactions", "evidence": ["content/campaign.json", "src/game.h", "src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF6-BATTLE-013", "profile": "primary", "priority": "P2", "status": "done", "phase": 2, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "src/render.c", "tests/test_battle_explanations.py", "tests/test_profiles.py", "runtime:battle-explanation-test"]},
-
-    {"id": "KF6-MAGIC-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "tests/fixtures/compiler-negative.json", "src/game.h", "src/game.c", "src/render.c", "tests/test_magic_contract.py", "runtime:magic-contract-test"]},
-    {"id": "KF6-MAGIC-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-004", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-005", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "tools/compile_campaign.py", "tests/test_magic_contract.py", "tests/test_profiles.py", "runtime:magic-contract-test"]},
-    {"id": "KF6-MAGIC-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF6-MAGIC-009", "profile": "primary", "priority": "P2", "status": "done", "phase": 4, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/main.c", "src/render.c", "tests/test_input.py", "tests/test_party_information.py", "tests/test_profiles.py", "runtime:party-information-test", "runtime:input-test", "runtime:graphics-test"]},
-
-    {"id": "KF-EQUIP-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "src/render.c", "runtime:selftest"]},
-    {"id": "KF-EQUIP-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["src/game.c", "src/render.c", "tests/test_equipment_eligibility.py", "runtime:equipment-eligibility-test"]},
-    {"id": "KF-EQUIP-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF-EQUIP-004", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "src/game.c", "runtime:selftest"]},
-    {"id": "KF-EQUIP-005", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "build-matrix", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/main.c", "src/render.c", "tools/compile_campaign.py", "runtime:selftest", "runtime:render-test"]},
-    {"id": "KF-EQUIP-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "roster-property", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "tests/test_loadout_safety.py", "runtime:loadout-safety-test"]},
-    {"id": "KF-EQUIP-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 4, "suite": "economy-progression", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "src/input.c", "src/render.c", "tools/compile_campaign.py", "tools/validate_content_scale.py", "tests/test_town_services.py", "runtime:town-service-test"]},
-    {"id": "KF-EQUIP-008", "profile": "primary", "priority": "P2", "status": "done", "phase": 4, "suite": "roster-property", "evidence": ["src/game.h", "src/game.c", "src/render.c", "tests/test_protected_goods.py", "runtime:protected-goods-test"]},
-
-    {"id": "KF-CAMP-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "tools/compile_campaign.py", "src/game.c", "tests/test_campaign_compiler.py", "runtime:selftest"]},
-    {"id": "KF-CAMP-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "src/main.c", "tests/test_save_boundaries.py", "tests/test_event_boundaries.py", "runtime:save-boundary-test", "runtime:event-boundary-test"]},
-    {"id": "KF-CAMP-003", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/campaign.json", "src/game.c", "tools/validate_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-CAMP-004", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/rules.json", "src/game.c", "tools/validate_content_scale.py", "tools/validate_world_graph.py", "tests/test_town_services.py", "runtime:town-service-test"]},
-    {"id": "KF-CAMP-005", "profile": "primary", "priority": "P1", "status": "done", "phase": 6, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/rules.json", "tools/compile_campaign.py", "src/game.h", "src/game.c", "tests/test_campaign_compiler.py", "tests/test_dungeon_kit.py", "runtime:dungeon-kit-test"]},
-    {"id": "KF-CAMP-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "world-graph", "evidence": ["content/campaign.json", "src/game.c", "src/render.c", "tools/validate_world_graph.py", "tests/test_world_graph.py", "runtime:selftest"]},
-    {"id": "KF-CAMP-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "campaign-headless", "evidence": ["content/campaign.json", "content/scale.json", "src/game.c", "tools/compile_campaign.py", "tests/test_special_sequences.py", "runtime:special-sequence-test"]},
-    {"id": "KF-CAMP-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 5, "suite": "event-boundary", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "src/input.c", "src/render.c", "docs/SAVE_FORMAT.md", "tests/fixtures/v1.hex", "tests/fixtures/v2.hex", "tests/test_save_boundaries.py", "runtime:save-boundary-test", "runtime:save-system-test", "runtime:event-boundary-test"]},
-    {"id": "KF-CAMP-009", "profile": "primary", "priority": "P2", "status": "done", "phase": 5, "suite": "render-input-access", "evidence": ["content/campaign.json", "content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/main.c", "src/render.c", "tools/compile_campaign.py", "tests/test_campaign_compiler.py", "tests/test_campaign_routes.py", "tests/test_profiles.py", "runtime:field-guide-test", "runtime:input-test", "runtime:graphics-test"]},
-
-    {"id": "KF-PROD-001", "profile": "primary", "priority": "P0", "status": "done", "phase": 0, "suite": "event-boundary", "evidence": ["src/game.c", "tests/fixtures/v1.hex", "tests/fixtures/v2.hex", "runtime:selftest"]},
-    {"id": "KF-PROD-002", "profile": "primary", "priority": "P0", "status": "done", "phase": 0, "suite": "event-boundary", "evidence": ["content/rules.json", "src/game.c", "tests/test_save_boundaries.py", "tests/test_profiles.py", "runtime:save-boundary-test"]},
-    {"id": "KF-PROD-003", "profile": "primary", "priority": "P0", "status": "done", "phase": 0, "suite": "content-negative", "evidence": ["tools/compile_campaign.py", "tools/compile_cinematics.py", "tools/validate_compiler_negative.py", "tests/fixtures/compiler-negative.json", "tests/test_compiler_negative.py"]},
-    {"id": "KF-PROD-004", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "render-input-access", "evidence": ["controls.cfg", "src/input.c", "src/main.c", "src/render.c", "tests/test_input.py", "runtime:input-test"]},
-    {"id": "KF-PROD-005", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "render-input-access", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/input.c", "src/render.c", "src/audio.c", "src/main.c", "tests/test_settings.py", "tests/test_profiles.py", "runtime:settings-test", "runtime:input-test", "runtime:audio-state-test"]},
-    {"id": "KF-PROD-006", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "audio-license", "evidence": ["content/rules.json", "src/game.h", "src/audio.c", "src/main.c", "assets/audio/core/fantasy/manifest.json", "tests/test_audio_state.py", "runtime:audio-test", "runtime:audio-state-test"]},
-    {"id": "KF-PROD-007", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "audio-license", "evidence": ["assets/audio/core/fantasy/manifest.json", "assets/audio/source-provenance.json", "assets/graphics/manifest.json", "assets/graphics/source-manifest.json", "assets/graphics/cinematics/derivatives.json", "content/release-clean.json", "tools/generate_music.py", "tools/validate_release_clean.py", "tests/test_release_clean.py", "tools/test_release_clean_rejection.py"]},
-    {"id": "KF-PROD-008", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "economy-progression", "evidence": ["src/game.h", "src/game.c", "src/telemetry.c", "src/main.c", "tests/test_telemetry.py", "runtime:telemetry-test"]},
-    {"id": "KF-PROD-009", "profile": "primary", "priority": "P1", "status": "done", "phase": 8, "suite": "campaign-headless", "evidence": ["content/rules.json", "src/game.h", "src/game.c", "src/main.c", "tests/test_campaign_routes.py", "runtime:campaign-test", "runtime:campaign-route-test"]},
-    {"id": "KF-PROD-010", "profile": "primary", "priority": "P2", "status": "done", "phase": 8, "suite": "render-input-access", "evidence": ["content/locales/en-US/cinematics.json", "content/locales/en-US/game.json", "content/rules.json", "docs/LOCALIZATION.md", "src/localization.h", "src/localization.c", "src/game.c", "src/render.c", "src/main.c", "tools/compile_cinematics.py", "tools/compile_localization.py", "tests/test_localization.py", "runtime:localization-test", "runtime:localization-render-test"]},
-    {"id": "KF-PROD-011", "profile": "primary", "priority": "P2", "status": "done", "phase": 8, "suite": "render-input-access", "evidence": ["content/rules.json", "docs/PERFORMANCE.md", "src/game.h", "src/game.c", "src/graphics.c", "src/render.c", "src/performance.c", "src/main.c", "tests/test_performance.py", "tests/test_profiles.py", "runtime:performance-test"]},
-    {"id": "KF-PROD-012", "profile": "primary", "priority": "P2", "status": "partial", "phase": 8, "suite": "release-clean", "evidence": ["content/rules.json", "docs/RELEASE_CHECKLIST.md", "src/game.h", "src/main.c", "src/production.h", "src/production.c", "tests/test_production.py", "tools/package_release.py", "tools/test_package_runtime.py", "tools/run_soak.py", "runtime:production-test", "runtime:soak-test", "runtime:soak-qualification-test"]},
-    {"id": "KF-PROD-013", "profile": "primary", "priority": "P0", "status": "done", "phase": 8, "suite": "release-clean", "evidence": ["content/release-clean.json", "assets/audio/source-provenance.json", "assets/graphics/manifest.json", "assets/graphics/source-manifest.json", "tools/validate_release_clean.py", "tools/package_release.py", "tools/verify_package.py", "tests/test_release_clean.py", "tools/test_release_clean_rejection.py"]},
-
-    {"id": "KF1-001", "profile": "secondary", "priority": "P3", "status": "partial", "phase": 7, "suite": "roster-property", "evidence": ["src/game.c", "runtime:selftest"]},
-    {"id": "KF1-002", "profile": "secondary", "priority": "P3", "status": "partial", "phase": 7, "suite": "build-matrix", "evidence": ["src/game.c", "runtime:selftest"]},
-    {"id": "KF1-003", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "roster-property", "evidence": []},
-    {"id": "KF1-004", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "build-matrix", "evidence": []},
-    {"id": "KF1-005", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "economy-progression", "evidence": []},
-    {"id": "KF1-006", "profile": "secondary", "priority": "P3", "status": "partial", "phase": 7, "suite": "battle-interactions", "evidence": ["src/game.c", "runtime:selftest"]},
-    {"id": "KF1-007", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "campaign-headless", "evidence": []},
-    {"id": "KF1-008", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "world-graph", "evidence": []},
-    {"id": "KF1-009", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "economy-progression", "evidence": []},
-    {"id": "KF1-010", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "campaign-headless", "evidence": []},
-    {"id": "KF1-011", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "campaign-headless", "evidence": []},
-    {"id": "KF1-012", "profile": "secondary", "priority": "P3", "status": "missing", "phase": 7, "suite": "battle-interactions", "evidence": []}
+    {
+      "id": "KF-WORLD-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "tools/validate_world_graph.py",
+        "tools/validate_content_scale.py",
+        "tests/test_world_graph.py",
+        "tests/test_interiors.py",
+        "runtime:selftest",
+        "runtime:interior-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.h",
+        "src/game.c",
+        "tests/test_campaign_compiler.py",
+        "tests/test_event_state_contract.py",
+        "runtime:event-state-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "assets/audio/core/fantasy/manifest.json",
+        "src/game.c",
+        "src/audio.c",
+        "src/render.c",
+        "tools/validate_world_graph.py",
+        "tests/test_world_transform.py",
+        "runtime:world-transform-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-004",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "tools/validate_world_graph.py",
+        "tests/test_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-WORLD-005",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 6,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "tools/validate_world_graph.py",
+        "tests/test_campaign_compiler.py",
+        "tests/test_dungeon_kit.py",
+        "runtime:dungeon-kit-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "tools/compile_campaign.py",
+        "tools/validate_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-WORLD-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "src/main.c",
+        "src/render.c",
+        "tools/validate_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-WORLD-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 6,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "tools/validate_world_graph.py",
+        "tests/test_campaign_compiler.py",
+        "tests/test_world_graph.py",
+        "tests/test_air_travel.py",
+        "runtime:air-travel-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-009",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "roster-property",
+      "evidence": [
+        "src/game.c",
+        "tools/validate_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-WORLD-010",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "roster-property",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "src/main.c",
+        "tools/validate_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-WORLD-011",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 6,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "content/scale.json",
+        "tools/compile_campaign.py",
+        "tools/validate_profiles.py",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "tests/test_optional_world.py",
+        "tests/test_profiles.py",
+        "tests/test_encounter_kits.py",
+        "tests/test_boss_catalog.py",
+        "tests/test_character_stories.py",
+        "tests/test_content_scale.py",
+        "tests/test_interiors.py",
+        "runtime:optional-world-test",
+        "runtime:encounter-kit-test",
+        "runtime:boss-catalog-test",
+        "runtime:character-story-test",
+        "runtime:interior-test"
+      ]
+    },
+    {
+      "id": "KF-WORLD-012",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 6,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "tools/compile_campaign.py",
+        "tests/test_campaign_routes.py",
+        "tests/test_profiles.py",
+        "runtime:campaign-route-test"
+      ]
+    },
+    {
+      "id": "KF-PARTY-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "roster-property",
+      "evidence": [
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest",
+        "runtime:campaign-test"
+      ]
+    },
+    {
+      "id": "KF-PARTY-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 3,
+      "suite": "roster-property",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.h",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PARTY-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 3,
+      "suite": "roster-property",
+      "evidence": [
+        "src/game.c",
+        "src/main.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PARTY-004",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 3,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PARTY-005",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 3,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "content/scale.json",
+        "tools/compile_campaign.py",
+        "src/game.c",
+        "tests/test_character_stories.py",
+        "runtime:selftest",
+        "runtime:character-story-test"
+      ]
+    },
+    {
+      "id": "KF-PARTY-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 3,
+      "suite": "economy-progression",
+      "evidence": [
+        "content/campaign.json",
+        "tools/compile_campaign.py",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PARTY-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 3,
+      "suite": "roster-property",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PARTY-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 3,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "runtime:party-information-test",
+        "runtime:render-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-PARTY-009",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 3,
+      "suite": "roster-property",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "tests/test_loadout_safety.py",
+        "runtime:loadout-safety-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-ATB-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "src/game.h",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-ATB-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-ATB-004",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "tests/test_action_lifecycle.py",
+        "runtime:action-lifecycle-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-005",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "tests/test_enemy_ai.py",
+        "runtime:enemy-ai-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-006",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/main.c",
+        "src/game.c",
+        "tests/test_cadence.py",
+        "runtime:cadence-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "src/input.c",
+        "controls.cfg",
+        "tests/test_cadence.py",
+        "runtime:battle-speed-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 1,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "tests/test_resolution_priority.py",
+        "tests/test_profiles.py",
+        "runtime:resolution-priority-test"
+      ]
+    },
+    {
+      "id": "KF6-ATB-009",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 1,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-ATB-010",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 1,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "src/input.c",
+        "src/render.c",
+        "tests/test_battle_settings.py",
+        "tests/test_input.py",
+        "tests/test_profiles.py",
+        "runtime:battle-settings-test",
+        "runtime:input-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.h",
+        "src/game.c",
+        "runtime:selftest",
+        "runtime:campaign-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "tests/test_row_rules.py",
+        "runtime:row-rules-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-004",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-005",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-006",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-007",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-009",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "tests/test_enemy_ai.py",
+        "tests/test_profiles.py",
+        "runtime:enemy-ai-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-010",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.c",
+        "src/render.c",
+        "tests/test_campaign_compiler.py",
+        "tests/test_special_sequences.py",
+        "runtime:special-sequence-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-011",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 2,
+      "suite": "economy-progression",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.c",
+        "tests/test_battle_rewards.py",
+        "tests/test_campaign_compiler.py",
+        "tests/test_profiles.py",
+        "runtime:battle-reward-test"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-012",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 2,
+      "suite": "battle-interactions",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-BATTLE-013",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 2,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "src/render.c",
+        "tests/test_battle_explanations.py",
+        "tests/test_profiles.py",
+        "runtime:battle-explanation-test"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "tests/fixtures/compiler-negative.json",
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "tests/test_magic_contract.py",
+        "runtime:magic-contract-test"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-004",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-005",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "tools/compile_campaign.py",
+        "tests/test_magic_contract.py",
+        "tests/test_profiles.py",
+        "runtime:magic-contract-test"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF6-MAGIC-009",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 4,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/main.c",
+        "src/render.c",
+        "tests/test_input.py",
+        "tests/test_party_information.py",
+        "tests/test_profiles.py",
+        "runtime:party-information-test",
+        "runtime:input-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_equipment_eligibility.py",
+        "runtime:equipment-eligibility-test"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-004",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-005",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "build-matrix",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/main.c",
+        "src/render.c",
+        "tools/compile_campaign.py",
+        "runtime:selftest",
+        "runtime:render-test"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "roster-property",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "tests/test_loadout_safety.py",
+        "runtime:loadout-safety-test"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 4,
+      "suite": "economy-progression",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "tools/compile_campaign.py",
+        "tools/validate_content_scale.py",
+        "tests/test_town_services.py",
+        "runtime:town-service-test"
+      ]
+    },
+    {
+      "id": "KF-EQUIP-008",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 4,
+      "suite": "roster-property",
+      "evidence": [
+        "src/game.h",
+        "src/game.c",
+        "src/render.c",
+        "tests/test_protected_goods.py",
+        "runtime:protected-goods-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/campaign.json",
+        "tools/compile_campaign.py",
+        "src/game.c",
+        "tests/test_campaign_compiler.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-CAMP-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 5,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "tests/test_save_boundaries.py",
+        "tests/test_event_boundaries.py",
+        "runtime:save-boundary-test",
+        "runtime:event-boundary-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-003",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "tools/validate_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-CAMP-004",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "tools/validate_content_scale.py",
+        "tools/validate_world_graph.py",
+        "tests/test_town_services.py",
+        "runtime:town-service-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-005",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 6,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "tools/compile_campaign.py",
+        "src/game.h",
+        "src/game.c",
+        "tests/test_campaign_compiler.py",
+        "tests/test_dungeon_kit.py",
+        "runtime:dungeon-kit-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "world-graph",
+      "evidence": [
+        "content/campaign.json",
+        "src/game.c",
+        "src/render.c",
+        "tools/validate_world_graph.py",
+        "tests/test_world_graph.py",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-CAMP-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/campaign.json",
+        "content/scale.json",
+        "src/game.c",
+        "tools/compile_campaign.py",
+        "tests/test_special_sequences.py",
+        "runtime:special-sequence-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 5,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "src/input.c",
+        "src/render.c",
+        "docs/SAVE_FORMAT.md",
+        "tests/fixtures/v1.hex",
+        "tests/fixtures/v2.hex",
+        "tests/test_save_boundaries.py",
+        "runtime:save-boundary-test",
+        "runtime:save-system-test",
+        "runtime:event-boundary-test"
+      ]
+    },
+    {
+      "id": "KF-CAMP-009",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 5,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/main.c",
+        "src/render.c",
+        "tools/compile_campaign.py",
+        "tests/test_campaign_compiler.py",
+        "tests/test_campaign_routes.py",
+        "tests/test_profiles.py",
+        "runtime:field-guide-test",
+        "runtime:input-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-001",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 0,
+      "suite": "event-boundary",
+      "evidence": [
+        "src/game.c",
+        "tests/fixtures/v1.hex",
+        "tests/fixtures/v2.hex",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF-PROD-002",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 0,
+      "suite": "event-boundary",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "tests/test_save_boundaries.py",
+        "tests/test_profiles.py",
+        "runtime:save-boundary-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-003",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 0,
+      "suite": "content-negative",
+      "evidence": [
+        "tools/compile_campaign.py",
+        "tools/compile_cinematics.py",
+        "tools/validate_compiler_negative.py",
+        "tests/fixtures/compiler-negative.json",
+        "tests/test_compiler_negative.py"
+      ]
+    },
+    {
+      "id": "KF-PROD-004",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "controls.cfg",
+        "src/input.c",
+        "src/main.c",
+        "src/render.c",
+        "tests/test_input.py",
+        "runtime:input-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-005",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "src/audio.c",
+        "src/main.c",
+        "tests/test_settings.py",
+        "tests/test_profiles.py",
+        "runtime:settings-test",
+        "runtime:input-test",
+        "runtime:audio-state-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-006",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/audio.c",
+        "src/main.c",
+        "assets/audio/core/fantasy/manifest.json",
+        "tests/test_audio_state.py",
+        "runtime:audio-test",
+        "runtime:audio-state-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-007",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": [
+        "assets/audio/core/fantasy/manifest.json",
+        "assets/audio/source-provenance.json",
+        "assets/graphics/manifest.json",
+        "assets/graphics/source-manifest.json",
+        "assets/graphics/cinematics/derivatives.json",
+        "content/release-clean.json",
+        "tools/generate_music.py",
+        "tools/validate_release_clean.py",
+        "tests/test_release_clean.py",
+        "tools/test_release_clean_rejection.py"
+      ]
+    },
+    {
+      "id": "KF-PROD-008",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "economy-progression",
+      "evidence": [
+        "src/game.h",
+        "src/game.c",
+        "src/telemetry.c",
+        "src/main.c",
+        "tests/test_telemetry.py",
+        "runtime:telemetry-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-009",
+      "profile": "primary",
+      "priority": "P1",
+      "status": "done",
+      "phase": 8,
+      "suite": "campaign-headless",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/main.c",
+        "tests/test_campaign_routes.py",
+        "runtime:campaign-test",
+        "runtime:campaign-route-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-010",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/locales/en-US/cinematics.json",
+        "content/locales/en-US/game.json",
+        "content/rules.json",
+        "docs/LOCALIZATION.md",
+        "src/localization.h",
+        "src/localization.c",
+        "src/game.c",
+        "src/render.c",
+        "src/main.c",
+        "tools/compile_cinematics.py",
+        "tools/compile_localization.py",
+        "tests/test_localization.py",
+        "runtime:localization-test",
+        "runtime:localization-render-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-011",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "done",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "docs/PERFORMANCE.md",
+        "src/game.h",
+        "src/game.c",
+        "src/graphics.c",
+        "src/render.c",
+        "src/performance.c",
+        "src/main.c",
+        "tests/test_performance.py",
+        "tests/test_profiles.py",
+        "runtime:performance-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-012",
+      "profile": "primary",
+      "priority": "P2",
+      "status": "partial",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": [
+        "content/rules.json",
+        "docs/RELEASE_CHECKLIST.md",
+        "src/game.h",
+        "src/main.c",
+        "src/production.h",
+        "src/production.c",
+        "tests/test_production.py",
+        "tools/package_release.py",
+        "tools/test_package_runtime.py",
+        "tools/run_soak.py",
+        "runtime:production-test",
+        "runtime:soak-test",
+        "runtime:soak-qualification-test"
+      ]
+    },
+    {
+      "id": "KF-PROD-013",
+      "profile": "primary",
+      "priority": "P0",
+      "status": "done",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": [
+        "content/release-clean.json",
+        "assets/audio/source-provenance.json",
+        "assets/graphics/manifest.json",
+        "assets/graphics/source-manifest.json",
+        "tools/validate_release_clean.py",
+        "tools/package_release.py",
+        "tools/verify_package.py",
+        "tests/test_release_clean.py",
+        "tools/test_release_clean_rejection.py"
+      ]
+    },
+    {
+      "id": "KF1-001",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "partial",
+      "phase": 7,
+      "suite": "roster-property",
+      "evidence": [
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF1-002",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "partial",
+      "phase": 7,
+      "suite": "build-matrix",
+      "evidence": [
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF1-003",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "roster-property",
+      "evidence": []
+    },
+    {
+      "id": "KF1-004",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "build-matrix",
+      "evidence": []
+    },
+    {
+      "id": "KF1-005",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "economy-progression",
+      "evidence": []
+    },
+    {
+      "id": "KF1-006",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "partial",
+      "phase": 7,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "runtime:selftest"
+      ]
+    },
+    {
+      "id": "KF1-007",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "campaign-headless",
+      "evidence": []
+    },
+    {
+      "id": "KF1-008",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "world-graph",
+      "evidence": []
+    },
+    {
+      "id": "KF1-009",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "economy-progression",
+      "evidence": []
+    },
+    {
+      "id": "KF1-010",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "campaign-headless",
+      "evidence": []
+    },
+    {
+      "id": "KF1-011",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "campaign-headless",
+      "evidence": []
+    },
+    {
+      "id": "KF1-012",
+      "profile": "secondary",
+      "priority": "P3",
+      "status": "missing",
+      "phase": 7,
+      "suite": "battle-interactions",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FRAME-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FRAME-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "src/graphics.c",
+        "src/render.c",
+        "src/cinematics.c",
+        "runtime:graphics-test",
+        "runtime:native-cinematic-render-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/manifest.json",
+        "assets/graphics/source-manifest.json",
+        "src/graphics.c",
+        "src/render.c",
+        "tools/validate_native_graphics.py",
+        "tools/native_character_catalog.py",
+        "content/render-goldens.json",
+        "tools/validate_render_goldens.py",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-004",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/manifest.json",
+        "tools/validate_native_graphics.py",
+        "content/render-goldens.json",
+        "tools/validate_render_goldens.py",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-005",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "src/render.c",
+        "runtime:render-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-006",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "content-negative",
+      "evidence": [
+        "assets/graphics/manifest.json",
+        "assets/graphics/source-manifest.json",
+        "tools/validate_native_graphics.py",
+        "tools/compile_native_cinematics.py",
+        "tests/test_native_cinematics.py",
+        "content/render-goldens.json",
+        "tools/validate_render_goldens.py"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-007",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "src/main.c",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FRAME-008",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/render.c",
+        "tests/test_settings.py",
+        "tests/test_native_cinematics.py",
+        "runtime:settings-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FIELD-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "world-graph",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "content/field_maps.json",
+        "runtime:render-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/atlases/environment.png",
+        "assets/graphics/manifest.json",
+        "src/render.c",
+        "content/field_maps.json",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-004",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "roster-property",
+      "evidence": [
+        "assets/graphics/atlases/characters.png",
+        "assets/graphics/manifest.json",
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "tools/native_roster_styles.py",
+        "tools/validate_native_graphics.py",
+        "tools/native_character_catalog.py",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-005",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/atlases/characters.png",
+        "assets/graphics/atlases/environment.png",
+        "assets/graphics/atlases/vehicles.png",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-006",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/manifest.json",
+        "src/game.c",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-007",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "world-graph",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FIELD-008",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "world-graph",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FIELD-009",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "event-boundary",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_air_travel.py",
+        "tests/test_event_boundaries.py",
+        "tests/test_world_transform.py",
+        "runtime:save-system-test",
+        "runtime:world-transform-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FIELD-010",
+      "profile": "presentation",
+      "priority": "P2",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/atlases/environment.png",
+        "assets/graphics/atlases/vehicles.png",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-BATTLE-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "roster-property",
+      "evidence": [
+        "assets/graphics/atlases/party-battle.png",
+        "assets/graphics/manifest.json",
+        "content/campaign.json",
+        "tools/validate_native_graphics.py",
+        "tools/native_character_catalog.py",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_row_rules.py",
+        "runtime:row-rules-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-004",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "assets/graphics/atlases/enemies.png",
+        "assets/graphics/manifest.json",
+        "content/campaign.json",
+        "tests/test_boss_catalog.py",
+        "tools/validate_native_graphics.py",
+        "runtime:boss-catalog-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-005",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/input.c",
+        "src/render.c",
+        "tests/test_input.py",
+        "tools/native_ui_skin.py",
+        "runtime:input-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-006",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_battle_explanations.py",
+        "runtime:battle-explanation-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-007",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "assets/graphics/atlases/items-effects.png",
+        "assets/graphics/atlases/party-battle.png",
+        "src/game.c",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-008",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/bitmaps/backdrops/crown-crater.png",
+        "assets/graphics/bitmaps/backdrops/rootglass-hollow.png",
+        "assets/graphics/bitmaps/backdrops/sky-archive.png",
+        "assets/graphics/bitmaps/backdrops/verdant-march.png",
+        "assets/graphics/manifest.json",
+        "src/render.c",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-009",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/game.c",
+        "src/render.c",
+        "tests/test_cadence.py",
+        "runtime:cadence-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-010",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_battle_explanations.py",
+        "runtime:battle-explanation-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-011",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "battle-interactions",
+      "evidence": [
+        "src/game.c",
+        "src/render.c",
+        "tests/test_battle_rewards.py",
+        "tests/test_special_sequences.py",
+        "runtime:battle-reward-test",
+        "runtime:special-sequence-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-BATTLE-012",
+      "profile": "presentation",
+      "priority": "P2",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/render.c",
+        "tests/test_settings.py",
+        "runtime:settings-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-UI-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-UI-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "src/input.c",
+        "src/render.c",
+        "tests/test_input.py",
+        "tools/native_ui_skin.py",
+        "runtime:input-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-004",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-UI-005",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "src/render.c",
+        "runtime:render-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-006",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "roster-property",
+      "evidence": [
+        "assets/graphics/atlases/portraits.png",
+        "assets/graphics/manifest.json",
+        "content/campaign.json",
+        "content/rules.json",
+        "src/game.c",
+        "tools/native_roster_styles.py",
+        "tools/validate_native_graphics.py",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-007",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "assets/graphics/atlases/items-effects.png",
+        "assets/graphics/manifest.json",
+        "src/render.c",
+        "tools/validate_native_graphics.py",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-008",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "controls.cfg",
+        "src/input.c",
+        "src/render.c",
+        "tests/test_input.py",
+        "runtime:input-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-009",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/locales/en-US/game.json",
+        "src/localization.c",
+        "src/render.c",
+        "tests/test_localization.py",
+        "runtime:localization-test",
+        "runtime:localization-render-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-UI-010",
+      "profile": "presentation",
+      "priority": "P2",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/game.h",
+        "src/game.c",
+        "src/input.c",
+        "src/render.c",
+        "src/main.c",
+        "tests/test_cadence.py",
+        "tests/test_settings.py",
+        "runtime:cadence-test",
+        "runtime:settings-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-CIN-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "event-boundary",
+      "evidence": [
+        "assets/graphics/cinematics/index.json",
+        "content/locales/en-US/cinematics.json",
+        "src/cinematics.c",
+        "tools/compile_cinematics.py",
+        "tests/test_cinematic_compiler.py",
+        "runtime:campaign-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-CIN-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-CIN-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": [
+        "assets/graphics/cinematics/derivatives.json",
+        "assets/graphics/source-manifest.json",
+        "tools/compile_native_cinematics.py",
+        "tests/test_native_cinematics.py"
+      ]
+    },
+    {
+      "id": "KF-SNES-CIN-004",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-CIN-005",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "event-boundary",
+      "evidence": [
+        "src/cinematics.c",
+        "src/game.c",
+        "tests/test_cinematic_compiler.py",
+        "tests/test_native_cinematics.py",
+        "runtime:campaign-test",
+        "runtime:native-cinematic-render-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-CIN-006",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "content-negative",
+      "evidence": [
+        "assets/graphics/cinematics/derivatives.json",
+        "assets/graphics/cinematics/native-scenes.json",
+        "tools/compile_native_cinematics.py",
+        "tests/test_native_cinematics.py"
+      ]
+    },
+    {
+      "id": "KF-SNES-AUDIO-001",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": [
+        "assets/audio/core/fantasy/manifest.json",
+        "assets/audio/source-provenance.json",
+        "src/audio.c",
+        "tests/test_audio_state.py",
+        "runtime:audio-state-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-AUDIO-002",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": [
+        "assets/audio/core/fantasy/manifest.json",
+        "src/audio.c",
+        "tests/test_audio_state.py",
+        "runtime:audio-test",
+        "runtime:audio-state-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-AUDIO-003",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-AUDIO-004",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "audio-license",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-FEEL-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "src/input.c",
+        "src/main.c",
+        "tests/test_cadence.py",
+        "tests/test_input.py",
+        "runtime:cadence-test",
+        "runtime:input-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FEEL-002",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "atb-clock",
+      "evidence": [
+        "content/rules.json",
+        "src/cinematics.c",
+        "src/game.c",
+        "src/main.c",
+        "tests/test_cadence.py",
+        "runtime:cadence-test",
+        "runtime:native-cinematic-render-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-FEEL-003",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "campaign-headless",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-001",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": [
+        "content/profiles.json",
+        "tools/validate_profiles.py",
+        "tests/test_profiles.py",
+        "content/render-goldens.json",
+        "tools/validate_render_goldens.py"
+      ]
+    },
+    {
+      "id": "KF-SNES-PROD-002",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "content-negative",
+      "evidence": [
+        "assets/graphics/manifest.json",
+        "assets/graphics/source-manifest.json",
+        "tools/validate_native_graphics.py",
+        "tools/compile_native_cinematics.py",
+        "tests/test_native_cinematics.py",
+        "tools/validate_render_goldens.py"
+      ]
+    },
+    {
+      "id": "KF-SNES-PROD-003",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "missing",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-004",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-005",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "render-input-access",
+      "evidence": [
+        "content/rules.json",
+        "docs/PERFORMANCE.md",
+        "src/graphics.c",
+        "src/performance.c",
+        "tests/test_performance.py",
+        "runtime:performance-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-PROD-006",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "partial",
+      "phase": 8,
+      "suite": "build-matrix",
+      "evidence": [
+        "Makefile",
+        "tests/test_cadence.py",
+        "tests/test_cinematic_compiler.py",
+        "tests/test_input.py",
+        "tests/test_localization.py",
+        "tests/test_native_cinematics.py",
+        "tests/test_release_clean.py",
+        "runtime:selftest",
+        "runtime:campaign-test",
+        "runtime:graphics-test"
+      ]
+    },
+    {
+      "id": "KF-SNES-PROD-007",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-008",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-009",
+      "profile": "presentation",
+      "priority": "P1",
+      "status": "missing",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": []
+    },
+    {
+      "id": "KF-SNES-PROD-010",
+      "profile": "presentation",
+      "priority": "P0",
+      "status": "partial",
+      "phase": 8,
+      "suite": "release-clean",
+      "evidence": [
+        "assets/audio/source-provenance.json",
+        "assets/graphics/source-manifest.json",
+        "content/release-clean.json",
+        "tools/package_release.py",
+        "tools/validate_release_clean.py",
+        "tools/verify_package.py",
+        "tests/test_release_clean.py"
+      ]
+    }
   ]
 }

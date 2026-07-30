@@ -24,6 +24,14 @@ REQUIREMENT_GROUPS = (
     ("KF-CAMP", 9),
     ("KF-PROD", 13),
     ("KF1", 12),
+    ("KF-SNES-FRAME", 8),
+    ("KF-SNES-FIELD", 10),
+    ("KF-SNES-BATTLE", 12),
+    ("KF-SNES-UI", 10),
+    ("KF-SNES-CIN", 6),
+    ("KF-SNES-AUDIO", 4),
+    ("KF-SNES-FEEL", 3),
+    ("KF-SNES-PROD", 10),
 )
 SUITES = {
     "atb-clock",
@@ -43,11 +51,13 @@ REQUIREMENT_KEYS = {
     "id", "profile", "priority", "status", "phase", "suite", "evidence"
 }
 RUNTIME_EVIDENCE = re.compile(r"runtime:[a-z0-9]+(?:-[a-z0-9]+)*")
+REVIEW_EVIDENCE = re.compile(r"review:[a-z0-9]+(?:-[a-z0-9]+)*")
 DATE = re.compile(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]")
 ID_PATTERN = r"^[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*$"
 COLLECTION_COUNTS = {
     "roster": 12,
     "guest": 4,
+    "speaker": 12,
     "command": 35,
     "effect": 14,
     "spell": 32,
@@ -102,7 +112,7 @@ CADENCE_PAUSE_PATTERNS = [
 ]
 CADENCE_MESSAGE_SPEEDS = [0, 1, 2, 3, 4]
 CADENCE_PRESENTATION_MODES = [
-    "standard", "high-contrast", "reduced-motion",
+    "standard", "high-contrast", "reduced-motion", "large-text",
 ]
 CADENCE_HARD_PAUSE_FREEZES = [
     "global-tick", "atb-tick", "form-timers", "visual-timers", "telemetry",
@@ -123,7 +133,7 @@ SETTING_MENU_ORDER = [
     "ambience-volume",
 ]
 SETTING_PRESENTATION_MODES = [
-    "standard", "high-contrast", "reduced-motion",
+    "standard", "high-contrast", "reduced-motion", "large-text",
 ]
 SETTING_FLASH_MODES = ["standard", "reduced", "off"]
 SETTING_ENCOUNTER_MODES = ["standard", "reduced", "off"]
@@ -683,7 +693,9 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
             DATE.fullmatch(document["updated_at"]) is not None,
             "profile updated_at must be an ISO date")
     claims = require_keys(
-        document["claims"], {"primary", "secondary"}, "profile claims"
+        document["claims"],
+        {"primary", "secondary", "presentation"},
+        "profile claims",
     )
     requirements = document["requirements"]
     require(isinstance(requirements, list), "requirements must be an array")
@@ -695,6 +707,7 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
     counts: dict[str, Counter[str]] = {
         "primary": Counter(),
         "secondary": Counter(),
+        "presentation": Counter(),
     }
     for position, raw in enumerate(requirements):
         entry = require_keys(raw, REQUIREMENT_KEYS,
@@ -702,8 +715,12 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
         identifier = entry["id"]
         require(isinstance(identifier, str), "requirement id must be a string")
         actual_ids.append(identifier)
-        expected_profile = "secondary" if identifier.startswith("KF1-") \
-            else "primary"
+        if identifier.startswith("KF-SNES-"):
+            expected_profile = "presentation"
+        elif identifier.startswith("KF1-"):
+            expected_profile = "secondary"
+        else:
+            expected_profile = "primary"
         require(entry["profile"] == expected_profile,
                 f"{identifier} has the wrong profile")
         if expected_profile == "secondary":
@@ -729,17 +746,24 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
         else:
             require(bool(evidence),
                     f"{identifier} is {status} but has no evidence")
+        reviewed = False
         for value in evidence:
             require(isinstance(value, str),
                     f"{identifier} evidence entries must be strings")
-            if RUNTIME_EVIDENCE.fullmatch(value) is None:
+            if REVIEW_EVIDENCE.fullmatch(value) is not None:
+                reviewed = True
+            elif RUNTIME_EVIDENCE.fullmatch(value) is None:
                 require(safe_evidence_path(value, root),
                         f"{identifier} evidence path is unsafe or absent: {value}")
+        if expected_profile == "presentation" and status == "done":
+            require(reviewed,
+                    f"{identifier} claims visual done without "
+                    "human-review evidence")
         counts[expected_profile][status] += 1
 
     require(actual_ids == expected_ids,
             "requirement IDs are missing, duplicated, or out of canonical order")
-    for profile in ("primary", "secondary"):
+    for profile in ("primary", "secondary", "presentation"):
         expected_claim = (
             "complete"
             if counts[profile]["done"] == sum(counts[profile].values())
@@ -747,7 +771,12 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
         )
         require(claims[profile] == expected_claim,
                 f"{profile} claim must be {expected_claim}")
-    return {"counts": counts["primary"] + counts["secondary"], **counts}
+    return {
+        "counts": (
+            counts["primary"] + counts["secondary"] + counts["presentation"]
+        ),
+        **counts,
+    }
 
 
 def validate_rate(value: Any, label: str, allow_zero: bool = False) -> tuple[int, int]:
@@ -766,14 +795,15 @@ def slug(value: str) -> str:
 def validate_campaign_bindings(campaign: Any,
                                collections: dict[str, list[str]]) -> None:
     require(isinstance(campaign, dict), "campaign must be an object")
-    require(campaign.get("schema_version") == 14,
-            "campaign schema version must be 14")
+    require(campaign.get("schema_version") == 15,
+            "campaign schema version must be 15")
     require(campaign.get("campaign_id") == "kilix-fantasy-crystal-road",
             "campaign identity mismatch")
     zones = campaign.get("zones")
     enemies = campaign.get("enemies")
     encounters = campaign.get("encounters")
     events = campaign.get("events")
+    speakers = campaign.get("speakers")
     roster = campaign.get("roster")
     commands = campaign.get("commands")
     forms = campaign.get("forms")
@@ -798,6 +828,7 @@ def validate_campaign_bindings(campaign: Any,
     require(isinstance(enemies, list), "campaign enemies must be an array")
     require(isinstance(encounters, list), "campaign encounters must be an array")
     require(isinstance(events, list), "campaign events must be an array")
+    require(isinstance(speakers, list), "campaign speakers must be an array")
     require(isinstance(roster, list), "campaign roster must be an array")
     require(isinstance(commands, list), "campaign commands must be an array")
     require(isinstance(forms, list), "campaign forms must be an array")
@@ -853,6 +884,11 @@ def validate_campaign_bindings(campaign: Any,
         [member.get("id") for member in roster[:12]] ==
         collections["roster"],
         "stable roster IDs differ from campaign index order",
+    )
+    require(
+        [entry.get("id") for entry in speakers] ==
+        collections["speaker"],
+        "stable speaker IDs differ from campaign index order",
     )
     guest_ids = [
         roster[12].get("id") if len(roster) > 12 else "",
@@ -963,7 +999,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     document = require_keys(
         data,
         {
-            "schema_version", "game", "contract_version", "updated_at", "clock",
+            "schema_version", "game", "contract_version", "updated_at",
+            "presentation", "clock",
             "actions", "enemy_ai", "targets", "effects", "magic", "events",
             "items",
             "formations", "objectives", "special_sequences",
@@ -974,17 +1011,209 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "loadout_management", "settings", "audio_state",
             "campaign_routes", "field_guide",
             "world_transformation", "performance", "production",
-            "stable_ids", "save",
+            "npc_presentation", "stable_ids", "save",
         },
         "rules manifest",
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 37,
-            "rules contract version must be 37")
+    require(document["contract_version"] == 40,
+            "rules contract version must be 40")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
+
+    presentation = require_keys(
+        document["presentation"],
+        {
+            "profile", "parity_claim", "default_canvas",
+            "accessibility_canvas", "asset_states", "release_asset_state",
+            "approval_requires", "evidence_policy", "proving_slice",
+            "approval_registry", "recognition_gate", "screen_rules",
+        },
+        "presentation contract",
+    )
+    require(
+        presentation["profile"]
+        == "original-late-16-bit-active-time-party-rpg",
+        "presentation profile identity mismatch",
+    )
+    require(presentation["parity_claim"] == "not-achieved",
+            "presentation parity must remain unclaimed")
+    default_canvas = require_keys(
+        presentation["default_canvas"],
+        {
+            "width", "height", "field_columns", "field_rows",
+            "battlefield_height", "battle_ui_height",
+            "integer_coordinates", "capture_pixel_aspect", "scaling",
+        },
+        "default presentation canvas",
+    )
+    require(
+        default_canvas
+        == {
+            "width": 480,
+            "height": 270,
+            "field_columns": 30,
+            "field_rows": 16,
+            "battlefield_height": 180,
+            "battle_ui_height": 90,
+            "integer_coordinates": True,
+            "capture_pixel_aspect": "square",
+            "scaling": "nearest-integer",
+        },
+        "default presentation canvas differs from the painted-canvas contract",
+    )
+    accessibility_canvas = require_keys(
+        presentation["accessibility_canvas"],
+        {"width", "height", "role"},
+        "accessibility presentation canvas",
+    )
+    require(
+        accessibility_canvas
+        == {
+            "width": 384,
+            "height": 216,
+            "role": "large-text-alternate-layout",
+        },
+        "accessibility presentation canvas differs",
+    )
+    require(
+        presentation["asset_states"]
+        == ["concept", "scaffold", "candidate", "approved"],
+        "presentation asset states differ",
+    )
+    require(presentation["release_asset_state"] == "approved",
+            "release presentation assets must be approved")
+    require(
+        presentation["approval_requires"]
+        == [
+            "native-scale-silhouette",
+            "palette-and-cluster-review",
+            "animation-anchor-review",
+            "in-context-scene-review",
+            "grayscale-readability",
+            "accessibility-variants",
+            "cross-mode-cohesion",
+            "originality-review",
+            "human-approval",
+        ],
+        "presentation approval requirements differ",
+    )
+    evidence_policy = require_keys(
+        presentation["evidence_policy"],
+        {
+            "technical_wiring_is_visual_approval",
+            "unique_hash_is_visual_approval",
+            "palette_budget_is_visual_approval",
+            "freeze_golden_before_human_approval",
+        },
+        "presentation evidence policy",
+    )
+    require(
+        not any(evidence_policy.values()),
+        "technical presentation evidence must not imply visual approval",
+    )
+    proving_slice = require_keys(
+        presentation["proving_slice"],
+        {"phase", "goldens", "scenes"},
+        "presentation proving slice",
+    )
+    require(proving_slice["phase"] == "V1",
+            "presentation proving-slice phase differs")
+    require(
+        proving_slice["goldens"]
+        == [f"G-V1-{index:02d}" for index in range(1, 13)],
+        "presentation proving-slice goldens differ",
+    )
+    require(
+        proving_slice["scenes"]
+        == [
+            "lumen-exterior",
+            "lumen-shop-interior",
+            "crowned-overworld",
+            "rootglass-hollow",
+            "ordinary-battle",
+            "crowned-wyrm-battle",
+            "physical-attack",
+            "fire-spell",
+            "main-menu",
+            "items",
+            "field-dialogue",
+            "crown-unbound",
+        ],
+        "presentation proving-slice scenes differ",
+    )
+    approval_registry = require_keys(
+        presentation["approval_registry"],
+        {
+            "manifest", "per_record_approval_required",
+            "default_profile_records", "authoring_ceilings", "gate",
+        },
+        "presentation approval registry",
+    )
+    require(
+        approval_registry
+        == {
+            "manifest": "assets/graphics/manifest.json",
+            "per_record_approval_required": True,
+            "default_profile_records": 68,
+            "authoring_ceilings": {
+                "reference-derivative": "concept",
+                "procedural-repack": "scaffold",
+                "native-redraw": "candidate",
+            },
+            "gate": "tools/validate_native_graphics.py --release",
+        },
+        "presentation approval registry differs",
+    )
+    recognition_gate = require_keys(
+        presentation["recognition_gate"],
+        {
+            "reviewers_min", "snes_jrpg_percent",
+            "late_final_fantasy_like_percent",
+            "target_disclosed_before_review",
+        },
+        "presentation recognition gate",
+    )
+    require(
+        recognition_gate
+        == {
+            "reviewers_min": 5,
+            "snes_jrpg_percent": 80,
+            "late_final_fantasy_like_percent": 60,
+            "target_disclosed_before_review": False,
+        },
+        "presentation recognition gate differs",
+    )
+    screen_rules = require_keys(
+        presentation["screen_rules"],
+        {
+            "persistent_universal_chrome",
+            "persistent_battle_objective_banner",
+            "persistent_enemy_hp_before_scan",
+            "persistent_battle_log",
+            "ordinary_dialogue_portraits",
+            "ordinary_dialogue_sprite_acting",
+            "default_font_style",
+            "default_window_style",
+        },
+        "presentation screen rules",
+    )
+    require(
+        screen_rules
+        == {
+            "persistent_universal_chrome": False,
+            "persistent_battle_objective_banner": False,
+            "persistent_enemy_hp_before_scan": False,
+            "persistent_battle_log": False,
+            "ordinary_dialogue_portraits": False,
+            "ordinary_dialogue_sprite_acting": True,
+            "default_font_style": "compact-humanist-bitmap",
+            "default_window_style": "thin-blue-modular",
+        },
+        "presentation screen rules differ",
+    )
 
     clock = require_keys(
         document["clock"],
@@ -2530,10 +2759,11 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 isinstance(enemy, dict) and
                 isinstance(enemy.get("sprite"), int) and
                 not isinstance(enemy.get("sprite"), bool) and
-                0 <= enemy["sprite"] < 9
+                0 <= enemy["sprite"] < 100
                 for enemy in campaign_enemies
             ) and
-            {enemy["sprite"] for enemy in campaign_enemies} == set(range(9)),
+            {enemy["sprite"] for enemy in campaign_enemies} ==
+                set(range(100)),
             "campaign enemy packaged-atlas mappings differ",
         )
         expected_formations = dict(
@@ -2672,7 +2902,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             parse_enum_value(
                 header_text,
                 "FANTASY_ENEMY_SPRITE_ROW_COUNT",
-            ) == 9,
+            ) == 100,
             "encounter kit runtime role or sprite count differs",
         )
     if source_text is not None:
@@ -4073,7 +4303,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "world transformation music scene count differs",
     )
     require(
-        transformation["backdrop_count"] == 4,
+        transformation["backdrop_count"] == 60,
         "world transformation backdrop count differs",
     )
     if campaign is not None:
@@ -4185,11 +4415,11 @@ def validate_rules(data: Any, campaign: Any | None = None,
         "performance runtime audit differs",
     )
     require_exact_list(
-        performance["logical_framebuffer"], [320, 240],
+        performance["logical_framebuffer"], [480, 270],
         "performance logical framebuffer",
     )
     require_exact_list(
-        performance["standard_framebuffer"], [640, 480],
+        performance["standard_framebuffer"], [960, 540],
         "performance standard framebuffer",
     )
     require_exact_list(
@@ -4321,6 +4551,215 @@ def validate_rules(data: Any, campaign: Any | None = None,
                 r"UINT64_C\(([0-9]+)\)",
             ) == budgets["total_audit_ns"],
             "performance runtime constants differ",
+        )
+
+    npc_presentation = require_keys(
+        document["npc_presentation"],
+        {
+            "field_rows", "roster_form_rows", "reusable_rows",
+            "named_speakers", "portrait_identities",
+            "portrait_expressions", "field_pose_columns",
+            "field_pose_labels", "field_cell", "battle_form_rows",
+            "battle_pose_columns", "battle_pose_labels", "battle_cell",
+            "foot_anchor", "sheets_separately_authored",
+            "reusable_start_row", "named_start_row",
+            "named_portrait_start_column", "selection",
+        },
+        "NPC presentation contract",
+    )
+    reusable_rows = require_keys(
+        npc_presentation["reusable_rows"],
+        {"civilian", "civic", "hostile"},
+        "reusable NPC rows",
+    )
+    require(
+        npc_presentation["field_rows"] == 68 and
+        npc_presentation["roster_form_rows"] == 16 and
+        reusable_rows == {
+            "civilian": 24,
+            "civic": 8,
+            "hostile": 8,
+        } and
+        npc_presentation["named_speakers"] == 12 and
+        npc_presentation["portrait_identities"] == 27 and
+        npc_presentation["portrait_expressions"] == [
+            "neutral", "concern", "resolve", "injured",
+        ] and
+        npc_presentation["field_pose_columns"] == 24 and
+        npc_presentation["reusable_start_row"] == 16 and
+        npc_presentation["named_start_row"] == 56 and
+        npc_presentation["named_portrait_start_column"] == 15 and
+        npc_presentation["selection"] ==
+        "named-event-then-role-stable",
+        "NPC presentation breadth differs from the frozen contract",
+    )
+    require(
+        sum(reusable_rows.values()) == 40 and
+        npc_presentation["reusable_start_row"] +
+        sum(reusable_rows.values()) ==
+        npc_presentation["named_start_row"] and
+        npc_presentation["named_start_row"] +
+        npc_presentation["named_speakers"] ==
+        npc_presentation["field_rows"] and
+        npc_presentation["named_portrait_start_column"] +
+        npc_presentation["named_speakers"] ==
+        npc_presentation["portrait_identities"],
+        "NPC presentation row ranges are not contiguous",
+    )
+    field_pose_labels = npc_presentation["field_pose_labels"]
+    battle_pose_labels = npc_presentation["battle_pose_labels"]
+    require(
+        isinstance(field_pose_labels, list) and
+        len(field_pose_labels) == npc_presentation["field_pose_columns"] and
+        len(set(field_pose_labels)) == len(field_pose_labels) and
+        field_pose_labels[:4] == [
+            "idle-down", "idle-left", "idle-right", "idle-up",
+        ] and
+        field_pose_labels[4:16] == [
+            f"walk-{direction}-{frame}"
+            for direction in ("down", "left", "right", "up")
+            for frame in ("a", "b", "c")
+        ] and
+        {
+            "turn-attention", "talk-gesture", "surprise", "kneel-hurt",
+            "celebrate", "signature-work",
+        }.issubset(set(field_pose_labels[16:])),
+        "field pose vocabulary does not carry the spec 8.6 reads",
+    )
+    require(
+        isinstance(battle_pose_labels, list) and
+        battle_pose_labels == [
+            "idle-a", "idle-b-ready", "step-lunge", "attack-contact",
+            "cast-anticipation", "cast-release", "hit-recoil",
+            "critical-low-hp", "defend-brace", "ko", "victory",
+            "signature-command",
+        ] and
+        npc_presentation["battle_pose_columns"] == len(battle_pose_labels) and
+        npc_presentation["battle_form_rows"] ==
+        npc_presentation["roster_form_rows"],
+        "battle pose vocabulary does not carry the spec 9.4 twelve poses",
+    )
+    require(
+        npc_presentation["field_cell"] == [16, 24] and
+        npc_presentation["battle_cell"] == [24, 32] and
+        npc_presentation["foot_anchor"] == "bottom-center" and
+        npc_presentation["sheets_separately_authored"] is True and
+        set(field_pose_labels).isdisjoint(set(battle_pose_labels)),
+        "field and battle sheets are not declared as separate authoring",
+    )
+    if campaign is not None:
+        campaign_speakers = campaign.get("speakers")
+        require(
+            isinstance(campaign_speakers, list) and
+            len(campaign_speakers) ==
+            npc_presentation["named_speakers"] and
+            [
+                speaker.get("sprite")
+                for speaker in campaign_speakers
+                if isinstance(speaker, dict)
+            ] == list(range(
+                npc_presentation["named_start_row"],
+                npc_presentation["field_rows"],
+            )) and
+            [
+                speaker.get("portrait")
+                for speaker in campaign_speakers
+                if isinstance(speaker, dict)
+            ] == list(range(
+                npc_presentation["named_portrait_start_column"],
+                npc_presentation["portrait_identities"],
+            )),
+            "campaign supporting cast differs from the NPC presentation "
+            "contract",
+        )
+    if header_text is not None:
+        require(
+            parse_define(
+                header_text, "GAME_FIELD_CHARACTER_ROW_COUNT",
+                r"([0-9]+)",
+            ) == npc_presentation["field_rows"] and
+            parse_define(
+                header_text, "GAME_FIELD_ROSTER_ROW_COUNT",
+                r"([0-9]+)",
+            ) == npc_presentation["roster_form_rows"] and
+            parse_define(
+                header_text, "GAME_FIELD_POSE_COLUMN_COUNT",
+                r"([0-9]+)",
+            ) == npc_presentation["field_pose_columns"] and
+            parse_define(
+                header_text, "GAME_FIELD_CELL_WIDTH", r"([0-9]+)",
+            ) == npc_presentation["field_cell"][0] and
+            parse_define(
+                header_text, "GAME_FIELD_CELL_HEIGHT", r"([0-9]+)",
+            ) == npc_presentation["field_cell"][1] and
+            parse_define(
+                header_text, "GAME_FIELD_FOOT_ANCHOR_Y", r"([0-9]+)",
+            ) == npc_presentation["field_cell"][1] - 1 and
+            parse_define(
+                header_text, "GAME_BATTLE_POSE_COLUMN_COUNT", r"([0-9]+)",
+            ) == npc_presentation["battle_pose_columns"] and
+            parse_define(
+                header_text, "GAME_BATTLE_CELL_WIDTH", r"([0-9]+)",
+            ) == npc_presentation["battle_cell"][0] and
+            parse_define(
+                header_text, "GAME_BATTLE_CELL_HEIGHT", r"([0-9]+)",
+            ) == npc_presentation["battle_cell"][1] and
+            parse_define(
+                header_text, "GAME_BATTLE_FOOT_ANCHOR_Y", r"([0-9]+)",
+            ) == npc_presentation["battle_cell"][1] - 1 and
+            parse_define(
+                header_text, "GAME_REUSABLE_NPC_COUNT",
+                r"([0-9]+)",
+            ) == sum(reusable_rows.values()) and
+            parse_define(
+                header_text, "GAME_FIELD_NPC_ROW_START",
+                r"([0-9]+)",
+            ) == npc_presentation["reusable_start_row"] and
+            parse_define(
+                header_text, "GAME_FIELD_NPC_CIVILIAN_COUNT",
+                r"([0-9]+)",
+            ) == reusable_rows["civilian"] and
+            parse_define(
+                header_text, "GAME_FIELD_NPC_CIVIC_COUNT",
+                r"([0-9]+)",
+            ) == reusable_rows["civic"] and
+            parse_define(
+                header_text, "GAME_FIELD_NPC_HOSTILE_COUNT",
+                r"([0-9]+)",
+            ) == reusable_rows["hostile"] and
+            parse_define(
+                header_text, "GAME_FIELD_NAMED_ROW_START",
+                r"([0-9]+)",
+            ) == npc_presentation["named_start_row"] and
+            parse_define(
+                header_text, "GAME_NAMED_SPEAKER_COUNT",
+                r"([0-9]+)",
+            ) == npc_presentation["named_speakers"] and
+            parse_define(
+                header_text, "GAME_PORTRAIT_IDENTITY_COUNT",
+                r"([0-9]+)",
+            ) == npc_presentation["portrait_identities"] and
+            parse_define(
+                header_text, "GAME_PORTRAIT_NAMED_COLUMN_START",
+                r"([0-9]+)",
+            ) == npc_presentation["named_portrait_start_column"] and
+            parse_define(
+                header_text, "GAME_PORTRAIT_EXPRESSION_COUNT",
+                r"([0-9]+)",
+            ) == len(npc_presentation["portrait_expressions"]) and
+            parse_define(
+                header_text, "GAME_NPC_PRESENTATION_REPORT_BYTES",
+                r"([0-9]+)",
+            ) == 128,
+            "NPC presentation runtime constants differ",
+        )
+    if source_text is not None:
+        require(
+            "game_field_npc_style" in source_text and
+            "game_dialogue_speaker_npc" in source_text and
+            "game_dialogue_portrait" in source_text and
+            "game_npc_presentation_selftest" in source_text,
+            "NPC presentation runtime selection is absent",
         )
 
     production = require_keys(
@@ -4677,6 +5116,7 @@ def validate_contracts(profiles: Any, rules: Any, root: Path | None = None,
         "requirements": sum(profile_report["counts"].values()),
         "primary": profile_report["primary"],
         "secondary": profile_report["secondary"],
+        "presentation": profile_report["presentation"],
         "contract_version": rules["contract_version"],
         "save_version": rules["save"]["version"],
         "save_bytes": rules["save"]["payload_bytes"],
@@ -4718,12 +5158,15 @@ def main() -> int:
         return 1
     primary = report["primary"]
     secondary = report["secondary"]
+    presentation = report["presentation"]
     print(
         "PASS "
         f"profile requirements={report['requirements']} "
         f"primary={primary['done']}/{primary['partial']}/{primary['missing']} "
         f"secondary={secondary['done']}/{secondary['partial']}/"
         f"{secondary['missing']} "
+        f"presentation={presentation['done']}/"
+        f"{presentation['partial']}/{presentation['missing']} "
         f"rules=v{report['contract_version']} "
         f"save=v{report['save_version']}/{report['save_bytes']} "
         f"ids={report['stable_ids']}"

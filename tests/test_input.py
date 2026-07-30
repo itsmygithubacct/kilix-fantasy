@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 CONTROLS = ROOT / "controls.cfg"
 EXPECTED_ACTION_CRC = "4cd07379"
-EXPECTED_PROMPT_CRC = "2e1048b4"
+# CAST-1: the prompt walk renders the formation and battle screens,
+# so the authored Kilix Land party rows move this hash.
+EXPECTED_PROMPT_CRC = "a9e5a7c1"
 
 
 class InputTests(unittest.TestCase):
@@ -33,7 +35,7 @@ class InputTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS input game=kilix-fantasy actions=40 devices=2 "
-            "walks=2 prompts=10 hotplug=1 "
+            "walks=2 prompts=12 hotplug=1 "
             f"hash={EXPECTED_ACTION_CRC} prompt={EXPECTED_PROMPT_CRC}\n",
         )
 

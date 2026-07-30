@@ -1,8 +1,110 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 37,
-  "updated_at": "2026-07-26",
+  "contract_version": 40,
+  "updated_at": "2026-07-27",
+  "presentation": {
+    "profile": "original-late-16-bit-active-time-party-rpg",
+    "parity_claim": "not-achieved",
+    "default_canvas": {
+      "width": 480,
+      "height": 270,
+      "field_columns": 30,
+      "field_rows": 16,
+      "battlefield_height": 180,
+      "battle_ui_height": 90,
+      "integer_coordinates": true,
+      "capture_pixel_aspect": "square",
+      "scaling": "nearest-integer"
+    },
+    "accessibility_canvas": {
+      "width": 384,
+      "height": 216,
+      "role": "large-text-alternate-layout"
+    },
+    "asset_states": [
+      "concept",
+      "scaffold",
+      "candidate",
+      "approved"
+    ],
+    "release_asset_state": "approved",
+    "approval_requires": [
+      "native-scale-silhouette",
+      "palette-and-cluster-review",
+      "animation-anchor-review",
+      "in-context-scene-review",
+      "grayscale-readability",
+      "accessibility-variants",
+      "cross-mode-cohesion",
+      "originality-review",
+      "human-approval"
+    ],
+    "evidence_policy": {
+      "technical_wiring_is_visual_approval": false,
+      "unique_hash_is_visual_approval": false,
+      "palette_budget_is_visual_approval": false,
+      "freeze_golden_before_human_approval": false
+    },
+    "proving_slice": {
+      "phase": "V1",
+      "goldens": [
+        "G-V1-01",
+        "G-V1-02",
+        "G-V1-03",
+        "G-V1-04",
+        "G-V1-05",
+        "G-V1-06",
+        "G-V1-07",
+        "G-V1-08",
+        "G-V1-09",
+        "G-V1-10",
+        "G-V1-11",
+        "G-V1-12"
+      ],
+      "scenes": [
+        "lumen-exterior",
+        "lumen-shop-interior",
+        "crowned-overworld",
+        "rootglass-hollow",
+        "ordinary-battle",
+        "crowned-wyrm-battle",
+        "physical-attack",
+        "fire-spell",
+        "main-menu",
+        "items",
+        "field-dialogue",
+        "crown-unbound"
+      ]
+    },
+    "approval_registry": {
+      "manifest": "assets/graphics/manifest.json",
+      "per_record_approval_required": true,
+      "default_profile_records": 68,
+      "authoring_ceilings": {
+        "reference-derivative": "concept",
+        "procedural-repack": "scaffold",
+        "native-redraw": "candidate"
+      },
+      "gate": "tools/validate_native_graphics.py --release"
+    },
+    "recognition_gate": {
+      "reviewers_min": 5,
+      "snes_jrpg_percent": 80,
+      "late_final_fantasy_like_percent": 60,
+      "target_disclosed_before_review": false
+    },
+    "screen_rules": {
+      "persistent_universal_chrome": false,
+      "persistent_battle_objective_banner": false,
+      "persistent_enemy_hp_before_scan": false,
+      "persistent_battle_log": false,
+      "ordinary_dialogue_portraits": false,
+      "ordinary_dialogue_sprite_acting": true,
+      "default_font_style": "compact-humanist-bitmap",
+      "default_window_style": "thin-blue-modular"
+    }
+  },
   "clock": {
     "fixed_step_hz": 60,
     "gauge_max": 65535,
@@ -74,7 +176,8 @@
       "presentation_modes": [
         "standard",
         "high-contrast",
-        "reduced-motion"
+        "reduced-motion",
+        "large-text"
       ],
       "animation_clock": "fixed-simulation-ticks",
       "render_state_access": "read-only",
@@ -1063,7 +1166,8 @@
     "presentation_modes": [
       "standard",
       "high-contrast",
-      "reduced-motion"
+      "reduced-motion",
+      "large-text"
     ],
     "flash_modes": [
       "standard",
@@ -1287,13 +1391,13 @@
     "migration_versions": [9, 10, 11, 12],
     "traversal_proof": "authored-world-graph-plus-runtime-matrix",
     "music_scene_count": 8,
-    "backdrop_count": 4
+    "backdrop_count": 60
   },
   "performance": {
     "runtime_mode": "performance-test",
     "report_bytes": 128,
-    "logical_framebuffer": [320, 240],
-    "standard_framebuffer": [640, 480],
+    "logical_framebuffer": [480, 270],
+    "standard_framebuffer": [960, 540],
     "render_rates_hz": [15, 30, 60, 120],
     "schedule_ticks": 60,
     "scheduled_frames": 225,
@@ -1332,6 +1436,74 @@
       "rate_comparison": "canonical-save",
       "scene_count": 14
     }
+  },
+  "npc_presentation": {
+    "field_rows": 68,
+    "roster_form_rows": 16,
+    "reusable_rows": {
+      "civilian": 24,
+      "civic": 8,
+      "hostile": 8
+    },
+    "named_speakers": 12,
+    "portrait_identities": 27,
+    "portrait_expressions": [
+      "neutral",
+      "concern",
+      "resolve",
+      "injured"
+    ],
+    "field_pose_columns": 24,
+    "field_pose_labels": [
+      "idle-down",
+      "idle-left",
+      "idle-right",
+      "idle-up",
+      "walk-down-a",
+      "walk-down-b",
+      "walk-down-c",
+      "walk-left-a",
+      "walk-left-b",
+      "walk-left-c",
+      "walk-right-a",
+      "walk-right-b",
+      "walk-right-c",
+      "walk-up-a",
+      "walk-up-b",
+      "walk-up-c",
+      "turn-attention",
+      "talk-gesture",
+      "surprise",
+      "kneel-hurt",
+      "celebrate",
+      "signature-work",
+      "sit-rest",
+      "carry-haul"
+    ],
+    "field_cell": [16, 24],
+    "battle_form_rows": 16,
+    "battle_pose_columns": 12,
+    "battle_pose_labels": [
+      "idle-a",
+      "idle-b-ready",
+      "step-lunge",
+      "attack-contact",
+      "cast-anticipation",
+      "cast-release",
+      "hit-recoil",
+      "critical-low-hp",
+      "defend-brace",
+      "ko",
+      "victory",
+      "signature-command"
+    ],
+    "battle_cell": [24, 32],
+    "foot_anchor": "bottom-center",
+    "sheets_separately_authored": true,
+    "reusable_start_row": 16,
+    "named_start_row": 56,
+    "named_portrait_start_column": 15,
+    "selection": "named-event-then-role-stable"
   },
   "production": {
     "runtime_mode": "production-test",
@@ -1416,6 +1588,20 @@
         "guest.mayor-pell",
         "guest.mira-stormwritten",
         "guest.neral-quoin"
+      ],
+      "speaker": [
+        "speaker.keeper-sen",
+        "speaker.mallow",
+        "speaker.steel",
+        "speaker.surveyor-aven",
+        "speaker.lockkeeper-brin",
+        "speaker.healer-sio",
+        "speaker.bellkeeper-vey",
+        "speaker.clerk-aris",
+        "speaker.rootspeaker-loam",
+        "speaker.reader-nemi",
+        "speaker.graftkeeper-iri",
+        "speaker.kilnmaster-hesh"
       ],
       "command": [
         "command.attack",

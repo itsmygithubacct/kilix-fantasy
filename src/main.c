@@ -620,7 +620,7 @@ static int cadence_test(void)
     }
     (void)printf(
         "PASS cadence game=%s rates=4 pauses=5 messages=5 "
-        "presentation=3 actions=8 hash=%08x\n",
+        "presentation=4 actions=8 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
 }
@@ -693,7 +693,7 @@ static int settings_test(void)
     }
     (void)printf(
         "PASS settings game=%s settings=10 persistence=v12 "
-        "encounters=3 scale=4 cues=text-shapes flash=3 "
+        "presentation=4 encounters=3 scale=4 cues=text-shapes flash=3 "
         "timing=active-wait-slow-pause audio=3x5 hash=%08x\n",
         GAME_PROFILE.id, hash);
     return EXIT_SUCCESS;
@@ -902,6 +902,7 @@ static int render_test(const char *path)
     uint32_t defeated_hash;
     uint32_t loadout_hash;
     uint32_t inventory_hash;
+    bool valid = true;
     int tick;
     if (!path || !game_graphics_init(&graphics, "."))
         return EXIT_FAILURE;
@@ -934,9 +935,7 @@ static int render_test(const char *path)
         (void)fprintf(stderr,
                       "FAIL render hash game=%s expected=%08x actual=%08x\n",
                       GAME_PROFILE.id, GAME_EXPECTED_RENDER_CRC, hash);
-        ki_td_soft_renderer_destroy(&renderer);
-        game_graphics_shutdown(&graphics);
-        return EXIT_FAILURE;
+        valid = false;
     }
     game.enemy_attack_ticks = FANTASY_ENEMY_ATTACK_TICKS;
     game.enemy_attack_actor = 0;
@@ -952,9 +951,7 @@ static int render_test(const char *path)
     if (enemy_attack_hash == hash) {
         (void)fprintf(stderr,
                       "FAIL render: enemy attack has no visible frame\n");
-        ki_td_soft_renderer_destroy(&renderer);
-        game_graphics_shutdown(&graphics);
-        return EXIT_FAILURE;
+        valid = false;
     }
     game.enemy_attack_ticks = 0;
     game.enemy_attack_actor = -1;
@@ -970,9 +967,7 @@ static int render_test(const char *path)
     if (defeated_hash == hash || defeated_hash == enemy_attack_hash) {
         (void)fprintf(stderr,
                       "FAIL render: defeated party pose is not visible\n");
-        ki_td_soft_renderer_destroy(&renderer);
-        game_graphics_shutdown(&graphics);
-        return EXIT_FAILURE;
+        valid = false;
     }
     game.mode = GAME_MODE_MENU;
     game.menu_index = FANTASY_JOB_BLACK_MAGE;
@@ -993,9 +988,7 @@ static int render_test(const char *path)
             stderr,
             "FAIL loadout render expected=%08x actual=%08x\n",
             GAME_EXPECTED_LOADOUT_RENDER_CRC, loadout_hash);
-        ki_td_soft_renderer_destroy(&renderer);
-        game_graphics_shutdown(&graphics);
-        return EXIT_FAILURE;
+        valid = false;
     }
     game_init(&game);
     (void)memset(game.inventory, 0, sizeof game.inventory);
@@ -1015,6 +1008,9 @@ static int render_test(const char *path)
             stderr,
             "FAIL inventory render expected=%08x actual=%08x\n",
             GAME_EXPECTED_INVENTORY_RENDER_CRC, inventory_hash);
+        valid = false;
+    }
+    if (!valid) {
         ki_td_soft_renderer_destroy(&renderer);
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
@@ -1028,6 +1024,1095 @@ static int render_test(const char *path)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
+}
+
+static bool write_presentation_scene(
+    ki_td_soft_renderer *renderer, const game_state *game,
+    const game_graphics *graphics, const char *directory,
+    const char *filename, uint32_t *hash)
+{
+    char path[PATH_MAX];
+    uint8_t *rgba;
+    int length;
+    if (!renderer || !game || !directory || !filename || !hash)
+        return false;
+    length = snprintf(path, sizeof path, "%s/%s", directory, filename);
+    if (length < 0 || (size_t)length >= sizeof path ||
+        !game_render(renderer, game, graphics))
+        return false;
+    rgba = ki_td_soft_pack_rgba(renderer);
+    if (!rgba ||
+        !sr_write_ppm(ki_td_soft_canvas(renderer), path))
+        return false;
+    *hash = kilixstate_crc32(rgba, renderer->rgba_size);
+    return true;
+}
+
+static bool write_large_presentation_scene(
+    ki_td_soft_renderer *renderer, const game_state *game,
+    const game_graphics *graphics, const char *directory,
+    const char *filename, uint32_t *hash)
+{
+    game_state large;
+    if (!game) return false;
+    large = *game;
+    large.accessibility_mode = GAME_ACCESSIBILITY_LARGE_TEXT;
+    large.accessibility_page = 0;
+    return write_presentation_scene(
+        renderer, &large, graphics, directory, filename, hash);
+}
+
+static int presentation_render_test(const char *directory)
+{
+    enum {
+        PRESENTATION_NORMAL_SCENE_COUNT = 17,
+        PRESENTATION_SCENE_COUNT =
+            PRESENTATION_NORMAL_SCENE_COUNT * 2 + 3
+    };
+    static const char *const filenames[PRESENTATION_SCENE_COUNT] = {
+        "field.ppm", "battle.ppm", "battle-magic.ppm",
+        "menu.ppm", "dialogue.ppm", "inventory.ppm",
+        "formation.ppm", "shop.ppm", "save.ppm",
+        "field-guide.ppm", "settings.ppm", "choice.ppm",
+        "cinematic.ppm", "ledger.ppm", "battle-settings.ppm",
+        "air-routes.ppm", "help.ppm",
+        "large-field.ppm", "large-battle.ppm",
+        "large-battle-magic.ppm", "large-menu.ppm",
+        "large-dialogue.ppm", "large-inventory.ppm",
+        "large-formation.ppm", "large-shop.ppm",
+        "large-save.ppm", "large-field-guide.ppm",
+        "large-settings.ppm", "large-choice.ppm",
+        "large-cinematic.ppm", "large-ledger.ppm",
+        "large-battle-settings.ppm", "large-air-routes.ppm",
+        "large-help.ppm", "large-party-information.ppm",
+        "large-chronicle.ppm", "large-event.ppm"
+    };
+    /*
+     * CAST-1 moved exactly the twelve scenes that draw a party actor -- the
+     * field, battle, battle-magic, menu, dialogue, formation, choice and
+     * cinematic frames plus their large-canvas world counterparts -- when the
+     * authored Kilix Land cast replaced the procedural party rows and the
+     * battle cell grew to 24x32.  The text-only large-canvas screens and every
+     * sprite-free frame (shop, save, settings, ledger, help, air-routes,
+     * party-information, chronicle, event) kept their previous value, which is
+     * what shows the diff is the cast art and not a layout regression.
+     *
+     * CAST-2 then moved exactly the four scenes that draw an ENEMY -- battle,
+     * battle-magic and their two large-canvas counterparts -- when the
+     * authored Kilix Land bestiary replaced twelve procedural enemy visual
+     * identities.  The eight other party-actor scenes did not move, because
+     * no enemy is staged in them.
+     */
+    static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
+        UINT32_C(0x378210d5), UINT32_C(0xe96ee14e),
+        UINT32_C(0xf005e409), UINT32_C(0xb19bbd16),
+        UINT32_C(0x547b8751), UINT32_C(0xa03e6a58),
+        UINT32_C(0x6aa9872e), UINT32_C(0xd4bf7bc4),
+        UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
+        UINT32_C(0x4cf595bd), UINT32_C(0xf5335106),
+        UINT32_C(0xa3381155), UINT32_C(0x1a04a902),
+        UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
+        UINT32_C(0x2b4b087d), UINT32_C(0x1d4c5f5c),
+        UINT32_C(0xf974ec99), UINT32_C(0xf8580f6d),
+        UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
+        UINT32_C(0x2d698798), UINT32_C(0x154d502a),
+        UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
+        UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
+        UINT32_C(0x6249325e), UINT32_C(0x950994c3),
+        UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
+        UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
+        UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
+        UINT32_C(0xc659bd9a)
+    };
+    ki_td_soft_renderer renderer = {0};
+    game_graphics graphics = {0};
+    game_state game;
+    uint32_t hashes[PRESENTATION_SCENE_COUNT] = {0};
+    uint32_t aggregate = UINT32_C(2166136261);
+    bool scene_mismatch = false;
+    int index;
+    int tick;
+    if (!directory ||
+        (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !game_graphics_init(&graphics, "."))
+        return EXIT_FAILURE;
+    if (!ki_td_soft_renderer_init(
+            &renderer, GAME_LOGICAL_WIDTH * 2, GAME_LOGICAL_HEIGHT * 2)) {
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+
+    game_init(&game);
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    game.zone = 0;
+    game.player_x = 9;
+    game.player_y = 7;
+    game.vehicle_unlocked = UINT32_C(0xf);
+    game.tick = UINT32_C(72);
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[0], &hashes[0]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT]))
+        goto failure;
+
+    game_init(&game);
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    game.zone = 4;
+    game.player_x = 8;
+    game.player_y = 8;
+    for (tick = 0; tick < 24; ++tick) game_update(&game);
+    if (game_begin_encounter_id(&game, 7) == GAME_EVENT_NONE ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[1], &hashes[1]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 1],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 1]))
+        goto failure;
+    game.active_member = FANTASY_JOB_BLACK_MAGE;
+    game.party_atb[game.active_member].phase = FANTASY_ATB_SELECTING;
+    game.atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
+    game.input_command_cursor = FANTASY_COMMAND_MAGIC;
+    game.selected_spell = FANTASY_SPELL_FIRE;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[2], &hashes[2]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 2],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 2]))
+        goto failure;
+
+    game_init(&game);
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    game.zone = 1;
+    game.player_x = 9;
+    game.player_y = 7;
+    game.tick = UINT32_C(180);
+    game.input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+    game.input_system_cursor = 3;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[3], &hashes[3]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 3],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 3]))
+        goto failure;
+
+    game_init(&game);
+    game.zone = 1;
+    game.player_x = 9;
+    game.player_y = 7;
+    game.tick = UINT32_C(180);
+    game.mode = GAME_MODE_DIALOGUE;
+    game.dialogue_event = 1;
+    game.dialogue_line = 0;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Arden: The crown remembers every road we refused to take. "
+        "Tonight, we choose our own.");
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[4], &hashes[4]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 4],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 4]))
+        goto failure;
+
+    game_init(&game);
+    (void)memset(game.inventory, 0, sizeof game.inventory);
+    game.inventory[0] = 6;
+    game.inventory[3] = 2;
+    game.inventory[6] = 4;
+    game.party[0].hp -= 36;
+    if (game_open_inventory(&game) != GAME_EVENT_MENU ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[5], &hashes[5]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 5],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 5]))
+        goto failure;
+
+    game_init(&game);
+    game.world_flags |= GAME_WORLD_FLAG_FORMATION;
+    (void)game_roster_set_condition(
+        &game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY);
+    if (game_open_formation(&game) != GAME_EVENT_MENU)
+        goto failure;
+    game.formation_cursor = FANTASY_ROSTER_NYRA;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[6], &hashes[6]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 6],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 6]))
+        goto failure;
+
+    game_init(&game);
+    game.mode = GAME_MODE_SHOP;
+    game.shop_id = 0;
+    game.gil = 840;
+    game.menu_index = 1;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[7], &hashes[7]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 7],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 7]))
+        goto failure;
+
+    game_init(&game);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_save_browser(&game, true) != GAME_EVENT_MENU)
+        goto failure;
+    game.save_previews[0] = (game_save_preview){
+        .status = GAME_SAVE_PREVIEW_VALID,
+        .tick = UINT32_C(127440),
+        .steps = UINT32_C(1842),
+        .quest_stage = 8,
+        .leader_roster_id = FANTASY_ROSTER_ARDEN,
+        .leader_level = 19,
+        .world_state = FANTASY_WORLD_OVERPRINT
+    };
+    (void)snprintf(
+        game.save_previews[0].location,
+        sizeof game.save_previews[0].location,
+        "Census of Rain");
+    game.save_previews[1].status = GAME_SAVE_PREVIEW_EMPTY;
+    game.save_previews[2].status = GAME_SAVE_PREVIEW_CORRUPT;
+    game.save_previews[3].status = GAME_SAVE_PREVIEW_VALID;
+    game.save_previews[3].tick = UINT32_C(109200);
+    game.save_previews[3].steps = UINT32_C(1540);
+    game.save_previews[3].quest_stage = 7;
+    game.save_previews[3].leader_roster_id = FANTASY_ROSTER_MIRA;
+    game.save_previews[3].leader_level = 17;
+    game.save_previews[3].world_state = FANTASY_WORLD_OVERPRINT;
+    (void)snprintf(
+        game.save_previews[3].location,
+        sizeof game.save_previews[3].location,
+        "Rootglass Relay");
+    game.save_previews[4].status = GAME_SAVE_PREVIEW_UNAVAILABLE;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[8], &hashes[8]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 8],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 8]))
+        goto failure;
+
+    game_init(&game);
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    game.bestiary_seen[0] = UINT32_C(0x7f);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_field_guide(&game) != GAME_EVENT_MENU ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[9], &hashes[9]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 9],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 9]))
+        goto failure;
+
+    game_init(&game);
+    if (game_open_settings(&game) != GAME_EVENT_MENU)
+        goto failure;
+    game.input_system_cursor = GAME_SETTING_FLASH;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[10], &hashes[10]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 10],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 10]))
+        goto failure;
+
+    game_init(&game);
+    game.zone = 1;
+    game.player_x = 9;
+    game.player_y = 7;
+    game.tick = UINT32_C(180);
+    game.mode = GAME_MODE_CHOICE;
+    game.event_choice = 1;
+    (void)snprintf(
+        game.message, sizeof game.message,
+        "Keep the Crowned road|Open the Manyroad");
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[11], &hashes[11]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 11],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 11]))
+        goto failure;
+
+    game_init(&game);
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    if (game_begin_cinematic_id(
+            &game, "cin.lantern-cut-rescue") == GAME_EVENT_ERROR ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[12], &hashes[12]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 12],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 12]))
+        goto failure;
+
+    game_init(&game);
+    (void)game_protected_record_grant(
+        &game, FANTASY_PROTECTED_KEY_GOOD, 0);
+    (void)game_protected_record_grant(
+        &game, FANTASY_PROTECTED_KEY_GOOD, 1);
+    if (game_open_protected_ledger(&game) != GAME_EVENT_MENU ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[13], &hashes[13]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 13],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 13]))
+        goto failure;
+
+    game_init(&game);
+    if (game_open_battle_settings(&game) != GAME_EVENT_MENU)
+        goto failure;
+    game.input_system_cursor = FANTASY_BATTLE_SETTING_COMMAND_MEMORY;
+    if (!write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[14], &hashes[14]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 14],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 14]))
+        goto failure;
+
+    game_init(&game);
+    game.world_state = FANTASY_WORLD_MANYROAD;
+    game.world_flags = UINT32_C(0xfff);
+    game.event_flags = UINT32_C(0x7ff);
+    game.vehicle_unlocked = UINT32_C(0xf);
+    game.vehicle_mode = 4;
+    if (game_open_air_destinations(&game) != GAME_EVENT_MENU ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[15], &hashes[15]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 15],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 15]))
+        goto failure;
+
+    game_init(&game);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_help(&game) != GAME_EVENT_MENU ||
+        !write_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[16], &hashes[16]) ||
+        !write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT + 16],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 16]))
+        goto failure;
+
+    game_init(&game);
+    game.mode = GAME_MODE_MENU;
+    game.menu_index = 0;
+    if (!write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT * 2],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT * 2]))
+        goto failure;
+
+    game_init(&game);
+    game.mode = GAME_MODE_CHRONICLE;
+    game.cinematic_seen = UINT32_C(1);
+    game.chronicle_cursor = 0;
+    game.chronicle_page = 0;
+    if (!write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT * 2 + 1],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT * 2 + 1]))
+        goto failure;
+
+    game_init(&game);
+    game.mode = GAME_MODE_EVENT;
+    if (!write_large_presentation_scene(
+            &renderer, &game, &graphics, directory,
+            filenames[PRESENTATION_NORMAL_SCENE_COUNT * 2 + 2],
+            &hashes[PRESENTATION_NORMAL_SCENE_COUNT * 2 + 2]))
+        goto failure;
+
+    for (index = 0; index < PRESENTATION_SCENE_COUNT; ++index) {
+        aggregate ^= hashes[index];
+        aggregate *= UINT32_C(16777619);
+        if (hashes[index] != expected_hashes[index])
+            scene_mismatch = true;
+    }
+    if (scene_mismatch ||
+        aggregate != GAME_EXPECTED_PRESENTATION_RENDER_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL presentation render expected=%08x actual=%08x\n",
+            GAME_EXPECTED_PRESENTATION_RENDER_CRC, aggregate);
+        for (index = 0; index < PRESENTATION_SCENE_COUNT; ++index)
+            (void)fprintf(
+                stderr, "  %s expected=%08x actual=%08x%s\n",
+                filenames[index], expected_hashes[index], hashes[index],
+                expected_hashes[index] == hashes[index] ? "" : " MISMATCH");
+        goto failure;
+    }
+    (void)printf(
+        "PASS presentation render aggregate=%08x scenes=%d dir=%s\n",
+        aggregate, PRESENTATION_SCENE_COUNT, directory);
+    ki_td_soft_renderer_destroy(&renderer);
+    game_graphics_shutdown(&graphics);
+    return EXIT_SUCCESS;
+
+failure:
+    ki_td_soft_renderer_destroy(&renderer);
+    game_graphics_shutdown(&graphics);
+    return EXIT_FAILURE;
+}
+
+/* Proving-slice candidate capture (contract section 19.1). The captures are
+ * candidate evidence for review, never goldens: nothing here is compared to a
+ * GAME_EXPECTED_* constant, and candidates.json records observed CRCs as
+ * informational output only. Freezing unapproved pixels is prohibited by
+ * contract section 7.4. */
+typedef struct proving_slice_context {
+    ki_td_soft_renderer exact;
+    ki_td_soft_renderer scaled;
+    ki_td_soft_renderer large;
+    game_graphics graphics;
+    const char *directory;
+    FILE *manifest;
+    int rows;
+} proving_slice_context;
+
+static bool write_candidate_grayscale(
+    ki_td_soft_renderer *renderer, const game_state *game,
+    const game_graphics *graphics, const char *directory,
+    const char *filename, uint32_t *hash)
+{
+    char path[PATH_MAX];
+    FILE *stream;
+    uint8_t *rgba;
+    uint8_t *gray;
+    size_t pixels;
+    size_t index;
+    int length;
+    bool written;
+    if (!renderer || !game || !directory || !filename || !hash)
+        return false;
+    length = snprintf(path, sizeof path, "%s/%s", directory, filename);
+    if (length < 0 || (size_t)length >= sizeof path ||
+        !game_render(renderer, game, graphics))
+        return false;
+    rgba = ki_td_soft_pack_rgba(renderer);
+    pixels = (size_t)renderer->width * (size_t)renderer->height;
+    if (!rgba || pixels == 0u) return false;
+    gray = malloc(pixels * 3u);
+    if (!gray) return false;
+    for (index = 0u; index < pixels; ++index) {
+        /* 54/183/19 sum to 256, so the shift keeps the luma in range. */
+        unsigned int luma =
+            (54u * rgba[index * 4u] +
+             183u * rgba[index * 4u + 1u] +
+             19u * rgba[index * 4u + 2u]) >> 8;
+        gray[index * 3u] = (uint8_t)luma;
+        gray[index * 3u + 1u] = (uint8_t)luma;
+        gray[index * 3u + 2u] = (uint8_t)luma;
+    }
+    *hash = kilixstate_crc32(gray, pixels * 3u);
+    stream = fopen(path, "wb");
+    if (!stream) {
+        free(gray);
+        return false;
+    }
+    (void)fprintf(
+        stream, "P6\n%d %d\n255\n", renderer->width, renderer->height);
+    written = fwrite(gray, 1u, pixels * 3u, stream) == pixels * 3u;
+    if (fclose(stream) != 0) written = false;
+    free(gray);
+    return written;
+}
+
+static bool write_candidate_variant(
+    ki_td_soft_renderer *renderer, const game_state *game,
+    const game_graphics *graphics, const char *directory,
+    const char *filename, int accessibility, int flash, bool grayscale,
+    uint32_t tick_advance, uint32_t *hash)
+{
+    game_state variant;
+    if (!game) return false;
+    variant = *game;
+    variant.accessibility_mode = accessibility;
+    variant.accessibility_page = 0;
+    /*
+     * Spec 10.5 text reveal is derived from game->tick - game->message_tick,
+     * so advancing the presentation clock alone renders a later moment of
+     * the same authored state. No message_speed setting is touched.
+     */
+    variant.tick += tick_advance;
+    variant.presentation_settings = (uint16_t)(
+        (variant.presentation_settings &
+         (uint16_t)~(UINT32_C(3) << GAME_SETTING_FLASH_SHIFT)) |
+        (uint16_t)((uint32_t)flash << GAME_SETTING_FLASH_SHIFT));
+    return grayscale ?
+        write_candidate_grayscale(
+            renderer, &variant, graphics, directory, filename, hash) :
+        write_presentation_scene(
+            renderer, &variant, graphics, directory, filename, hash);
+}
+
+static bool write_candidate_scene(
+    proving_slice_context *context, const char *id, const char *slug,
+    const char *must_prove, const game_state *game, bool reduced_flash,
+    bool text_reveal)
+{
+    struct candidate_variant {
+        const char *name;
+        const char *suffix;
+        ki_td_soft_renderer *renderer;
+        int accessibility;
+        int flash;
+        bool grayscale;
+        uint32_t tick_advance;
+    };
+    const struct candidate_variant variants[7] = {
+        {"exact-1x", "", &context->exact,
+         GAME_ACCESSIBILITY_STANDARD, GAME_FLASH_STANDARD, false, 0u},
+        {"integer-4x", "-x4", &context->scaled,
+         GAME_ACCESSIBILITY_STANDARD, GAME_FLASH_STANDARD, false, 0u},
+        {"grayscale", "-gray", &context->exact,
+         GAME_ACCESSIBILITY_STANDARD, GAME_FLASH_STANDARD, true, 0u},
+        {"large-text", "-large", &context->large,
+         GAME_ACCESSIBILITY_LARGE_TEXT, GAME_FLASH_STANDARD, false, 0u},
+        {"high-contrast", "-contrast", &context->exact,
+         GAME_ACCESSIBILITY_HIGH_CONTRAST, GAME_FLASH_STANDARD, false, 0u},
+        {"reduced-flash", "-reduced-flash", &context->exact,
+         GAME_ACCESSIBILITY_STANDARD, GAME_FLASH_REDUCED, false, 0u},
+        /*
+         * The base capture of a dialogue scene is deliberately mid-reveal;
+         * this pair member is the same authored state one second of game
+         * time later, so the spec 10.5 reveal is visible as a difference
+         * between two captures rather than only asserted in prose.
+         */
+        {"text-revealed", "-revealed", &context->exact,
+         GAME_ACCESSIBILITY_STANDARD, GAME_FLASH_STANDARD, false,
+         UINT32_C(60)}
+    };
+    size_t index;
+    if (!context || !context->manifest || !id || !slug || !game)
+        return false;
+    for (index = 0u;
+         index < sizeof variants / sizeof variants[0]; ++index) {
+        const struct candidate_variant *variant = &variants[index];
+        char filename[128];
+        uint32_t hash = 0;
+        int length;
+        if (index == 5u && !reduced_flash) continue;
+        if (index == 6u && !text_reveal) continue;
+        length = snprintf(
+            filename, sizeof filename, "%s-%s%s.ppm",
+            id, slug, variant->suffix);
+        if (length < 0 || (size_t)length >= sizeof filename ||
+            !write_candidate_variant(
+                variant->renderer, game, &context->graphics,
+                context->directory, filename, variant->accessibility,
+                variant->flash, variant->grayscale,
+                variant->tick_advance, &hash))
+            return false;
+        (void)fprintf(
+            context->manifest,
+            "%s    {\n"
+            "      \"id\": \"%s\",\n"
+            "      \"slug\": \"%s\",\n"
+            "      \"must_prove\": \"%s\",\n"
+            "      \"variant\": \"%s\",\n"
+            "      \"file\": \"%s\",\n"
+            "      \"width\": %d,\n"
+            "      \"height\": %d,\n"
+            "      \"approval_state\": \"candidate\",\n"
+            "      \"human_approved\": false,\n"
+            "      \"observed_crc32\": \"%08x\"\n"
+            "    }",
+            context->rows == 0 ? "\n" : ",\n",
+            id, slug, must_prove, variant->name, filename,
+            variant->renderer->width, variant->renderer->height, hash);
+        context->rows++;
+    }
+    return true;
+}
+
+/* Advances the encounter until a party actor holds the command prompt.
+ * Returns false when the bound is exhausted or the battle ends first. */
+static bool proving_ready_actor(game_state *game, int actor, int limit)
+{
+    int tick;
+    int attempt;
+    if (!game) return false;
+    for (tick = 0; tick < limit; ++tick) {
+        for (attempt = 0; attempt < FANTASY_PARTY_COUNT; ++attempt) {
+            int member = game->active_member;
+            if (member >= 0 && member < FANTASY_PARTY_COUNT &&
+                (actor < 0 || member == actor) &&
+                game->party_atb[member].phase == FANTASY_ATB_SELECTING)
+                return true;
+            (void)game_cycle_ready_actor(game, 1);
+        }
+        if (game->mode != GAME_MODE_ENCOUNTER) return false;
+        game_update(game);
+    }
+    return false;
+}
+
+static bool build_candidate_state(int index, game_state *game)
+{
+    int tick;
+    if (!game) return false;
+    game_init(game);
+    switch (index) {
+    case 0:  /* G-V1-01 Lumen exterior */
+        game->world_flags = UINT32_C(0xfff);
+        game->event_flags = UINT32_C(0x7ff);
+        game->zone = 1;
+        game->player_x = 9;
+        game->player_y = 7;
+        game->tick = UINT32_C(180);
+        return true;
+    case 1:  /* G-V1-02 Lumen shop interior */
+        game->zone = 1;
+        game->player_x = 5;
+        game->player_y = 5;
+        game->gil = 840;
+        return game_action(game) == GAME_EVENT_CONFIRM &&
+               game->mode == GAME_MODE_SHOP;
+    case 2:  /* G-V1-03 Crowned overworld */
+        game->world_flags = UINT32_C(0xfff);
+        game->event_flags = UINT32_C(0x7ff);
+        game->zone = 0;
+        game->player_x = 9;
+        game->player_y = 5;
+        game->vehicle_unlocked = UINT32_C(0xf);
+        game->tick = UINT32_C(72);
+        return true;
+    case 3:  /* G-V1-04 Rootglass Hollow */
+        game->world_flags = UINT32_C(0xfff);
+        game->event_flags = UINT32_C(0x7ff);
+        game->zone = 2;
+        game->player_x = 9;
+        game->player_y = 5;
+        game->tick = UINT32_C(48);
+        return true;
+    case 4:  /* G-V1-05 Ordinary battle */
+        return game_begin_encounter_id(game, 58) != GAME_EVENT_NONE &&
+               proving_ready_actor(game, -1, 600);
+    case 5:  /* G-V1-06 Wyrm battle */
+        game->world_flags = UINT32_C(0xfff);
+        game->event_flags = UINT32_C(0x7ff);
+        game->zone = 4;
+        game->player_x = 8;
+        game->player_y = 8;
+        for (tick = 0; tick < 24; ++tick) game_update(game);
+        return game_begin_encounter_id(game, 7) != GAME_EVENT_NONE &&
+               proving_ready_actor(game, -1, 600);
+    case 6:  /* G-V1-07 Physical attack */
+        if (game_begin_encounter_id(game, 58) == GAME_EVENT_NONE ||
+            !proving_ready_actor(game, -1, 600) ||
+            game_standard_attack(game) != GAME_EVENT_ATTACK)
+            return false;
+        /* Stop on the contact frame the attack presentation drives. */
+        for (tick = 0; tick < 240 &&
+             game->mode == GAME_MODE_ENCOUNTER &&
+             game->standard_attack_ticks == 0; ++tick)
+            game_update(game);
+        return game->standard_attack_ticks > 0;
+    case 7:  /* G-V1-08 Fire spell */
+        if (game_begin_encounter_id(game, 58) == GAME_EVENT_NONE ||
+            !proving_ready_actor(game, FANTASY_JOB_BLACK_MAGE, 600))
+            return false;
+        for (tick = 0; tick < FANTASY_SPELL_COUNT &&
+             game->selected_spell != FANTASY_SPELL_FIRE; ++tick)
+            (void)game_cycle_spell(game, 1);
+        if (game->selected_spell != FANTASY_SPELL_FIRE ||
+            game_battle_command(game, FANTASY_COMMAND_MAGIC) !=
+                GAME_EVENT_MAGIC)
+            return false;
+        /* Stop on a flashing frame so the reduced-flash variant differs. */
+        for (tick = 0; tick < 240 &&
+             game->mode == GAME_MODE_ENCOUNTER &&
+             game->flash_ticks == 0; ++tick)
+            game_update(game);
+        return game->flash_ticks > 0;
+    case 8:  /* G-V1-09 Main menu */
+        /*
+         * Spec 10.3 is the system menu overlay (draw_system_menu); the
+         * loadout screen game_menu_action opens is a 10.4 submenu, so it
+         * never proved this scene's composition.
+         */
+        game->zone = 1;
+        game->player_x = 9;
+        game->player_y = 7;
+        game->gil = 1840;
+        game->tick = UINT32_C(342000);
+        if (game_open_system_menu(game) != GAME_EVENT_MENU) return false;
+        /* Settle the 6-10 frame open transition so the capture is the
+         * deterministic settled frame, not a mid-expand one. */
+        for (tick = 0; tick < 16; ++tick) game_update(game);
+        return game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM;
+    case 9:  /* G-V1-10 Items */
+        /*
+         * Spec 10.4 asks this scene to prove a DENSE list. Three rows
+         * proved neither the page density, the scroll indicator, nor the
+         * unavailable-row treatment, so the bag is a plausible mid-route
+         * load: fifteen carried goods across every role family, which
+         * overflows the ten-row page, plus the damaged leader that makes
+         * the restoratives usable while battle-only, escape, teaching,
+         * scripted, and key goods correctly read as unavailable here.
+         */
+        (void)memset(game->inventory, 0, sizeof game->inventory);
+        game->inventory[0] = 6;    /* Potion          - recovery */
+        game->inventory[1] = 3;    /* Ether           - recovery */
+        game->inventory[2] = 2;    /* Antidote        - cure     */
+        game->inventory[3] = 2;    /* Phoenix Feather - revive   */
+        game->inventory[4] = 4;    /* Hi-Potion       - recovery */
+        game->inventory[6] = 4;    /* Rainwater Vial  - recovery */
+        game->inventory[17] = 2;   /* Remedy          - cure     */
+        game->inventory[28] = 3;   /* Ember Bomb      - attack   */
+        game->inventory[36] = 1;   /* Flare Urn       - attack   */
+        game->inventory[48] = 2;   /* Haste Clock     - support  */
+        game->inventory[56] = 3;   /* Smoke Seed      - escape   */
+        game->inventory[62] = 1;   /* Cure Primer     - teaching */
+        game->inventory[71] = 1;   /* Crown Fragment  - scripted */
+        game->inventory[75] = 1;   /* Consent Seal    - key      */
+        game->inventory[79] = 1;   /* Open Margin Key - key      */
+        game->party[0].hp -= 36;
+        return game_open_inventory(game) == GAME_EVENT_MENU;
+    case 10:  /* G-V1-11 Field dialogue */
+        game->world_flags = UINT32_C(1);
+        game->zone = 1;
+        game->player_x = 5;
+        game->player_y = 6;
+        if (game_action(game) != GAME_EVENT_CONFIRM ||
+            game->mode != GAME_MODE_DIALOGUE)
+            return false;
+        /*
+         * One update stamps game->message_tick on the line that was just
+         * opened; the tick nudge then parks the capture part-way through
+         * the spec 10.5 reveal, so the paired "-revealed" variant has
+         * something to differ from.
+         */
+        game_update(game);
+        game->tick += UINT32_C(26);
+        return game->mode == GAME_MODE_DIALOGUE;
+    case 11:  /* G-V1-12 Crown Unbound */
+        game->world_flags = UINT32_C(0xfff);
+        game->event_flags = UINT32_C(0x7ff);
+        game->zone = 4;
+        game->player_x = 8;
+        game->player_y = 8;
+        if (game_begin_encounter_id(game, 7) == GAME_EVENT_NONE)
+            return false;
+        for (tick = 0; tick < 20000 &&
+             game->mode == GAME_MODE_ENCOUNTER; ++tick) {
+            game_autopilot(game);
+            game_update(game);
+        }
+        return game->mode == GAME_MODE_CINEMATIC;
+    default:
+        break;
+    }
+    return false;
+}
+
+static int proving_slice_capture(const char *directory)
+{
+    enum { PROVING_SLICE_SCENE_COUNT = 12 };
+    static const struct {
+        const char *id;
+        const char *slug;
+        const char *must_prove;
+        bool reduced_flash;
+        bool text_reveal;
+    } scenes[PROVING_SLICE_SCENE_COUNT] = {
+        {"G-V1-01", "lumen-exterior",
+         "quiet ground, clear paths, local architecture, "
+         "player/NPC scale", false, false},
+        {"G-V1-02", "lumen-shop-interior",
+         "compact room, service identity, readable counter and door",
+         false, false},
+        {"G-V1-03", "crowned-overworld",
+         "terrain scale, landmark, route, party/vehicle relation",
+         false, false},
+        {"G-V1-04", "rootglass-hollow",
+         "stone/rootglass material contrast, occlusion, hazard",
+         false, false},
+        {"G-V1-05", "ordinary-battle",
+         "full composition, three enemies, four party actors, "
+         "command-ready state", false, false},
+        /* The slug must match content/rules.json presentation.proving_slice
+         * scenes[5] and the content/render-goldens.json row, because the
+         * ledger names its capture artifacts "<id>-<scene>.png". It read
+         * "wyrm-battle", so every G-V1-06 capture landed under a filename
+         * no ledger row referred to. */
+        {"G-V1-06", "crowned-wyrm-battle",
+         "multipart boss, unique stage, target points, boss scale",
+         false, false},
+        {"G-V1-07", "physical-attack",
+         "anticipation/contact/recoil/number/sound", false, false},
+        {"G-V1-08", "fire-spell",
+         "cast/release/effect/target/status and reduced-flash version",
+         true, false},
+        {"G-V1-09", "main-menu",
+         "compact font, window, four-member information hierarchy",
+         false, false},
+        {"G-V1-10", "items",
+         "dense list, quantity, description, target, no icon-grid feel",
+         false, false},
+        {"G-V1-11", "field-dialogue",
+         "sprite acting, compact text-led window, choice/prompt",
+         false, true},
+        {"G-V1-12", "crown-unbound",
+         "seamless battle-to-story staging and Cairn emergence",
+         false, false}
+    };
+    proving_slice_context context = {0};
+    char manifest_path[PATH_MAX];
+    game_state game;
+    int index;
+    int length;
+    bool complete = false;
+    if (!directory ||
+        (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !game_graphics_init(&context.graphics, "."))
+        return EXIT_FAILURE;
+    context.directory = directory;
+    length = snprintf(
+        manifest_path, sizeof manifest_path, "%s/candidates.json",
+        directory);
+    if (length < 0 || (size_t)length >= sizeof manifest_path ||
+        !ki_td_soft_renderer_init(
+            &context.exact, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT) ||
+        !ki_td_soft_renderer_init(
+            &context.scaled, GAME_LOGICAL_WIDTH * 4,
+            GAME_LOGICAL_HEIGHT * 4) ||
+        !ki_td_soft_renderer_init(
+            &context.large, GAME_ACCESSIBILITY_LOGICAL_WIDTH,
+            GAME_ACCESSIBILITY_LOGICAL_HEIGHT))
+        goto done;
+    context.manifest = fopen(manifest_path, "wb");
+    if (!context.manifest) goto done;
+    (void)fprintf(
+        context.manifest,
+        "{\n"
+        "  \"schema_version\": 1,\n"
+        "  \"kind\": \"proving-slice-candidates\",\n"
+        "  \"contract_section\": \"19.1\",\n"
+        "  \"note\": \"observed_crc32 is informational only; these "
+        "captures are candidates, not approved goldens, and no checksum "
+        "here may be frozen into a ledger or a build-time constant\",\n"
+        "  \"captures\": [");
+    for (index = 0; index < PROVING_SLICE_SCENE_COUNT; ++index) {
+        if (!build_candidate_state(index, &game)) {
+            (void)fprintf(
+                stderr, "FAIL proving-slice state %s\n",
+                scenes[index].id);
+            goto done;
+        }
+        if (!write_candidate_scene(
+                &context, scenes[index].id, scenes[index].slug,
+                scenes[index].must_prove, &game,
+                scenes[index].reduced_flash,
+                scenes[index].text_reveal)) {
+            (void)fprintf(
+                stderr, "FAIL proving-slice capture %s\n",
+                scenes[index].id);
+            goto done;
+        }
+    }
+    (void)fprintf(context.manifest, "\n  ]\n}\n");
+    complete = !ferror(context.manifest);
+
+done:
+    if (context.manifest && fclose(context.manifest) != 0)
+        complete = false;
+    ki_td_soft_renderer_destroy(&context.large);
+    ki_td_soft_renderer_destroy(&context.scaled);
+    ki_td_soft_renderer_destroy(&context.exact);
+    game_graphics_shutdown(&context.graphics);
+    if (!complete) return EXIT_FAILURE;
+    (void)printf(
+        "OK proving-slice candidates scenes=%d captures=%d size=%dx%d "
+        "dir=%s state=candidate (no checksum frozen)\n",
+        PROVING_SLICE_SCENE_COUNT, context.rows,
+        GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT, directory);
+    return EXIT_SUCCESS;
+}
+
+static void store_hash(uint8_t bytes[4], uint32_t value);
+
+static int native_cinematic_render_test(const char *directory)
+{
+    enum {
+        NATIVE_CINEMATIC_PHASE_COUNT = 4,
+        NATIVE_CINEMATIC_CAPTURE_COUNT =
+            11 * NATIVE_CINEMATIC_PHASE_COUNT
+    };
+    static const char *const phase_names[
+        NATIVE_CINEMATIC_PHASE_COUNT] = {
+        "open", "mid", "close", "reduced"
+    };
+    static const uint32_t phase_ticks[
+        NATIVE_CINEMATIC_PHASE_COUNT] = {
+        UINT32_C(0), UINT32_C(60),
+        UINT32_C(119), UINT32_C(60)
+    };
+    /*
+     * All forty-four captures moved in CAST-1: every scene stages the four
+     * permanent members through `character` layers on rows 0-3 (and
+     * cin.crown-unbound additionally through `party-battle` rows 0-2), so
+     * replacing those rows with the authored Kilix Land reduction repaints
+     * every cinematic frame.
+     *
+     * CAST-2 moved five of them again: cin.crown-unbound stages `enemy`
+     * layers on the three wyrm rows and cin.last-atlas-confrontation stages
+     * them across all four of its phases, and those rows now carry the
+     * authored bestiary.  The other thirty-nine captures reference enemy
+     * row 5 or no enemy at all and are unchanged.
+     */
+    static const uint32_t expected_hashes[
+        NATIVE_CINEMATIC_CAPTURE_COUNT] = {
+        UINT32_C(0x364e0479), UINT32_C(0x3ed20e47),
+        UINT32_C(0x40e2d403), UINT32_C(0x288c584a),
+        UINT32_C(0xca31bbce), UINT32_C(0xc1c4a142),
+        UINT32_C(0x2ad7eeb7), UINT32_C(0x8df93150),
+        UINT32_C(0x6ffde11d), UINT32_C(0x973de0f9),
+        UINT32_C(0x39b69c3a), UINT32_C(0xa0ffc760),
+        UINT32_C(0x06eb2caa), UINT32_C(0x87fb4048),
+        UINT32_C(0x0b426fd3), UINT32_C(0xccecbfd9),
+        UINT32_C(0x7512514e), UINT32_C(0x15b00578),
+        UINT32_C(0x679c27dd), UINT32_C(0xa2833fbc),
+        UINT32_C(0x5db4374d), UINT32_C(0x0abf7d26),
+        UINT32_C(0xd3933cc1), UINT32_C(0xfe2b01df),
+        UINT32_C(0xa298872f), UINT32_C(0x4f3d8c73),
+        UINT32_C(0xe03fc052), UINT32_C(0xa09d035e),
+        UINT32_C(0x211c1c03), UINT32_C(0xcbd14748),
+        UINT32_C(0x6d9a5ae2), UINT32_C(0x4b266deb),
+        UINT32_C(0x2081d4f8), UINT32_C(0x4e588fc4),
+        UINT32_C(0x598f1612), UINT32_C(0x157a3561),
+        UINT32_C(0x8ff54628), UINT32_C(0xb511e30c),
+        UINT32_C(0x59c4e758), UINT32_C(0xaf2bf482),
+        UINT32_C(0x2b036e88), UINT32_C(0x700b6c3d),
+        UINT32_C(0x0bc8e03c), UINT32_C(0x840c1e4b)
+    };
+    ki_td_soft_renderer renderer = {0};
+    game_graphics graphics = {0};
+    uint8_t hashes[NATIVE_CINEMATIC_CAPTURE_COUNT * 4u] = {0};
+    uint32_t aggregate;
+    bool capture_mismatch = false;
+    int capture = 0;
+    int scene_index;
+    if (!directory ||
+        game_cinematic_count() != 11 ||
+        (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !game_graphics_init(&graphics, ".") ||
+        !ki_td_soft_renderer_init(
+            &renderer, GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT)) {
+        game_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    for (scene_index = 0; scene_index < game_cinematic_count();
+         ++scene_index) {
+        const fantasy_cinematic_data *cinematic =
+            game_cinematic_at(scene_index);
+        int phase;
+        if (!cinematic) goto failure;
+        for (phase = 0; phase < NATIVE_CINEMATIC_PHASE_COUNT;
+             ++phase) {
+            game_state game;
+            char filename[96];
+            uint32_t frame_hash;
+            int page =
+                phase == 0 ? 0 :
+                (phase == 1 ? cinematic->page_count / 2 :
+                 cinematic->page_count - 1);
+            int length;
+            game_init(&game);
+            game.world_flags = UINT32_MAX;
+            game.event_flags = UINT32_MAX;
+            game.quest_stage = 99;
+            game.tick = phase_ticks[phase];
+            if (game_begin_cinematic_id(&game, cinematic->id) !=
+                    GAME_EVENT_CINEMATIC_START)
+                goto failure;
+            game.cinematic_page = page;
+            game.accessibility_mode =
+                phase == NATIVE_CINEMATIC_PHASE_COUNT - 1 ? 2 : 0;
+            length = snprintf(
+                filename, sizeof filename, "%02d-%s-%s.ppm",
+                scene_index + 1,
+                strncmp(cinematic->id, "cin.", 4u) == 0 ?
+                cinematic->id + 4 : cinematic->id,
+                phase_names[phase]);
+            if (length < 0 || (size_t)length >= sizeof filename ||
+                !write_presentation_scene(
+                    &renderer, &game, &graphics, directory,
+                    filename, &frame_hash))
+                goto failure;
+            store_hash(
+                hashes + (size_t)capture * 4u, frame_hash);
+            if (frame_hash != expected_hashes[capture]) {
+                capture_mismatch = true;
+                (void)fprintf(
+                    stderr,
+                    "  %s expected=%08x actual=%08x MISMATCH\n",
+                    filename, expected_hashes[capture], frame_hash);
+            }
+            ++capture;
+        }
+    }
+    aggregate = kilixstate_crc32(hashes, sizeof hashes);
+    if (capture_mismatch ||
+        capture != NATIVE_CINEMATIC_CAPTURE_COUNT ||
+        aggregate != GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL native-cinematic render expected=%08x actual=%08x "
+            "captures=%d\n",
+            GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC,
+            aggregate, capture);
+        goto failure;
+    }
+    (void)printf(
+        "PASS native-cinematic render scenes=%d captures=%d "
+        "size=256x224 crc=%08x dir=%s\n",
+        game_cinematic_count(), capture, aggregate, directory);
+    ki_td_soft_renderer_destroy(&renderer);
+    game_graphics_shutdown(&graphics);
+    return EXIT_SUCCESS;
+
+failure:
+    ki_td_soft_renderer_destroy(&renderer);
+    game_graphics_shutdown(&graphics);
+    return EXIT_FAILURE;
 }
 
 static int cinematic_render_test(const char *path)
@@ -1261,7 +2346,8 @@ static int localization_render_test(const char *path)
     uint8_t frame_hashes[GAME_LOCALIZATION_DOMAIN_COUNT * 4u] = {0};
     uint32_t hash;
     int domain;
-    if (!path || !ki_td_soft_renderer_init(&renderer, 640, 480))
+    if (!path || !ki_td_soft_renderer_init(
+            &renderer, GAME_LOGICAL_WIDTH * 2, GAME_LOGICAL_HEIGHT * 2))
         return EXIT_FAILURE;
     for (domain = 0;
          domain < GAME_LOCALIZATION_DOMAIN_COUNT; ++domain) {
@@ -2053,8 +3139,10 @@ static int graphics_test(void)
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
     game_state game;
-    uint8_t scene_hashes[104];
+    uint8_t scene_hashes[112];
     uint32_t hash;
+    uint32_t npc_hash = 0u;
+    uint32_t enemy_hash = 0u;
     uint32_t asset_world_hash;
     uint32_t cinematic_hash;
     uint32_t event_hash;
@@ -2063,6 +3151,34 @@ static int graphics_test(void)
     int story_index;
     int page;
     int tick;
+    char npc_error[160];
+    char enemy_error[160];
+    if (!game_enemy_presentation_selftest(
+            &enemy_hash, enemy_error, sizeof enemy_error)) {
+        (void)fprintf(
+            stderr, "FAIL enemy presentation: %s\n", enemy_error);
+        return EXIT_FAILURE;
+    }
+    if (enemy_hash != GAME_EXPECTED_ENEMY_PRESENTATION_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL enemy presentation expected=%08x actual=%08x\n",
+            GAME_EXPECTED_ENEMY_PRESENTATION_CRC, enemy_hash);
+        return EXIT_FAILURE;
+    }
+    if (!game_npc_presentation_selftest(
+            &npc_hash, npc_error, sizeof npc_error)) {
+        (void)fprintf(
+            stderr, "FAIL NPC presentation: %s\n", npc_error);
+        return EXIT_FAILURE;
+    }
+    if (npc_hash != GAME_EXPECTED_NPC_PRESENTATION_CRC) {
+        (void)fprintf(
+            stderr,
+            "FAIL NPC presentation expected=%08x actual=%08x\n",
+            GAME_EXPECTED_NPC_PRESENTATION_CRC, npc_hash);
+        return EXIT_FAILURE;
+    }
     if (!game_graphics_selftest(&loaded_resources)) {
         (void)fprintf(stderr,
                       "FAIL: manifest-driven PNG graphics integration assets=%zu\n",
@@ -2070,7 +3186,8 @@ static int graphics_test(void)
         return EXIT_FAILURE;
     }
     if (!game_graphics_init(&graphics, ".") ||
-        !ki_td_soft_renderer_init(&renderer, 640, 480)) {
+        !ki_td_soft_renderer_init(
+            &renderer, GAME_LOGICAL_WIDTH * 2, GAME_LOGICAL_HEIGHT * 2)) {
         game_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
@@ -2167,7 +3284,7 @@ static int graphics_test(void)
     store_hash(scene_hashes + 36u, cinematic_hash);
     {
         game_graphics missing = graphics;
-        missing.cinematics[0] = NULL;
+        missing.backdrops[3] = NULL;
         if (!render_scene_hash(&renderer, &game, &missing, &hash) ||
             hash == cinematic_hash)
             goto failed;
@@ -2336,6 +3453,27 @@ static int graphics_test(void)
         goto failed;
     store_hash(scene_hashes + 100u, hash);
 
+    game_init(&game);
+    game.zone = 74;
+    game.player_x = 8;
+    game.player_y = 5;
+    if (!render_scene_hash(
+            &renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 104u, hash);
+    game.player_x = 10;
+    if (game_action(&game) != GAME_EVENT_CONFIRM ||
+        game.mode != GAME_MODE_DIALOGUE ||
+        game_dialogue_speaker_npc(&game) != 3 ||
+        game_dialogue_portrait(&game) != 18 ||
+        strcmp(
+            game_dialogue_speaker_name(&game),
+            "Surveyor Aven") != 0 ||
+        !render_scene_hash(
+            &renderer, &game, &graphics, &hash))
+        goto failed;
+    store_hash(scene_hashes + 108u, hash);
+
     hash = kilixstate_crc32(scene_hashes, sizeof scene_hashes);
     if (hash != GAME_EXPECTED_GRAPHICS_SCENES_CRC) {
         (void)fprintf(stderr,
@@ -2346,12 +3484,18 @@ static int graphics_test(void)
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
-                 "cinematics=%d scenes=26 enemy-mappings=%d "
-                 "fallback-scenes=2 crc=%08x\n",
+                 "cinematics=%d scenes=28 enemy-mappings=%d "
+                 "enemy-identities=%u enemy-families=%u bosses=%u "
+                 "npcs=40 speakers=12 portraits=4 "
+                 "fallback-scenes=2 enemy-crc=%08x npc-crc=%08x crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(),
-                 game_enemy_catalog_count(), hash);
+                 game_enemy_catalog_count(),
+                 (unsigned int)GAME_ENEMY_VISUAL_IDENTITY_COUNT,
+                 (unsigned int)GAME_ENEMY_FAMILY_COUNT,
+                 (unsigned int)GAME_ENEMY_BOSS_VISUAL_COUNT,
+                 enemy_hash, npc_hash, hash);
     return EXIT_SUCCESS;
 failed:
     ki_td_soft_renderer_destroy(&renderer);
@@ -2451,7 +3595,8 @@ static void handle_input_actions(const kittyin_action_event *actions,
 }
 
 static bool store_prompt_pair(ki_td_soft_renderer *renderer,
-                              game_state *game, uint8_t hashes[8])
+                              game_state *game, uint8_t hashes[8],
+                              bool device_specific)
 {
     uint32_t keyboard_hash;
     uint32_t controller_hash;
@@ -2463,7 +3608,9 @@ static bool store_prompt_pair(ki_td_soft_renderer *renderer,
     game_set_prompt_device(game, GAME_PROMPT_CONTROLLER);
     if (!render_scene_hash(
             renderer, game, NULL, &controller_hash) ||
-        keyboard_hash == controller_hash)
+        (device_specific ?
+         keyboard_hash == controller_hash :
+         keyboard_hash != controller_hash))
         return false;
     store_hash(hashes, keyboard_hash);
     store_hash(hashes + 4u, controller_hash);
@@ -2474,20 +3621,23 @@ static bool input_prompt_render_test(uint32_t *hash)
 {
     ki_td_soft_renderer renderer = {0};
     game_state game;
-    uint8_t hashes[80];
+    uint8_t hashes[96];
     size_t offset = 0u;
 
     if (hash == NULL ||
-        !ki_td_soft_renderer_init(&renderer, 640, 480))
+        !ki_td_soft_renderer_init(
+            &renderer, GAME_LOGICAL_WIDTH * 2, GAME_LOGICAL_HEIGHT * 2))
         return false;
     game_init(&game);
-    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+    if (!store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
     game_init(&game);
     if (game_menu_action(&game, 0) != GAME_EVENT_MENU ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, true))
         goto failed;
     offset += 8u;
 
@@ -2504,14 +3654,16 @@ static bool input_prompt_render_test(uint32_t *hash)
             goto failed;
     if (game_menu_cycle_ability_sort(&game, 1) != GAME_EVENT_CONFIRM ||
         game_menu_cycle_ability_filter(&game, 1) != GAME_EVENT_CONFIRM ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
     game_init(&game);
     game.world_flags |= GAME_WORLD_FLAG_FORMATION;
     if (game_open_formation(&game) != GAME_EVENT_MENU ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
@@ -2519,19 +3671,44 @@ static bool input_prompt_render_test(uint32_t *hash)
     game.mode = GAME_MODE_SHOP;
     game.shop_id = 0;
     game.menu_index = 1;
-    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+    if (!store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
     game_init(&game);
     if (game_begin_encounter(&game) != GAME_EVENT_ENCOUNTER ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
     game_init(&game);
+    /*
+     * Device agnostic on purpose, and for a narrower reason than "the main
+     * menu has no device pixel". The menu is captured on its first frame,
+     * inside the spec 10.3 6-10 frame open, where draw_system_menu draws
+     * three expanding window frames and nothing else -- no command rows, no
+     * cursor, so no prompt to specialise. The settled screen below does
+     * carry the spec 15.4 confirm mark on the focused command row.
+     */
     if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
+        goto failed;
+    offset += 8u;
+
+    /*
+     * The settled main menu. Past the open transition the focused command
+     * row carries the spec 15.4 confirm mark, which is the screen's device
+     * prompt now that the control legend is gone, so this pair must differ.
+     */
+    game_init(&game);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU)
+        goto failed;
+    game.tick += 60u;
+    if (!store_prompt_pair(
+            &renderer, &game, hashes + offset, true))
         goto failed;
     offset += 8u;
 
@@ -2543,7 +3720,8 @@ static bool input_prompt_render_test(uint32_t *hash)
     game.battle_speed = 3;
     game.message_speed = 3;
     game.input_system_cursor = GAME_SETTING_AMBIENCE_VOLUME;
-    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+    if (!store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
@@ -2554,7 +3732,8 @@ static bool input_prompt_render_test(uint32_t *hash)
     game.battle_settings = FANTASY_BATTLE_SETTING_MASK_ALL;
     game.input_system_cursor =
         FANTASY_BATTLE_SETTING_TURN_CONFIRMATION;
-    if (!store_prompt_pair(&renderer, &game, hashes + offset))
+    if (!store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
         goto failed;
     offset += 8u;
 
@@ -2563,7 +3742,16 @@ static bool input_prompt_render_test(uint32_t *hash)
     if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
         game_open_field_guide(&game) != GAME_EVENT_MENU ||
         game_move_field_guide(&game, -1, 0) != GAME_EVENT_CONFIRM ||
-        !store_prompt_pair(&renderer, &game, hashes + offset))
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, false))
+        goto failed;
+    offset += 8u;
+
+    game_init(&game);
+    if (game_open_system_menu(&game) != GAME_EVENT_MENU ||
+        game_open_help(&game) != GAME_EVENT_MENU ||
+        !store_prompt_pair(
+            &renderer, &game, hashes + offset, true))
         goto failed;
     offset += 8u;
     if (offset != sizeof hashes) goto failed;
@@ -2602,7 +3790,7 @@ static int input_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS input game=%s actions=%d devices=2 walks=2 prompts=10 "
+        "PASS input game=%s actions=%d devices=2 walks=2 prompts=12 "
         "hotplug=1 hash=%08x prompt=%08x\n",
         GAME_PROFILE.id, GAME_INPUT_ACTION_COUNT, hash, prompt_hash);
     return EXIT_SUCCESS;
@@ -2968,10 +4156,13 @@ static int run_interactive(const char *telemetry_path,
 
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
-    terminal_options.framebuffer.min_width = 640;
-    terminal_options.framebuffer.min_height = 400;
-    terminal_options.framebuffer.max_width = 1280;
-    terminal_options.framebuffer.max_height = 800;
+    /* 480x270 scales exactly 2x into 960x540 and 4x into 1920x1080, so the
+     * terminal framebuffer is bounded on those multiples rather than on the
+     * retired 256x224 window sizes. */
+    terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
+    terminal_options.framebuffer.min_height = GAME_LOGICAL_HEIGHT * 2;
+    terminal_options.framebuffer.max_width = GAME_LOGICAL_WIDTH * 4;
+    terminal_options.framebuffer.max_height = GAME_LOGICAL_HEIGHT * 4;
     terminal_options.focus_events = true;
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                       &terminal_options) != 0) {
@@ -3083,8 +4274,14 @@ static int run_interactive(const char *telemetry_path,
                 &save_system);
         }
         for (step = 0u; step < frame.steps; ++step) {
+            int enemy_attack_ticks_before =
+                game.enemy_attack_ticks;
             game_event pending;
             game_update(&game);
+            if (enemy_attack_ticks_before <= 0 &&
+                game.enemy_attack_ticks > 0)
+                game_audio_play(
+                    &audio, GAME_AUDIO_ENEMY_ATTACK);
             pending = game_take_pending_event(&game);
             if (pending != GAME_EVENT_NONE)
                 play_event(&audio, &game, pending);
@@ -3167,7 +4364,10 @@ static void usage(const char *program)
         "--soak-qualification-test | "
         "--party-information-test | --loadout-safety-test | --input-test | "
         "--controls FILE | --controls-check FILE | --render-test FILE | "
+        "--presentation-render-test DIR | "
+        "--proving-slice-capture DIR | "
         "--localization-render-test FILE | "
+        "--native-cinematic-render-test DIR | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
@@ -3271,8 +4471,17 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--render-test") == 0)
         return render_test(argv[2]);
     if (argc == 3 &&
+        strcmp(argv[1], "--presentation-render-test") == 0)
+        return presentation_render_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--proving-slice-capture") == 0)
+        return proving_slice_capture(argv[2]);
+    if (argc == 3 &&
         strcmp(argv[1], "--localization-render-test") == 0)
         return localization_render_test(argv[2]);
+    if (argc == 3 &&
+        strcmp(argv[1], "--native-cinematic-render-test") == 0)
+        return native_cinematic_render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cinematic-render-test") == 0)
         return cinematic_render_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--telemetry-test") == 0)

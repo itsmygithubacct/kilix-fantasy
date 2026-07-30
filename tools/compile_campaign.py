@@ -44,7 +44,7 @@ MAX_AIR_DESTINATIONS = 16
 FIELD_GUIDE_LEAD_COUNT = 45
 FIELD_GUIDE_CRITICAL_LEAD_COUNT = 32
 FIELD_GUIDE_TUTORIAL_COUNT = 12
-ENEMY_SPRITE_ROWS = 9
+ENEMY_SPRITE_ROWS = 100
 MAX_U32 = (1 << 32) - 1
 EVENT_KINDS = {
     "dialogue": "FANTASY_EVENT_DIALOGUE",
@@ -432,6 +432,22 @@ EXPECTED_AIR_DESTINATION_IDS = [
     "destination.crown-crater",
     "destination.gale-vigil",
 ]
+EXPECTED_SPEAKER_IDS = [
+    "speaker.keeper-sen",
+    "speaker.mallow",
+    "speaker.steel",
+    "speaker.surveyor-aven",
+    "speaker.lockkeeper-brin",
+    "speaker.healer-sio",
+    "speaker.bellkeeper-vey",
+    "speaker.clerk-aris",
+    "speaker.rootspeaker-loam",
+    "speaker.reader-nemi",
+    "speaker.graftkeeper-iri",
+    "speaker.kilnmaster-hesh",
+]
+NAMED_SPEAKER_FIELD_START = 56
+NAMED_SPEAKER_PORTRAIT_START = 15
 EXPECTED_LEGACY_EVENT_IDS = [
     "event.ione-call", "event.enter-lumen", "event.enter-rootglass",
     "event.reed-skiff-loan", "event.sen-ice-lesson",
@@ -560,8 +576,8 @@ def load_campaign(
         fail(str(exc))
     if not isinstance(data, dict):
         fail("root must be an object")
-    if not is_integer(data.get("schema_version")) or data["schema_version"] != 14:
-        fail("schema_version must be 14")
+    if not is_integer(data.get("schema_version")) or data["schema_version"] != 15:
+        fail("schema_version must be 15")
     campaign_id = data.get("campaign_id")
     if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-z0-9-]+", campaign_id):
         fail("campaign_id must be a lowercase slug")
@@ -1072,7 +1088,7 @@ def load_campaign(
             "base_mp": (0, 10000), "mp_growth": (0, 1000),
             "speed": (1, 255), "attack": (0, 1000),
             "magic_power": (0, 1000),
-            "sprite": (0, 3), "row": (0, 1),
+            "sprite": (0, 14), "row": (0, 1),
             "initial_party": (-1, MAX_PARTY_GROUPS - 1),
             "initial_slot": (-1, 3),
         }
@@ -1199,6 +1215,10 @@ def load_campaign(
         fail("initial formation must fill all four active slots")
     if any(not member["summons"] for member in roster[:12]):
         fail("every permanent roster member needs summon eligibility")
+    if [member["sprite"] for member in roster] != list(
+        range(len(EXPECTED_ROSTER_IDS))
+    ):
+        fail("roster sprites must preserve one native identity per member")
     if {
         summon for member in roster[:12] for summon in member["summons"]
     } != set(EXPECTED_SUMMON_IDS):
@@ -1231,10 +1251,12 @@ def load_campaign(
             fail(f"form {index} identity is invalid")
         if form["roster"] != "roster.mira":
             fail("Stormwritten roster binding is invalid")
+        if form["sprite"] != len(EXPECTED_ROSTER_IDS):
+            fail("Stormwritten sprite identity is invalid")
         for field, minimum, maximum in (
             ("hp_bonus", 0, 10000), ("mp_bonus", 0, 10000),
             ("speed_bonus", -254, 254), ("attack_bonus", 0, 1000),
-            ("sprite", 0, 3), ("duration", 1, 100000),
+            ("sprite", 0, 15), ("duration", 1, 100000),
         ):
             if (
                 not is_integer(form.get(field))
@@ -1405,6 +1427,45 @@ def load_campaign(
     zone_indexes = {
         zone["id"]: index for index, zone in enumerate(zones)
     }
+    speakers = data.get("speakers")
+    if (
+        not isinstance(speakers, list)
+        or len(speakers) != len(EXPECTED_SPEAKER_IDS)
+        or [
+            speaker.get("id") if isinstance(speaker, dict) else None
+            for speaker in speakers
+        ] != EXPECTED_SPEAKER_IDS
+    ):
+        fail("speakers must preserve the 12-identity supporting-cast order")
+    speaker_indexes = {
+        speaker_id: index
+        for index, speaker_id in enumerate(EXPECTED_SPEAKER_IDS)
+    }
+    speaker_names: set[str] = set()
+    speaker_roles: set[str] = set()
+    for index, speaker in enumerate(speakers):
+        if not isinstance(speaker, dict) or set(speaker) != {
+            "id", "name", "role", "region", "sprite", "portrait"
+        }:
+            fail(f"speaker {index} fields are invalid")
+        if (
+            not valid_text(speaker.get("name"), 24)
+            or speaker["name"] in speaker_names
+            or not isinstance(speaker.get("role"), str)
+            or re.fullmatch(
+                r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*",
+                speaker["role"],
+            ) is None
+            or speaker["role"] in speaker_roles
+            or speaker.get("region") not in zone_indexes
+            or speaker.get("sprite") !=
+                NAMED_SPEAKER_FIELD_START + index
+            or speaker.get("portrait") !=
+                NAMED_SPEAKER_PORTRAIT_START + index
+        ):
+            fail(f"speaker {index} identity or native binding is invalid")
+        speaker_names.add(speaker["name"])
+        speaker_roles.add(speaker["role"])
     interactions = data.get("map_interactions")
     if (
         not isinstance(interactions, list)
@@ -2327,6 +2388,7 @@ def load_campaign(
     position_worlds: dict[tuple[int, int, int], set[str]] = {}
     event_flags: set[str] = set()
     produced_flags: set[str] = set()
+    used_speakers: set[str] = set()
     required_tiles = {
         "dialogue": "N",
         "transition": ">",
@@ -2340,11 +2402,19 @@ def load_campaign(
         "service": "N",
     }
     for index, event in enumerate(events):
-        if not isinstance(event, dict) or set(event) != {
+        event_fields = {
             "id", "zone", "x", "y", "kind", "worlds", "arg",
             "flag", "requires", "forbids", "next_zone", "next_x",
             "next_y", "script", "lines"
-        }:
+        }
+        speaker_fields = {"speakers", "expressions"}
+        if (
+            not isinstance(event, dict)
+            or set(event) not in {
+                frozenset(event_fields),
+                frozenset(event_fields | speaker_fields),
+            }
+        ):
             fail(f"event {index} fields are invalid")
         event_id = event.get("id")
         zone = event.get("zone")
@@ -2386,6 +2456,41 @@ def load_campaign(
         for field in ("arg", "next_zone", "next_x", "next_y"):
             if not is_integer(event.get(field)):
                 fail(f"event {index} field {field} is invalid")
+        event_speakers = event.get("speakers", [None, None, None])
+        event_expressions = event.get("expressions", [0, 0, 0])
+        if (
+            not isinstance(event_speakers, list)
+            or len(event_speakers) != 3
+            or not isinstance(event_expressions, list)
+            or len(event_expressions) != 3
+            or any(
+                speaker is not None and speaker not in speaker_indexes
+                for speaker in event_speakers
+            )
+            or any(
+                not is_integer(expression) or not 0 <= expression < 4
+                for expression in event_expressions
+            )
+            or any(
+                speaker is None and expression != 0
+                for speaker, expression in zip(
+                    event_speakers, event_expressions, strict=True
+                )
+            )
+            or any(
+                speaker is not None and not lines[line_index]
+                for line_index, speaker in enumerate(event_speakers)
+            )
+            or (
+                any(speaker is not None for speaker in event_speakers)
+                and event["kind"] not in {"dialogue", "cutscene"}
+            )
+        ):
+            fail(f"event {index} speaker bindings are invalid")
+        used_speakers.update(
+            speaker for speaker in event_speakers
+            if speaker is not None
+        )
         flag_id = event.get("flag")
         requires = event.get("requires")
         forbids = event.get("forbids")
@@ -2484,6 +2589,9 @@ def load_campaign(
                     f"event {index} has no nearby {kind} map symbol "
                     f"in {world}"
                 )
+
+    if used_speakers != set(EXPECTED_SPEAKER_IDS):
+        fail("every supporting-cast speaker needs an authored event binding")
 
     stable_boss_encounters: set[int] = set()
     for event in events:
@@ -3405,6 +3513,10 @@ def render_header(
     roster_indexes = {
         member["id"]: index for index, member in enumerate(data["roster"])
     }
+    speaker_indexes = {
+        speaker["id"]: index
+        for index, speaker in enumerate(data["speakers"])
+    }
     region_indexes = {
         region["id"]: index
         for index, region in enumerate(data["encounter_regions"])
@@ -3457,6 +3569,7 @@ def render_header(
         f"#define FANTASY_ZONE_COUNT {len(data['zones'])}",
         f"#define FANTASY_MINOR_INTERIOR_COUNT "
         f"{sum(zone['kind'] == 'minor-interior' for zone in data['zones'])}",
+        f"#define FANTASY_SPEAKER_COUNT {len(data['speakers'])}",
         f"#define FANTASY_EVENT_COUNT {len(data['events'])}",
         f"#define FANTASY_MAP_INTERACTION_COUNT "
         f"{len(data['map_interactions'])}",
@@ -3936,6 +4049,22 @@ def render_header(
         )
     lines.extend((
         "};",
+        "static const fantasy_speaker_data "
+        "FANTASY_SPEAKERS[FANTASY_SPEAKER_COUNT] = {",
+    ))
+    for speaker in data["speakers"]:
+        lines.append(
+            "    {" + ", ".join((
+                c_string(speaker["id"]),
+                c_string(speaker["name"]),
+                c_string(speaker["role"]),
+                str(zone_indexes[speaker["region"]]),
+                str(speaker["sprite"]),
+                str(speaker["portrait"]),
+            )) + "},"
+        )
+    lines.extend((
+        "};",
         "static const fantasy_event_instruction "
         "FANTASY_EVENT_INSTRUCTIONS[FANTASY_EVENT_INSTRUCTION_COUNT] = {",
     ))
@@ -3977,6 +4106,18 @@ def render_header(
               for field in ("next_zone", "next_x", "next_y")),
             *(str(value) for value in script_range),
         ]
+        values.append(
+            "{" + ", ".join(
+                "-1" if speaker is None else str(speaker_indexes[speaker])
+                for speaker in event.get("speakers", [None, None, None])
+            ) + "}"
+        )
+        values.append(
+            "{" + ", ".join(
+                str(expression)
+                for expression in event.get("expressions", [0, 0, 0])
+            ) + "}"
+        )
         values.append("{" + ", ".join(c_string(line) for line in event["lines"]) + "}")
         lines.append("    {" + ", ".join(values) + "},")
     lines.extend((
@@ -4233,7 +4374,8 @@ def main() -> int:
         locale_sha256 = localization["locale_sha256"]
     if args.check_only:
         print(f"PASS campaign id={data['campaign_id']} zones={len(data['zones'])} "
-              f"events={len(data['events'])} encounters={len(data['encounters'])}"
+              f"events={len(data['events'])} speakers={len(data['speakers'])} "
+              f"encounters={len(data['encounters'])}"
               f"{' locale=en-US' if locale_sha256 is not None else ''}")
         return 0
     if args.output is None:

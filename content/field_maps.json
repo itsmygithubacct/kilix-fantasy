@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "note": "Visual map documents (spec 16.2). These are presentation only: the collision, reachability and event grid stays in content/campaign.json and is never edited from here. Every 'mass' cell below is a subset of the campaign '#' cells and every walkable/route/focal cell is a non-'#' campaign cell, so this file cannot move a wall, a door or an interaction.",
+  "authoring_state": {
+    "approval_state": "scaffold",
+    "human_approved": false,
+    "reviewer": null,
+    "authoring": "hand-placed-blockout",
+    "note": "Spec 7.3: a hand-placed macro blockout over procedurally generated 16x16 kit tiles is a scaffold. It becomes a candidate only after the tiles themselves are redrawn on the native grid by a human."
+  },
+  "tile_families": {
+    "ground": 0,
+    "structure": 16,
+    "animated": 32,
+    "entrance": 48,
+    "decoration": 64,
+    "interaction": 80,
+    "overhead": 96,
+    "weather": 112,
+    "span": 16
+  },
+  "layer_order": [
+    "ground",
+    "decoration",
+    "structure",
+    "actors",
+    "overhead",
+    "weather"
+  ],
+  "maps": [
+    {
+      "zone": "lumen-village",
+      "world": "world.crowned",
+      "name": "Lumen Village",
+      "columns": 20,
+      "rows": 12,
+      "environment_kit": 3,
+      "transition_style": "fade",
+      "lighting": "crowned-noon",
+      "blockout": {
+        "note": "Spec 8.2 macro pass. Four flat values only; this is what has to read at 25% zoom before any tile detail is chosen.",
+        "legend": {
+          "#": "mass",
+          ".": "ground",
+          "=": "route",
+          "@": "focal"
+        },
+        "rows": [
+          "####################",
+          "#=============.....#",
+          "#=.#####..=.#####..#",
+          "#=.#...#..=.#...#..#",
+          "#=.#.@.#.==.#.@.#==#",
+          "#=.##.##..=.##.##.=#",
+          "#==================#",
+          "#.......@.=.=......#",
+          "#.........=.=......#",
+          "#..#####..=.#####..#",
+          "#==================#",
+          "####################"
+        ],
+        "reading": {
+          "route": "One east-west market avenue on row 6, one north-south plaza avenue on column 10, a south lane on row 10, and short spurs that each terminate on a door.",
+          "focal": "The shop counter (5,4), the save waystone (14,4) and the village well (8,7). Nothing else is allowed to be a high-contrast accent.",
+          "mass": "Two two-storey blocks north of the avenue and two low storehouse runs south of it; the outer frame is the screen edge, not a building."
+        }
+      },
+      "layers": {
+        "ground": {
+          "family": "ground",
+          "fallback": "hash",
+          "note": "Spec 8.3. '0' is the quiet base. 1-3 are detail masks placed only where something causes them. 4-7 are single transition bands (4 north, 5 east, 6 south, 7 west) and 8-11 are the matching corners. Bands are placed only on the north and west faces of a building, because the kit lights structures from the north-west, so every band is a cast shadow rather than an outline.",
+          "legend": {
+            "-": "inherit (no authored ground; falls back to the shared variant hash)",
+            "0": "quiet base",
+            "1": "grass tuft detail",
+            "2": "wet paving detail",
+            "3": "trodden bare earth detail",
+            "4": "north transition band",
+            "7": "west transition band",
+            "b": "west+north transition corner"
+          },
+          "rows": [
+            "--------------------",
+            "-000000000000000000-",
+            "-00-----7000-----70-",
+            "-01-b44-7030-b44-71-",
+            "-00-700-7000-700-70-",
+            "-00--7--7000--7--70-",
+            "-004434420004434400-",
+            "-000300222003000000-",
+            "-010000020000000001-",
+            "-00-----7000-----70-",
+            "-004444400004444400-",
+            "--------------------"
+          ],
+          "detail_causes": {
+            "wet paving": "the four cells that ring the village well",
+            "trodden bare earth": "the five door and gate thresholds that carry traffic",
+            "grass tuft": "the four planted verges, each under an authored tree"
+          }
+        },
+        "structure": {
+          "family": "structure",
+          "fallback": "hash",
+          "note": "Spec 8.3 lower structure. The value is the same four-bit neighbour mask the shared autotile uses (1 north, 2 east, 4 south, 8 west; a set bit suppresses the highlight on that face), but it is chosen by hand so the buildings stop reading as stroked rectangles. Ridge rows suppress their south face so the roof merges down into the wall instead of drawing an outline, and the side walls suppress their inward face so the interior is not boxed off from the exterior. The outer frame is deliberately left to inherit.",
+          "rows": [
+            "--------------------",
+            "--------------------",
+            "---6eeec----6eeec---",
+            "---7---d----7---d---",
+            "---7---d----7---d---",
+            "---38-29----38-29---",
+            "--------------------",
+            "--------------------",
+            "--------------------",
+            "---2aaa8----2aaa8---",
+            "--------------------",
+            "--------------------"
+          ]
+        },
+        "overhead": {
+          "family": "overhead",
+          "fallback": "none",
+          "note": "Spec 8.4 layer 5. Roofs sit over the mass rows; the eaves, the bunting and the two door lintels sit over WALKABLE cells so they pass in front of the actor without touching collision. This is the reason the record path drops the '#'-only guard in game_environment_overhead_tile.",
+          "legend": {
+            "-": "no overhead piece",
+            "0": "thatched roof band",
+            "1": "shopfront eave (overhangs the avenue)",
+            "2": "market bunting (overhangs the crossroads)",
+            "3": "door lintel beam"
+          },
+          "rows": [
+            "--------------------",
+            "--------------------",
+            "---00000----00000---",
+            "--------------------",
+            "--------------------",
+            "--------------------",
+            "----111-2222-111----",
+            "--------------------",
+            "--------------------",
+            "----000------000----",
+            "-------3------3-----",
+            "--------------------"
+          ]
+        },
+        "decoration": {
+          "fallback": "none",
+          "note": "Spec 8.3 variant rule: decorative variants cluster near plausible causes. Every symbol below names its cause; there is no cell here that is not next to the thing that explains it.",
+          "legend": {
+            "-": {"tile": null, "cause": "none"},
+            "P": {"tile": 65, "cause": "verge planting, north end"},
+            "p": {"tile": 70, "cause": "verge planting, north end"},
+            "T": {"tile": 64, "cause": "verge planting, south end"},
+            "t": {"tile": 69, "cause": "verge planting, south end"},
+            "S": {"tile": 86, "cause": "shop counter behind the 'S' service tile"},
+            "V": {"tile": 85, "cause": "save waystone on the 'C' service tile"},
+            "c": {"tile": 66, "cause": "shopfront stock beside a door"},
+            "k": {"tile": 71, "cause": "market stock beside the anchor market"},
+            "b": {"tile": 76, "cause": "draw buckets beside the well"},
+            "W": {"tile": 67, "cause": "the village well itself"},
+            "f": {"tile": 68, "cause": "storehouse yard rail"},
+            "F": {"tile": 73, "cause": "storehouse yard rail"}
+          },
+          "rows": [
+            "--------------------",
+            "--------------------",
+            "--------------------",
+            "--P---------------p-",
+            "-----S--------V-----",
+            "--------------------",
+            "--------------------",
+            "---c---bW-----------",
+            "--T--------k-c----t-",
+            "--f-----f--F-----F--",
+            "--------------------",
+            "--------------------"
+          ]
+        }
+      },
+      "weather": {
+        "mode": "clear",
+        "fallback": "none",
+        "note": "Spec 16.2 lighting and weather. Lumen Village at crowned noon is clear; the only overlay left is hearth ember drift above the two chimneys. The shared hash fired on 24 of 240 cells including the roofs, which is what made the town look like it was raining indoors.",
+        "legend": {
+          "-": {"tile": null, "frames": 0, "cause": "clear"},
+          "e": {"tile": 116, "frames": 4, "cause": "hearth ember drift over a chimney"}
+        },
+        "rows": [
+          "--------------------",
+          "----ee--------ee----",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------",
+          "--------------------"
+        ]
+      },
+      "animated": [
+        {
+          "label": "shop and house doors",
+          "tile": 48,
+          "frames": 4,
+          "rate": 8,
+          "cells": [[1, 4], [13, 1], [17, 4], [4, 6], [7, 10]]
+        },
+        {
+          "label": "plaza boards and open stalls",
+          "tile": 52,
+          "frames": 4,
+          "rate": 8,
+          "cells": [[10, 2], [9, 4], [12, 8]]
+        },
+        {
+          "label": "village gates and the waystone alcove",
+          "tile": 56,
+          "frames": 4,
+          "rate": 8,
+          "cells": [[1, 1], [18, 6], [18, 10], [14, 10]]
+        },
+        {
+          "label": "well water",
+          "tile": 32,
+          "frames": 4,
+          "rate": 8,
+          "cells": [[8, 7]]
+        }
+      ],
+      "composition": {
+        "note": "Measured by tools/compile_field_maps.py from the blockout above, reported for review against the spec 8.2 guides. These are guides, not runtime assertions.",
+        "guides": {
+          "quiet_traversable_ground": "45-65%",
+          "mass": "20-35%",
+          "edge_detail_and_props": "8-18%",
+          "focal_accents": "under 5%",
+          "quiet_ground_variants": "60-75%"
+        },
+        "measured": {
+          "mass": 40.0,
+          "interior_mass": 15.0,
+          "ground": 31.2,
+          "route": 27.5,
+          "focal": 1.2,
+          "props": 17.9,
+          "quiet_ground": 63.9,
+          "animated_cells": 13
+        },
+        "reading": "Traversable ground plus route is 58.7% of the screen, inside the 45-65% guide. Reported mass is 40.0% because the outer frame is 60 of the 96 blocking cells; the mass a player actually reads as buildings is interior_mass at 15.0%, which sits below the 20-35% guide and is a real gap in this map rather than something this document can fix, since adding buildings would mean editing the campaign collision grid."
+      }
+    }
+  ]
+}

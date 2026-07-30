@@ -135,8 +135,12 @@ def verify(archive_path: Path) -> tuple[int, int]:
         ) as exc:
             fail(f"invalid packaged content contract: {exc}")
         if (
-            profile_report["requirements"] != 95
-            or profile_report["stable_ids"] != 1271
+            profile_report["requirements"] != 158
+            or tuple(
+                profile_report["presentation"][key]
+                for key in ("done", "partial", "missing")
+            ) != (0, 45, 18)
+            or profile_report["stable_ids"] != 1283
             or profile_report["save_version"] != 12
             or profile_report["save_bytes"] != 8192
         ):
@@ -158,7 +162,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
         if not isinstance(audio_manifest, dict) or audio_manifest.get("schema_version") != 1:
             fail("audio manifest schema mismatch")
         artifacts = audio_manifest.get("artifacts", [])
-        if not isinstance(artifacts, list) or len(artifacts) != 72:
+        if not isinstance(artifacts, list) or len(artifacts) != 73:
             fail("audio artifact list is invalid")
         if audio_manifest.get("music_generation") != {
             "composition": "original-kilix-fantasy",
@@ -296,7 +300,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             or game_locale.get("locale") != "en-US"
             or game_locale.get("glyphs") != "ascii-printable-32-126"
             or not isinstance(game_locale.get("strings"), dict)
-            or len(game_locale["strings"]) != 1997
+            or len(game_locale["strings"]) != 2009
             or not isinstance(game_locale.get("templates"), list)
             or len(game_locale["templates"]) != 4
             or any(

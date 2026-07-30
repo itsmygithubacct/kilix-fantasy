@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "8277ea98"
+EXPECTED_CRC = "eb28ed95"
 
 
 class SettingsTests(unittest.TestCase):
@@ -30,7 +30,8 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(
             first,
             "PASS settings game=kilix-fantasy settings=10 "
-            "persistence=v12 encounters=3 scale=4 cues=text-shapes "
+            "persistence=v12 presentation=4 encounters=3 scale=4 "
+            "cues=text-shapes "
             "flash=3 timing=active-wait-slow-pause audio=3x5 "
             f"hash={EXPECTED_CRC}\n",
         )

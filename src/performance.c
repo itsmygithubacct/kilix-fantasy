@@ -346,8 +346,7 @@ bool game_performance_selftest(
     loaded_resources = game_graphics_loaded_count(&graphics);
     measured.graphics_bytes = game_graphics_runtime_bytes(&graphics);
     if (loaded_resources !=
-            (size_t)GAME_GRAPHICS_RESOURCE_COUNT +
-            (size_t)game_cinematic_count() ||
+            (size_t)GAME_GRAPHICS_RESOURCE_COUNT ||
         measured.graphics_bytes == 0u ||
         measured.graphics_bytes >
             GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES ||

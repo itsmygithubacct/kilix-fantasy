@@ -1,4 +1,5 @@
 #include "input.h"
+#include "localization.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -602,6 +603,47 @@ static bool repeatable_action(game_input_action action)
            action == GAME_INPUT_COMMAND_NEXT;
 }
 
+static int large_text_dialogue_page_count(const game_state *game)
+{
+    char lines[8][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+    const char *body;
+    const char *speaker_name;
+    size_t line_count;
+    bool complete = false;
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        game->accessibility_mode != GAME_ACCESSIBILITY_LARGE_TEXT)
+        return 1;
+    body = game->message;
+    speaker_name = game_dialogue_speaker_name(game);
+    if (speaker_name) {
+        size_t name_length = strlen(speaker_name);
+        if (strncmp(body, speaker_name, name_length) == 0 &&
+            body[name_length] == ':') {
+            body += name_length + 1u;
+            while (*body == ' ') ++body;
+        }
+    }
+    line_count = game_localization_wrap(
+        body, 22u, 8u, lines, &complete);
+    if (!complete || line_count == 0u) return 1;
+    return (int)((line_count + 3u) / 4u);
+}
+
+static bool advance_large_text_dialogue_page(game_state *game)
+{
+    int page_count = large_text_dialogue_page_count(game);
+    if (!game || page_count <= 1) {
+        if (game) game->accessibility_page = 0;
+        return false;
+    }
+    if (game->accessibility_page + 1 < page_count) {
+        game->accessibility_page++;
+        return true;
+    }
+    game->accessibility_page = 0;
+    return false;
+}
+
 static int signature_for_direction(game_input_action action)
 {
     if (action == GAME_INPUT_UP) return 0;
@@ -641,6 +683,8 @@ static game_event apply_direction(game_state *game,
         return game_cycle_target(
             game, action == GAME_INPUT_LEFT ? -1 : 1);
     }
+    if (game->mode == GAME_MODE_MENU)
+        game->accessibility_page = 0;
     if (action == GAME_INPUT_UP) return game_move(game, 0, -1);
     if (action == GAME_INPUT_DOWN) return game_move(game, 0, 1);
     if (action == GAME_INPUT_LEFT) return game_move(game, -1, 0);
@@ -696,6 +740,9 @@ static game_event apply_confirm(game_state *game,
                                 const kittyin_action_event *event)
 {
     (void)event;
+    if (game->mode == GAME_MODE_DIALOGUE &&
+        advance_large_text_dialogue_page(game))
+        return GAME_EVENT_CONFIRM;
     if (game->mode == GAME_MODE_SHOP)
         return game_shop_confirm(game);
     if (game->mode == GAME_MODE_INVENTORY)
@@ -747,6 +794,8 @@ static game_input_outcome apply_system_menu(
         }
     } else if (action == GAME_INPUT_ACCESSIBILITY) {
         outcome.event = game_toggle_accessibility(game);
+    } else if (action == GAME_INPUT_DETAIL) {
+        outcome.event = game_open_help(game);
     } else if (action == GAME_INPUT_SAVE ||
                action == GAME_INPUT_LOAD ||
                action == GAME_INPUT_QUIT) {
@@ -756,6 +805,29 @@ static game_input_outcome apply_system_menu(
             action == GAME_INPUT_SAVE ? GAME_INPUT_REQUEST_SAVE :
             (action == GAME_INPUT_LOAD ? GAME_INPUT_REQUEST_LOAD :
              GAME_INPUT_REQUEST_QUIT);
+    }
+    return outcome;
+}
+
+static game_input_outcome apply_help_overlay(
+    game_state *game, game_input_action action)
+{
+    game_input_outcome outcome = {
+        GAME_EVENT_NONE, GAME_INPUT_REQUEST_NONE
+    };
+    if (game->accessibility_mode == GAME_ACCESSIBILITY_LARGE_TEXT &&
+        (action == GAME_INPUT_UP || action == GAME_INPUT_DOWN ||
+         action == GAME_INPUT_LEFT || action == GAME_INPUT_RIGHT)) {
+        game->accessibility_page =
+            (game->accessibility_page + 1) % 2;
+        outcome.event = GAME_EVENT_CONFIRM;
+    } else if (action == GAME_INPUT_CANCEL ||
+        action == GAME_INPUT_CONFIRM ||
+        action == GAME_INPUT_DETAIL ||
+        action == GAME_INPUT_MENU) {
+        outcome.event = game_close_help(game);
+    } else if (action == GAME_INPUT_ACCESSIBILITY) {
+        outcome.event = game_toggle_accessibility(game);
     }
     return outcome;
 }
@@ -906,6 +978,9 @@ game_input_outcome game_input_apply(game_state *game,
         GAME_INPUT_OVERLAY_SYSTEM)
         return apply_system_menu(game, action);
     if (game->input_system_open ==
+        GAME_INPUT_OVERLAY_HELP)
+        return apply_help_overlay(game, action);
+    if (game->input_system_open ==
         GAME_INPUT_OVERLAY_SAVE_BROWSER)
         return apply_save_browser(game, action);
     if (game->input_system_open ==
@@ -934,7 +1009,16 @@ game_input_outcome game_input_apply(game_state *game,
         outcome.event = apply_context(game);
     } else if (action == GAME_INPUT_COMMAND_PREVIOUS ||
                action == GAME_INPUT_COMMAND_NEXT) {
-        if (game->mode == GAME_MODE_ENCOUNTER)
+        if (game->mode == GAME_MODE_MENU &&
+            game->accessibility_mode ==
+                GAME_ACCESSIBILITY_LARGE_TEXT) {
+            game->accessibility_page +=
+                action == GAME_INPUT_COMMAND_PREVIOUS ? -1 : 1;
+            if (game->accessibility_page < 0)
+                game->accessibility_page = 3;
+            game->accessibility_page %= 4;
+            outcome.event = GAME_EVENT_CONFIRM;
+        } else if (game->mode == GAME_MODE_ENCOUNTER)
             outcome.event = game_select_input_command(
                 game, action == GAME_INPUT_COMMAND_PREVIOUS ? -1 : 1);
         else if (game->mode == GAME_MODE_WORLD)
@@ -952,6 +1036,8 @@ game_input_outcome game_input_apply(game_state *game,
             event->device == KITTYIN_DEVICE_GAMEPAD ?
             game_toggle_atb_mode(game) : game_open_chronicle(game);
     } else if (action == GAME_INPUT_PARTY) {
+        if (game->mode == GAME_MODE_MENU)
+            game->accessibility_page = 0;
         outcome.event =
             game->mode == GAME_MODE_ENCOUNTER &&
             event->device == KITTYIN_DEVICE_GAMEPAD ?
@@ -1154,6 +1240,17 @@ static bool input_action_walk(kittyin_device_kind device,
         game.input_system_open == 0)
         return fail_input_test(
             error, error_size, "system menu did not open");
+    action = test_action(GAME_INPUT_DETAIL, device);
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_HELP)
+        return fail_input_test(
+            error, error_size, "contextual Help was unreachable");
+    outcome = game_input_apply(&game, &action);
+    if (outcome.event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_SYSTEM)
+        return fail_input_test(
+            error, error_size, "contextual Help did not return to the menu");
     action = test_action(GAME_INPUT_DOWN, device);
     (void)game_input_apply(&game, &action);
     action = test_action(GAME_INPUT_CONFIRM, device);
@@ -2088,6 +2185,9 @@ bool game_settings_selftest(
     game_state disabled;
     game_state scale_game;
     game_state timing;
+    game_state large_dialogue;
+    game_state large_help;
+    game_state large_menu;
     game_audio audio;
     kittyin_action_event action;
     game_input_outcome outcome;
@@ -2104,6 +2204,7 @@ bool game_settings_selftest(
     uint32_t audio_vector;
     uint32_t audio_signature;
     uint32_t timing_tick;
+    uint32_t pagination_vector = 0u;
     int navigation_steps = 0;
     int adjustment_steps = 0;
     int index;
@@ -2147,12 +2248,16 @@ bool game_settings_selftest(
         }
         action = test_action(
             GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
-        if (game_input_apply(&game, &action).event !=
-                GAME_EVENT_CONFIRM)
-            return fail_input_test(
-                error, error_size,
-                "controller could not adjust a game setting");
-        adjustment_steps++;
+        for (repeat = 0;
+             repeat < (index == GAME_SETTING_PRESENTATION ? 3 : 1);
+             ++repeat) {
+            if (game_input_apply(&game, &action).event !=
+                    GAME_EVENT_CONFIRM)
+                return fail_input_test(
+                    error, error_size,
+                    "controller could not adjust a game setting");
+            adjustment_steps++;
+        }
     }
     for (index = GAME_SETTING_MUSIC_VOLUME;
          index <= GAME_SETTING_AMBIENCE_VOLUME; ++index) {
@@ -2178,7 +2283,7 @@ bool game_settings_selftest(
             adjustment_steps++;
         }
     }
-    if (game.accessibility_mode != 1 ||
+    if (game.accessibility_mode != GAME_ACCESSIBILITY_LARGE_TEXT ||
         game.presentation_settings != UINT16_C(0x6555) ||
         game.battle_speed != 3 ||
         game.message_speed != 3 ||
@@ -2190,9 +2295,15 @@ bool game_settings_selftest(
         game_setting_label(
             &game, index, labels[index], sizeof labels[index]);
     label_crc = kilixstate_crc32(labels, sizeof labels);
+    /* The declared matrix leaves the profile in large text, so the fitted
+     * canvas is the accessibility one; the centred origin is derived from it
+     * rather than restated, so a canvas move cannot silently pass here. */
     if (!game_fit_view(&game, 1280, 960, &view) ||
         view.scale != 1.0f ||
-        view.origin_x != 480 || view.origin_y != 360)
+        view.origin_x !=
+            (1280 - GAME_ACCESSIBILITY_LOGICAL_WIDTH) / 2 ||
+        view.origin_y !=
+            (960 - GAME_ACCESSIBILITY_LOGICAL_HEIGHT) / 2)
         return fail_input_test(
             error, error_size,
             "requested one-times viewport scale diverged");
@@ -2278,7 +2389,13 @@ bool game_settings_selftest(
                     error, error_size,
                     "viewport-scale settings did not close");
         }
-        if (!game_fit_view(&scale_game, 1280, 960, &view) ||
+        /* The matrix has to be exercised on a framebuffer that can actually
+         * express every choice, so it is derived from the canvas: at four
+         * times the logical canvas, auto fits 4x and the 1x/2x/3x requests
+         * each clamp to exactly what they asked for. */
+        if (!game_fit_view(
+                &scale_game, GAME_LOGICAL_WIDTH * 4,
+                GAME_LOGICAL_HEIGHT * 4, &view) ||
             view.scale != (float)(
                 index == GAME_DISPLAY_SCALE_AUTO ? 4 : index))
             return fail_input_test(
@@ -2397,6 +2514,80 @@ bool game_settings_selftest(
             error, error_size,
             "timing slowdown or pause assist diverged");
 
+    game_init(&large_dialogue);
+    large_dialogue.accessibility_mode =
+        GAME_ACCESSIBILITY_LARGE_TEXT;
+    large_dialogue.mode = GAME_MODE_DIALOGUE;
+    large_dialogue.dialogue_event = -1;
+    (void)snprintf(
+        large_dialogue.message, sizeof large_dialogue.message,
+        "Large text keeps every word on focused pages before a "
+        "confirmation can advance the underlying story state.");
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&large_dialogue, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        large_dialogue.mode != GAME_MODE_DIALOGUE ||
+        large_dialogue.accessibility_page != 1)
+        return fail_input_test(
+            error, error_size,
+            "large-text dialogue did not stop at its second page");
+    if (game_input_apply(&large_dialogue, &action).event !=
+            GAME_EVENT_NONE ||
+        large_dialogue.mode != GAME_MODE_WORLD ||
+        large_dialogue.accessibility_page != 0)
+        return fail_input_test(
+            error, error_size,
+            "large-text dialogue did not converge after its final page");
+    pagination_vector |= UINT32_C(1);
+
+    game_init(&large_help);
+    large_help.accessibility_mode = GAME_ACCESSIBILITY_LARGE_TEXT;
+    if (game_open_system_menu(&large_help) != GAME_EVENT_MENU ||
+        game_open_help(&large_help) != GAME_EVENT_MENU)
+        return fail_input_test(
+            error, error_size,
+            "large-text Help fixture did not open");
+    action = test_action(
+        GAME_INPUT_RIGHT, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&large_help, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        large_help.accessibility_page != 1)
+        return fail_input_test(
+            error, error_size,
+            "large-text Help page navigation was unreachable");
+    action = test_action(
+        GAME_INPUT_CONFIRM, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&large_help, &action).event !=
+            GAME_EVENT_MENU ||
+        large_help.input_system_open != GAME_INPUT_OVERLAY_SYSTEM ||
+        large_help.accessibility_page != 0)
+        return fail_input_test(
+            error, error_size,
+            "large-text Help did not return to System");
+    pagination_vector |= UINT32_C(2);
+
+    game_init(&large_menu);
+    large_menu.accessibility_mode = GAME_ACCESSIBILITY_LARGE_TEXT;
+    large_menu.mode = GAME_MODE_MENU;
+    action = test_action(
+        GAME_INPUT_COMMAND_NEXT, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&large_menu, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        large_menu.accessibility_page != 1)
+        return fail_input_test(
+            error, error_size,
+            "large-text party detail pagination was unreachable");
+    action = test_action(
+        GAME_INPUT_DOWN, KITTYIN_DEVICE_GAMEPAD);
+    if (game_input_apply(&large_menu, &action).event !=
+            GAME_EVENT_CONFIRM ||
+        large_menu.accessibility_page != 0)
+        return fail_input_test(
+            error, error_size,
+            "large-text detail page did not reset with selection");
+    pagination_vector |= UINT32_C(4);
+
     settings_report_u32(
         report, &report_offset, UINT32_C(0x53455431));
     settings_report_u32(
@@ -2442,7 +2633,9 @@ bool game_settings_selftest(
         report, &report_offset,
         UINT32_C(3) << 16u |
         ((uint32_t)GAME_SETTING_AUDIO_LEVEL_MAX + UINT32_C(1)));
-    settings_report_u32(report, &report_offset, UINT32_C(15));
+    settings_report_u32(
+        report, &report_offset,
+        UINT32_C(15) | pagination_vector << 8u);
     settings_report_u32(
         report, &report_offset,
         (uint32_t)game.prompt_device);

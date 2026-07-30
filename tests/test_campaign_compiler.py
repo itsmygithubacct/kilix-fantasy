@@ -51,7 +51,7 @@ class CampaignCompilerTests(unittest.TestCase):
     def test_schema_and_catalog_order_are_frozen(self) -> None:
         campaign = deepcopy(self.campaign)
         campaign["schema_version"] = 10
-        self.rejected(campaign, "schema_version must be 14")
+        self.rejected(campaign, "schema_version must be 15")
         campaign = deepcopy(self.campaign)
         campaign["spells"][6], campaign["spells"][7] = (
             campaign["spells"][7],
@@ -82,6 +82,60 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["field_guide"]["tutorials"][5]["flag"] = "story.unknown"
         self.rejected(campaign, "tutorial 5 values are invalid")
+
+    def test_supporting_cast_and_dialogue_bindings_are_strict(self) -> None:
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][0], campaign["speakers"][1] = (
+            campaign["speakers"][1],
+            campaign["speakers"][0],
+        )
+        self.rejected(campaign, "12-identity supporting-cast order")
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][1]["name"] = campaign["speakers"][0]["name"]
+        self.rejected(campaign, "identity or native binding")
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][0]["sprite"] = 57
+        self.rejected(campaign, "identity or native binding")
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][0]["portrait"] = 16
+        self.rejected(campaign, "identity or native binding")
+        campaign = deepcopy(self.campaign)
+        event = next(
+            entry for entry in campaign["events"]
+            if "speakers" in entry
+        )
+        event["speakers"][0] = "speaker.unknown"
+        self.rejected(campaign, "speaker bindings are invalid")
+        campaign = deepcopy(self.campaign)
+        event = next(
+            entry for entry in campaign["events"]
+            if "expressions" in entry
+        )
+        event["expressions"][0] = 4
+        self.rejected(campaign, "speaker bindings are invalid")
+        campaign = deepcopy(self.campaign)
+        for event in campaign["events"]:
+            if event.get("speakers"):
+                for index, speaker in enumerate(event["speakers"]):
+                    if speaker == "speaker.keeper-sen":
+                        event["speakers"][index] = None
+                        event["expressions"][index] = 0
+        self.rejected(
+            campaign,
+            "every supporting-cast speaker needs an authored event binding",
+        )
+
+    def test_generated_header_contains_supporting_cast_catalog(self) -> None:
+        cinematic_ids = COMPILER.load_cinematic_ids(
+            ROOT / "assets" / "graphics" / "cinematics" / "index.json"
+        )
+        loaded = COMPILER.load_campaign(self.source, cinematic_ids)
+        header = COMPILER.render_header(loaded, self.source)
+        self.assertIn("#define FANTASY_SPEAKER_COUNT 12", header)
+        self.assertIn("FANTASY_SPEAKERS[FANTASY_SPEAKER_COUNT]", header)
+        self.assertIn('"speaker.keeper-sen", "Keeper Sen"', header)
+        self.assertIn('"speaker.kilnmaster-hesh", "Kilnmaster Hesh"', header)
+        self.assertIn("{0, -1, -1}, {0, 0, 0}", header)
 
     def test_dungeon_interactions_and_template_bindings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -177,7 +231,7 @@ class CampaignCompilerTests(unittest.TestCase):
 
     def test_encounter_templates_and_sprite_mappings_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)
-        campaign["enemies"][0]["sprite"] = 9
+        campaign["enemies"][0]["sprite"] = 100
         self.rejected(campaign, "enemy 0 sprite is invalid")
         campaign = deepcopy(self.campaign)
         campaign["encounter_templates"][0]["roles"]["hazard"] = 45
@@ -687,6 +741,9 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["roster"][12]["initial_condition"] = "ready"
         self.rejected(campaign, "guest lifecycle")
+        campaign = deepcopy(self.campaign)
+        campaign["roster"][4]["sprite"] = 0
+        self.rejected(campaign, "one native identity per member")
 
     def test_alternate_form_override_is_validated(self) -> None:
         campaign = deepcopy(self.campaign)
@@ -701,6 +758,9 @@ class CampaignCompilerTests(unittest.TestCase):
         campaign = deepcopy(self.campaign)
         campaign["forms"][0]["duration"] = 0
         self.rejected(campaign, "field duration")
+        campaign = deepcopy(self.campaign)
+        campaign["forms"][0]["sprite"] = 1
+        self.rejected(campaign, "Stormwritten sprite identity")
 
     def test_endgame_branch_form_and_reserve_contracts_are_strict(self) -> None:
         campaign = deepcopy(self.campaign)

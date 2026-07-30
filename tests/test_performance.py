@@ -8,7 +8,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
-EXPECTED_CRC = "83abadbb"
+# CAST-1: the party battle sheet moved from 24x24 to the spec 9.4
+# 24x32 cell, which adds 288x128x4 = 147456 bytes of decoded atlas
+# (34231296 -> 34378752) and repaints every party actor.
+EXPECTED_CRC = "9228b187"
 
 
 class PerformanceRuntimeTests(unittest.TestCase):
@@ -25,7 +28,7 @@ class PerformanceRuntimeTests(unittest.TestCase):
             result.stdout,
             "PASS performance game=kilix-fantasy actors=7 effects=64 "
             "rates=15/30/60/120 ticks=60 frames=225 scenes=14 "
-            "low=320x240 graphics=46869312/52428800 budgets=pass "
+            "low=480x270 graphics=34378752/52428800 budgets=pass "
             f"hash={EXPECTED_CRC}\n",
         )
 

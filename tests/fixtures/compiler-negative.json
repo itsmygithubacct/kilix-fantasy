@@ -10,6 +10,7 @@
     "equipment",
     "summons",
     "roster",
+    "speakers",
     "forms",
     "world-states",
     "vehicles",
@@ -44,6 +45,12 @@
     "roster-gear",
     "roster-summon",
     "roster-command",
+    "speaker-zone",
+    "speaker-sprite",
+    "speaker-portrait",
+    "event-speaker",
+    "event-expression",
+    "speaker-coverage",
     "form-roster",
     "form-command",
     "vehicle-world",
@@ -210,6 +217,14 @@
       "path": ["roster", 0, "name"],
       "value": "",
       "error": "roster member 0 identity is invalid"
+    },
+    {
+      "id": "negative.record.speakers",
+      "document": "campaign",
+      "coverage": "record:speakers",
+      "path": ["speakers", 0, "name"],
+      "value": "",
+      "error": "speaker 0 identity or native binding is invalid"
     },
     {
       "id": "negative.record.forms",
@@ -434,6 +449,54 @@
       "path": ["roster", 0, "commands", 0],
       "value": "command.unknown",
       "error": "roster member 0 traits or eligibility are invalid"
+    },
+    {
+      "id": "negative.relation.speaker-zone",
+      "document": "campaign",
+      "coverage": "relation:speaker-zone",
+      "path": ["speakers", 0, "region"],
+      "value": "unknown-zone",
+      "error": "speaker 0 identity or native binding is invalid"
+    },
+    {
+      "id": "negative.relation.speaker-sprite",
+      "document": "campaign",
+      "coverage": "relation:speaker-sprite",
+      "path": ["speakers", 0, "sprite"],
+      "value": 0,
+      "error": "speaker 0 identity or native binding is invalid"
+    },
+    {
+      "id": "negative.relation.speaker-portrait",
+      "document": "campaign",
+      "coverage": "relation:speaker-portrait",
+      "path": ["speakers", 0, "portrait"],
+      "value": 0,
+      "error": "speaker 0 identity or native binding is invalid"
+    },
+    {
+      "id": "negative.relation.event-speaker",
+      "document": "campaign",
+      "coverage": "relation:event-speaker",
+      "path": ["events", 4, "speakers", 0],
+      "value": "speaker.unknown",
+      "error": "event 4 speaker bindings are invalid"
+    },
+    {
+      "id": "negative.relation.event-expression",
+      "document": "campaign",
+      "coverage": "relation:event-expression",
+      "path": ["events", 225, "expressions", 0],
+      "value": 4,
+      "error": "event 225 speaker bindings are invalid"
+    },
+    {
+      "id": "negative.relation.speaker-coverage",
+      "document": "campaign",
+      "coverage": "relation:speaker-coverage",
+      "path": ["events", 4, "speakers", 0],
+      "value": null,
+      "error": "every supporting-cast speaker needs an authored event binding"
     },
     {
       "id": "negative.relation.form-roster",
@@ -1040,7 +1103,7 @@
       "document": "campaign",
       "coverage": "relation:enemy-sprite",
       "path": ["enemies", 0, "sprite"],
-      "value": 9,
+      "value": 100,
       "error": "enemy 0 sprite is invalid"
     },
     {

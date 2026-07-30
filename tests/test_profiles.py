@@ -49,7 +49,7 @@ class ProfileContractTests(unittest.TestCase):
 
     def test_checked_in_contracts_match_runtime_and_campaign(self) -> None:
         report = self.validate()
-        self.assertEqual(report["requirements"], 95)
+        self.assertEqual(report["requirements"], 158)
         self.assertEqual(
             tuple(report["primary"][key]
                   for key in ("done", "partial", "missing")),
@@ -60,10 +60,16 @@ class ProfileContractTests(unittest.TestCase):
                   for key in ("done", "partial", "missing")),
             (0, 3, 9),
         )
-        self.assertEqual(report["stable_ids"], 1271)
+        self.assertEqual(
+            tuple(report["presentation"][key]
+                  for key in ("done", "partial", "missing")),
+            (0, 45, 18),
+        )
+        self.assertEqual(self.profiles["contract_version"], 4)
+        self.assertEqual(report["stable_ids"], 1283)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 37)
+        self.assertEqual(report["contract_version"], 40)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -82,12 +88,48 @@ class ProfileContractTests(unittest.TestCase):
         profiles["claims"]["primary"] = "complete"
         with self.assertRaisesRegex(VALIDATOR.ContractError, "must be in-development"):
             self.validate(profiles=profiles)
+        profiles = deepcopy(self.profiles)
+        profiles["claims"]["presentation"] = "complete"
+        with self.assertRaisesRegex(VALIDATOR.ContractError, "must be in-development"):
+            self.validate(profiles=profiles)
 
     def test_evidence_paths_must_be_safe_and_present(self) -> None:
         profiles = deepcopy(self.profiles)
         profiles["requirements"][0]["evidence"] = ["../private-note.md"]
         with self.assertRaisesRegex(VALIDATOR.ContractError, "unsafe or absent"):
             self.validate(profiles=profiles)
+
+    def test_presentation_done_requires_human_review_evidence(self) -> None:
+        profiles = deepcopy(self.profiles)
+        entry = next(
+            requirement
+            for requirement in profiles["requirements"]
+            if requirement["id"].startswith("KF-SNES-")
+        )
+        entry["status"] = "done"
+        entry["evidence"] = ["tools/validate_native_graphics.py"]
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "without human-review evidence"
+        ):
+            self.validate(profiles=profiles)
+        entry["evidence"].append("review:in-context-scene-review")
+        self.validate(profiles=profiles)
+
+    def test_presentation_approval_registry_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        del rules["presentation"]["approval_registry"]
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "presentation contract"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["presentation"]["approval_registry"][
+            "default_profile_records"
+        ] = 0
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "approval registry differs"
+        ):
+            self.validate(rules=rules)
 
     def test_active_and_wait_pause_semantics_are_frozen(self) -> None:
         rules = deepcopy(self.rules)
@@ -138,6 +180,26 @@ class ProfileContractTests(unittest.TestCase):
             VALIDATOR.ContractError, "production soak"
         ):
             self.validate(rules=rules)
+
+    def test_npc_presentation_contract_is_frozen(self) -> None:
+        rules = deepcopy(self.rules)
+        rules["npc_presentation"]["reusable_rows"]["civilian"] -= 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "NPC presentation breadth"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
+        rules["npc_presentation"]["portrait_expressions"].reverse()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "NPC presentation breadth"
+        ):
+            self.validate(rules=rules)
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][0]["sprite"] += 1
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "campaign supporting cast"
+        ):
+            self.validate(campaign=campaign)
 
     def test_battle_settings_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)
@@ -481,7 +543,7 @@ class ProfileContractTests(unittest.TestCase):
         ):
             self.validate(campaign=campaign)
         campaign = deepcopy(self.campaign)
-        campaign["enemies"][-1]["sprite"] = 9
+        campaign["enemies"][-1]["sprite"] = 100
         with self.assertRaisesRegex(
             VALIDATOR.ContractError,
             "packaged-atlas mappings",
@@ -749,6 +811,16 @@ class ProfileContractTests(unittest.TestCase):
         with self.assertRaisesRegex(
             VALIDATOR.ContractError,
             "stable roster IDs|character story identity",
+        ):
+            self.validate(campaign=campaign)
+        campaign = deepcopy(self.campaign)
+        campaign["speakers"][0], campaign["speakers"][1] = (
+            campaign["speakers"][1],
+            campaign["speakers"][0],
+        )
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError,
+            "stable speaker IDs|campaign supporting cast",
         ):
             self.validate(campaign=campaign)
         campaign = deepcopy(self.campaign)
