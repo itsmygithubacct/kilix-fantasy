@@ -10,16 +10,16 @@
     "encoding": "signed PCM WAV"
   },
   "seed_scheme": "stable-v2",
-  "source_audio": "optional CC0 physical layers from provider-local excerpts and approved recordings reused by logical path",
+  "source_audio": "optional CC0 equipment, body-impact, creature, item, and mechanism recordings reused by logical path",
   "source_licensing": "CC0 1.0",
   "source_provenance": "generators/rpg_sound_generator/sources/provenance.json",
-  "synthesis": "deterministic procedural RPG gestures with an optional Foley mix",
+  "synthesis": "deterministic RPG identity gestures plus optional physically modelled sword movement and recording-backed Foley",
   "pack": "core",
   "provenance": {
-    "source_audio": "optional CC0 physical layers from provider-local excerpts and approved recordings reused by logical path",
+    "source_audio": "optional CC0 equipment, body-impact, creature, item, and mechanism recordings reused by logical path",
     "source_licensing": "CC0 1.0",
     "source_provenance": "generators/rpg_sound_generator/sources/provenance.json",
-    "synthesis": "deterministic procedural RPG gestures with an optional Foley mix"
+    "synthesis": "deterministic RPG identity gestures plus optional physically modelled sword movement and recording-backed Foley"
   },
   "artifacts": [
     {
@@ -31,9 +31,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.48,
       "peak_dbfs": -5.0,
       "rms_dbfs": -15.33,
@@ -49,9 +50,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.42,
       "peak_dbfs": -6.0,
       "rms_dbfs": -16.74,
@@ -67,9 +69,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.38,
       "peak_dbfs": -4.0,
       "rms_dbfs": -9.82,
@@ -85,15 +88,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "wood_noise_generator/sources/rubberduck_wood_hit_04.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.42,
       "peak_dbfs": -4.0,
-      "rms_dbfs": -15.946,
-      "sha256": "7722babf1a98ff25f960e5e7166241b1900717f448ef048cdbfbbbb08f8321ac",
+      "rms_dbfs": -16.098,
+      "sha256": "a7db5630b8a08622ca73774e8785e3c824f9c38555de836665487165d828fae0",
       "loop": false
     },
     {
@@ -105,15 +109,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "creature_foley_generator/sources/artisticdude_armor_light.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.52,
       "peak_dbfs": -3.5,
-      "rms_dbfs": -12.446,
-      "sha256": "f34f022e5bf99d926c5d662d09417367afd6ca851818891e17150a54b404c5b8",
+      "rms_dbfs": -12.457,
+      "sha256": "e8d831677357331d2ec6cc424faceb205b8288c671fe63f25a77693f494c8019",
       "loop": false
     },
     {
@@ -125,15 +130,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "rpg_sound_generator/sources/dvdfu_coin_bag_03.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.44,
       "peak_dbfs": -4.0,
-      "rms_dbfs": -12.592,
-      "sha256": "8c92914cda7d97c844270d8f33fb1b81a0bddbb164da8e25df60bdada5470d41",
+      "rms_dbfs": -12.58,
+      "sha256": "fc82ea2b108a3f9a1a482e7d7cb584f92e721d75edf1a7ef4fd26a9e47d48a2c",
       "loop": false
     },
     {
@@ -145,15 +151,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "rpg_sound_generator/sources/dvdfu_coin_bag_01.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.62,
       "peak_dbfs": -4.5,
-      "rms_dbfs": -13.645,
-      "sha256": "a943e75ccf5547f2705362f7d8d67e73f1633c50938d1f47f081ecb73f403a72",
+      "rms_dbfs": -13.641,
+      "sha256": "b004efb4f11cd4afb433c71480fe39a1e6abe1375c1befbfa9e9acbda4fdaa43",
       "loop": false
     },
     {
@@ -165,16 +172,17 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "rpg_sound_generator/sources/mfearnley_cork_pop_01.wav",
         "rpg_sound_generator/sources/andersholm_gulp.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -5.0,
-      "rms_dbfs": -18.09,
-      "sha256": "353ae0aba36ca007f27aeedbd10134d89e0f2570c8de401407f1abd9ff9c7911",
+      "rms_dbfs": -17.934,
+      "sha256": "ccd6390d62e49c9104d00e825b5d4ec26fef1bb3fc70eed8363eba3d71fd0667",
       "loop": false
     },
     {
@@ -186,15 +194,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "rpg_sound_generator/sources/frisbee_wooden_chest_open.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 1.18,
       "peak_dbfs": -3.5,
-      "rms_dbfs": -13.289,
-      "sha256": "a282cde783fc99f43fd2b15fbed1271a76737edd218e7fcb6ffe23a44789c0ef",
+      "rms_dbfs": -13.28,
+      "sha256": "0d5c4bf42123246046ec8a6f19c75eb46c829f1eca1bd56b9c02e2968e43d19f",
       "loop": false
     },
     {
@@ -206,15 +215,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [
         "door_sound_generator/sources/laleksic_lock.wav"
       ],
+      "procedural_sources": [],
       "duration_seconds": 0.58,
       "peak_dbfs": -5.0,
-      "rms_dbfs": -17.998,
-      "sha256": "d1a87e94f6e35a25280b47b7f7b6c49d00bb3bf814f65d09527c363559117607",
+      "rms_dbfs": -17.973,
+      "sha256": "e1768f754ef4e4816dd2ac1123561d0e3ace38283edbb72c1574c613e99ad5bf",
       "loop": false
     },
     {
@@ -226,9 +236,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.34,
       "peak_dbfs": -6.0,
       "rms_dbfs": -12.482,
@@ -244,9 +255,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.009,
@@ -262,9 +274,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.22,
       "peak_dbfs": -3.5,
       "rms_dbfs": -12.359,
@@ -280,9 +293,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.36,
       "peak_dbfs": -2.5,
       "rms_dbfs": -10.679,
@@ -298,9 +312,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.36,
       "peak_dbfs": -7.0,
       "rms_dbfs": -21.532,
@@ -316,9 +331,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.04,
       "peak_dbfs": -4.0,
       "rms_dbfs": -12.797,
@@ -334,9 +350,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -2.5,
       "rms_dbfs": -12.595,
@@ -352,9 +369,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.94,
       "peak_dbfs": -6.0,
       "rms_dbfs": -15.689,
@@ -370,9 +388,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.34,
       "peak_dbfs": -8.0,
       "rms_dbfs": -18.099,
@@ -388,9 +407,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.1,
       "peak_dbfs": -11.0,
       "rms_dbfs": -20.597,
@@ -406,9 +426,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.24,
       "peak_dbfs": -7.0,
       "rms_dbfs": -16.619,
@@ -424,9 +445,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.24,
       "peak_dbfs": -8.0,
       "rms_dbfs": -17.11,
@@ -442,9 +464,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.34,
       "peak_dbfs": -5.0,
       "rms_dbfs": -14.918,
@@ -460,9 +483,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.09,
       "peak_dbfs": -12.0,
       "rms_dbfs": -22.238,
@@ -478,9 +502,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -2.5,
       "rms_dbfs": -15.502,
@@ -496,9 +521,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.3,
       "peak_dbfs": -7.0,
       "rms_dbfs": -17.108,
@@ -514,13 +540,18 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.3,
+      "sources": [
+        "creature_foley_generator/sources/artisticdude_armor_light.wav"
+      ],
+      "procedural_sources": [
+        "generator:combat_generators/swing"
+      ],
+      "duration_seconds": 0.42,
       "peak_dbfs": -4.0,
-      "rms_dbfs": -16.017,
-      "sha256": "5137f6cea12a1dee03d2d71df1543c3df099ea46af79505d30ca220e899dcc2f",
+      "rms_dbfs": -17.059,
+      "sha256": "a34d736d3b6befd5713e22d0c934f024b3a5f96c3bab372927a1aa8d44b7cedd",
       "loop": false
     },
     {
@@ -532,13 +563,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "unarmed_foley_generator/sources/independent_nu_hit_34.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.4,
       "peak_dbfs": -2.0,
-      "rms_dbfs": -16.827,
-      "sha256": "5351e4ef79211d6f813bd83196181947aa6d0d6915b842ec923dece2a5b81a18",
+      "rms_dbfs": -19.577,
+      "sha256": "d9df8ecd65737f48f08a8dde6407d0d8cfaa5ec0312c58fae1e11a9517f89f6e",
       "loop": false
     },
     {
@@ -550,13 +584,18 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
-      "duration_seconds": 0.38,
+      "sources": [
+        "creature_foley_generator/sources/artisticdude_cloth.wav"
+      ],
+      "procedural_sources": [
+        "generator:combat_generators/swing"
+      ],
+      "duration_seconds": 0.42,
       "peak_dbfs": -5.0,
-      "rms_dbfs": -16.442,
-      "sha256": "7b505cc148236ba2f836bb625804384681c4fb33414d7ba7484ce8ab1a00c771",
+      "rms_dbfs": -17.322,
+      "sha256": "5becd02ed1927f6e492ba31d5d22d10278d5595a713aa0581c45a3882f35650b",
       "loop": false
     },
     {
@@ -568,13 +607,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "unarmed_foley_generator/sources/independent_nu_hit_20.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.68,
       "peak_dbfs": -1.0,
-      "rms_dbfs": -17.738,
-      "sha256": "b6a05bbf97c67aa854fe3d48ab944f7ed39450e7cec63e517a7764e56bdff160",
+      "rms_dbfs": -18.74,
+      "sha256": "75ec0a31943c4a6268ea224287cc7f19c86c7229604bbd6376a37e49e1d01038",
       "loop": false
     },
     {
@@ -586,13 +628,37 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "unarmed_foley_generator/sources/independent_nu_hit_08.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.42,
       "peak_dbfs": -2.5,
-      "rms_dbfs": -17.216,
-      "sha256": "ca386c78317c2c890b4f1b03acdad20ba59819fe89f6022f9fb3c2bcf32964eb",
+      "rms_dbfs": -18.817,
+      "sha256": "8a83cd993d29a98b0c677c1ddf18dbf2102e49e2cdf70f2f1fdee8135ab7dc83",
+      "loop": false
+    },
+    {
+      "file": "battle/enemy_attack.wav",
+      "cue": "enemy_attack",
+      "group": "battle",
+      "seed": 8575732548633811666,
+      "variation": 1,
+      "options": {
+        "theme": "fantasy",
+        "intensity": 0.85,
+        "foley_mix": 0.92
+      },
+      "sources": [
+        "creature_foley_generator/sources/rubberduck_creature_attack_03.wav"
+      ],
+      "procedural_sources": [],
+      "duration_seconds": 0.6,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -24.579,
+      "sha256": "7358028b26f011b93b67ed39265de8a49b20cb7ece4a1a5f53288bd230f38104",
       "loop": false
     },
     {
@@ -604,13 +670,16 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
-      "sources": [],
+      "sources": [
+        "creature_foley_generator/sources/rubberduck_creature_die_02.wav"
+      ],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -3.0,
-      "rms_dbfs": -12.148,
-      "sha256": "8ad35933e60de5b4f45bd1e3e419527a5e3dc8d24d00c287f0177fa38e10ae4d",
+      "rms_dbfs": -20.029,
+      "sha256": "4e1a8fc9b5038006085cf060c05cd0a628e6bd7daf2f55ea63cf0bebe03cfaeb",
       "loop": false
     },
     {
@@ -622,9 +691,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.48,
       "peak_dbfs": -6.0,
       "rms_dbfs": -14.796,
@@ -640,9 +710,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.5,
       "peak_dbfs": -2.0,
       "rms_dbfs": -17.968,
@@ -658,9 +729,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.42,
       "peak_dbfs": -6.0,
       "rms_dbfs": -16.799,
@@ -676,9 +748,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.7,
       "peak_dbfs": -4.0,
       "rms_dbfs": -13.285,
@@ -694,9 +767,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.58,
       "peak_dbfs": -3.5,
       "rms_dbfs": -13.2,
@@ -712,9 +786,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.18,
       "peak_dbfs": -2.0,
       "rms_dbfs": -13.277,
@@ -730,9 +805,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.16,
       "peak_dbfs": -2.0,
       "rms_dbfs": -13.121,
@@ -748,9 +824,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -3.0,
       "rms_dbfs": -14.882,
@@ -766,9 +843,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.84,
       "peak_dbfs": -1.5,
       "rms_dbfs": -13.573,
@@ -784,9 +862,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.88,
       "peak_dbfs": -2.0,
       "rms_dbfs": -15.274,
@@ -802,9 +881,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.72,
       "peak_dbfs": -1.0,
       "rms_dbfs": -13.376,
@@ -820,9 +900,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -2.5,
       "rms_dbfs": -15.235,
@@ -838,9 +919,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.76,
       "peak_dbfs": -2.0,
       "rms_dbfs": -13.274,
@@ -856,9 +938,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.94,
       "peak_dbfs": -1.0,
       "rms_dbfs": -14.217,
@@ -874,9 +957,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -2.5,
       "rms_dbfs": -14.412,
@@ -892,9 +976,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.98,
       "peak_dbfs": -2.0,
       "rms_dbfs": -13.476,
@@ -910,9 +995,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.88,
       "peak_dbfs": -4.5,
       "rms_dbfs": -14.155,
@@ -928,9 +1014,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.08,
       "peak_dbfs": -3.0,
       "rms_dbfs": -13.924,
@@ -946,9 +1033,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.76,
       "peak_dbfs": -4.0,
       "rms_dbfs": -13.387,
@@ -964,9 +1052,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.78,
       "peak_dbfs": -3.0,
       "rms_dbfs": -12.343,
@@ -982,9 +1071,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.82,
       "peak_dbfs": -3.5,
       "rms_dbfs": -14.976,
@@ -1000,9 +1090,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.12,
       "peak_dbfs": -2.0,
       "rms_dbfs": -16.198,
@@ -1018,9 +1109,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.22,
       "peak_dbfs": -1.5,
       "rms_dbfs": -15.755,
@@ -1036,9 +1128,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.06,
       "peak_dbfs": -0.8,
       "rms_dbfs": -19.907,
@@ -1054,9 +1147,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.12,
       "peak_dbfs": -3.0,
       "rms_dbfs": -14.144,
@@ -1072,9 +1166,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.54,
       "peak_dbfs": -7.0,
       "rms_dbfs": -18.292,
@@ -1090,9 +1185,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.32,
       "peak_dbfs": -6.0,
       "rms_dbfs": -16.999,
@@ -1108,9 +1204,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.94,
       "peak_dbfs": -3.5,
       "rms_dbfs": -13.631,
@@ -1126,9 +1223,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.74,
       "peak_dbfs": -5.0,
       "rms_dbfs": -17.245,
@@ -1144,9 +1242,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.88,
       "peak_dbfs": -7.0,
       "rms_dbfs": -18.963,
@@ -1162,9 +1261,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 0.92,
       "peak_dbfs": -4.5,
       "rms_dbfs": -16.765,
@@ -1180,9 +1280,10 @@
       "options": {
         "theme": "fantasy",
         "intensity": 0.85,
-        "foley_mix": 0.35
+        "foley_mix": 0.92
       },
       "sources": [],
+      "procedural_sources": [],
       "duration_seconds": 1.08,
       "peak_dbfs": -2.5,
       "rms_dbfs": -16.681,

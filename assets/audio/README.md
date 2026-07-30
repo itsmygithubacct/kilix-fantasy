@@ -4,7 +4,7 @@ Production cues are generated with the workspace `python_sound_generator`
 checkout. Run `make audio` to render the RPG `core` pack in the `fantasy`
 theme and then build the game's eight original music arrangements.
 `AUDIO_FOLEY_MIX` defaults to `0.35`; any recording-backed layer is limited
-to the generator's approved CC0/public-domain source catalog. The music uses
+to the generator's license-cleared CC0/public-domain source catalog. The music uses
 only project-authored note data and procedural triangle, pulse, and sine
 synthesis.
 
