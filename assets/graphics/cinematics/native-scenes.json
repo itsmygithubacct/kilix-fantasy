@@ -1,0 +1,3008 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "profile": "snes-native",
+  "canvas": {
+    "width": 256,
+    "height": 224,
+    "stage_height": 152,
+    "fps": 60,
+    "dialogue_safe_bottom": 72
+  },
+  "scaling": "nearest-neighbor-integer-only",
+  "palette_budget": 256,
+  "scenes": [
+    {
+      "id": "cin.crown-unbound",
+      "order": 1,
+      "composition_source_sha256": "ccb1064078f6f507f4e353edd8a72bf7894c25128031eb4e0c68a55349b2abe6",
+      "backdrop": "crown-crater",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": 0
+        },
+        {
+          "frame": 60,
+          "value": 1
+        },
+        {
+          "frame": 119,
+          "value": 0
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 1
+        },
+        {
+          "frame": 60,
+          "value": -1
+        },
+        {
+          "frame": 119,
+          "value": 1
+        }
+      ],
+      "tint_color": "#160d32",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 18
+        },
+        {
+          "frame": 60,
+          "value": 8
+        },
+        {
+          "frame": 119,
+          "value": 14
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 18,
+          "y": 141,
+          "x2": 238,
+          "y2": 141,
+          "width": 2,
+          "color": "#211a2d",
+          "alpha": 230
+        },
+        {
+          "kind": "ellipse",
+          "x": 82,
+          "y": 111,
+          "width": 25,
+          "height": 7,
+          "color": "#342341",
+          "alpha": 150,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 105,
+          "width": 27,
+          "height": 8,
+          "color": "#342341",
+          "alpha": 150,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 174,
+          "y": 111,
+          "width": 25,
+          "height": 7,
+          "color": "#342341",
+          "alpha": 150,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "enemy",
+          "column": 2,
+          "row": 6,
+          "x": 82,
+          "y": 111,
+          "alpha": 235,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "enemy",
+          "column": 2,
+          "row": 7,
+          "x": 128,
+          "y": 105,
+          "alpha": 235,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "enemy",
+          "column": 2,
+          "row": 8,
+          "x": 174,
+          "y": 111,
+          "alpha": 235,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 6,
+          "row": 0,
+          "x": 72,
+          "y": 139,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 6,
+          "row": 1,
+          "x": 102,
+          "y": 143,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 6,
+          "row": 2,
+          "x": 184,
+          "y": 139,
+          "mirror": true,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 97,
+          "width": 19,
+          "height": 7,
+          "color": "#57d3a0",
+          "alpha": 54,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 97,
+          "width": 10,
+          "height": 4,
+          "color": "#d9fff0",
+          "alpha": 82,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 2,
+          "row": 2,
+          "x": 128,
+          "y": 94,
+          "pages": [
+            1,
+            2,
+            3
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 128
+            },
+            {
+              "frame": 60,
+              "value": 230
+            },
+            {
+              "frame": 119,
+              "value": 128
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 105,
+          "x2": 38,
+          "y2": 143,
+          "width": 6,
+          "color": "#203b4e",
+          "alpha": 210,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 105,
+          "x2": 38,
+          "y2": 143,
+          "width": 2,
+          "color": "#79e7b0",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 105,
+          "x2": 218,
+          "y2": 143,
+          "width": 6,
+          "color": "#302b61",
+          "alpha": 210,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 105,
+          "x2": 218,
+          "y2": 143,
+          "width": 2,
+          "color": "#aaa5ff",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "rect",
+          "x": 61,
+          "y": 126,
+          "width": 3,
+          "height": 15,
+          "color": "#b9a176",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 62,
+          "y": 125,
+          "width": 4,
+          "height": 3,
+          "color": "#d8fff0",
+          "alpha": 225,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "rect",
+          "x": 85,
+          "y": 116,
+          "width": 3,
+          "height": 15,
+          "color": "#b9a176",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 86,
+          "y": 115,
+          "width": 4,
+          "height": 3,
+          "color": "#d8fff0",
+          "alpha": 225,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "rect",
+          "x": 168,
+          "y": 116,
+          "width": 3,
+          "height": 15,
+          "color": "#b9a176",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 169,
+          "y": 115,
+          "width": 4,
+          "height": 3,
+          "color": "#eee9ff",
+          "alpha": 225,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "rect",
+          "x": 192,
+          "y": 126,
+          "width": 3,
+          "height": 15,
+          "color": "#b9a176",
+          "alpha": 245,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 193,
+          "y": 125,
+          "width": 4,
+          "height": 3,
+          "color": "#eee9ff",
+          "alpha": 225,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 0,
+          "row": 0,
+          "x": 72,
+          "y": 139,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 0,
+          "row": 1,
+          "x": 98,
+          "y": 143,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "party-battle",
+          "column": 0,
+          "row": 2,
+          "x": 184,
+          "y": 139,
+          "mirror": true,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 12,
+          "x": 128,
+          "y": 128,
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.lantern-cut-rescue",
+      "order": 2,
+      "composition_source_sha256": "6bc7d9caec15868094d20245afeff63e69b29d31a79c5ba313db1c9a2455a929",
+      "backdrop": "rootglass-hollow",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -5
+        },
+        {
+          "frame": 60,
+          "value": 5
+        },
+        {
+          "frame": 119,
+          "value": -5
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 2
+        },
+        {
+          "frame": 60,
+          "value": -3
+        },
+        {
+          "frame": 119,
+          "value": 2
+        }
+      ],
+      "tint_color": "#061528",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 34
+        },
+        {
+          "frame": 60,
+          "value": 18
+        },
+        {
+          "frame": 119,
+          "value": 34
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 6,
+          "y": 59,
+          "x2": 250,
+          "y2": 75,
+          "width": 2,
+          "color": "#b98b45",
+          "alpha": 220,
+          "parallax": 1
+        },
+        {
+          "kind": "line",
+          "x": 6,
+          "y": 116,
+          "x2": 250,
+          "y2": 101,
+          "width": 5,
+          "color": "#2b1b18",
+          "alpha": 255,
+          "parallax": 1
+        },
+        {
+          "kind": "line",
+          "x": 6,
+          "y": 114,
+          "x2": 250,
+          "y2": 100,
+          "width": 3,
+          "color": "#9f7138",
+          "alpha": 255,
+          "parallax": 1
+        },
+        {
+          "kind": "line",
+          "x": 27,
+          "y": 61,
+          "x2": 27,
+          "y2": 112,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "line",
+          "x": 66,
+          "y": 63,
+          "x2": 66,
+          "y2": 109,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "line",
+          "x": 104,
+          "y": 66,
+          "x2": 104,
+          "y2": 108,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "line",
+          "x": 142,
+          "y": 69,
+          "x2": 142,
+          "y2": 106,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "line",
+          "x": 181,
+          "y": 71,
+          "x2": 181,
+          "y2": 104,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "line",
+          "x": 219,
+          "y": 73,
+          "x2": 219,
+          "y2": 102,
+          "width": 1,
+          "color": "#d2a65e",
+          "alpha": 220
+        },
+        {
+          "kind": "rect",
+          "x": 14,
+          "y": 110,
+          "width": 32,
+          "height": 5,
+          "color": "#6d4729",
+          "alpha": 255
+        },
+        {
+          "kind": "rect",
+          "x": 54,
+          "y": 108,
+          "width": 32,
+          "height": 5,
+          "color": "#7b512c",
+          "alpha": 255
+        },
+        {
+          "kind": "rect",
+          "x": 94,
+          "y": 106,
+          "width": 32,
+          "height": 5,
+          "color": "#6d4729",
+          "alpha": 255
+        },
+        {
+          "kind": "rect",
+          "x": 134,
+          "y": 103,
+          "width": 32,
+          "height": 5,
+          "color": "#7b512c",
+          "alpha": 255
+        },
+        {
+          "kind": "rect",
+          "x": 174,
+          "y": 101,
+          "width": 32,
+          "height": 5,
+          "color": "#6d4729",
+          "alpha": 255
+        },
+        {
+          "kind": "rect",
+          "x": 214,
+          "y": 99,
+          "width": 32,
+          "height": 5,
+          "color": "#7b512c",
+          "alpha": 255
+        },
+        {
+          "kind": "vehicle",
+          "column": 1,
+          "row": 0,
+          "x": 166,
+          "y": 101,
+          "pages": [
+            0,
+            1
+          ],
+          "x_track": [
+            {
+              "frame": 0,
+              "value": 178
+            },
+            {
+              "frame": 60,
+              "value": 155
+            },
+            {
+              "frame": 119,
+              "value": 178
+            }
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 3,
+          "x": 124,
+          "y": 103,
+          "pages": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 101,
+          "y": 109,
+          "mirror": true,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 76,
+          "y": 113,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 188,
+          "y": 105,
+          "mirror": true,
+          "pages": [
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 5,
+          "row": 3,
+          "x": 125,
+          "y": 81,
+          "pages": [
+            0,
+            1,
+            2
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 110
+            },
+            {
+              "frame": 60,
+              "value": 255
+            },
+            {
+              "frame": 119,
+              "value": 110
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 124,
+          "y": 76,
+          "x2": 124,
+          "y2": 101,
+          "width": 2,
+          "color": "#d9efff",
+          "alpha": 220,
+          "pages": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.overprint-decision",
+      "order": 3,
+      "composition_source_sha256": "54709fd57317bf5de66a1d5ed3c015ac359a59b111cfc971d9908d959e273b99",
+      "backdrop": "sky-archive",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -3
+        },
+        {
+          "frame": 60,
+          "value": 3
+        },
+        {
+          "frame": 119,
+          "value": -3
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 0
+        },
+        {
+          "frame": 60,
+          "value": 1
+        },
+        {
+          "frame": 119,
+          "value": 0
+        }
+      ],
+      "tint_color": "#281738",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 30
+        },
+        {
+          "frame": 60,
+          "value": 14
+        },
+        {
+          "frame": 119,
+          "value": 30
+        }
+      ],
+      "layers": [
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 78,
+          "width": 42,
+          "height": 27,
+          "color": "#19132e",
+          "alpha": 185
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 78,
+          "width": 34,
+          "height": 22,
+          "color": "#775bb5",
+          "alpha": 98
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 78,
+          "width": 26,
+          "height": 16,
+          "color": "#151c39",
+          "alpha": 235
+        },
+        {
+          "kind": "enemy",
+          "column": 0,
+          "row": 5,
+          "x": 128,
+          "y": 106,
+          "alpha": 235,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 84,
+          "y": 78,
+          "x2": 172,
+          "y2": 78,
+          "width": 2,
+          "color": "#92e5ff",
+          "alpha": 155
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 46,
+          "x2": 128,
+          "y2": 108,
+          "width": 2,
+          "color": "#d5b8ff",
+          "alpha": 145
+        },
+        {
+          "kind": "item-effect",
+          "column": 3,
+          "row": 2,
+          "x": 128,
+          "y": 70,
+          "alpha": 205,
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 120
+            },
+            {
+              "frame": 60,
+              "value": 240
+            },
+            {
+              "frame": 119,
+              "value": 120
+            }
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 54,
+          "y": 132,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 78,
+          "y": 127,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 102,
+          "y": 137,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 155,
+          "y": 137,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 179,
+          "y": 127,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 203,
+          "y": 132,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "rect",
+          "x": 12,
+          "y": 137,
+          "width": 232,
+          "height": 4,
+          "color": "#151127",
+          "alpha": 230
+        },
+        {
+          "kind": "line",
+          "x": 19,
+          "y": 141,
+          "x2": 237,
+          "y2": 141,
+          "width": 1,
+          "color": "#c29cff",
+          "alpha": 120
+        }
+      ]
+    },
+    {
+      "id": "cin.overprint-world-shift",
+      "order": 4,
+      "composition_source_sha256": "d36eb415fc3e26d54121bfb522b35bf12c768c9227c542c596161bcd4a7b0c16",
+      "backdrop": "verdant-march",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -8
+        },
+        {
+          "frame": 60,
+          "value": 8
+        },
+        {
+          "frame": 119,
+          "value": -8
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 0
+        },
+        {
+          "frame": 60,
+          "value": -2
+        },
+        {
+          "frame": 119,
+          "value": 0
+        }
+      ],
+      "tint_color": "#173a38",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 20
+        },
+        {
+          "frame": 60,
+          "value": 4
+        },
+        {
+          "frame": 119,
+          "value": 20
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 19,
+          "y": 131,
+          "x2": 123,
+          "y2": 74,
+          "width": 6,
+          "color": "#193d42",
+          "alpha": 190,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 19,
+          "y": 131,
+          "x2": 123,
+          "y2": 74,
+          "width": 2,
+          "color": "#83f0b4",
+          "alpha": 230,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 123,
+          "y": 74,
+          "x2": 238,
+          "y2": 38,
+          "width": 6,
+          "color": "#272c5e",
+          "alpha": 190,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 123,
+          "y": 74,
+          "x2": 238,
+          "y2": 38,
+          "width": 2,
+          "color": "#aaa5ff",
+          "alpha": 230,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 123,
+          "y": 74,
+          "x2": 206,
+          "y2": 136,
+          "width": 5,
+          "color": "#59354f",
+          "alpha": 190,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 123,
+          "y": 74,
+          "x2": 206,
+          "y2": 136,
+          "width": 2,
+          "color": "#ffb7d6",
+          "alpha": 230,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 19,
+          "y": 131,
+          "width": 6,
+          "height": 4,
+          "color": "#ecfff1",
+          "alpha": 220
+        },
+        {
+          "kind": "ellipse",
+          "x": 123,
+          "y": 74,
+          "width": 7,
+          "height": 5,
+          "color": "#e9f9ff",
+          "alpha": 235
+        },
+        {
+          "kind": "ellipse",
+          "x": 238,
+          "y": 38,
+          "width": 6,
+          "height": 4,
+          "color": "#eee9ff",
+          "alpha": 220
+        },
+        {
+          "kind": "ellipse",
+          "x": 206,
+          "y": 136,
+          "width": 6,
+          "height": 4,
+          "color": "#ffe7f1",
+          "alpha": 220,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 0,
+          "row": 0,
+          "x": 68,
+          "y": 124,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 2,
+          "row": 0,
+          "x": 162,
+          "y": 121,
+          "pages": [
+            1
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 3,
+          "row": 0,
+          "x": 198,
+          "y": 75,
+          "pages": [
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 109,
+          "y": 128,
+          "pages": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 128,
+          "y": 133,
+          "pages": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 147,
+          "y": 128,
+          "mirror": true,
+          "pages": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.manyroad-overview",
+      "order": 5,
+      "composition_source_sha256": "0bf385ab62e414f7c9a02a84a5241583c96e78909c496c64ddf6f33f8d84f559",
+      "backdrop": "verdant-march",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -10
+        },
+        {
+          "frame": 60,
+          "value": 10
+        },
+        {
+          "frame": 119,
+          "value": -10
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 1
+        },
+        {
+          "frame": 60,
+          "value": -1
+        },
+        {
+          "frame": 119,
+          "value": 1
+        }
+      ],
+      "tint_color": "#173527",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 16
+        },
+        {
+          "frame": 60,
+          "value": 2
+        },
+        {
+          "frame": 119,
+          "value": 16
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 36,
+          "y2": 50,
+          "width": 6,
+          "color": "#173e35",
+          "alpha": 205
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 36,
+          "y2": 50,
+          "width": 2,
+          "color": "#75e3a3",
+          "alpha": 245
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 222,
+          "y2": 51,
+          "width": 6,
+          "color": "#2b356d",
+          "alpha": 205
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 222,
+          "y2": 51,
+          "width": 2,
+          "color": "#9eabff",
+          "alpha": 245
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 208,
+          "y2": 137,
+          "width": 6,
+          "color": "#69334e",
+          "alpha": 205
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 128,
+          "x2": 208,
+          "y2": 137,
+          "width": 2,
+          "color": "#ff9cc8",
+          "alpha": 245
+        },
+        {
+          "kind": "vehicle",
+          "column": 2,
+          "row": 0,
+          "x": 40,
+          "y": 65,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 0,
+          "row": 0,
+          "x": 214,
+          "y": 71,
+          "pages": [
+            1
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 3,
+          "row": 0,
+          "x": 198,
+          "y": 137,
+          "pages": [
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 31,
+          "y": 82,
+          "pages": [
+            0
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 225,
+          "y": 87,
+          "mirror": true,
+          "pages": [
+            1
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 218,
+          "y": 138,
+          "mirror": true,
+          "pages": [
+            2
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 128,
+          "width": 9,
+          "height": 5,
+          "color": "#fff3b4",
+          "alpha": 230
+        },
+        {
+          "kind": "ellipse",
+          "x": 36,
+          "y": 50,
+          "width": 6,
+          "height": 4,
+          "color": "#d9fff0",
+          "alpha": 220
+        },
+        {
+          "kind": "ellipse",
+          "x": 222,
+          "y": 51,
+          "width": 6,
+          "height": 4,
+          "color": "#e8eaff",
+          "alpha": 220
+        },
+        {
+          "kind": "ellipse",
+          "x": 208,
+          "y": 137,
+          "width": 6,
+          "height": 4,
+          "color": "#ffe2ef",
+          "alpha": 220
+        }
+      ]
+    },
+    {
+      "id": "cin.rootward-consent",
+      "order": 6,
+      "composition_source_sha256": "fa86f5df0486211eb71b1437693e97baffacd46e1ff051c13c2838bc2ecaf512",
+      "backdrop": "rootglass-hollow",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -4
+        },
+        {
+          "frame": 60,
+          "value": 4
+        },
+        {
+          "frame": 119,
+          "value": -4
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 0
+        },
+        {
+          "frame": 60,
+          "value": -2
+        },
+        {
+          "frame": 119,
+          "value": 0
+        }
+      ],
+      "tint_color": "#082d24",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 28
+        },
+        {
+          "frame": 60,
+          "value": 12
+        },
+        {
+          "frame": 119,
+          "value": 28
+        }
+      ],
+      "layers": [
+        {
+          "kind": "rect",
+          "x": 117,
+          "y": 30,
+          "width": 22,
+          "height": 92,
+          "color": "#173b3a",
+          "alpha": 225,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 120,
+          "y": 32,
+          "x2": 120,
+          "y2": 122,
+          "width": 2,
+          "color": "#80eab5",
+          "alpha": 215,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 136,
+          "y": 32,
+          "x2": 136,
+          "y2": 122,
+          "width": 2,
+          "color": "#80eab5",
+          "alpha": 215,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 120,
+          "y": 55,
+          "x2": 136,
+          "y2": 43,
+          "width": 2,
+          "color": "#c9ffe5",
+          "alpha": 180,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 120,
+          "y": 83,
+          "x2": 136,
+          "y2": 71,
+          "width": 2,
+          "color": "#c9ffe5",
+          "alpha": 180,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 120,
+          "y": 111,
+          "x2": 136,
+          "y2": 99,
+          "width": 2,
+          "color": "#c9ffe5",
+          "alpha": 180,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 4,
+          "row": 2,
+          "x": 128,
+          "y": 73,
+          "pages": [
+            1,
+            2
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 95
+            },
+            {
+              "frame": 60,
+              "value": 245
+            },
+            {
+              "frame": 119,
+              "value": 95
+            }
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 3,
+          "x": 101,
+          "y": 127,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 83,
+          "y": 134,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 65,
+          "y": 129,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 171,
+          "y": 134,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 190,
+          "y": 129,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 0,
+          "x": 42,
+          "y": 120,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 1,
+          "x": 218,
+          "y": 120,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 77,
+          "x2": 128,
+          "y2": 140,
+          "width": 6,
+          "color": "#173e35",
+          "alpha": 180,
+          "pages": [
+            2
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 77,
+          "x2": 128,
+          "y2": 140,
+          "width": 2,
+          "color": "#7df0ae",
+          "alpha": 245,
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.tideward-witness",
+      "order": 7,
+      "composition_source_sha256": "22f34432f7b74e813a6f9023eda240635117dbd7efd41c69b421d119eaedf145",
+      "backdrop": "verdant-march",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -7
+        },
+        {
+          "frame": 60,
+          "value": 7
+        },
+        {
+          "frame": 119,
+          "value": -7
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 1
+        },
+        {
+          "frame": 60,
+          "value": -1
+        },
+        {
+          "frame": 119,
+          "value": 1
+        }
+      ],
+      "tint_color": "#0a3b63",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 42
+        },
+        {
+          "frame": 60,
+          "value": 28
+        },
+        {
+          "frame": 119,
+          "value": 42
+        }
+      ],
+      "layers": [
+        {
+          "kind": "rect",
+          "x": 0,
+          "y": 82,
+          "width": 256,
+          "height": 67,
+          "color": "#13588a",
+          "alpha": 205,
+          "parallax": 1
+        },
+        {
+          "kind": "line",
+          "x": 0,
+          "y": 93,
+          "x2": 76,
+          "y2": 90,
+          "width": 2,
+          "color": "#64c8df",
+          "alpha": 170,
+          "parallax": 2,
+          "x_track": [
+            {
+              "frame": 0,
+              "value": -14
+            },
+            {
+              "frame": 60,
+              "value": 6
+            },
+            {
+              "frame": 119,
+              "value": -14
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 90,
+          "y": 108,
+          "x2": 190,
+          "y2": 103,
+          "width": 2,
+          "color": "#87e3ed",
+          "alpha": 155,
+          "parallax": 2,
+          "x_track": [
+            {
+              "frame": 0,
+              "value": 77
+            },
+            {
+              "frame": 60,
+              "value": 99
+            },
+            {
+              "frame": 119,
+              "value": 77
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 182,
+          "y": 129,
+          "x2": 270,
+          "y2": 125,
+          "width": 2,
+          "color": "#64c8df",
+          "alpha": 170,
+          "parallax": 2,
+          "x_track": [
+            {
+              "frame": 0,
+              "value": 174
+            },
+            {
+              "frame": 60,
+              "value": 195
+            },
+            {
+              "frame": 119,
+              "value": 174
+            }
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 0,
+          "row": 0,
+          "x": 64,
+          "y": 108,
+          "pages": [
+            0,
+            1,
+            2
+          ],
+          "x_track": [
+            {
+              "frame": 0,
+              "value": 54
+            },
+            {
+              "frame": 60,
+              "value": 74
+            },
+            {
+              "frame": 119,
+              "value": 54
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 113,
+          "y": 44,
+          "x2": 113,
+          "y2": 126,
+          "width": 2,
+          "color": "#d5c39a",
+          "alpha": 235,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 113,
+          "y": 126,
+          "width": 5,
+          "height": 3,
+          "color": "#f7ddb0",
+          "alpha": 225,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 0,
+          "row": 3,
+          "x": 113,
+          "y": 60,
+          "alpha": 235,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 150,
+          "y": 131,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 171,
+          "y": 136,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 193,
+          "y": 131,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 216,
+          "y": 115,
+          "alpha": 150,
+          "mirror": true,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 234,
+          "y": 109,
+          "alpha": 132,
+          "mirror": true,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 113,
+          "y": 126,
+          "x2": 214,
+          "y2": 133,
+          "width": 4,
+          "color": "#112e49",
+          "alpha": 180,
+          "pages": [
+            2
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 113,
+          "y": 126,
+          "x2": 214,
+          "y2": 133,
+          "width": 1,
+          "color": "#9ce7ee",
+          "alpha": 235,
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.skyward-revision",
+      "order": 8,
+      "composition_source_sha256": "ae10e56734c070aafa54b3b740182ebb07708dddca08b81413861d9b47317f4e",
+      "backdrop": "sky-archive",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -3
+        },
+        {
+          "frame": 60,
+          "value": 3
+        },
+        {
+          "frame": 119,
+          "value": -3
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 6
+        },
+        {
+          "frame": 60,
+          "value": -6
+        },
+        {
+          "frame": 119,
+          "value": 6
+        }
+      ],
+      "tint_color": "#271f68",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 25
+        },
+        {
+          "frame": 60,
+          "value": 8
+        },
+        {
+          "frame": 119,
+          "value": 25
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 19,
+          "y": 52,
+          "x2": 74,
+          "y2": 32,
+          "width": 2,
+          "color": "#f4edb2",
+          "alpha": 200,
+          "parallax": 3
+        },
+        {
+          "kind": "line",
+          "x": 74,
+          "y": 32,
+          "x2": 121,
+          "y2": 61,
+          "width": 2,
+          "color": "#c9ddff",
+          "alpha": 200,
+          "parallax": 3
+        },
+        {
+          "kind": "line",
+          "x": 121,
+          "y": 61,
+          "x2": 180,
+          "y2": 26,
+          "width": 2,
+          "color": "#f4edb2",
+          "alpha": 200,
+          "parallax": 3
+        },
+        {
+          "kind": "line",
+          "x": 180,
+          "y": 26,
+          "x2": 238,
+          "y2": 55,
+          "width": 2,
+          "color": "#c9ddff",
+          "alpha": 200,
+          "parallax": 3
+        },
+        {
+          "kind": "ellipse",
+          "x": 19,
+          "y": 52,
+          "width": 2,
+          "height": 3,
+          "color": "#fff8c8",
+          "alpha": 245
+        },
+        {
+          "kind": "ellipse",
+          "x": 74,
+          "y": 32,
+          "width": 2,
+          "height": 3,
+          "color": "#e8f2ff",
+          "alpha": 245
+        },
+        {
+          "kind": "ellipse",
+          "x": 121,
+          "y": 61,
+          "width": 2,
+          "height": 3,
+          "color": "#fff8c8",
+          "alpha": 245
+        },
+        {
+          "kind": "ellipse",
+          "x": 180,
+          "y": 26,
+          "width": 2,
+          "height": 3,
+          "color": "#e8f2ff",
+          "alpha": 245
+        },
+        {
+          "kind": "ellipse",
+          "x": 238,
+          "y": 55,
+          "width": 2,
+          "height": 3,
+          "color": "#fff8c8",
+          "alpha": 245
+        },
+        {
+          "kind": "vehicle",
+          "column": 3,
+          "row": 0,
+          "x": 186,
+          "y": 91,
+          "pages": [
+            1,
+            2
+          ],
+          "x_track": [
+            {
+              "frame": 0,
+              "value": 174
+            },
+            {
+              "frame": 60,
+              "value": 198
+            },
+            {
+              "frame": 119,
+              "value": 174
+            }
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 94,
+          "y": 133,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 118,
+          "y": 137,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 144,
+          "y": 133,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "item-effect",
+          "column": 7,
+          "row": 2,
+          "x": 121,
+          "y": 82,
+          "pages": [
+            0,
+            1,
+            2
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 105
+            },
+            {
+              "frame": 60,
+              "value": 240
+            },
+            {
+              "frame": 119,
+              "value": 105
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 50,
+          "y": 82,
+          "x2": 78,
+          "y2": 78,
+          "width": 1,
+          "color": "#ffffff",
+          "alpha": 130,
+          "parallax": 3
+        },
+        {
+          "kind": "line",
+          "x": 168,
+          "y": 67,
+          "x2": 202,
+          "y2": 62,
+          "width": 1,
+          "color": "#ffffff",
+          "alpha": 130,
+          "parallax": 3
+        }
+      ]
+    },
+    {
+      "id": "cin.pale-orchard-reunion",
+      "order": 9,
+      "composition_source_sha256": "9ead69741bbe5f6f3ea975b1ccc85a94caec677efb711f0a4bb93327314bce2b",
+      "backdrop": "verdant-march",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -6
+        },
+        {
+          "frame": 60,
+          "value": 6
+        },
+        {
+          "frame": 119,
+          "value": -6
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 1
+        },
+        {
+          "frame": 60,
+          "value": -2
+        },
+        {
+          "frame": 119,
+          "value": 1
+        }
+      ],
+      "tint_color": "#73375d",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 30
+        },
+        {
+          "frame": 60,
+          "value": 18
+        },
+        {
+          "frame": 119,
+          "value": 30
+        }
+      ],
+      "layers": [
+        {
+          "kind": "rect",
+          "x": 24,
+          "y": 49,
+          "width": 5,
+          "height": 72,
+          "color": "#50362e",
+          "alpha": 235
+        },
+        {
+          "kind": "ellipse",
+          "x": 26,
+          "y": 46,
+          "width": 22,
+          "height": 19,
+          "color": "#d77ba2",
+          "alpha": 215
+        },
+        {
+          "kind": "rect",
+          "x": 69,
+          "y": 41,
+          "width": 5,
+          "height": 71,
+          "color": "#50362e",
+          "alpha": 235
+        },
+        {
+          "kind": "ellipse",
+          "x": 71,
+          "y": 39,
+          "width": 25,
+          "height": 20,
+          "color": "#e190b2",
+          "alpha": 215
+        },
+        {
+          "kind": "rect",
+          "x": 180,
+          "y": 43,
+          "width": 5,
+          "height": 71,
+          "color": "#50362e",
+          "alpha": 235
+        },
+        {
+          "kind": "ellipse",
+          "x": 182,
+          "y": 41,
+          "width": 25,
+          "height": 20,
+          "color": "#d77ba2",
+          "alpha": 215
+        },
+        {
+          "kind": "rect",
+          "x": 226,
+          "y": 51,
+          "width": 5,
+          "height": 71,
+          "color": "#50362e",
+          "alpha": 235
+        },
+        {
+          "kind": "ellipse",
+          "x": 228,
+          "y": 48,
+          "width": 22,
+          "height": 19,
+          "color": "#e190b2",
+          "alpha": 215
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 34,
+          "y": 137,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 54,
+          "y": 128,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 75,
+          "y": 138,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 96,
+          "y": 129,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 116,
+          "y": 139,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 1,
+          "x": 136,
+          "y": 129,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 155,
+          "y": 139,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 174,
+          "y": 129,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 194,
+          "y": 138,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 214,
+          "y": 128,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 2,
+          "x": 106,
+          "y": 107,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 0,
+          "row": 3,
+          "x": 150,
+          "y": 107,
+          "mirror": true,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 3,
+          "row": 1,
+          "x": 128,
+          "y": 93,
+          "pages": [
+            3,
+            4
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 95
+            },
+            {
+              "frame": 60,
+              "value": 230
+            },
+            {
+              "frame": 119,
+              "value": 95
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cin.last-atlas-confrontation",
+      "order": 10,
+      "composition_source_sha256": "829486d22ee947ebf76b79c572deec4e08d4b08c38bb34d484e7a095e3a02204",
+      "backdrop": "crown-crater",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -3
+        },
+        {
+          "frame": 60,
+          "value": 3
+        },
+        {
+          "frame": 119,
+          "value": -3
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 0
+        },
+        {
+          "frame": 60,
+          "value": -3
+        },
+        {
+          "frame": 119,
+          "value": 0
+        }
+      ],
+      "tint_color": "#28122d",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 38
+        },
+        {
+          "frame": 60,
+          "value": 20
+        },
+        {
+          "frame": 119,
+          "value": 38
+        }
+      ],
+      "layers": [
+        {
+          "kind": "enemy",
+          "column": 0,
+          "row": 7,
+          "x": 128,
+          "y": 108,
+          "alpha": 245,
+          "pages": "all"
+        },
+        {
+          "kind": "enemy",
+          "column": 1,
+          "row": 7,
+          "x": 101,
+          "y": 119,
+          "alpha": 220,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "enemy",
+          "column": 2,
+          "row": 7,
+          "x": 155,
+          "y": 119,
+          "alpha": 220,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 71,
+          "width": 41,
+          "height": 26,
+          "color": "#44224d",
+          "alpha": 90
+        },
+        {
+          "kind": "item-effect",
+          "column": 5,
+          "row": 2,
+          "x": 128,
+          "y": 65,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 110
+            },
+            {
+              "frame": 60,
+              "value": 255
+            },
+            {
+              "frame": 119,
+              "value": 110
+            }
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 13,
+          "y": 140,
+          "x2": 116,
+          "y2": 88,
+          "width": 7,
+          "color": "#f5e9d1",
+          "alpha": 180,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 243,
+          "y": 140,
+          "x2": 140,
+          "y2": 88,
+          "width": 7,
+          "color": "#f5e9d1",
+          "alpha": 180,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 13,
+          "y": 140,
+          "x2": 116,
+          "y2": 88,
+          "width": 2,
+          "color": "#ffffff",
+          "alpha": 240,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 243,
+          "y": 140,
+          "x2": 140,
+          "y2": 88,
+          "width": 2,
+          "color": "#ffffff",
+          "alpha": 240,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 49,
+          "y": 137,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 70,
+          "y": 129,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 92,
+          "y": 138,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 164,
+          "y": 138,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 186,
+          "y": 129,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 207,
+          "y": 137,
+          "mirror": true,
+          "pages": "all"
+        },
+        {
+          "kind": "rect",
+          "x": 0,
+          "y": 143,
+          "width": 256,
+          "height": 6,
+          "color": "#111019",
+          "alpha": 235
+        }
+      ]
+    },
+    {
+      "id": "cin.lumen-crossroads-ending",
+      "order": 11,
+      "composition_source_sha256": "f49d492758187b34cee35c8102c2bd7364eb74b469a6e99d9119008218061f88",
+      "backdrop": "verdant-march",
+      "loop_frames": 120,
+      "reduced_motion_frame": 60,
+      "camera_x": [
+        {
+          "frame": 0,
+          "value": -5
+        },
+        {
+          "frame": 60,
+          "value": 5
+        },
+        {
+          "frame": 119,
+          "value": -5
+        }
+      ],
+      "camera_y": [
+        {
+          "frame": 0,
+          "value": 2
+        },
+        {
+          "frame": 60,
+          "value": -2
+        },
+        {
+          "frame": 119,
+          "value": 2
+        }
+      ],
+      "tint_color": "#ffad73",
+      "tint_alpha": [
+        {
+          "frame": 0,
+          "value": 42
+        },
+        {
+          "frame": 60,
+          "value": 24
+        },
+        {
+          "frame": 119,
+          "value": 42
+        }
+      ],
+      "layers": [
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 69,
+          "y2": 67,
+          "width": 6,
+          "color": "#3a5845",
+          "alpha": 205,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 69,
+          "y2": 67,
+          "width": 2,
+          "color": "#84e5a7",
+          "alpha": 245,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 189,
+          "y2": 67,
+          "width": 6,
+          "color": "#4b4775",
+          "alpha": 205,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 189,
+          "y2": 67,
+          "width": 2,
+          "color": "#aeb4ff",
+          "alpha": 245,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 128,
+          "y2": 43,
+          "width": 5,
+          "color": "#765343",
+          "alpha": 195,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "line",
+          "x": 128,
+          "y": 139,
+          "x2": 128,
+          "y2": 43,
+          "width": 2,
+          "color": "#ffd28d",
+          "alpha": 245,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 0,
+          "row": 1,
+          "x": 58,
+          "y": 106,
+          "pages": [
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 2,
+          "row": 1,
+          "x": 198,
+          "y": 112,
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "vehicle",
+          "column": 3,
+          "row": 1,
+          "x": 166,
+          "y": 69,
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 0,
+          "x": 95,
+          "y": 137,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 1,
+          "x": 116,
+          "y": 129,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 2,
+          "x": 139,
+          "y": 129,
+          "mirror": true,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "character",
+          "column": 1,
+          "row": 3,
+          "x": 161,
+          "y": 137,
+          "mirror": true,
+          "pages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "item-effect",
+          "column": 4,
+          "row": 1,
+          "x": 128,
+          "y": 71,
+          "pages": [
+            2,
+            3,
+            4
+          ],
+          "alpha_track": [
+            {
+              "frame": 0,
+              "value": 125
+            },
+            {
+              "frame": 60,
+              "value": 255
+            },
+            {
+              "frame": 119,
+              "value": 125
+            }
+          ]
+        },
+        {
+          "kind": "ellipse",
+          "x": 128,
+          "y": 71,
+          "width": 22,
+          "height": 10,
+          "color": "#fff0b5",
+          "alpha": 54,
+          "pages": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "label",
+          "x": 89,
+          "y": 25,
+          "color": "#fff4c7",
+          "alpha": 255,
+          "text": "KILIX FANTASY",
+          "pages": [
+            4
+          ]
+        },
+        {
+          "kind": "label",
+          "x": 84,
+          "y": 37,
+          "color": "#d9fff0",
+          "alpha": 245,
+          "text": "EVERY MAP IS A DRAFT",
+          "pages": [
+            4
+          ]
+        }
+      ]
+    }
+  ]
+}
