@@ -232,9 +232,9 @@ All primary content-scale targets and secondary scale goals are met.
   `--party-information-test` audits all 168 gear records, 32 spells, 18
   summons, 29 signature commands, four orders, three filters, complete
   wrapped pseudolocale layout, and version-12 cursor continuation in a
-  deterministic 96-byte report at CRC `2228ad40`.
-- Runtime localization separates 1,997 stable authored strings into dialogue
-  (1,211), battle (260), equipment (336), and ability (190) domains, alongside
+  deterministic 96-byte report at CRC `e2b44d99`.
+- Runtime localization separates 2,009 stable authored strings into dialogue
+  (1,223), battle (260), equipment (336), and ability (190) domains, alongside
   the 103 localized cinematic strings. The campaign compiler overlays the
   validated `en-US` catalog before generating runtime data. Exact ID coverage,
   printable-ASCII glyph support, named variables, singular/plural forms, and
@@ -242,9 +242,9 @@ All primary content-scale targets and secondary scale goals are met.
   battle, equipment, and ability layouts respectively reserve 38x5, 47x3,
   38x3, and 47x3 characters and reject overflow instead of silently clipping.
   `--localization-test` freezes the 96-byte catalog and formatter report at
-  CRC `b6324cb7`; `--localization-render-test` draws the longest expanded
+  CRC `b0754a33`; `--localization-render-test` draws the longest expanded
   string in every domain through the raster text path and freezes the combined
-  four-frame result at CRC `b2230841`.
+  four-frame result at CRC `90b77d7e`.
 - Stable-ID four-member battles use a shared resolver for self, ally, enemy,
   side, row, everyone, random, fallen-ally, and objective targets, including
   deterministic retargeting and split power. Encounter data selects normal,
@@ -306,8 +306,8 @@ All primary content-scale targets and secondary scale goals are met.
   `--enemy-ai-test` reaches all nine feature families, all weighted branches,
   and four bounded actions for every one of the 100 catalog enemies at CRC
   `abaa5620`. `--cadence-test` replays
-  eight recorded actions through 300 render/pause/message/presentation
-  combinations at CRC `028eca4a`; manual pause, focus loss, and settings
+  eight recorded actions through 400 render/pause/message/presentation
+  combinations at CRC `41376810`; manual pause, focus loss, and settings
   freeze global and battle clocks, form and visual timers, and telemetry while
   preserving the underlying command context. `--battle-speed-test` proves that
   all five profiles strictly order readiness pressure while leaving identical
@@ -323,23 +323,29 @@ All primary content-scale targets and secondary scale goals are met.
   pose, trace the impact to the affected ally or party, and hold the ally's
   authored hurt pose long enough to read the damage.
   `--settings-test` freezes a second ten-entry, fully controller-navigable
-  game-settings panel at CRC `8277ea98`. It covers standard, high-contrast,
-  and reduced-motion presentation; standard, reduced, or disabled flashes
-  and encounters; Auto/1x/2x/3x viewport scaling; optional shape-plus-text
-  color-independent cues; all battle and message speeds; and independent
-  five-level music, effects, and ambience controls. The matrix also verifies
-  hard pause while configuring, the separate Active/Wait and memory panel,
-  all three encounter cadences, all four scale choices, runtime audio-bus
-  targets, and version-12 persistence. Existing version-12 saves decode with
-  standard presentation, automatic scaling, text cues, and full volume.
+  game-settings panel at CRC `3bba86f7`. It covers standard, high-contrast,
+  reduced-motion, and large-text presentation; standard, reduced, or disabled
+  flashes and encounters; Auto/1x/2x/3x viewport scaling; optional
+  shape-plus-text color-independent cues; all battle and message speeds; and
+  independent five-level music, effects, and ambience controls. Large Text
+  presents one focused record at a time, paginates dialogue before advancing
+  story state, and retains the illustrated field, battle, and cinematic
+  context. The matrix also verifies hard pause while configuring, the
+  separate Active/Wait and memory panel, all three encounter cadences, all
+  four scale choices, runtime audio-bus targets, and version-12 persistence.
+  Existing version-12 saves decode with standard presentation, automatic
+  scaling, text cues, and full volume.
 - The release-blocking performance audit renders a maximum seven-actor battle
   after exercising the 64-effect resolution limit, a four-actor authored
   event, a Manyroad overworld, and all eleven cinematics. It schedules one
   fixed-step second at 15, 30, 60, and 120 Hz for 225 frames, proves rendering
-  leaves canonical saves byte-identical at every rate, and covers a 320x240
+  leaves canonical saves byte-identical at every rate, and covers a 480x270
   reduced-motion, flash-free, 1x, muted low-resource route. The deterministic
-  128-byte report passes at CRC `83abadbb`; decoded graphics plus generated
-  hero motion use 46,869,312 of the 52,428,800-byte ceiling, with conservative
+  128-byte report remains release blocking; its render-dependent golden is
+  intentionally not refreshed while the presentation art remains unapproved.
+  No graphics record has reached `candidate` or `approved` state.
+  Decoded native graphics use
+  32,642,048 of the 52,428,800-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - The production-readiness audit creates both supported fresh user-data
@@ -353,20 +359,27 @@ All primary content-scale targets and secondary scale goals are met.
   passes at CRC `aae6635d`. Literal wall-clock and physical-device
   qualification remain explicit in
   [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
-- An original graphics pack with party animation, nine illustrated enemy
-  families explicitly mapped across all 100 catalog enemies, deterministic
-  missing-asset fallbacks, thirty-two
-  environment tiles, items/spells/statuses, portraits, interface components,
-  four encounter backdrops, and eleven illustrated story scenes.
-  Grid-exact PNG atlases and 320x180 runtime images live under
-  `assets/graphics/`, with P6-PPM compatibility exports retained for tooling
-  and approved 640x360 cinematic options included in packages. A semantic
-  cinematic index binds each illustration to a stable trigger, transcript,
-  localized English text, replay key, fallback, and explicit postcondition.
+- An original native graphics pack with identity-specific field and battle
+  rows for all fifteen permanent/guest cast members plus Mira's alternate
+  form, 40 reusable civilian/civic/hostile field identities, 12 named
+  supporting characters, four-expression portraits for all 27 speaking
+  identities, 50 coherent enemy families explicitly mapped across all 100
+  catalog enemies, 24 boss/set-piece identities, a deterministic
+  missing-asset fallback, 38 environment kits with 128 cells each,
+  items/spells/statuses, portraits, interface components, 60 native encounter
+  backdrops, and eleven native story-scene programs.
+  Eight grid-exact PNG atlases and sixty 256x152 backdrops live under
+  `assets/graphics/`; P6-PPM and 640x360/320x180 cinematic
+  derivatives are retained for review, tooling, and source lineage but are
+  never decoded by the runtime. A semantic cinematic index binds each scene
+  to a stable trigger, transcript, localized English text, replay key,
+  fallback, and explicit postcondition.
   `kilix-assets` validates the versioned manifest, owns the shared PNG cache,
   and slices atlas cells used for world actors, animated battles,
   target/spell cues, inventory icons, equipment portraits, and dialogue
-  portraits. World heroes are foot-anchored; downward walking
+  portraits. The cinematic renderer composes exact native backdrop pixels,
+  atlas cells, pixel primitives, page masks, and integer 60 Hz
+  camera/tint/alpha tracks. World heroes are foot-anchored; downward walking
   preserves the idle upper body byte-for-byte while alternately lifting the
   straight frontal legs, keeping Arden centered and forward-facing. Upward
   steps likewise keep equipment stable. Programmatic rendering remains the
@@ -444,11 +457,12 @@ battle-reward policies, battle-explanation visibility and encoding, bounded
 target/effect records, event-state vocabulary, party-information derivations,
 stable IDs, Field Guide discovery policy, and save policy are defined by
 [content/rules.json](content/rules.json). `make test-profiles` produces the
-deterministic 95-requirement report and rejects status, evidence, identifier,
-campaign-binding, or runtime-constant drift. These contracts are included in
-portable packages. The rules manifest freezes 1,271 stable IDs, including
+deterministic 158-requirement report—95 functional and 63 presentation—and
+rejects status, evidence, identifier, campaign-binding, or runtime-constant
+drift. These contracts are included in portable packages. The rules manifest
+freezes 1,283 stable IDs, including
 semantic story flags, worlds, vehicles, air destinations, encounter regions,
-services, sidequests, signature arts, scripts, authored events, and map
+services, supporting speakers, sidequests, signature arts, scripts, authored events, and map
 interactions.
 The machine-checked [content/scale.json](content/scale.json) dashboard binds the
 primary-profile production targets to actual authored campaign records.
@@ -468,10 +482,10 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 246
-candidate public-source files, exactly 130 declared media files, eight
+must account for every media hash. `make test-release-clean` scans all 264
+candidate public-source files, exactly 137 declared media files, eight
 submodules, and sixteen source licenses. Package verification repeats the
-policy over all 154 archive entries, 120 shipped media files, and fourteen
+policy over all 157 archive entries, 122 shipped media files, and fourteen
 shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
 schemas, cross-references, localized copy, stable string coverage, layout
@@ -490,15 +504,16 @@ not game logic or campaign schemas.
   soft-raster, PCM mixer/bank, and kilix-state libraries.
 - `kilix-assets`: manifest-driven PNG ownership, portable roots, cache limits,
   and grid atlas regions.
-- `kilix-ui`: shared panels, dialogue/portrait layout, menus, meters, and
-  prompts plus the live reusable shop composite.
+- `kilix-ui`: shared deterministic focus/navigation behavior; the
+  project-owned native renderer supplies the SNES-profile windows, font,
+  dialogue, menus, meters, and prompts.
 - `kilix-story`: transactional world/event flag progression.
 - `kilix-content`: validates the pinned launch/catalog fragment.
 - `kilix-game-tools`: shared catalog, audio, and graphics release validation.
-- `python_sound_generator`: external synthesis provider for the approved
+- `python_sound_generator`: external synthesis provider for the generated
   fantasy bank and eight project-authored looping arrangements. The runtime
   loads the 16 bound effects and eight music scenes; the portable release gate
-  validates all 72 bundled WAVs and their provenance without requiring the
+  validates all 73 bundled WAVs and their provenance without requiring the
   generator checkout.
 
 ## Build, test, and package
@@ -513,7 +528,8 @@ make package
 ```
 
 `make release-gate` runs campaign compilation, local and shared-library tests,
-the 95-requirement profile report, the data-derived pre/post world solver and
+the 158-requirement functional/presentation profile report, the data-derived
+pre/post world solver and
 291-variant runtime transformation/migration matrix plus the 80-map,
 240-variant minor-interior traversal and continuation audit,
 the machine-checked production-scale dashboard, the 24,000-tick deterministic campaign,
@@ -529,8 +545,8 @@ the seven-actor/64-effect maximum-load renderer, four supported render-rate
 schedule, fourteen-scene golden, resource ceilings, and timing budgets,
 fresh XDG/HOME layouts, private writable paths, bounded diagnostic logging,
 abrupt-process recovery, and one-hour campaign/battle soak smoke,
-the 132-case compiler rejection corpus covering
-all 34 authored record families, 82 cross-record relations, and 16 spell
+the 139-case compiler rejection corpus covering
+all 35 authored record families, 88 cross-record relations, and 16 spell
 fields, two-device
 action walks, remap
 rejection, prompt-render goldens, controller
@@ -541,14 +557,17 @@ internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
 rejected after ordinary checksums pass.
 `make authoring-gate` additionally audits the external sound provider when its
-pinned sibling checkout is available at `../../python_sound_generator`.
-`make test-graphics` independently verifies atlas dimensions, alpha contracts,
-semantic grids, cinematic IDs, provenance, safe paths, and SHA-256 checksums.
-The graphics source inventory separately records all ten retained original
-project inputs and their lineage into the seven runtime atlases; source images
-remain outside portable packages.
-The headless runtime test additionally decodes all 21 manifest-selected PNG
-resources, renders 26 screen states including all six party-information pages,
+workspace checkout is available at
+`../../kilix-apps/python_sound_generator`.
+`make test-graphics` independently verifies native atlas/backdrop dimensions,
+alpha and palette contracts, semantic grids, cinematic programs, integer
+tracks, source-ledger bindings, provenance, safe paths, and SHA-256 checksums.
+The graphics source inventory separately records all fifteen retained
+original project inputs and their lineage into eight runtime atlases plus 60
+native backdrops; source images remain outside portable packages.
+The headless runtime test additionally decodes all 68 runtime PNG resources,
+renders 28 screen states including named-NPC field/dialogue coverage and all
+six party-information pages,
 formation, cinematic, Chronicle, Protected Ledger, Field Guide, save previews,
 air routes, authored event,
 scripted cinematic, transformed world, two authored spell animations,
@@ -556,17 +575,49 @@ high-contrast, and two missing-asset fallbacks, and enforces aggregate and
 standalone cinematic, loadout, and inventory goldens.
 The dedicated localization renderer additionally freezes the longest complete
 pseudolocale value in each of the four text domains.
-The performance renderer additionally freezes 225 scheduled low-resource
-frames and fourteen maximum-load, overworld, event, and cinematic scenes while
+The native cinematic audit covers 44 exact 480x270 captures: opening,
+midpoint, closing, and reduced-motion states for all eleven scenes. The
+performance renderer additionally freezes 225 scheduled low-resource frames
+and fourteen maximum-load, overworld, event, and cinematic scenes while
 checking byte-identical fixed-step state and runtime resource/time ceilings.
 The production suite also runs from a read-only extracted install, writing
 only beneath a fresh user-data root. The separate qualification command runs
 24 campaign replays and 5,184,000 battle/world ticks; the wall-clock runner
 and release-device checklist remain candidate-specific evidence.
-Packages include approved
-640x360 and 320x180
-cinematic derivatives and the validated scale dashboard while omitting the
-larger source masters.
+Packages include the native cinematic program, the concept-state 640x360 and
+320x180 review/lineage derivatives, and the validated scale dashboard while
+omitting the larger source masters. The game loads only native assets.
+
+### SNES presentation profile status (Phase V1)
+
+The SNES presentation profile is in Phase V1 and is not complete. The
+presentation requirement report stands at 0 done, 45 partial, and 18 missing;
+`content/rules.json` keeps `presentation.parity_claim` at `not-achieved`.
+
+- Nothing in this repository has been visually approved. All 79 graphics
+  records in `assets/graphics/manifest.json` are `scaffold` (68) or `concept`
+  (11); `visual_approval.human_approved` is `false`, and
+  `technical_validation_is_approval` is `false`. The honest ceiling for the
+  procedurally generated runtime pixels is `scaffold`, not authored art.
+- `make package` is **expected to fail** with
+  `RELEASE-BLOCKED native-graphics unapproved-default-profile=79 of=79
+  required-state=approved`. The `test-graphics-approval` prerequisite runs
+  `tools/validate_native_graphics.py --release`, which is release blocking by
+  design and will keep failing until human approval lands. This failure is the
+  gate working, not a regression.
+- `./kilix-fantasy --proving-slice-capture <dir>` writes the candidate
+  captures a reviewer needs: 62 deterministic P6 stills over the twelve
+  Section 19 golden scenes—twelve exact-1x 480x270 frames plus integer-4x
+  (1920x1080), grayscale, high-contrast, large-text (384x216), and single
+  reduced-flash and text-revealed variants—beside a `candidates.json`
+  index. They are candidates only. Every `observed_crc32` is informational
+  and stays in that generated file; none may be frozen into
+  `content/render-goldens.json`, whose twelve rows all remain `candidate`
+  with no checksum. The captures are single stills, so the Section 19
+  3-10 second motion requirement is still unproven.
+- The blind five-reviewer recognition gate has not been run, so no
+  `KF-SNES-*` requirement can move to done. See
+  [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## Controls
 
@@ -609,7 +660,7 @@ View/Menu/Home, L3/R3 arrangement:
   among complete scenario parties, `F` opens the formation ledger once
   unlocked, `I` opens party equipment, `C` opens recorded illustrated scenes,
   `H` cycles
-  standard/high-contrast/reduced-motion presentation, `B` starts a local
+  standard/high-contrast/reduced-motion/large-text presentation, `B` starts a local
   encounter, F5 quick-saves manual slot 1, F9 quick-loads manual slot 1,
   Escape opens or backs out of the system menu, and `Q` quits.
 - Battle: `T` or left/right selects targets, `R` cycles learned spells,

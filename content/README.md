@@ -4,11 +4,14 @@
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
-The version-14 schema requires:
+The version-15 schema requires:
 
 - deterministic level, active/reserve reward, and catch-up parameters;
 - a stable fifteen-record roster with lifecycle, role, control, growth,
   equipment, magic, sprite, formation, and command-kit fields;
+- exactly twelve named supporting speakers with stable home regions,
+  contiguous field-sprite and portrait identities, authored per-line
+  expression bindings, and complete event coverage;
 - bounded alternate-form overrides for stats, control, equipment, sprite,
   duration, and commands;
 - stable signature commands that collectively cover every runtime behavior
@@ -91,9 +94,9 @@ rejecting unknown tiles, blocked event positions, duplicate events,
 unreachable interactions, incomplete dungeon, town, or encounter templates, dangling
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
-deterministic rejection for each of 34 authored record families, 82
-cross-record relations, and all 16 spell fields. Its 132 exact messages produce
-corpus CRC `72f8214e`; the validator rejects missing or duplicate coverage
+deterministic rejection for each of 35 authored record families, 88
+cross-record relations, and all 16 spell fields. Its 139 exact messages produce
+corpus CRC `69081f7d`; the validator rejects missing or duplicate coverage
 labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
@@ -105,8 +108,9 @@ Generated headers are written to a same-directory temporary file and atomically
 replaced only after validation and durable flushes succeed.
 
 `profiles.json` is the canonical, machine-readable implementation inventory:
-all 95 requirement IDs have a profile, priority, status, implementation phase,
-verification suite, and evidence list. `rules.json` freezes the deterministic
+all 158 requirement IDs—95 functional and 63 presentation—have a profile,
+priority, status, implementation phase, verification suite, and evidence
+list. `rules.json` freezes the deterministic
 clock and pause policy, the persistent five-entry battle-settings contract,
 the ten-entry presentation, encounter, scale, cue, timing, and independent
 audio-level settings contract,

@@ -4,6 +4,38 @@ Kilix Fantasy separates deterministic production checks from evidence that
 must be gathered on a real release device for a real duration. A release is
 qualified only when both groups below pass for the exact package checksum.
 
+## Presentation profile: Phase V1 (release currently blocked)
+
+The SNES presentation profile is in Phase V1 and is not complete. No release
+can be qualified from this tree, and that is intentional:
+
+- `make package` depends on `test-graphics-approval`, which runs
+  `tools/validate_native_graphics.py --release`. That gate is release
+  blocking and **currently fails by design**:
+
+  ```
+  RELEASE-BLOCKED native-graphics unapproved-default-profile=79 of=79 required-state=approved
+  ```
+
+  All 79 graphics records are `scaffold` (68) or `concept` (11). There are no
+  `candidate` and no `approved` records, and
+  `assets/graphics/manifest.json` keeps `visual_approval.human_approved` at
+  `false`. The gate clears only when a human approves the assets; passing
+  `make test-graphics` is technical validation and is explicitly not
+  approval.
+- The presentation requirement report stays at 0 done / 45 partial /
+  18 missing (`make test-profiles`), and `content/rules.json` keeps
+  `presentation.parity_claim` at `not-achieved`. Do not move a `KF-SNES-*`
+  row to done to unblock a release.
+- To prepare a review, run `./kilix-fantasy --proving-slice-capture <dir>`.
+  It writes 62 deterministic candidate stills over the twelve Section 19
+  golden scenes plus a `candidates.json` index. Hand those to reviewers; do
+  not copy any `observed_crc32` into `content/render-goldens.json`, whose
+  twelve rows must stay `candidate` with no checksum until approval.
+- The blind five-reviewer recognition gate (spec 20.2) has not been run. Until
+  it has, treat every claim of presentation parity in this repository as
+  unproven.
+
 ## Automated production audit
 
 Run:

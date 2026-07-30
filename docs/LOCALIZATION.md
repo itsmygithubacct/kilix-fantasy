@@ -3,9 +3,11 @@
 Kilix Fantasy packages player-facing text separately from its rendered art.
 The default `en-US` catalog has two parts:
 
-- `content/locales/en-US/game.json` contains 1,997 stable strings used by
-  dialogue and guide text, battle goods and enemies, equipment, and
-  abilities.
+- `content/locales/en-US/game.json` contains 2,050 stable strings used by
+  dialogue and guide text, battle goods and enemies, equipment, abilities,
+  and the interface labels listed in `INTERFACE_STRINGS`
+  (`tools/compile_localization.py`) for battle commands, battle objectives,
+  conditions, and the system menu.
 - `content/locales/en-US/cinematics.json` contains 103 strings for the eleven
   illustrated scenes and their Chronicle entries.
 
@@ -22,6 +24,7 @@ Examples include:
 ```text
 dialogue.event.ione-call.line-1
 dialogue.script.overprint-awakening.program.step-001
+dialogue.speaker.keeper-sen.name
 battle.enemy.crowned-wyrm.name
 equipment.gear.rootglass-coat.description
 ability.spell.fire.name
@@ -75,12 +78,17 @@ python3 tools/compile_localization.py \
 ./kilix-fantasy --localization-render-test build/localization.ppm
 ```
 
-The runtime audit checks all 1,997 catalog lookups, both plural paths, named
+The runtime audit checks all 2,050 catalog lookups, both plural paths, named
 variable substitution, printable glyphs, full pseudolocale wrapping, negative
-buffer boundaries, and a deterministic 96-byte report at CRC `b6324cb7`. The
-render audit draws the longest pseudo-expanded value in every domain through
-the real raster text path and freezes the combined four-frame result at CRC
-`b2230841`.
+buffer boundaries, and a deterministic 96-byte report. The render audit draws
+the longest pseudo-expanded value in every domain through the real raster text
+path and freezes the combined four-frame result.
+
+The pinned report CRCs (`GAME_LOCALIZATION_EXPECTED_CRC` and
+`GAME_LOCALIZATION_RENDER_EXPECTED_CRC` in `src/localization.h`) and the record
+counts in `tests/test_localization.py` and `tools/verify_package.py` still hold
+the pre-interface-label values and are re-derived once, later in the SNES
+presentation parity effort.
 
 To rebuild the default catalog after an intentional authored-text change:
 

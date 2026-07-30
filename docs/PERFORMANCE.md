@@ -12,16 +12,17 @@ The audit covers:
   and the complete 16-entry circular battle log;
 - simultaneous party attack, enemy attack, spell, and flash presentation;
 - an authored event scene populated to the four-actor event capacity;
-- a Manyroad overworld frame and all eleven packaged cinematics;
+- a Manyroad overworld frame and all eleven native cinematics;
 - one second of battle simulation rendered at 15, 30, 60, and 120 Hz; and
-- a 320x240 low-resource route using reduced motion, disabled flashes and
+- a 480x270 low-resource route using reduced motion, disabled flashes and
   encounters, 1x display scale, text-only cues, and muted audio buses.
 
 Every scheduled render is bracketed by canonical version-12 save encoding.
 The before/after payloads must be byte-identical, and the state after 60
 simulation ticks must match at all four render rates. The 225 scheduled frame
 hashes, fourteen scene hashes, state digests, capacities, and memory totals
-feed a deterministic 128-byte report at CRC `83abadbb`.
+feed a deterministic 128-byte report. Its render-dependent golden remains
+unfrozen while the visual-reset candidate is under human review.
 
 ## Budgets
 
@@ -29,14 +30,16 @@ The runtime enforces intentionally conservative ceilings:
 
 | Resource | Ceiling |
 |---|---:|
-| Decoded graphics plus generated hero motion | 52,428,800 bytes |
+| Decoded native graphics | 52,428,800 bytes |
 | Graphics and framebuffer initialization | 10 seconds |
 | Any audited effect batch or rendered frame | 2 seconds |
 | Complete performance audit | 60 seconds |
 
-The current packaged graphics footprint is 46,869,312 bytes. A low-resource
-framebuffer uses 307,200 bytes; the standard 640x480 audit framebuffer uses
-1,228,800 bytes. Elapsed measurements decide pass/fail but are omitted from the
+The current decoded graphics footprint is 32,642,048 bytes. The runtime owns
+eight native atlases and sixty native 256x152 backdrops; packaged cinematic
+composition derivatives are not decoded. A low-resource
+framebuffer uses 518,400 bytes; the standard 960x540 audit framebuffer uses
+2,073,600 bytes. Elapsed measurements decide pass/fail but are omitted from the
 golden report so ordinary host scheduling does not create checksum drift.
 
 These are release-blocking runaway-work ceilings, not a claim that every host

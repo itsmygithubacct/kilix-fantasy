@@ -17,8 +17,8 @@ encounter-cadence, authored-event, 80-item, and 168-gear subsystem in the
 8 KiB envelope.
 
 `test_release_clean.py` freezes the release policy and scans the complete
-candidate public source inventory at CRC `35edcb88`. Exactly 130 PNG, PPM, and
-WAV files must be declared and SHA-256 matched through the audio, graphics,
+264-file candidate public source inventory at CRC `6d73bec4`. Exactly 137 PNG,
+PPM, and WAV files must be declared and SHA-256 matched through the audio, graphics,
 graphics-source, and cinematic manifests; eight pinned submodules and sixteen
 source licenses must resolve. Mutation tests prevent weakening blocked
 formats, path classes, signatures, runtime options, dependency URLs, license
@@ -58,8 +58,8 @@ the last committed boundary after an uncommitted advance, and proves that a
 quit/restart inside the Census of Rain Route Exchange returns to the same shop
 and completes the event identically after the service closes.
 
-`test_compiler_negative.py` freezes the 132-case malformed-content corpus at
-CRC `72f8214e`. Every one of 34 campaign/cinematic record families, 82
+`test_compiler_negative.py` freezes the 139-case malformed-content corpus at
+CRC `69081f7d`. Every one of 35 campaign/cinematic record families, 88
 cross-record relations, and 16 spell fields has a unique mutation and expected
 rejection, including campaign-to-cinematic links, derivative asset integrity,
 map reachability, and all authored battle, roster, event, service, vehicle,
@@ -117,9 +117,9 @@ outcome and that legacy version-11 battle logs still validate, round-trip, and
 render without changing the save envelope.
 
 `test_cadence.py` runs the fixed-step cadence matrix twice against CRC
-`028eca4a`. Eight recorded actions remain identical through 300 combinations
+`41376810`. Eight recorded actions remain identical through 400 combinations
 of four render/animation sampling rates, five pause schedules, five message
-speeds, and three presentation modes. Manual pause, focus loss, and settings
+speeds, and four presentation modes. Manual pause, focus loss, and settings
 also freeze the complete serialized simulation state for sixteen host updates
 without discarding the active command context. The same test module runs the
 five-profile battle-speed matrix twice against CRC `d0c86d0d`: readiness
@@ -136,12 +136,13 @@ optional double-confirm commitment, version-12 persistence, and the explicit
 policy that auto battle is not offered.
 
 `test_settings.py` runs the ten-entry game-settings matrix twice against CRC
-`8277ea98`. The report binds controller navigation, version-12 packed
-persistence, three presentation/flash/encounter choices, four viewport
-scales, text and shape-plus-text cues, five battle and message speeds,
-hard-pause timing assists, and independent five-level music, effects, and
-ambience targets. It also proves that zero-valued legacy settings retain
-standard presentation, automatic scaling, text cues, and full volume.
+`3bba86f7`. The report binds controller navigation, version-12 packed
+persistence, four presentation choices (including paginated Large Text),
+three flash and encounter choices, four viewport scales, text and
+shape-plus-text cues, five battle and message speeds, hard-pause timing
+assists, and independent five-level music, effects, and ambience targets. It
+also proves that zero-valued legacy settings retain standard presentation,
+automatic scaling, text cues, and full volume.
 
 The Phase 3 matrices exercise recruit, reserve, unavailable, injured,
 separated, active, guest, and departed transitions; required-member,
@@ -169,7 +170,7 @@ active/reserve/scenario-party switching, semantic input, and byte-identical
 version-12 cursor persistence.
 
 `test_party_information.py` runs the six-page presentation audit twice against
-CRC `2228ad40`. Its 96-byte report freezes source-explained stats and XP to next level,
+CRC `e2b44d99`. Its 96-byte report freezes source-explained stats and XP to next level,
 elemental and condition affinities, every selected gear field, resolved
 base/form/equipment signature kits, learned and in-progress spell details,
 summon lesson rates and progress, level bonuses, semantic page navigation,
@@ -356,23 +357,37 @@ early and late non-linear branches, six-covenant progress, completed-route
 history, hidden unseen bestiary records, scan-gated details, discovered
 tutorials, transient save behavior, and a no-stale-critical-lead postgame.
 
-`test_localization.py` validates exact coverage for 1,997 stable runtime
+`test_localization.py` validates exact coverage for 2,009 stable runtime
 strings across dialogue, battle, equipment, and ability domains. Its negative
 cases reject missing or unknown IDs, source drift, unsupported glyphs,
 placeholder mismatch, insufficient plural coverage, and pseudolocale overflow.
 The runtime audit freezes catalog lookup, formatting, complete wrapping, and
-buffer-boundary behavior at CRC `b6324cb7`; a separate four-frame raster audit
-renders each domain's longest expanded value at CRC `b2230841`.
+buffer-boundary behavior at CRC `b0754a33`; a separate four-frame raster audit
+renders each domain's longest expanded value at CRC `90b77d7e`.
 
 `test_performance.py` runs the release-blocking maximum-load audit. It covers
 all seven battle actors, the 64-effect resolution and 16-entry battle-log
 limits, four event actors, a Manyroad overworld, all eleven cinematics, and a
-320x240 low-resource route. One fixed-step second is rendered at 15, 30, 60,
+256x224 low-resource route. One fixed-step second is rendered at 15, 30, 60,
 and 120 Hz for 225 scheduled frames; every render preserves a byte-identical
 version-12 payload and every rate reaches the same final state. Fourteen scene
-goldens and the frame/state digests pass in a deterministic 128-byte report at
-CRC `83abadbb`, while decoded graphics, initialization, single-frame, and
-whole-audit ceilings remain release blocking.
+goldens and the frame/state digests feed a deterministic 128-byte report,
+while decoded graphics, initialization, single-frame, and whole-audit
+ceilings remain release blocking. Render goldens are not refreshed before
+human visual approval, and no such approval has happened.
+
+The Section 19 golden ledger in `content/render-goldens.json` is validated by
+`tools/validate_render_goldens.py`. All twelve rows are `candidate`: none is
+approved and none carries a frozen checksum, because spec 7.4 and the
+`freeze_golden_before_human_approval: false` entry under
+`presentation.evidence_policy` in `content/rules.json` forbid freezing a
+render golden before visual approval. Candidate captures come from
+`./kilix-fantasy --proving-slice-capture <dir>`, which writes 62 deterministic
+P6 stills over the twelve scenes (exact-1x 256x224, integer-4x, grayscale,
+high-contrast, large-text, plus reduced-flash and text-revealed variants)
+next to a `candidates.json` index. Every `observed_crc32` in that index is
+informational and stays in the generated directory; copying one into the
+ledger would freeze an unreviewed frame and is prohibited.
 
 `test_production.py` runs the fresh-install and abrupt-process audit against a
 new temporary user-data root. It freezes XDG and HOME resolution, 0700/0600
@@ -384,21 +399,26 @@ partial report without claiming full qualification. The extracted-package
 suite repeats the production and soak modes after making the install tree
 read-only.
 
-The graphics test decodes all six runtime PNG atlases, four PNG backdrops, and
-eleven cinematic PNGs, checks semantic edge cells and all 100 enemy mappings,
-and renders world,
+The graphics test decodes all eight runtime PNG atlases and sixty native PNG
+backdrops, checks semantic edge cells and all 100 enemy mappings, validates
+the eleven-scene native cinematic program, and renders world,
 equipment, formation, dialogue, shop, battle, cinematic, high-contrast
 cinematic, Chronicle, Protected Ledger, timed authored-event,
 scripted-cinematic, and
-transformed-world states. It verifies both world and cinematic missing-asset fallbacks and
-enforces one 26-scene aggregate CRC, including the Field Guide, save-preview browser and all six party-information pages,
+transformed-world states. It verifies both world and backdrop missing-asset
+fallbacks and
+enforces one 28-scene aggregate CRC, including named-NPC field/dialogue
+coverage, the Field Guide, save-preview browser and all six
+party-information pages,
 active Fire and Blizzard animations, and the Starling Kite route panel.
 Standalone render goldens cover the high-contrast multipart boss, the Phase 4
 loadout compatibility preview, the populated ordinary inventory, and the Crown
-Unbound presentation.
+Unbound presentation. A separate native-cinematic golden captures every scene
+at opening, midpoint, closing, and reduced-motion frames.
 
-`test_profiles.py` verifies the exact 95-requirement inventory, honest
-completion claims, safe evidence, Active/Wait and battle-settings semantics,
+`test_profiles.py` verifies the exact 158-requirement functional/presentation
+inventory, honest completion claims, safe evidence, Active/Wait and
+battle-settings semantics,
 weighted AI features, special-sequence, reward, and battle-explanation
 contracts, the comprehensive game-settings matrix, the party-information and
 loadout-management audits, the maximum-load performance schedule and budgets,
