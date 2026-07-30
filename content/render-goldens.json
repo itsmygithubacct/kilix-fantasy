@@ -1,0 +1,376 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "phase": "V1",
+  "updated_at": "2026-07-28",
+  "basis": "Spec 19 golden scene matrix approval ledger",
+  "limitations": [
+    "No row is approved and no row carries a checksum. Spec 7.4 forbids freezing a render golden before visual approval and content/rules.json presentation.evidence_policy.freeze_golden_before_human_approval is false, so every observed crc32 stays in the gitignored build/proving-slice/candidates.json and is never copied here.",
+    "Spec 19 requires a 3-10 second capture where motion matters. No row has one: --proving-slice-capture writes single deterministic stills only, so motion_seconds is null on all twelve rows. Every column term that is a sequence rather than a frame (anticipation, contact, recoil, cast, release, seamless staging, sprite acting) is therefore unproven by this ledger.",
+    "Spec 19 asks for the relevant access variant per row. The harness emits grayscale, high-contrast and large-text for every row and reduced-flash for G-V1-08. It emits no reduced-motion variant for any row, so the reduced-motion presentation mode in content/rules.json settings.presentation_modes has no candidate evidence in phase V1.",
+    "Every pixel in every capture is procedurally generated. assets/graphics/manifest.json holds 0 candidate and 0 approved native-art records and content/field_maps.json authoring_state is scaffold. Nothing in this ledger is authored art, and spec 7.1 caps the honest claim at scaffold.",
+    "Spec 19 asks for a palette/value report per row. The reports this ledger names are measurements only (unique colour count and an eighths value histogram). Spec 3.2 states that a palette count being under budget cannot mark a visual requirement complete.",
+    "The must_prove_status of every row is an author's reading of the frame, not a review outcome. content/rules.json presentation.parity_claim stays not-achieved and the KF-SNES-* triple in content/profiles.json stays 0 done / 45 partial / 18 missing. No status value in this file may be read as an approval.",
+    "Capture artifacts live under build/, which is gitignored, so tools/validate_release_clean.py cannot see them. Regenerate them with `make test-render-goldens` before any review sitting."
+  ],
+  "goldens": [
+    {
+      "id": "G-V1-01",
+      "scene": "lumen-exterior",
+      "must_prove": "quiet ground, clear paths, local architecture, player/NPC scale",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-01-lumen-exterior.png",
+        "scaled_png": "build/goldens/v1/G-V1-01-lumen-exterior-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-01-lumen-exterior-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-01-lumen-exterior-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-01-lumen-exterior-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-01-lumen-exterior-large.png"
+        },
+        "source": "build/proving-slice/G-V1-01-lumen-exterior.ppm"
+      },
+      "notes": [
+        "NPC SCALE NOT SHOWN. Verified by opening the capture: no NPC is on screen. The fixture in proving_slice_capture sets event_flags=0x7ff, and src/render.c field_visual_tile() rewrites an 'N' cell to '.' once its event is completed, so both Lumen Village NPCs (campaign zone 1 row 7, columns 5 and 13) are erased from the frame. The 'player/NPC scale' half of the column has no evidence here.",
+        "CLEAR PATHS NOT SHOWN. content/field_maps.json authors a route layer for lumen-village, but the capture reads as one uniform brown ground value: no route paving is distinguishable from open ground at 1x.",
+        "Local architecture and player scale are legible: two storefront blocks with awnings, doors and steps, and the leader sprite reads at the same 16px grid as the doorways."
+      ]
+    },
+    {
+      "id": "G-V1-02",
+      "scene": "lumen-shop-interior",
+      "must_prove": "compact room, service identity, readable counter and door",
+      "must_prove_status": "unmet",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-02-lumen-shop-interior.png",
+        "scaled_png": "build/goldens/v1/G-V1-02-lumen-shop-interior-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-02-lumen-shop-interior-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-02-lumen-shop-interior-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-02-lumen-shop-interior-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-02-lumen-shop-interior-large.png"
+        },
+        "source": "build/proving-slice/G-V1-02-lumen-shop-interior.ppm"
+      },
+      "notes": [
+        "NONE OF THE THREE TERMS IS SHOWN. Verified by opening the capture. The fixture enters GAME_MODE_SHOP, which draws a full-screen Buy list over the whole 256x224 canvas. There is no room, no counter and no door anywhere in the frame: the interior this row is named for is completely occluded by its own menu.",
+        "What the frame does prove is a different scene: the spec 10.4 shop submenu, with an eight-row list, price column, Owned column, gil header, item description and the regional-price line. That evidence belongs to a 19.4 UI golden, not to G-V1-02.",
+        "Fixing this needs a capture of the shop room before the Buy overlay opens, or a shop layout that leaves the room visible behind the window. Neither exists yet, so this row must not be taken to review as-is."
+      ]
+    },
+    {
+      "id": "G-V1-03",
+      "scene": "crowned-overworld",
+      "must_prove": "terrain scale, landmark, route, party/vehicle relation",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-03-crowned-overworld.png",
+        "scaled_png": "build/goldens/v1/G-V1-03-crowned-overworld-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-03-crowned-overworld-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-03-crowned-overworld-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-03-crowned-overworld-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-03-crowned-overworld-large.png"
+        },
+        "source": "build/proving-slice/G-V1-03-crowned-overworld.ppm"
+      },
+      "notes": [
+        "TERRAIN SCALE NOT SHOWN. Verified by opening the capture alongside G-V1-01: the overworld is drawn on the same 16x16 grid, from the same environment kit, at the same actor-to-tile ratio as the town field. Nothing in the frame distinguishes world scale from town scale, which is the whole point of the column term.",
+        "The map border reads wrong for an overworld. campaign zone 0 fills its frame with '#' cells and the renderer draws those from the structure kit, so the top and bottom bands of the capture are grey brickwork rather than world terrain.",
+        "PARTY RELATION NOT SHOWN. Only the leader sprite exists on the field; there is no four-member party in any field capture, so the column reduces to a leader/vehicle relation.",
+        "Vehicles are genuinely staged: the ship and the land mount stand on the terrain at readable scale beside the leader, and the '~' water cells are visible at three points in the frame."
+      ]
+    },
+    {
+      "id": "G-V1-04",
+      "scene": "rootglass-hollow",
+      "must_prove": "stone/rootglass material contrast, occlusion, hazard",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-04-rootglass-hollow.png",
+        "scaled_png": "build/goldens/v1/G-V1-04-rootglass-hollow-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-04-rootglass-hollow-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-04-rootglass-hollow-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-04-rootglass-hollow-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-04-rootglass-hollow-large.png"
+        },
+        "source": "build/proving-slice/G-V1-04-rootglass-hollow.ppm"
+      },
+      "notes": [
+        "HAZARD NOT SHOWN, AND CANNOT BE SHOWN BY THIS FIXTURE. Verified twice: by opening the capture, and by reading the map. content/campaign.json zones[2] 'rootglass-hollow' variant 0 (world.crowned, the variant this fixture captures) contains only the cells '#', '>', '.', '!', 'C', 'N' and 'B'. It has no '%' cell and no '~' cell, and src/render.c tile_color() derives a hazard colour only from '%' and '~'. The single '%' in this dungeon exists only in variant 1 (world.overprint, 'Rootglass Relay') and variant 2 (world.manyroad, 'Rootglass Commons'). The hazard third of this column has no evidence in the Crowned capture.",
+        "OCCLUSION NOT SHOWN. content/field_maps.json contains exactly one authored map document, lumen-village, so this dungeon has no overhead layer and nothing in the frame passes in front of the leader. The six-layer field sort runs, but overhead occlusion is not visible.",
+        "Material contrast is the one term the frame does carry: dark stone masonry with mortar lines against a teal rootglass floor with lit crystal cones, and the two stay separable in the grayscale variant.",
+        "To reach the hazard term the row needs either a capture of the Overprint variant or a '%' cell added to the Crowned map. Neither is done, so the row stays partial."
+      ]
+    },
+    {
+      "id": "G-V1-05",
+      "scene": "ordinary-battle",
+      "must_prove": "full composition, three enemies, four party actors, command-ready state",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-05-ordinary-battle.png",
+        "scaled_png": "build/goldens/v1/G-V1-05-ordinary-battle-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-05-ordinary-battle-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-05-ordinary-battle-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-05-ordinary-battle-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-05-ordinary-battle-large.png"
+        },
+        "source": "build/proving-slice/G-V1-05-ordinary-battle.ppm"
+      },
+      "notes": [
+        "The counts are right and were checked against the data, not assumed: campaign encounter 58 is enemies [35, 36, 37], and three separately shadowed enemy sprites are staged left of centre. Four party actors stand in the right column with the command window and the four-row party panel below, cursor on Attack, so the command-ready state is shown.",
+        "The three enemies read as assembled primitives, not creatures: a circle-headed body on two bars, a pair of flat quads, and a low bar-and-oval shape. Spec 7.4 names 'using primitives where a world object or effect should exist' as a prohibited shortcut, so 'full composition' is staged but not art-directed.",
+        "The backdrop is a flat value field with diagonal line motifs, which spec 7.4 also names as not a finished battle backdrop."
+      ]
+    },
+    {
+      "id": "G-V1-06",
+      "scene": "crowned-wyrm-battle",
+      "must_prove": "multipart boss, unique stage, target points, boss scale",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-06-crowned-wyrm-battle.png",
+        "scaled_png": "build/goldens/v1/G-V1-06-crowned-wyrm-battle-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-06-crowned-wyrm-battle-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-06-crowned-wyrm-battle-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-06-crowned-wyrm-battle-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-06-crowned-wyrm-battle-large.png"
+        },
+        "source": "build/proving-slice/G-V1-06-crowned-wyrm-battle.ppm"
+      },
+      "notes": [
+        "Until this phase the harness wrote these files as 'G-V1-06-wyrm-battle-*', which matched neither content/rules.json presentation.proving_slice.scenes[5] nor this row, so every G-V1-06 artifact sat under a name no ledger row referred to. The slug in proving_slice_capture is now 'crowned-wyrm-battle'.",
+        "Boss scale and a distinct stage are shown: the boss mass is roughly six times a party sprite, and the violet stage and horizon differ clearly from the green ordinary-battle stage of G-V1-05.",
+        "TARGET POINTS ARE NOT DEMONSTRATED. Two boss parts are drawn, but the frame is a command-ready state with the cursor on Attack, so no per-part target cursor is open and nothing shows which parts are separately targetable. Proving that needs a target-selection capture this ledger does not have.",
+        "The boss is procedurally composed from concentric rings, a hexagon and bars. It is scaffold geometry at boss scale, not a drawn multipart creature."
+      ]
+    },
+    {
+      "id": "G-V1-07",
+      "scene": "physical-attack",
+      "must_prove": "anticipation/contact/recoil/number/sound",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-07-physical-attack.png",
+        "scaled_png": "build/goldens/v1/G-V1-07-physical-attack-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-07-physical-attack-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-07-physical-attack-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-07-physical-attack-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-07-physical-attack-large.png"
+        },
+        "source": "build/proving-slice/G-V1-07-physical-attack.ppm"
+      },
+      "notes": [
+        "THE NUMBER IS REAL AND VISIBLE. Verified by pixel inspection of the capture, not by reading the code: a party-to-enemy damage numeral '8' is drawn in 0xffe6a6 across native x50-54, y72-78, over the struck enemy, by src/render.c draw_party_attack_callout(). The recon doubt about whether any party-side numeral actually appears is resolved: it does.",
+        "The numeral is placed on top of the enemy body rather than clear of it, so at 1x it is cream on the enemy's own mid-green with no outline or drop shadow. It is legible but it is the weakest element in the frame.",
+        "ANTICIPATION, CONTACT AND RECOIL ARE NOT PROVEN. Those are three distinct frames of one animation and this row holds a single still, stopped at the first tick where standard_attack_ticks > 0. There is no 3-10 second capture for this row, so the column's first three terms have no evidence.",
+        "SOUND CANNOT BE PROVEN BY ANY STILL. The column asks for it and this ledger structurally cannot supply it."
+      ]
+    },
+    {
+      "id": "G-V1-08",
+      "scene": "fire-spell",
+      "must_prove": "cast/release/effect/target/status and reduced-flash version",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text", "reduced-flash"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-08-fire-spell.png",
+        "scaled_png": "build/goldens/v1/G-V1-08-fire-spell-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-08-fire-spell-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-08-fire-spell-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-08-fire-spell-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-08-fire-spell-large.png",
+          "reduced-flash": "build/goldens/v1/G-V1-08-fire-spell-reduced-flash.png"
+        },
+        "source": "build/proving-slice/G-V1-08-fire-spell.ppm"
+      },
+      "notes": [
+        "THE TARGET IS NOW SHOWN. Verified by opening the regenerated capture: the Fire effect and its cast line land on the selected enemy at the left while all four party members remain clear. src/render.c resolves the presentation side from game_spell_target_mode(), whose magic-contract regression freezes Fire as single-enemy and Cure as single-ally even though a queued action retains both stable actor IDs for replay.",
+        "'Cast' and 'effect' are shown: the caster, the beam from the caster, the Fire name window at the top of the frame, and a fire sprite drawn from the items/effects atlas.",
+        "'Release' is not proven, for the same reason as G-V1-07: one still, no motion capture.",
+        "'Status' is not shown. No status mark, resistance readout or condition change appears anywhere in the frame.",
+        "The reduced-flash variant is genuine, not a copy: it differs from the standard capture in 38912 of 57344 pixels."
+      ]
+    },
+    {
+      "id": "G-V1-09",
+      "scene": "main-menu",
+      "must_prove": "compact font, window, four-member information hierarchy",
+      "must_prove_status": "shown-pending-review",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-09-main-menu.png",
+        "scaled_png": "build/goldens/v1/G-V1-09-main-menu-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-09-main-menu-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-09-main-menu-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-09-main-menu-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-09-main-menu-large.png"
+        },
+        "source": "build/proving-slice/G-V1-09-main-menu.ppm"
+      },
+      "notes": [
+        "All three column terms are visible in the frame: the spec 10.1 window skin on a command column and a roster column, the compact bitmap font, and four member blocks each carrying portrait, name, level, HP, MP and condition, with a footer of location, gil, play time and world state.",
+        "'shown-pending-review' means the frame contains what the column asks for. It is not an approval, it flips no requirement to done, and it carries no checksum. Only the spec 20.1 art-director gate can change that.",
+        "The member portraits are the same procedurally composed field sprites used on the field, not drawn menu portraits.",
+        "Only the settled overlay frame is captured. The 6-10 frame open transition named in spec 13 has no evidence here."
+      ]
+    },
+    {
+      "id": "G-V1-10",
+      "scene": "items",
+      "must_prove": "dense list, quantity, description, target, no icon-grid feel",
+      "must_prove_status": "shown-pending-review",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-10-items.png",
+        "scaled_png": "build/goldens/v1/G-V1-10-items-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-10-items-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-10-items-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-10-items-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-10-items-large.png"
+        },
+        "source": "build/proving-slice/G-V1-10-items.ppm"
+      },
+      "notes": [
+        "All five column terms are visible: a ten-row page out of fifteen carried goods with a scroll indicator, a fixed-width quantity column, a two-line description, the target line 'One ally', and a text-led list with a single small icon rather than an icon grid.",
+        "The unavailable-row treatment is exercised as well: battle-only, escape, teaching, scripted and key goods dim while the restoratives stay bright because the leader is damaged.",
+        "'shown-pending-review' is a reading of the frame, not an approval. No reviewer, no date, no checksum."
+      ]
+    },
+    {
+      "id": "G-V1-11",
+      "scene": "field-dialogue",
+      "must_prove": "sprite acting, compact text-led window, choice/prompt",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-11-field-dialogue.png",
+        "scaled_png": "build/goldens/v1/G-V1-11-field-dialogue-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-11-field-dialogue-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-11-field-dialogue-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-11-field-dialogue-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-11-field-dialogue-large.png"
+        },
+        "source": "build/proving-slice/G-V1-11-field-dialogue.ppm"
+      },
+      "notes": [
+        "NO CHOICE AND NO PROMPT ARE SHOWN. Verified by opening the capture: the frame holds one speaker plate ('Mayor Pell') and one partly revealed line, with no choice list and no advance or confirm prompt glyph anywhere. The third term of the column has no evidence.",
+        "SPRITE ACTING IS NOT SHOWN. Both the speaker and the leader are standing idle poses. Nothing in the frame is a gesture, and a gesture is a sequence this ledger has no motion capture for.",
+        "The text-led window is genuine and the reveal is real evidence rather than an assertion: the harness also writes build/goldens/v1/G-V1-11-field-dialogue-revealed.png, the same authored state one second of game time later, and the two frames differ in 399 pixels. That paired capture is deliberately absent from 'variants', because 'text-revealed' is not a spec 19 access variant and must not be counted as one.",
+        "The window occupies the lower third of the canvas with three empty line slots at this point in the reveal, so 'compact' is a claim a reviewer should test against the fully revealed frame, not this one."
+      ]
+    },
+    {
+      "id": "G-V1-12",
+      "scene": "crown-unbound",
+      "must_prove": "seamless battle-to-story staging and Cairn emergence",
+      "must_prove_status": "partial",
+      "approval_state": "candidate",
+      "reviewer": null,
+      "approved_at": null,
+      "checksum": null,
+      "variants": ["standard", "grayscale", "high-contrast", "large-text"],
+      "capture": {
+        "native_png": "build/goldens/v1/G-V1-12-crown-unbound.png",
+        "scaled_png": "build/goldens/v1/G-V1-12-crown-unbound-x4.png",
+        "scale": 4,
+        "motion_seconds": null,
+        "palette_report": "build/goldens/v1/G-V1-12-crown-unbound-palette.json",
+        "variant_pngs": {
+          "grayscale": "build/goldens/v1/G-V1-12-crown-unbound-gray.png",
+          "high-contrast": "build/goldens/v1/G-V1-12-crown-unbound-contrast.png",
+          "large-text": "build/goldens/v1/G-V1-12-crown-unbound-large.png"
+        },
+        "source": "build/proving-slice/G-V1-12-crown-unbound.ppm"
+      },
+      "notes": [
+        "THE TRANSITION IS GENUINELY EXERCISED, NOT JUMPED TO. Verified: the fixture calls game_begin_encounter_id(game, 7), then drives game_autopilot/game_update until the game itself leaves GAME_MODE_ENCOUNTER, and only accepts the state if the game landed in GAME_MODE_CINEMATIC. campaign encounter 7 carries on_complete_cinematic 'cin.crown-unbound', and the captured frame renders cin.crown-unbound.line-1, so the boss was fought to a win and the game moved itself into the story scene. The recon doubt on this point is resolved in the fixture's favour.",
+        "'SEAMLESS' IS STILL UNPROVEN. Seamlessness is a property of a transition, and this row holds one still of the destination. Without a 3-10 second capture, nothing here shows whether the handoff cuts, fades or stalls.",
+        "CAIRN IS NOT IN THE FRAME. content/locales/en-US/cinematics.json describes this scene as 'Arden, Mira, and Sol kneel around Cairn, a small green rootglass figure'. The capture shows three standing party sprites, an altar and a repeated amber crystal decoration. There is no small green rootglass figure and no kneeling pose, so 'Cairn emergence' has no evidence at all.",
+        "Only chronicle page 1 of 4 is captured; the rest of the scene is unevidenced."
+      ]
+    }
+  ]
+}
