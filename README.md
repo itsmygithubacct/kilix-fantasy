@@ -558,7 +558,7 @@ media, provenance, license, policy, and runtime-option mutations; each must be
 rejected after ordinary checksums pass.
 `make authoring-gate` additionally audits the external sound provider when its
 workspace checkout is available at
-`../../kilix-apps/python_sound_generator`.
+`../../kilix-apps/python-sound-generator`.
 `make test-graphics` independently verifies native atlas/backdrop dimensions,
 alpha and palette contracts, semantic grids, cinematic programs, integer
 tracks, source-ledger bindings, provenance, safe paths, and SHA-256 checksums.
