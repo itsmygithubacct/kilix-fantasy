@@ -59,14 +59,8 @@
       "cinematic_derivatives": "assets/graphics/cinematics/derivatives.json"
     },
     "submodules": [
-      {"path": "third_party/kilix-assets", "url": "https://github.com/itsmygithubacct/kilix-assets.git"},
       {"path": "third_party/kilix-content", "url": "https://github.com/itsmygithubacct/kilix-content.git"},
-      {"path": "third_party/kilix-game-kit", "url": "https://github.com/itsmygithubacct/kilix-game-kit.git"},
-      {"path": "third_party/kilix-game-tools", "url": "https://github.com/itsmygithubacct/kilix-game-tools.git"},
-      {"path": "third_party/kilix-story", "url": "https://github.com/itsmygithubacct/kilix-story.git"},
-      {"path": "third_party/kilix-top-down-engine", "url": "https://github.com/itsmygithubacct/kilix-top-down-engine.git"},
-      {"path": "third_party/kilix-ui", "url": "https://github.com/itsmygithubacct/kilix-ui.git"},
-      {"path": "third_party/kilix-world", "url": "https://github.com/itsmygithubacct/kilix-world.git"}
+      {"path": "third_party/kilix-game-sdk", "url": "https://github.com/itsmygithubacct/kilix-game-sdk.git"}
     ],
     "source_only_licenses": [
       "third_party/kilix-content/LICENSE",

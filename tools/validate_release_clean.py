@@ -47,39 +47,24 @@ DECLARED_MEDIA = {
 }
 EXPECTED_SUBMODULES = [
     {
-        "path": "third_party/kilix-assets",
-        "url": "https://github.com/itsmygithubacct/kilix-assets.git",
-    },
-    {
         "path": "third_party/kilix-content",
         "url": "https://github.com/itsmygithubacct/kilix-content.git",
     },
     {
-        "path": "third_party/kilix-game-kit",
-        "url": "https://github.com/itsmygithubacct/kilix-game-kit.git",
-    },
-    {
-        "path": "third_party/kilix-game-tools",
-        "url": "https://github.com/itsmygithubacct/kilix-game-tools.git",
-    },
-    {
-        "path": "third_party/kilix-story",
-        "url": "https://github.com/itsmygithubacct/kilix-story.git",
-    },
-    {
-        "path": "third_party/kilix-top-down-engine",
-        "url":
-            "https://github.com/itsmygithubacct/kilix-top-down-engine.git",
-    },
-    {
-        "path": "third_party/kilix-ui",
-        "url": "https://github.com/itsmygithubacct/kilix-ui.git",
-    },
-    {
-        "path": "third_party/kilix-world",
-        "url": "https://github.com/itsmygithubacct/kilix-world.git",
+        "path": "third_party/kilix-game-sdk",
+        "url": "https://github.com/itsmygithubacct/kilix-game-sdk.git",
     },
 ]
+EXPECTED_SDK_LINKS = {
+    "third_party/kilix-assets": "kilix-game-sdk/kilix-assets",
+    "third_party/kilix-game-kit": "kilix-game-sdk/kilix-game-kit",
+    "third_party/kilix-game-tools": "kilix-game-sdk/kilix-game-tools",
+    "third_party/kilix-story": "kilix-game-sdk/kilix-story",
+    "third_party/kilix-top-down-engine":
+        "kilix-game-sdk/kilix-top-down-engine",
+    "third_party/kilix-ui": "kilix-game-sdk/kilix-ui",
+    "third_party/kilix-world": "kilix-game-sdk/kilix-world",
+}
 SOURCE_ONLY_LICENSES = [
     "third_party/kilix-content/LICENSE",
     "third_party/kilix-game-tools/LICENSE",
@@ -952,12 +937,33 @@ def validate_source(
             for digest in indexed_submodules.values()),
         "source submodule commit is invalid",
     )
+    indexed_links = {
+        path
+        for path, (mode, _) in modes.items()
+        if mode == "120000"
+    }
+    require(
+        indexed_links == set(EXPECTED_SDK_LINKS),
+        "source SDK links differ",
+    )
 
     regular: list[str] = []
     actual_media: set[str] = set()
     for path in paths:
         _path_policy(path, policy)
         if path in expected_submodules:
+            continue
+        if path in EXPECTED_SDK_LINKS:
+            candidate = resolved_root / path
+            require(
+                candidate.is_symlink()
+                and os.readlink(candidate) == EXPECTED_SDK_LINKS[path],
+                f"source SDK link target differs: {path}",
+            )
+            try:
+                candidate.resolve(strict=True).relative_to(resolved_root)
+            except (OSError, ValueError) as exc:
+                fail(f"source SDK link escapes the source root: {path}: {exc}")
             continue
         mode = modes.get(path, ("100644", ""))[0]
         require(

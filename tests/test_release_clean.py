@@ -18,7 +18,7 @@ assert SPEC is not None and SPEC.loader is not None
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
-EXPECTED_SOURCE_CRC = 0x35EDCB88
+EXPECTED_SOURCE_CRC = 0x1559F145
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -51,9 +51,9 @@ class ReleaseCleanTests(unittest.TestCase):
         first = VALIDATOR.validate_source(ROOT, self.policy)
         second = VALIDATOR.validate_source(ROOT, self.policy)
         self.assertEqual(first, second)
-        self.assertEqual(first.files, 247)
+        self.assertEqual(first.files, 248)
         self.assertEqual(first.media, 130)
-        self.assertEqual(first.submodules, 8)
+        self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)
 
