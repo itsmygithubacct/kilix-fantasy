@@ -7,127 +7,901 @@
   },
   "assets": [
     {
-      "path": "assets/graphics/source/backdrops.png",
-      "sha256": "c99502b3b8f7dd3885ce8122477fec1dfe2f40b2e940ebd8c0e64022b1f4996e",
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/01-verdant-march.png",
+      "sha256": "a8462c0d60d5faf76306d3ede389e4dc6666738d77ecffaab55a322b2109db4f",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/01-verdant-march.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/01-verdant-march.png",
+      "sha256": "0e35065ab0a989a9739aea384fec375d3483b449733ce3bf2942a786f5163078",
       "used_by": [
         "assets/graphics/bitmaps/backdrops/verdant-march.png",
-        "assets/graphics/bitmaps/backdrops/verdant-march.ppm",
+        "assets/graphics/bitmaps/backdrops/verdant-march.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/02-rootglass-hollow.png",
+      "sha256": "ce64ee0019151dae83057e615bbf51450fa4c7c654b2e53ca623e785f6ad5090",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png",
+      "sha256": "c767b98c1ee506da75aecd70723a175cc68113f8bb5a99431ef2da6963630f40",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/rootglass-hollow.png",
-        "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm",
+        "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/03-sky-archive.png",
+      "sha256": "820e34462acfc3544b7eb590cdd97042e2531ce26eaa617d209222315eb2ec06",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/03-sky-archive.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/03-sky-archive.png",
+      "sha256": "9de0ce89f244c4be32263afb5ec35742400d55c80327952135fc4008142dce5c",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/sky-archive.png",
-        "assets/graphics/bitmaps/backdrops/sky-archive.ppm",
+        "assets/graphics/bitmaps/backdrops/sky-archive.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/04-crown-crater.png",
+      "sha256": "d67c74dc5ab4cfecd7b2516acea2b4da23cb5d5b48977a5d1c5f1b58824c6ed7",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/04-crown-crater.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/04-crown-crater.png",
+      "sha256": "f193f6fa7a57f89bb03665487a1e4b80152e562d70c86a0d843103007a300c55",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/crown-crater.png",
-        "assets/graphics/bitmaps/backdrops/crown-crater.ppm",
+        "assets/graphics/bitmaps/backdrops/crown-crater.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/05-verdant-crowned.png",
+      "sha256": "a18de4e6dbf77060a10a1de41c203a7f21028ba1713d459e343ca5c25144e4ad",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/05-verdant-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/05-verdant-crowned.png",
+      "sha256": "39f3000075c22225205501d2f9f200c89356231dfb944b789d6edcb134cae5f0",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/06-verdant-overprint.png",
+      "sha256": "a88255b643598a96fbf9c25e2913e169dcb5140e80860e12e099d0d82897726f",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/06-verdant-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/06-verdant-overprint.png",
+      "sha256": "cc386e2c8122add4064d97a73f01c0e31760a396b26eea19402eedb2d2bc091d",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/07-verdant-manyroad.png",
+      "sha256": "5d1be450f6bc987f97f23d85db1a296ed765e8aef0a7b7431734703dfed74dba",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/07-verdant-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/07-verdant-manyroad.png",
+      "sha256": "0b0cc8ad233a39de86304823f2f49a2efb13d413373299d7da84c703c006542d",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/08-rootglass-crowned.png",
+      "sha256": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png",
+      "sha256": "48a0f2682320410cceabbfdf1433c57a9277b37682a417596db1e53d5329a848",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/09-rootglass-overprint.png",
+      "sha256": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png",
+      "sha256": "b13e7bc8a2c5ba6d08aa03e8b1bb4216dd9f42e900a8d8a99b19b8802c7c78da",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/10-rootglass-manyroad.png",
+      "sha256": "c78beb8f83be5fa723176724f09c4e58d3fd9e68605a1c31948e1add6ac76efa",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png",
+      "sha256": "d0e4fc6dc9c50a692eff089439fcd19eedd61e5a4ad41f718d82f8f4d324bd48",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/11-archive-overprint.png",
+      "sha256": "98f1b4a2ee3eae764e094c5b69f19eb35f3693f020c326d7ce289b718b24a772",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png",
+      "sha256": "35b91575eafb7a33a397815e20c01598e38ac38f0d832e6c580f221657df7154",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/12-crater-crowned.png",
+      "sha256": "794311a7d66825555fd2f034da3785b65f73a6355fa5cc05cd4b93967519122f",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png",
+      "sha256": "309b5479271ad7a3e002effcc14cc4a25470d4feb334fda07f459615c16cff7d",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/13-crater-overprint.png",
+      "sha256": "1d7062612c6aac8f528090f89dadb5b6d3ff58ce55e24e3fb47296e70214ae20",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png",
+      "sha256": "a95502a6b526f37e3a9286c8b963bfc874d677aaa7da489cfdf9c0ac40193e13",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/14-crater-manyroad.png",
+      "sha256": "ca5572b851512b4f4662e94ecf6422ce3c5cc7a373430f8ffded7d2f8d286748",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png",
+      "sha256": "2c5352304428b6f67582e6e3f3a76f25dd069a90a9e45c453296568e2dfb02a7",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/15-lantern-crowned.png",
+      "sha256": "719d459940569d47c43ba538e01dbbe475d7be42f4e0e1dfd626a9cf4fdf3018",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png",
+      "sha256": "b3b90bcfd501ceb0eb191038c41499b2397e8b1debbf79c06e35a9d22a5c3042",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/16-lantern-overprint.png",
+      "sha256": "d92905d2b91b258c07d113e86a565bf5a4d131110ebe3449b8c230694e224ad9",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png",
+      "sha256": "30d31bc78ddac062d3bd2ccf2fc802e6c4b6646e9ad58ea22c2a32c01d2e686f",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/17-lantern-manyroad.png",
+      "sha256": "16593c04fa932e3e75f627abfa9f4c4b381d88904d651beb30c75157cb4dd90c",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png",
+      "sha256": "b85bb191571ef82f383c5195cf41afbd9e093828c0dd7a9aac2b3d3e133893dd",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/18-bracken-crowned.png",
+      "sha256": "df2f383867635d7ae3cb2299885aa2ab8ef5e74577fd9d7c717c72f719aaf1de",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png",
+      "sha256": "2210b8e44187099a0f477f9f7301c89d69003e756fbcc86db103dda09a4ff101",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/19-bracken-overprint.png",
+      "sha256": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png",
+      "sha256": "39bfcdc686ecdef44b6e60609e2a636e611642fdcac094000a88da2a86e1b36c",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/20-bracken-manyroad.png",
+      "sha256": "3dc3779da1b06773efe849c8383dcc271d9ff15c9e61ab6a14916a3110fd457b",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png",
+      "sha256": "cd96d6c6a9e7a525cce3b5d708cd1fef68a0c6a2befa682e7bea44d75ff1d029",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/21-registry-crowned.png",
+      "sha256": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png",
+      "sha256": "9a92552c33cfbedeffe6ddb7491cf3d1ce57020dd056d97e3a2a0e8b4b92f819",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/22-registry-overprint.png",
+      "sha256": "698bdf179cefe33c920bd2cd46340d8ecc9b8d1f8f00643c56716c60a296a351",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png",
+      "sha256": "41b516fb85a73d4653c7daa44cd0525562758274a7726ee03fa17c0985c02a5d",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/23-registry-manyroad.png",
+      "sha256": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png",
+      "sha256": "bb2c2fb395ae6e78a0f06efd1b9bc2b0e7fce37764d88bd346fd714e69a0783b",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/24-blackwake-crowned.png",
+      "sha256": "2130d5ccc36a8c8e18dd789fc2ef35f1c12b10fe69a490a3906dc93dc1f7e4ee",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png",
+      "sha256": "5c2acb0b4e38b3415ed7a318367fec1f4f7fbed91c1bb1d3deab5a6d875485a3",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/25-blackwake-overprint.png",
+      "sha256": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png",
+      "sha256": "943ad68adbc1065a447d6ee3f17921c47ff7ee7a79dc1d7dab5b0fb4ea84bd3a",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/26-blackwake-manyroad.png",
+      "sha256": "f5024a955a48d5e57f298a28724b1ebeaa4792d13f5e55b3485548ab024192c7",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png",
+      "sha256": "39a3b6d3ff8730c0d75f118a623597f37326045ce2780674b2bb89536eccf854",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/27-meridian-crowned.png",
+      "sha256": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png",
+      "sha256": "20cef11447d67d5922db22496f98482814153b5798f85f4c931fe54ae7c64b19",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.png",
-        "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.ppm",
+        "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/28-meridian-overprint.png",
+      "sha256": "db4055405d7e9f84a3b3fc993a6fec543597aaa889ade21f93ad6b6de33dde51",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png",
+      "sha256": "260e1c247f333f6783e659f0ba297b46eb6d2cd09d748ba4e515d838202c8bb1",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.png",
-        "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.ppm",
+        "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/29-meridian-manyroad.png",
+      "sha256": "fab2b6790a090439166945ccf2f32dcae4ce5cff0fcf2f18789e8e55bc1eaa9f",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png",
+      "sha256": "b7a21b38cfb295e5ac67f0f8ac2308b85db46d8869de5b3018f6658a4bcb514c",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.png",
-        "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.ppm",
+        "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/30-mosswake-routes.png",
+      "sha256": "9a3bfefb9cc428e281a6d981882c44afbb981f058375de9069ca4378c7824e63",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png",
+      "sha256": "a27b53298056a1da90dcf89319b09c4a43a19b6dbaade985f1ea7040ef561e95",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.png",
-        "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.ppm",
+        "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/31-parliament-root.png",
+      "sha256": "c8e7392bf890823dc0027f4f4d8ffccefbf67b813ba80bc8342b31db513ba214",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/31-parliament-root.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/31-parliament-root.png",
+      "sha256": "7804c025f60df4dfb30383cea606f947cc5054260d9a5cc8ff166cde5435c03f",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.png",
-        "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.ppm",
+        "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/32-orrery-reach.png",
+      "sha256": "837627501874818a4d7eba6cbf2e2ce6379f39a43ae546a074cf9aa7caff7910",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png",
+      "sha256": "5f7dfdfb995dbe22f8eef28f51c18bc9640b97556a8ac8a96a90b8d3c4baa612",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.png",
-        "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.ppm",
+        "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/33-pale-orchard.png",
+      "sha256": "e3c8806e97f4560081c9a7cf72db54bbe9ec486835e892a3208a70fce10180dd",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png",
+      "sha256": "bb631e38fa1484449f33f897a1d2555d12cba4d672ee533e19e2673670598532",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.png",
-        "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.ppm",
+        "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/34-last-atlas.png",
+      "sha256": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/34-last-atlas.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/34-last-atlas.png",
+      "sha256": "9fd40bc8c5a57efcf29345db18d28623eb5c6656209f4ebcf4694f8e0b71d0f3",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.png",
-        "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.ppm",
+        "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/35-bellweather-routes.png",
+      "sha256": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png",
+      "sha256": "47fd964ef06acb48e80bcea23dbda4adc217974dae34d4360d016f6be291c330",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.png",
-        "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.ppm",
+        "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/36-emberstep-routes.png",
+      "sha256": "dd219d9458abce3b4200414cdae89ac2d42b8e97b8e56292e3a966486fd797da",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png",
+      "sha256": "b7b7307c6fce5db1bff87a564050c0eada66e769f12ff39f81e47fe9c211f2d9",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.png",
-        "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.ppm",
+        "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/37-rootglass-eye.png",
+      "sha256": "14038d2f35dabf200f7c9b6e857dfb19a1431bf9e37669820d744ede84b80796",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png",
+      "sha256": "a98188d290cd17d29a56eda8c27139a8ce0a0a9c6ab96112d0142d3a5b1779b4",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.png",
-        "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/38-crowned-wyrm.png",
+      "sha256": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/38-crowned-wyrm.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/38-crowned-wyrm.png",
+      "sha256": "aee63ceee7a2cd3d0e300952b451ab155aa56b89b7d481e938aa9ca8de994fbb",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.png",
-        "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/39-rootglass-golem.png",
+      "sha256": "d2b7fa52a400ebb93c4905a335e27cfd4a6f3a1578b87c9799ba6ee08259e873",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png",
+      "sha256": "f33068f2c66a3ab6b6de37c97a8c03bbf942d07720a41ae298a4e8525cd855b9",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.png",
-        "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/40-reed-lock-crab.png",
+      "sha256": "a9ceb1220d5330e9bce6ceb2166b798051198c8ead2ad34826f198e605da0671",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png",
+      "sha256": "e296c03fbec4c8807f125a4f867286ab280444f9e0691a40d1c655c29b4cb616",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.png",
-        "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/41-name-wraith.png",
+      "sha256": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/41-name-wraith.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/41-name-wraith.png",
+      "sha256": "6b406f2e9acaaf2019b3a8c9b657ac4857cdda2474a60961093a462838611c0f",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.png",
-        "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/42-beacon-husk.png",
+      "sha256": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png",
+      "sha256": "856595b3ca591006b0d0f982c4761abed4f2869d1155258c7cf5778167235453",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.png",
-        "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/43-route-collapse.png",
+      "sha256": "844b14895b2d76324e79e47c251360658f676f9bacd418a1aea989ea879ef405",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/43-route-collapse.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/43-route-collapse.png",
+      "sha256": "6f97f3cef30b1f699146918d6800175344017d3626686f41ced9fd3a45c60cfc",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.png",
-        "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/44-census-seal.png",
+      "sha256": "9bf3c1d05ae7df0557c1b26a7eb97c0d19fb39095be44d3f909837f04edb197e",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/44-census-seal.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/44-census-seal.png",
+      "sha256": "b4253bb73190321436f7d78a082fe3ae6f315ac7c74d01f265f5564f690603f2",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.png",
-        "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/45-harbor-echo.png",
+      "sha256": "4fcb2c5f1fee7f40b5ac01d3f876ce7d75554ab95589c3693e554267e6a41543",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png",
+      "sha256": "44a43c9f62dc9987efb68b1cd6af92af111679f08846525dd8319951c5bed2c5",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.png",
-        "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/46-parliament-maw.png",
+      "sha256": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png",
+      "sha256": "e19510e80f42f1821189b24b39d6f8262d638741e1893206a18b95f538359be6",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.png",
-        "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/47-constellation-loom.png",
+      "sha256": "f914b30a7009a19bdc9f2ea3939c41781e2e53e97cdfeb8f08e8da99b8489be3",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png",
+      "sha256": "f3138c5b19c85f44a0d204d6d89f530fa343ca806c0255a91ddff0052c3127b0",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.png",
-        "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/48-atlas-needle.png",
+      "sha256": "5d50af44eb17b9f1466943cdc857125f6d766bc5928b273ab5dd4c8c5aad7bca",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png",
+      "sha256": "e5c3b70a4db9a09dd0045190d2004693a76ce81af06979f2a9f241e8dec4089b",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.png",
-        "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/49-atlas-measure.png",
+      "sha256": "2d0e65a39654781d359add10cb8c36972d6ebc071fe2d241373ad7eef23c3f73",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png",
+      "sha256": "3a74c50ffe725d9533e93d54506053b42c90f0e139558ced380cf0d4abca0c5a",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.png",
-        "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/50-atlas-seal.png",
+      "sha256": "3452e1cfc83f60071fdf0cc03b9ec203e1d830ba9036a70ea7feb52368b389a8",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png",
+      "sha256": "1bcf6fc4a245ba4dad636da6c93c44ec27a2853c79b426337c7e88d434754ed3",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.png",
-        "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/51-authority-leaf.png",
+      "sha256": "cf75692003e6bd8be73656f38590cae9dafa5095f6e9f56957df8cf01bca64ca",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png",
+      "sha256": "f81d84e12c53d1264e379636a3e4a433d2407cc36028061ddeff451e7b3ef3cd",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.png",
-        "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/52-rootglass-relay.png",
+      "sha256": "1c5e9ad998e12ff0122615697fee4b70f5cd5e09c01fb6880bdfc605a3d45105",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png",
+      "sha256": "d90408f328d4319cba05d808797ba3c09d7a0b70b8cc7c4cc8dec62e6e4b59a1",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.png",
-        "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/53-bellray-heart.png",
+      "sha256": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png",
+      "sha256": "e6636928d71c7ba180ac376dd7fc671b002821dc02ae3485c7ca6442b0f89d3a",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.png",
-        "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/54-reedmaze-weir.png",
+      "sha256": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png",
+      "sha256": "e23ba56b2b2521240ff255ec89846a270baaf999532ffd43ceebe6c88ef5fb1f",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.png",
-        "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/55-drowned-appeal.png",
+      "sha256": "ff75ad00623c99ff54c5a30e00f6b64093945220ad9ea6d41df74b6637680e20",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png",
+      "sha256": "2834239ba550f835d1fe206c1868b8fe9870a3ec1335eb2bb73bb381c4f93989",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.png",
-        "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/56-false-signals.png",
+      "sha256": "ec2803ebee62b05d446bfb2e83f69f2b0fa1df5287adaf0ad953dd40614a6bf4",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/56-false-signals.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/56-false-signals.png",
+      "sha256": "9c85149e305f568abc9f01af2c983cce30e49ff6fde0203df712c3bcad7240c5",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.png",
-        "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/57-meridian-clauses.png",
+      "sha256": "976aa4f504275c2324fa6df2cd1c4e77212388a5dfe4ff6bc8b0684fe0338a7b",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png",
+      "sha256": "f4c7c66611abe42716535bf421f8e672cf4bf2af59d9e6f2cdbfd237f6cdccc7",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.png",
-        "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/58-rootward-vote.png",
+      "sha256": "74c1f6a34ff3648a9b3bf1097902819f54523c9b81f1f20e796c951b79b302f2",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png",
+      "sha256": "3eeaacbd23f00458db7075aad3b6406e22540c0c5d599fc115c2b349b55e5e50",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.png",
-        "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/59-tideward-witness.png",
+      "sha256": "b37bfeba5a114f0c80c6b4cb091ec234a75556b1052c642317fef6a2050a0124",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png",
+      "sha256": "c3ccf479c6859e62383d1aea4ff09900440868f54c03ce28e96ddbd16fac148c",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.png",
-        "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.ppm",
+        "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.ppm"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/high-resolution/60-skyward-revision.png",
+      "sha256": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7",
+      "used_by": [
+        "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png"
+      ]
+    },
+    {
+      "path": "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png",
+      "sha256": "b6f3cbe5f4305a1d184a6d386ec31bd6f504382392a4067512de21a70485a1ab",
+      "used_by": [
         "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.png",
         "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.ppm"
       ]

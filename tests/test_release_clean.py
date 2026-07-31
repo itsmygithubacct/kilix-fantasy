@@ -18,10 +18,10 @@ assert SPEC is not None and SPEC.loader is not None
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
-# AUDIO-1 adds the declared enemy attack cue to the checked-in runtime bank.
-# The source inventory and media count each move by one, and the inventory CRC
-# follows the cue's declared digest without weakening the release policy.
-EXPECTED_SOURCE_CRC = 0x3378B38B
+# Sixty accepted generated backdrops retain both their high-resolution
+# source and exact reviewed native candidate.  The inventory CRC covers those
+# 120 media records plus their provenance catalog without weakening policy.
+EXPECTED_SOURCE_CRC = 0xCDC79498
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -54,8 +54,8 @@ class ReleaseCleanTests(unittest.TestCase):
         first = VALIDATOR.validate_source(ROOT, self.policy)
         second = VALIDATOR.validate_source(ROOT, self.policy)
         self.assertEqual(first, second)
-        self.assertEqual(first.files, 396)
-        self.assertEqual(first.media, 250)
+        self.assertEqual(first.files, 516)
+        self.assertEqual(first.media, 369)
         self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)

@@ -161,6 +161,7 @@ AUTHORING_CEILING = {
     "reference-derivative": "concept",
     "procedural-repack": "scaffold",
     "authored-source-reduction": "scaffold",
+    "generated-source-reduction": "scaffold",
     "native-redraw": "candidate",
 }
 REVIEW_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")

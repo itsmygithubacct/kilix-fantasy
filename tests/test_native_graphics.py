@@ -65,6 +65,30 @@ class ApprovalLifecycleTests(unittest.TestCase):
         for record in self.records:
             self.assertIsNone(record["approval"]["review"])
 
+    def test_generated_reductions_remain_scaffolds(self) -> None:
+        authoring = [
+            record["approval"]["authoring"] for record in self.records
+        ]
+        self.assertEqual(
+            authoring.count("generated-source-reduction"), 60
+        )
+        self.assertEqual(authoring.count("procedural-repack"), 4)
+        self.assertEqual(
+            authoring.count("authored-source-reduction"), 4
+        )
+        self.assertEqual(authoring.count("reference-derivative"), 11)
+        generated = [
+            record for record in self.records
+            if record["approval"]["authoring"]
+            == "generated-source-reduction"
+        ]
+        self.assertTrue(all(
+            record["approval"]["state"] == "scaffold"
+            and record["approval"]["runtime_loaded"] is True
+            and record["approval"]["review"] is None
+            for record in generated
+        ))
+
     def test_visual_approval_is_a_derived_aggregate(self) -> None:
         derived = VALIDATOR.derive_visual_approval(self.records)
         self.assertEqual(self.manifest["visual_approval"], derived)
@@ -93,6 +117,13 @@ class ApprovalLifecycleTests(unittest.TestCase):
     def test_repack_cannot_claim_candidate(self) -> None:
         record = scaffold_record()
         record["approval"]["state"] = "candidate"
+        with self.assertRaisesRegex(ValueError, "the ceiling is 'scaffold'"):
+            VALIDATOR.validate_approval("example", record, True)
+
+    def test_generated_reduction_cannot_claim_candidate(self) -> None:
+        record = scaffold_record()
+        record["approval"]["state"] = "candidate"
+        record["approval"]["authoring"] = "generated-source-reduction"
         with self.assertRaisesRegex(ValueError, "the ceiling is 'scaffold'"):
             VALIDATOR.validate_approval("example", record, True)
 

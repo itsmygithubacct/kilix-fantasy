@@ -22,6 +22,8 @@ from native_enemy_catalog import (
 from native_backdrop_catalog import (
     BACKDROP_COUNT,
     backdrop_catalog,
+    generated_backdrop_catalog,
+    generated_source_path,
     png_path as backdrop_png_path,
     ppm_path as backdrop_ppm_path,
 )
@@ -188,6 +190,10 @@ def synchronize(document: dict) -> dict:
             default_approval("concept", "reference-derivative", False),
             False,
         )
+    generated = {
+        asset["record_id"]: asset
+        for asset in generated_backdrop_catalog()
+    }
     backdrops = []
     for record in backdrop_catalog():
         png = backdrop_png_path(record)
@@ -211,9 +217,20 @@ def synchronize(document: dict) -> dict:
             "sha256_png": sha256(png),
             "sha256_ppm": sha256(ppm),
         }
+        authoring = (
+            "generated-source-reduction"
+            if record["id"] in generated
+            else "procedural-repack"
+        )
+        previous_approval = previous.get("approval")
+        if (
+            isinstance(previous_approval, dict)
+            and previous_approval.get("authoring") != authoring
+        ):
+            previous_approval = None
         entry["approval"] = carried_approval(
-            previous.get("approval"),
-            default_approval("scaffold", "procedural-repack", True),
+            previous_approval,
+            default_approval("scaffold", authoring, True),
             previous.get("sha256_png") != entry["sha256_png"],
         )
         backdrops.append(entry)
@@ -239,17 +256,70 @@ def synchronize_sources(document: dict) -> dict:
         ),
         None,
     )
-    if backdrop_source is None:
-        raise ValueError("graphics backdrop source record is absent")
+    generated = {
+        asset["record_id"]: asset
+        for asset in generated_backdrop_catalog()
+    }
     targets = []
     for record in backdrop_catalog():
+        if record["id"] in generated:
+            continue
         targets.extend(
             (
                 backdrop_png_path(record).relative_to(ROOT).as_posix(),
                 backdrop_ppm_path(record).relative_to(ROOT).as_posix(),
             )
         )
-    backdrop_source["used_by"] = targets
+    insertion = (
+        assets.index(backdrop_source)
+        if backdrop_source is not None
+        else 0
+    )
+    if targets:
+        if backdrop_source is None:
+            raise ValueError("graphics backdrop source record is absent")
+        backdrop_source["used_by"] = targets
+        insertion += 1
+    elif backdrop_source is not None:
+        assets.remove(backdrop_source)
+    prefix = "assets/graphics/source/generated-backdrops/"
+    assets[:] = [
+        record
+        for record in assets
+        if not str(record.get("path", "")).startswith(prefix)
+    ]
+    generated_records = []
+    for asset in generated.values():
+        high = asset["high_resolution"]
+        native = asset["native_candidate"]
+        high_path = generated_source_path(asset, "high_resolution")
+        native_path = generated_source_path(asset, "native_candidate")
+        if sha256(high_path) != high["sha256"]:
+            raise ValueError(
+                f"{asset['record_id']} high-resolution checksum differs"
+            )
+        if sha256(native_path) != native["sha256"]:
+            raise ValueError(
+                f"{asset['record_id']} native candidate checksum differs"
+            )
+        generated_records.extend(
+            (
+                {
+                    "path": high["path"],
+                    "sha256": high["sha256"],
+                    "used_by": [native["path"]],
+                },
+                {
+                    "path": native["path"],
+                    "sha256": native["sha256"],
+                    "used_by": [
+                        asset["runtime_png"],
+                        asset["runtime_ppm"],
+                    ],
+                },
+            )
+        )
+    assets[insertion:insertion] = generated_records
     return document
 
 

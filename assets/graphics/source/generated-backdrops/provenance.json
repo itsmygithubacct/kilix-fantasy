@@ -1,0 +1,1159 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fantasy",
+  "generator": "OpenAI built-in image generation",
+  "generated_date": "2026-07-31",
+  "prompt_recipe": {
+    "shared_direction": "Create an original production-ready 16:9 battle background for Kilix Fantasy, a late-16-bit fantasy JRPG. Use a wide side-view combat stage, a readable empty foreground floor across the lower third, layered depth, crisp clustered pixel-art detail, a deliberate limited-feeling palette, and environmental storytelling. Do not include characters, creatures, interface elements, text, logos, watermarks, or a decorative frame. Do not imitate a named franchise or artist.",
+    "native_reduction": "Resize with Lanczos filtering to fill 256x152, center-crop any aspect-ratio overflow, remove metadata, quantize to no more than 128 colors without dithering, and preserve the resulting reviewed RGB pixels as the immutable native candidate."
+  },
+  "review": {
+    "reviewer": "project-owner",
+    "date": "2026-07-31",
+    "decision": "accepted",
+    "scope": "visual selection of generated source reductions",
+    "formal_release_approval": false
+  },
+  "assets": [
+    {
+      "record_id": "verdant-march",
+      "prompt": "An immense green highland march under a bright broken sky: mossy terraces, ancient aqueduct arches, distant blue-green mountains, shallow water and weathered flagstones, hopeful morning light, broad grassy foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/01-verdant-march.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "a8462c0d60d5faf76306d3ede389e4dc6666738d77ecffaab55a322b2109db4f"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/01-verdant-march.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "0e35065ab0a989a9739aea384fec375d3483b449733ce3bf2942a786f5163078"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/verdant-march.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm"
+    },
+    {
+      "record_id": "rootglass-hollow",
+      "prompt": "A vast subterranean rootglass sanctuary: luminous cyan roots fused with black stone, glassy pools, an arched shrine door, sparse amber lamps, deep teal shadow, a flat ancient-stone combat floor.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/02-rootglass-hollow.png",
+        "width": 1625,
+        "height": 968,
+        "sha256": "ce64ee0019151dae83057e615bbf51450fa4c7c654b2e53ca623e785f6ad5090"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "c767b98c1ee506da75aecd70723a175cc68113f8bb5a99431ef2da6963630f40"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/rootglass-hollow.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm"
+    },
+    {
+      "record_id": "sky-archive",
+      "prompt": "A celestial archive city above the clouds at violet dusk: monumental observatory machinery, stacked towers and bridges, a constellation chart in the sky, a central avenue receding to light, polished stone foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/03-sky-archive.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "820e34462acfc3544b7eb590cdd97042e2531ce26eaa617d209222315eb2ec06"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/03-sky-archive.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "9de0ce89f244c4be32263afb5ec35742400d55c80327952135fc4008142dce5c"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/sky-archive.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/sky-archive.ppm"
+    },
+    {
+      "record_id": "crown-crater",
+      "prompt": "A catastrophic volcanic crown crater beneath a blood-red sky: a ring of black hooked monoliths, lava fissures, smoking caldera ridges, distant flame vents, wide cracked basalt combat floor.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/04-crown-crater.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "d67c74dc5ab4cfecd7b2516acea2b4da23cb5d5b48977a5d1c5f1b58824c6ed7"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/04-crown-crater.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "f193f6fa7a57f89bb03665487a1e4b80152e562d70c86a0d843103007a300c55"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/crown-crater.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/crown-crater.ppm"
+    },
+    {
+      "record_id": "battle-region.verdant-crowned",
+      "prompt": "A crowned-world version of the Verdant March: flooded rice-like terraces and old roads crossing a green valley, scattered standing stones, a lonely watchtower, open bright sky and distant mountains.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/05-verdant-crowned.png",
+        "width": 1628,
+        "height": 966,
+        "sha256": "a18de4e6dbf77060a10a1de41c203a7f21028ba1713d459e343ca5c25144e4ad"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/05-verdant-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "39f3000075c22225205501d2f9f200c89356231dfb944b789d6edcb134cae5f0"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.verdant-overprint",
+      "prompt": "An overprinted Verdant March under a storm-dark violet sky: drowned layered causeways, duplicated bridges and terraces, rain-blue wetlands, a shadowed city ridge, subdued moonlit foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/06-verdant-overprint.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "a88255b643598a96fbf9c25e2913e169dcb5140e80860e12e099d0d82897726f"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/06-verdant-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "cc386e2c8122add4064d97a73f01c0e31760a396b26eea19402eedb2d2bc091d"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.verdant-manyroad",
+      "prompt": "A sunlit manyroad nexus in the Verdant March: several golden stone paths split and climb among waterways, terraced green hills, vine-wrapped arches, warm dawn clouds, broad central junction.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/07-verdant-manyroad.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "5d1be450f6bc987f97f23d85db1a296ed765e8aef0a7b7431734703dfed74dba"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/07-verdant-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "0b0cc8ad233a39de86304823f2f49a2efb13d413373299d7da84c703c006542d"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.rootglass-crowned",
+      "prompt": "A regal rootglass throne hall grown inside a cavern: towering cyan roots frame a monumental sealed door, symmetric black arches, ceremonial amber lamps, glossy stone and a clear combat floor.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/08-rootglass-crowned.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "48a0f2682320410cceabbfdf1433c57a9277b37682a417596db1e53d5329a848"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.rootglass-overprint",
+      "prompt": "An overprinted rootglass ruin: ghostly pale roots repeat through a collapsed vaulted hall, icy blue stone, a luminous violet doorway in the distance, cold reflective floor and layered spectral depth.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/09-rootglass-overprint.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b13e7bc8a2c5ba6d08aa03e8b1bb4216dd9f42e900a8d8a99b19b8802c7c78da"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.rootglass-manyroad",
+      "prompt": "A rootglass manyroad station where luminous aqueducts, stairs, balconies and arched passages intersect inside a vast cavern, turquoise channels beneath warm brass masonry, open central stone platform.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/10-rootglass-manyroad.png",
+        "width": 1625,
+        "height": 968,
+        "sha256": "c78beb8f83be5fa723176724f09c4e58d3fd9e68605a1c31948e1add6ac76efa"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "d0e4fc6dc9c50a692eff089439fcd19eedd61e5a4ad41f718d82f8f4d324bd48"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.archive-overprint",
+      "prompt": "A reality-overprinted sky archive at night: floating libraries and inverted towers around a glowing circular map dais, violet stormlight, broken bridges suspended over cloud, observatory mechanisms at the edges.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/11-archive-overprint.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "98f1b4a2ee3eae764e094c5b69f19eb35f3693f020c326d7ce289b718b24a772"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "35b91575eafb7a33a397815e20c01598e38ac38f0d832e6c580f221657df7154"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.crater-crowned",
+      "prompt": "A crowned fortress spanning a volcanic caldera: black ramparts and jagged towers lit from below by lava, a central sealed gate, ash-red sky, immense basalt arena in the foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/12-crater-crowned.png",
+        "width": 1627,
+        "height": 967,
+        "sha256": "794311a7d66825555fd2f034da3785b65f73a6355fa5cc05cd4b93967519122f"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "309b5479271ad7a3e002effcc14cc4a25470d4feb334fda07f459615c16cff7d"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.crater-overprint",
+      "prompt": "An overprinted crown crater in a purple lightning storm: duplicated bridges and broken industrial towers cross layered lava chasms, cyan mineral seams cut through black rock, flat obsidian foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/13-crater-overprint.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "1d7062612c6aac8f528090f89dadb5b6d3ff58ce55e24e3fb47296e70214ae20"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "a95502a6b526f37e3a9286c8b963bfc874d677aaa7da489cfdf9c0ac40193e13"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.crater-manyroad",
+      "prompt": "A manyroad convergence built over a volcanic crater at sunset: several glowing causeways meet above a molten central pit, black pylons mark the routes, distant caldera ridges and a clear basalt foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/14-crater-manyroad.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "ca5572b851512b4f4662e94ecf6422ce3c5cc7a373430f8ffded7d2f8d286748"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "2c5352304428b6f67582e6e3f3a76f25dd069a90a9e45c453296568e2dfb02a7"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.lantern-crowned",
+      "prompt": "A crowned lantern district at blue night: a fortified canal village beneath sheer cliffs, warm windows and gate lamps, stone bridges over dark water, layered houses and an open ochre plaza.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/15-lantern-crowned.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "719d459940569d47c43ba538e01dbbe475d7be42f4e0e1dfd626a9cf4fdf3018"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b3b90bcfd501ceb0eb191038c41499b2397e8b1debbf79c06e35a9d22a5c3042"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.lantern-overprint",
+      "prompt": "An overprinted lantern quarter in a violet storm: crooked canal houses and bridges doubled by glowing cyan rootglass seams, fractured mountains, scattered warm lamps, dark water and broad cobbled foreground.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/16-lantern-overprint.png",
+        "width": 1626,
+        "height": 967,
+        "sha256": "d92905d2b91b258c07d113e86a565bf5a4d131110ebe3449b8c230694e224ad9"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "30d31bc78ddac062d3bd2ccf2fc802e6c4b6646e9ad58ea22c2a32c01d2e686f"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.lantern-manyroad",
+      "prompt": "Lantern Crossing in the Manyroad world: luminous gold-and-teal stone causeways weave across a deep canal gorge between lantern towers and mountain cuts, converging on one radiant central crossing at dawn.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/17-lantern-manyroad.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "16593c04fa932e3e75f627abfa9f4c4b381d88904d651beb30c75157cb4dd90c"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b85bb191571ef82f383c5195cf41afbd9e093828c0dd7a9aac2b3d3e133893dd"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.bracken-crowned",
+      "prompt": "Bracken Ferry and Reedmaze in the Crowned world: timber ferry piers, hand-built flood locks, willow and cypress silhouettes, shallow reflective channels, reed screens, and an old lockkeeper house after rain.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/18-bracken-crowned.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "df2f383867635d7ae3cb2299885aa2ab8ef5e74577fd9d7c717c72f719aaf1de"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 126,
+        "sha256": "2210b8e44187099a0f477f9f7301c89d69003e756fbcc86db103dda09a4ff101"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.bracken-overprint",
+      "prompt": "Bracken Double Channel in the Overprint world: incompatible rivers, doubled bridges and misaligned lock gates, ghost reeds in violet rain, black water reflecting a second horizon, and rootlike shadows.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/19-bracken-overprint.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "39bfcdc686ecdef44b6e60609e2a636e611642fdcac094000a88da2a86e1b36c"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.bracken-manyroad",
+      "prompt": "Bracken Alternating Locks in the Manyroad world: braided wetland canals, earthen levees, stepping bridges, waterwheels, branching towpaths, and a broad central lock plaza in warm afternoon light.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/20-bracken-manyroad.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "3dc3779da1b06773efe849c8383dcc271d9ff15c9e61ab6a14916a3110fd457b"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "cd96d6c6a9e7a525cce3b5d708cd1fef68a0c6a2befa682e7bea44d75ff1d029"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.registry-crowned",
+      "prompt": "The Drowned Registry in the Crowned world: monumental stone record halls rise from a flooded courtyard, with half-submerged shelves, salt-stained arches, blank tablets, drying racks, and a sealed archive rotunda.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/21-registry-crowned.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 125,
+        "sha256": "9a92552c33cfbedeffe6ddb7491cf3d1ce57020dd056d97e3a2a0e8b4b92f819"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.registry-overprint",
+      "prompt": "The Registry of Missing Names in the Overprint world: a doubled submerged archive, blank hanging record leaves dissolving into pale mist, absent doors, black-blue reflections, and a cyan-violet central vault.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/22-registry-overprint.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "698bdf179cefe33c920bd2cd46340d8ecc9b8d1f8f00643c56716c60a296a351"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "41b516fb85a73d4653c7daa44cd0525562758274a7726ee03fa17c0985c02a5d"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.registry-manyroad",
+      "prompt": "The Witness Registry in the Manyroad world: an open civic record court of covered walkways and canals converging around a circular witness dais, blank brass tablets, public tables, and sunlit arcades.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/23-registry-manyroad.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "bb2c2fb395ae6e78a0f06efd1b9bc2b0e7fce37764d88bd346fd714e69a0783b"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.blackwake-crowned",
+      "prompt": "Sable Quay and Blackwake in the Crowned world: a severe black-stone harbor beneath a towering lighthouse, basalt piers, chain winches, fog bells, and a fiery beacon cutting through storm clouds.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/24-blackwake-crowned.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "2130d5ccc36a8c8e18dd789fc2ef35f1c12b10fe69a490a3906dc93dc1f7e4ee"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 124,
+        "sha256": "5c2acb0b4e38b3415ed7a318367fec1f4f7fbed91c1bb1d3deab5a6d875485a3"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.blackwake-overprint",
+      "prompt": "Blackwake Remembered in the Overprint world: overlapping lighthouses, impossible drowned piers, a pale beacon aimed into black water, ghostly quay arches, and violet storm clouds mirrored by the sea.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/25-blackwake-overprint.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "943ad68adbc1065a447d6ee3f17921c47ff7ee7a79dc1d7dab5b0fb4ea84bd3a"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.blackwake-manyroad",
+      "prompt": "Sable Shared Harbor in the Manyroad world: branching stone piers, canal roads, tide gates, and lantern bridges converge around an open quay while several beacon towers cooperate beneath clear dawn cliffs.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/26-blackwake-manyroad.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "f5024a955a48d5e57f298a28724b1ebeaa4792d13f5e55b3485548ab024192c7"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "39a3b6d3ff8730c0d75f118a623597f37326045ce2780674b2bb89536eccf854"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.meridian-crowned",
+      "prompt": "Meridian Commons in the Crowned world: an immense civic plaza beneath a meridian observatory, with symmetric arcades, route tables, bronze lightning conductors, and a western dais before charged rain.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/27-meridian-crowned.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "20cef11447d67d5922db22496f98482814153b5798f85f4c931fe54ae7c64b19"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.ppm"
+    },
+    {
+      "record_id": "battle-region.meridian-overprint",
+      "prompt": "Meridian Overprint: a grand civic plaza split by pearly alternate bridges and duplicated towers, impossible stairs crossing a flooded line, hovering observatory rings, and violet lightning revealing conflicting grids.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/28-meridian-overprint.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "db4055405d7e9f84a3b3fc993a6fec543597aaa889ade21f93ad6b6de33dde51"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "260e1c247f333f6783e659f0ba297b46eb6d2cd09d748ba4e515d838202c8bb1"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.ppm"
+    },
+    {
+      "record_id": "battle-region.meridian-manyroad",
+      "prompt": "Meridian Public Lines in the Manyroad world: an immense sunlit civic plaza where shallow waterways and gold-inlaid public paths converge on an open route dais, with airy arcades, observatory towers, shared rain channels, and suspended brass meridian rings after rain.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/29-meridian-manyroad.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "fab2b6790a090439166945ccf2f32dcae4ce5cff0fcf2f18789e8e55bc1eaa9f"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b7a21b38cfb295e5ac67f0f8ac2308b85db46d8869de5b3018f6658a4bcb514c"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.ppm"
+    },
+    {
+      "record_id": "battle-region.mosswake-routes",
+      "prompt": "Mosswake Routes, where three realities meet around a migrating wetland settlement: moss-covered burrow homes and root bridges surround luminous marsh pools, braided migration paths, ferry hollows, round earth doors, reed canopies, and colossal ancient trees at misty green dawn.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/30-mosswake-routes.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "9a3bfefb9cc428e281a6d981882c44afbb981f058375de9069ca4378c7824e63"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "a27b53298056a1da90dcf89319b09c4a43a19b6dbaade985f1ea7040ef561e95"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.ppm"
+    },
+    {
+      "record_id": "battle-region.parliament-root",
+      "prompt": "Parliament Root, a subterranean civic chamber grown inside the roots of a world tree: immense interlocking roots form vaulted galleries around a circular stone assembly floor, with tiered root benches, natural columns, crystal sap channels, and three branching passages.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/31-parliament-root.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "c8e7392bf890823dc0027f4f4d8ffccefbf67b813ba80bc8342b31db513ba214"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/31-parliament-root.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "7804c025f60df4dfb30383cea606f947cc5054260d9a5cc8ff166cde5435c03f"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.ppm"
+    },
+    {
+      "record_id": "battle-region.orrery-reach",
+      "prompt": "Orrery Reach, a wind-scoured observatory at the edge of the sky: monumental brass celestial rings rise above suspended bridges, weather vanes, star lenses, cloud waterfalls, and three converging sky roads in cobalt twilight and golden sunset.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/32-orrery-reach.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "837627501874818a4d7eba6cbf2e2ce6379f39a43ae546a074cf9aa7caff7910"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "5f7dfdfb995dbe22f8eef28f51c18bc9640b97556a8ac8a96a90b8d3c4baa612"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.ppm"
+    },
+    {
+      "record_id": "battle-region.pale-orchard",
+      "prompt": "Pale Orchard Assembly, a holy sanctuary where three route realities covenant: ancient ivory-barked fruit trees surround silver irrigation pools and a circular assembly terrace, with pale luminous blossoms, low stone bridges, and three converging orchard paths at pearly dawn.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/33-pale-orchard.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "e3c8806e97f4560081c9a7cf72db54bbe9ec486835e892a3208a70fce10180dd"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "bb631e38fa1484449f33f897a1d2555d12cba4d672ee533e19e2673670598532"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.ppm"
+    },
+    {
+      "record_id": "battle-region.last-atlas",
+      "prompt": "The Last Atlas, a final dungeon where mapped realities can still be revised: a colossal shadowed archive-engine chamber surrounds suspended atlas plates, folding bridge-pages, enormous brass compass rings, sealed black doors, and three map causeways above an abyss, with abstract nonlinguistic cartographic lines.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/34-last-atlas.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/34-last-atlas.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "9fd40bc8c5a57efcf29345db18d28623eb5c6656209f4ebcf4694f8e0b71d0f3"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.ppm"
+    },
+    {
+      "record_id": "battle-region.bellweather-routes",
+      "prompt": "Bellweather Routes, a highland warning town linking forecast roads: a terraced mountain ward of great bell towers, wind bridges, storm vanes, chime galleries, and three descending roads surrounds a silent central alarm bell above an open public square in windy late-afternoon light.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/35-bellweather-routes.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 127,
+        "sha256": "47fd964ef06acb48e80bcea23dbda4adc217974dae34d4360d016f6be291c330"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.ppm"
+    },
+    {
+      "record_id": "battle-region.emberstep-routes",
+      "prompt": "Emberstep Routes, an open kiln town built along volcanic roads: stepped basalt streets pass communal furnaces, cooling galleries, glowing ceramic kilns, water channels, lift bridges, and three branching mountain routes around a broad heat-darkened plaza at blue evening.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/36-emberstep-routes.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "dd219d9458abce3b4200414cdae89ac2d42b8e97b8e56292e3a966486fd797da"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b7b7307c6fce5db1bff87a564050c0eada66e769f12ff39f81e47fe9c211f2d9"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.ppm"
+    },
+    {
+      "record_id": "battle-boss-00",
+      "prompt": "An empty arena prepared for the Rootglass Eye: a vast frozen rootglass relay chamber where luminous cyan roots form a circular iris-like architectural aperture around a sealed crystal lens, with branching conduits, frost arches, and a black reflective floor.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/37-rootglass-eye.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "14038d2f35dabf200f7c9b6e857dfb19a1431bf9e37669820d744ede84b80796"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "a98188d290cd17d29a56eda8c27139a8ce0a0a9c6ab96112d0142d3a5b1779b4"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.ppm"
+    },
+    {
+      "record_id": "battle-boss-01",
+      "prompt": "An empty triune arena for the Wyrm Tail, Core, and Crown: the inner Crown Crater holds a colossal circular basalt dais divided into three linked rings, with a serpentine lava channel, lightning-charged central furnace, and suspended golden crown mechanism.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/38-crowned-wyrm.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/38-crowned-wyrm.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "aee63ceee7a2cd3d0e300952b451ab155aa56b89b7d481e938aa9ca8de994fbb"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.ppm"
+    },
+    {
+      "record_id": "battle-boss-02",
+      "prompt": "An empty arena for the Rootglass Eye and Glass Golem: a shattered rootglass foundry with a dormant cyan iris aperture and abandoned crystal-shaping floor, broken geometric glass blocks, empty assembly plinths, frozen channels, and volcanic-black masonry.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/39-rootglass-golem.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "d2b7fa52a400ebb93c4905a335e27cfd4a6f3a1578b87c9799ba6ee08259e873"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "f33068f2c66a3ab6b6de37c97a8c03bbf942d07720a41ae298a4e8525cd855b9"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.ppm"
+    },
+    {
+      "record_id": "battle-boss-03",
+      "prompt": "An empty arena for the Reed Lock Crab and Silt Echo: a monumental Bracken flood-lock basin with two opposing timber gates, reed-choked spillways, silt terraces, tide wheels, and a broad rain-slick stone service platform.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/40-reed-lock-crab.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "a9ceb1220d5330e9bce6ceb2166b798051198c8ead2ad34826f198e605da0671"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "e296c03fbec4c8807f125a4f867286ab280444f9e0691a40d1c655c29b4cb616"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.ppm"
+    },
+    {
+      "record_id": "battle-boss-04",
+      "prompt": "The empty Name Wraith arena in the Drowned Registry: a submerged archive tribunal where paper records stop at the waterline, with salt-stained galleries, half-flooded shelves, blank hanging leaves, an abandoned bailiff dais, and a circular black-glass appeal floor.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/41-name-wraith.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/41-name-wraith.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "6b406f2e9acaaf2019b3a8c9b657ac4857cdda2474a60961093a462838611c0f"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.ppm"
+    },
+    {
+      "record_id": "battle-boss-05",
+      "prompt": "The empty Beacon Husk and Glassfin Raider arena at Blackwake Lighthouse: a storm-beaten beacon chamber open to the sea, with a colossal cracked lighthouse lens, dark brass reflector, wet basalt platform, chain winches, tide channels, shattered signal mirrors, and lightning beyond harbor arches.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/42-beacon-husk.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "856595b3ca591006b0d0f982c4761abed4f2869d1155258c7cf5778167235453"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.ppm"
+    },
+    {
+      "record_id": "battle-boss-06",
+      "prompt": "The empty Route Collapse and Rain Census Drone arena in Meridian's western route chamber: broken gold-inlaid causeways hang around a sunken circular route table while rain crosses split observatory rings, exposed gears spark with violet electricity, and three public roads terminate abruptly.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/43-route-collapse.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "844b14895b2d76324e79e47c251360658f676f9bacd418a1aea989ea879ef405"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/43-route-collapse.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "6f97f3cef30b1f699146918d6800175344017d3626686f41ced9fd3a45c60cfc"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.ppm"
+    },
+    {
+      "record_id": "battle-boss-07",
+      "prompt": "The empty Census Seal arena beneath Meridian: a public printing-and-census engine chamber where monumental concentric seal rings hover above a circular witness floor, with blank brass tablets, ink channels, revision presses, vacant galleries, and a luminous central aperture.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/44-census-seal.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "9bf3c1d05ae7df0557c1b26a7eb97c0d19fb39095be44d3f909837f04edb197e"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/44-census-seal.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b4253bb73190321436f7d78a082fe3ae6f315ac7c74d01f265f5564f690603f2"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.ppm"
+    },
+    {
+      "record_id": "battle-boss-08",
+      "prompt": "The empty Harbor Echo and Name Undertow arena in Mosswake: a wetland witness court where root bridges and reed canopies encircle a shallow-water stone platform, with three migration channels, vacant lantern posts, tide bells, submerged blank tablets, and a luminous route knot reflected in dark water.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/45-harbor-echo.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "4fcb2c5f1fee7f40b5ac01d3f876ce7d75554ab95589c3693e554267e6a41543"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "44a43c9f62dc9987efb68b1cd6af92af111679f08846525dd8319951c5bed2c5"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.ppm"
+    },
+    {
+      "record_id": "battle-boss-09",
+      "prompt": "The empty Parliament Maw arena inside Parliament Root: titanic roots form vaulted galleries and tiered witness benches around a circular earthen floor, with a fractured architectural speaking hollow, crystal sap channels, and unfinished branching pathways left visibly open.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/46-parliament-maw.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "e19510e80f42f1821189b24b39d6f8262d638741e1893206a18b95f538359be6"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.ppm"
+    },
+    {
+      "record_id": "battle-boss-10",
+      "prompt": "The empty Constellation Loom and False Forecast arena at Orrery Reach: vast brass star rings and a celestial weaving apparatus cross the open sky behind a weathered platform, while luminous forecast threads visibly unravel into several possible routes among lightning rods and cloud waterfalls.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/47-constellation-loom.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "f914b30a7009a19bdc9f2ea3939c41781e2e53e97cdfeb8f08e8da99b8489be3"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "f3138c5b19c85f44a0d204d6d89f530fa343ca806c0255a91ddff0052c3127b0"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.ppm"
+    },
+    {
+      "record_id": "battle-boss-11",
+      "prompt": "The empty Atlas Needle chamber in the Last Atlas: a gigantic architectural compass needle hangs behind a black atlas floor, severed map causeways recede into an abyss, and one newly reopened winding bridge glows beside the mechanism that once erased every route except the shortest.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/48-atlas-needle.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "5d50af44eb17b9f1466943cdc857125f6d766bc5928b273ab5dd4c8c5aad7bca"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "e5c3b70a4db9a09dd0045190d2004693a76ce81af06979f2a9f241e8dec4089b"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.ppm"
+    },
+    {
+      "record_id": "battle-boss-12",
+      "prompt": "The empty Atlas Measure chamber in the Last Atlas: a colossal suspended balance spans two vacant measuring bays above a circular slate floor, with blank layered record plates, counting rails, paired causeways over an abyss, and a luminous uncounted path breaking the rigid symmetry.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/49-atlas-measure.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "2d0e65a39654781d359add10cb8c36972d6ebc071fe2d241373ad7eef23c3f73"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 125,
+        "sha256": "3a74c50ffe725d9533e93d54506053b42c90f0e139558ced380cf0d4abca0c5a"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.ppm"
+    },
+    {
+      "record_id": "battle-boss-13",
+      "prompt": "The empty Atlas Seal and False Forecast chamber in the Last Atlas: huge broken seal rings rotate behind an atlas-printing floor while blank page plates peel into branching sky windows, storm predictions dissolve into editable paths, and an open revision gate replaces the sealed center.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/50-atlas-seal.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "3452e1cfc83f60071fdf0cc03b9ec203e1d830ba9036a70ea7feb52368b389a8"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "1bcf6fc4a245ba4dad636da6c93c44ec27a2853c79b426337c7e88d434754ed3"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.ppm"
+    },
+    {
+      "record_id": "battle-boss-14",
+      "prompt": "The empty final Authority Leaf arena where Neral Quoin waits: a vast leaf-shaped chamber unfolds above a starless abyss, layered blank atlas leaves sweep around a dark-gold confrontation floor, six covenant lights converge on an unoccupied authority dais, and every road remains open beyond it.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/51-authority-leaf.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "cf75692003e6bd8be73656f38590cae9dafa5095f6e9f56957df8cf01bca64ca"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "f81d84e12c53d1264e379636a3e4a433d2407cc36028061ddeff451e7b3ef3cd"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.ppm"
+    },
+    {
+      "record_id": "battle-boss-15",
+      "prompt": "The empty Rootglass Relay warden arena, distinct from the shattered foundry: a living terminal of luminous cyan roots fused with black glass, where three denied route conduits braid toward a circular listening gate opening into warm daylight amid dormant prisms and frost channels.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/52-rootglass-relay.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "1c5e9ad998e12ff0122615697fee4b70f5cd5e09c01fb6880bdfc605a3d45105"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "d90408f328d4319cba05d808797ba3c09d7a0b70b8cc7c4cc8dec62e6e4b59a1"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.ppm"
+    },
+    {
+      "record_id": "battle-boss-16",
+      "prompt": "The empty Bellray Heart arena beneath the Glassfin Shoals: a colossal drowned second bell hangs inside a tide-carved glass cavern above a circular reef-stone platform, with translucent shoal ridges, tideglass columns, submerged signal chains, current channels, and distant lighthouse glow.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/53-bellray-heart.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "e6636928d71c7ba180ac376dd7fc671b002821dc02ae3485c7ca6442b0f89d3a"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.ppm"
+    },
+    {
+      "record_id": "battle-boss-17",
+      "prompt": "The empty final Reedmaze Weir arena at Bracken Ferry: massive timber-and-stone sluice gates flank a rain-slick service platform where three spillways converge beneath a suspended lock wheel, with reed galleries, warning chimes, abstract flood gauges, and a missing road almost submerged beyond.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/54-reedmaze-weir.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "e23ba56b2b2521240ff255ec89846a270baaf999532ffd43ceebe6c88ef5fb1f"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.ppm"
+    },
+    {
+      "record_id": "battle-boss-18",
+      "prompt": "The empty drowned-appeal arena deep in the Drowned Registry: three linked stations surround a black-stone floor—a salt-crusted judgment arch, a huge tide-ledger wheel, and floating blank name leaves above shallow water—while broken archive stacks descend toward a sealed rotunda.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/55-drowned-appeal.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "ff75ad00623c99ff54c5a30e00f6b64093945220ad9ea6d41df74b6637680e20"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "2834239ba550f835d1fe206c1868b8fe9870a3ec1335eb2bb73bb381c4f93989"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.ppm"
+    },
+    {
+      "record_id": "battle-boss-19",
+      "prompt": "The empty three-false-signals arena in Blackwake Lighthouse: an upper signal gallery surrounds a circular basalt floor, with a lightning-lit glass lantern cage, a great empty bell frame, and a deep brass sounding well braiding their beams and cables toward one cracked lens above stormy sea cliffs.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/56-false-signals.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "ec2803ebee62b05d446bfb2e83f69f2b0fa1df5287adaf0ad953dd40614a6bf4"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/56-false-signals.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "9c85149e305f568abc9f01af2c983cce30e49ff6fde0203df712c3bcad7240c5"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.ppm"
+    },
+    {
+      "record_id": "battle-boss-20",
+      "prompt": "The empty three-clause ordinance arena in Meridian Commons: a public civic court rebuilt from erased margins, with a circular marble debate floor, three broken clause gates, rain-fed channels, blank brass plates, witness galleries, and a central route engine splitting its single map into several roads.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/57-meridian-clauses.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "976aa4f504275c2324fa6df2cd1c4e77212388a5dfe4ff6bc8b0684fe0338a7b"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "f4c7c66611abe42716535bf421f8e672cf4bf2af59d9e6f2cdbfd237f6cdccc7"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.ppm"
+    },
+    {
+      "record_id": "battle-boss-21",
+      "prompt": "The empty final-vote arena high in Parliament Root's canopy: enormous living branches form an open-air assembly around a woven-root floor, with three vacant witness alcoves, crystal-sap voting basins, unfinished bridges, and a luminous central root ring beneath green daylight.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/58-rootward-vote.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "74c1f6a34ff3648a9b3bf1097902819f54523c9b81f1f20e796c951b79b302f2"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "3eeaacbd23f00458db7075aad3b6406e22540c0c5d599fc115c2b349b55e5e50"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.ppm"
+    },
+    {
+      "record_id": "battle-boss-22",
+      "prompt": "The empty migration-witness arena in Mosswake: three braided living paths cross a broad mossy stone platform among root lantern towers, tide markers, burrow bridges, seed-vault lights, and shallow dawn pools, converging around an open witness knot without sealing it.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/59-tideward-witness.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "b37bfeba5a114f0c80c6b4cb091ec234a75556b1052c642317fef6a2050a0124"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "c3ccf479c6859e62383d1aea4ff09900440868f54c03ce28e96ddbd16fac148c"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.ppm"
+    },
+    {
+      "record_id": "battle-boss-23",
+      "prompt": "The empty three-forecast revision arena at Orrery Reach: a suspended observatory court holds a star-line projector, exposed meridian gear array, and windborne kite-frame vane whose competing luminous paths revise into an open sky route above a circular brass-and-stone floor at sunrise.",
+      "high_resolution": {
+        "path": "assets/graphics/source/generated-backdrops/high-resolution/60-skyward-revision.png",
+        "width": 1672,
+        "height": 941,
+        "sha256": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7"
+      },
+      "native_candidate": {
+        "path": "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png",
+        "width": 256,
+        "height": 152,
+        "palette_colors": 128,
+        "sha256": "b6f3cbe5f4305a1d184a6d386ec31bd6f504382392a4067512de21a70485a1ab"
+      },
+      "runtime_png": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.png",
+      "runtime_ppm": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.ppm"
+    }
+  ]
+}

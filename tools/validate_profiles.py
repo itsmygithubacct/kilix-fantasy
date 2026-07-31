@@ -1161,6 +1161,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "authoring_ceilings": {
                 "reference-derivative": "concept",
                 "procedural-repack": "scaffold",
+                "generated-source-reduction": "scaffold",
                 "native-redraw": "candidate",
             },
             "gate": "tools/validate_native_graphics.py --release",

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from native_enemy_catalog import (
@@ -28,6 +29,15 @@ BOSS_BACKDROP_COUNT = BOSS_VISUAL_COUNT
 BACKDROP_COUNT = BOSS_BACKDROP_START + BOSS_BACKDROP_COUNT
 
 BACKDROP_ROOT = ROOT / "assets" / "graphics" / "bitmaps" / "backdrops"
+GENERATED_BACKDROP_PROVENANCE = (
+    ROOT
+    / "assets"
+    / "graphics"
+    / "source"
+    / "generated-backdrops"
+    / "provenance.json"
+)
+GENERATED_BACKDROP_COUNT = 60
 
 
 def backdrop_catalog() -> tuple[dict, ...]:
@@ -93,3 +103,65 @@ def png_path(record: dict) -> Path:
 
 def ppm_path(record: dict) -> Path:
     return BACKDROP_ROOT / f"{record['path_stem']}.ppm"
+
+
+def generated_backdrop_catalog() -> tuple[dict, ...]:
+    """Load and validate the accepted generated-backdrop source catalog."""
+    document = json.loads(
+        GENERATED_BACKDROP_PROVENANCE.read_text(encoding="utf-8")
+    )
+    if (
+        document.get("schema_version") != 1
+        or document.get("game") != "kilix-fantasy"
+    ):
+        raise ValueError("generated-backdrop provenance identity differs")
+    assets = document.get("assets")
+    if (
+        not isinstance(assets, list)
+        or len(assets) != GENERATED_BACKDROP_COUNT
+    ):
+        raise ValueError("generated-backdrop source total differs")
+    records = {record["id"]: record for record in backdrop_catalog()}
+    generated = []
+    seen = set()
+    for asset in assets:
+        if not isinstance(asset, dict):
+            raise ValueError("generated-backdrop source record is invalid")
+        record_id = asset.get("record_id")
+        if (
+            not isinstance(record_id, str)
+            or record_id not in records
+            or record_id in seen
+        ):
+            raise ValueError("generated-backdrop identity differs")
+        record = records[record_id]
+        if (
+            asset.get("runtime_png")
+            != png_path(record).relative_to(ROOT).as_posix()
+            or asset.get("runtime_ppm")
+            != ppm_path(record).relative_to(ROOT).as_posix()
+        ):
+            raise ValueError(
+                f"{record_id} generated-backdrop runtime target differs"
+            )
+        seen.add(record_id)
+        generated.append(asset)
+    return tuple(generated)
+
+
+def generated_source_path(asset: dict, variant: str) -> Path:
+    """Resolve one declared generated source inside this repository."""
+    record = asset.get(variant)
+    if not isinstance(record, dict):
+        raise ValueError(
+            f"{asset.get('record_id')} has no {variant} source record"
+        )
+    path = record.get("path")
+    if (
+        not isinstance(path, str)
+        or not path.startswith(
+            "assets/graphics/source/generated-backdrops/"
+        )
+    ):
+        raise ValueError("generated-backdrop source path is invalid")
+    return ROOT / path

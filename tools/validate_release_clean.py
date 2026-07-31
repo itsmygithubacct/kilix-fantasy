@@ -78,10 +78,10 @@ MEDIA_ROOTS = [
 ]
 FORBIDDEN_EXECUTABLE_OPTIONS = ["--cheat", "--debug", "--grant-all"]
 GRAPHICS_ATLAS_COUNT = 8
-# The vendored art sources under assets/graphics/source/.  Sixteen since the
-# authored Kilix Land bestiary sheet was vendored alongside the character and
-# portrait sheets it is imported with.
-GRAPHICS_SOURCE_COUNT = 16
+# The retained art sources under assets/graphics/source/: fifteen atlas inputs
+# plus sixty generated high-resolution backdrops and the sixty
+# exact native candidates selected during visual review.
+GRAPHICS_SOURCE_COUNT = 135
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24

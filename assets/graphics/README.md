@@ -32,7 +32,15 @@ atlases also use binary alpha and declared palette limits. Together the eight
 functional atlases contain 7,243 native cells, as counted by
 `tools/validate_native_graphics.py`.
 `bitmaps/backdrops/` contains each battle scene as both a native 256×152 PNG
-and a P6 PPM. `cinematics/` contains eleven 640×360 composition references,
+and a P6 PPM. All sixty backdrops use accepted OpenAI-generated high-resolution
+sources and the exact 256×152, 128-color reductions selected during the
+2026-07-30–31 visual review. Both layers and their prompts, hashes, and lineage
+are retained under `source/generated-backdrops/`. These reductions remain
+`scaffold` assets: selection during this review does not turn reduced
+high-resolution art into native-grid redraws or formal release approval.
+The backdrop builder now requires reviewed generated-source coverage for every
+battle backdrop and reproduces each accepted native candidate exactly.
+`cinematics/` contains eleven 640×360 composition references,
 matching 320×180 review derivatives, a semantic scene index, a
 deterministic derivative ledger, and `native-scenes.json`: the integer-only
 native staging program used by the game. The larger composition masters are
@@ -54,9 +62,9 @@ fallback presentation when an optional backdrop is unavailable. P6 PPM files
 remain compatibility exports for validation and external tooling.
 
 The runtime graphics contract is in `manifest.json`; `source-manifest.json`
-hashes all fifteen retained atlas inputs and records each lineage edge to a
-current source or runtime atlas. Cinematic semantics and localized string IDs
-are in `cinematics/index.json`. Cell
+hashes all one hundred thirty-five retained graphics inputs and records each
+lineage edge to a current source or runtime atlas. Cinematic semantics and
+localized string IDs are in `cinematics/index.json`. Cell
 coordinates are zero-based: `x = column * cell_width`,
 `y = row * cell_height`. Transparent sheets use straight RGBA; environment,
 backdrop, and cinematic sheets are opaque. Use nearest-neighbor sampling for
@@ -66,7 +74,10 @@ crop and a Lanczos downsample before runtime pixel scaling.
 Run `make character-atlases` after intentionally changing the retained
 transparent character master, and `make ui-atlases` after changing retained
 interface, item/effect, or portrait masters. Run `make battle-backdrops` after
-changing the retained backdrop board. Run `make environment-atlas` after intentionally
+changing the retained backdrop board or an accepted generated candidate.
+Generated candidate changes must also update
+`source/generated-backdrops/provenance.json`. Run `make environment-atlas`
+after intentionally
 changing the retained environment board. Run `make enemy-atlas` after
 intentionally changing the retained transparent enemy master. Run
 `make vehicle-atlas` after
