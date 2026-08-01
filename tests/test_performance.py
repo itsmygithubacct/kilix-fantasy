@@ -11,7 +11,9 @@ BINARY = ROOT / "kilix-fantasy"
 # CAST-1: the party battle sheet moved from 24x24 to the spec 9.4
 # 24x32 cell, which adds 288x128x4 = 147456 bytes of decoded atlas
 # (34231296 -> 34378752) and repaints every party actor.
-EXPECTED_CRC = "9228b187"
+# BACKDROP-1 moved the world plates; BOUNDARY-1 then moved the field scene's
+# depth and target-tag composition. Runtime bytes remain exactly unchanged.
+EXPECTED_CRC = "0018f394"
 
 
 class PerformanceRuntimeTests(unittest.TestCase):

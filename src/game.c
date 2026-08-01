@@ -2992,14 +2992,12 @@ int game_environment_overhead_tile(
     const game_state *game, char tile, int x, int y)
 {
     const fantasy_field_map *map = game_field_map(game);
+    bool north_eave;
     unsigned int variant;
     /*
-     * The shared path can only draw an overhead piece on a wall, which is why
-     * nothing has ever occluded an actor: '#' is exactly the set of cells no
-     * actor can stand on. An authored map answers first and is not restricted
-     * to '#', so a roof, eave, lintel or bunting line can sit over a walkable
-     * cell and pass in front of the party without touching collision
-     * (spec 8.4).
+     * An authored map answers first, so its roof, eave, lintel or bunting
+     * cells can pass in front of the party without touching collision. The
+     * shared fallback below derives the same walkable north edge from '#'.
      */
     if (map) {
         int cell = field_map_cell(x, y);
@@ -3008,12 +3006,23 @@ int game_environment_overhead_tile(
             if (!map->overhead_fallback) return -1;
         }
     }
-    if (tile != '#' || !game ||
+    if (!game ||
         x <= 0 || x >= GAME_WORLD_COLUMNS - 1 ||
         y <= 0 || y >= GAME_WORLD_ROWS - 1)
         return -1;
+    /*
+     * Unauthored variants still need a complete depth edge. A land cell
+     * directly north of structure is the walkable space under its eave: the
+     * overhead piece shares that cell's contact Y, so it covers an actor
+     * behind the structure while actors south of the structure sort later.
+     * Sparse pieces on the structure cells remain visual variation only.
+     */
+    north_eave =
+        tile_terrain(tile) == FANTASY_TERRAIN_LAND &&
+        game_zone_tile(game, x, y + 1) == '#';
+    if (tile != '#' && !north_eave) return -1;
     variant = environment_variant(game, x, y);
-    if ((variant + (unsigned int)x) % 7u != 0u) return -1;
+    if (!north_eave && (variant + (unsigned int)x) % 7u != 0u) return -1;
     return GAME_ENVIRONMENT_OVERHEAD_START + (int)variant;
 }
 
@@ -3873,12 +3882,95 @@ static bool game_world_grid_init(const game_state *game,
                world_cell_walkable, NULL, NULL) == KILIX_WORLD_OK;
 }
 
-static bool tile_walkable(const game_state *game, int x, int y)
+bool game_field_feet_box(int cell_x, int cell_y, fantasy_field_box *box)
+{
+    if (!box || cell_x < 0 || cell_x >= GAME_WORLD_COLUMNS ||
+        cell_y < 0 || cell_y >= GAME_WORLD_ROWS)
+        return false;
+    box->x = cell_x * GAME_FIELD_TILE_SIZE + GAME_FIELD_FEET_OFFSET_X;
+    box->y = cell_y * GAME_FIELD_TILE_SIZE + GAME_FIELD_FEET_OFFSET_Y;
+    box->width = GAME_FIELD_FEET_WIDTH;
+    box->height = GAME_FIELD_FEET_HEIGHT;
+    return true;
+}
+
+static bool field_boxes_intersect(
+    const fantasy_field_box *a, const fantasy_field_box *b)
+{
+    return a && b &&
+           a->x < b->x + b->width && b->x < a->x + a->width &&
+           a->y < b->y + b->height && b->y < a->y + a->height;
+}
+
+static bool field_box_terrain_clear(
+    const game_state *game, const fantasy_field_box *box)
 {
     kilix_world_grid grid;
-    return game_world_grid_init(game, &grid) &&
-           kilix_world_cell_walkable(
-               &grid, (kilix_world_cell){(int32_t)x, (int32_t)y});
+    int first_x;
+    int last_x;
+    int first_y;
+    int last_y;
+    int x;
+    int y;
+    if (!box || box->width < 1 || box->height < 1 ||
+        !game_world_grid_init(game, &grid))
+        return false;
+    first_x = box->x / GAME_FIELD_TILE_SIZE;
+    last_x = (box->x + box->width - 1) / GAME_FIELD_TILE_SIZE;
+    first_y = box->y / GAME_FIELD_TILE_SIZE;
+    last_y = (box->y + box->height - 1) / GAME_FIELD_TILE_SIZE;
+    for (y = first_y; y <= last_y; ++y)
+        for (x = first_x; x <= last_x; ++x)
+            if (!kilix_world_cell_walkable(
+                    &grid, (kilix_world_cell){(int32_t)x, (int32_t)y}))
+                return false;
+    return true;
+}
+
+static bool tile_walkable(const game_state *game, int x, int y)
+{
+    fantasy_field_box box;
+    return game_field_feet_box(x, y, &box) &&
+           field_box_terrain_clear(game, &box);
+}
+
+static bool field_static_npc_at(const game_state *game, int x, int y)
+{
+    return game_zone_tile(game, x, y) == 'N' &&
+           !game_world_event_completed(game, x, y) &&
+           !game_world_interaction_completed(game, x, y);
+}
+
+static bool field_box_actor_clear(
+    const game_state *game, const fantasy_field_box *proposed)
+{
+    fantasy_field_box actor_box;
+    int x;
+    int y;
+    int index;
+    if (!game || !proposed) return false;
+    for (y = 0; y < GAME_WORLD_ROWS; ++y)
+        for (x = 0; x < GAME_WORLD_COLUMNS; ++x)
+            if (field_static_npc_at(game, x, y) &&
+                game_field_feet_box(x, y, &actor_box) &&
+                field_boxes_intersect(proposed, &actor_box))
+                return false;
+    for (index = 0; index < FANTASY_EVENT_ACTOR_COUNT; ++index) {
+        const fantasy_event_actor *actor = &game->event_actors[index];
+        if (actor->visible != 0 &&
+            game_field_feet_box(actor->x, actor->y, &actor_box) &&
+            field_boxes_intersect(proposed, &actor_box))
+            return false;
+    }
+    return true;
+}
+
+static bool field_position_clear(const game_state *game, int x, int y)
+{
+    fantasy_field_box proposed;
+    return game_field_feet_box(x, y, &proposed) &&
+           field_box_terrain_clear(game, &proposed) &&
+           field_box_actor_clear(game, &proposed);
 }
 
 static int event_at_or_near(const game_state *game)
@@ -3907,6 +3999,28 @@ static int event_at_or_near(const game_state *game)
             if (distance == target_distance) return index;
         }
     return -1;
+}
+
+bool game_field_prompt_target(
+    const game_state *game, int *cell_x, int *cell_y)
+{
+    int target;
+    if (!game || !cell_x || !cell_y) return false;
+    target = action_interaction_at_or_near(game, false);
+    if (target >= 0) {
+        *cell_x = FANTASY_MAP_INTERACTIONS[target].x;
+        *cell_y = FANTASY_MAP_INTERACTIONS[target].y;
+        return true;
+    }
+    target = event_at_or_near(game);
+    if (target >= 0) {
+        *cell_x = FANTASY_EVENTS[target].x;
+        *cell_y = FANTASY_EVENTS[target].y;
+        return true;
+    }
+    *cell_x = game->player_x;
+    *cell_y = game->player_y;
+    return false;
 }
 
 static bool trigger_step_interaction(game_state *game)
@@ -7648,6 +7762,11 @@ game_event game_move(game_state *game, int dx, int dy)
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode != GAME_MODE_WORLD) return GAME_EVENT_NONE;
+    if ((dx == 0 && dy == 0) || (dx != 0 && dy != 0) ||
+        dx < -1 || dx > 1 || dy < -1 || dy > 1) {
+        set_message(game, "Field movement requires one cardinal cell.");
+        return GAME_EVENT_ERROR;
+    }
     face_movement(game, dx, dy);
     vehicle = game->vehicle_mode - 1;
     if (vehicle >= 0 && vehicle < FANTASY_VEHICLE_COUNT) {
@@ -7666,7 +7785,7 @@ game_event game_move(game_state *game, int dx, int dy)
     for (movement = 0; movement < movement_steps; ++movement) {
         int next_x = game->player_x + dx;
         int next_y = game->player_y + dy;
-        if (!tile_walkable(game, next_x, next_y)) break;
+        if (!field_position_clear(game, next_x, next_y)) break;
         game->player_x = next_x;
         game->player_y = next_y;
         if (game->steps < UINT32_MAX) game->steps++;
@@ -7690,6 +7809,9 @@ game_event game_move(game_state *game, int dx, int dy)
             game_zone_tile(game, game->player_x + dx, game->player_y + dy));
         if (door >= 0)
             set_message(game, FANTASY_MAP_INTERACTIONS[door].locked_text);
+        else if (field_static_npc_at(
+                     game, game->player_x + dx, game->player_y + dy))
+            set_message(game, "Someone is standing in the party's path.");
         else
             set_message(
                 game,
@@ -21267,7 +21389,7 @@ static bool test_phase4_equipment_magic_summons(
     game.encounter_meter =
         (uint16_t)((uint32_t)game.encounter_target * UINT32_C(2) -
                    UINT32_C(1));
-    if (game_move(&game, 1, 0) != GAME_EVENT_CONFIRM ||
+    if (game_move(&game, 0, 1) != GAME_EVENT_CONFIRM ||
         game.mode != GAME_MODE_WORLD ||
         !game_equip_gear(
             &game, FANTASY_ROSTER_ARDEN, 5, -1))
@@ -21279,7 +21401,7 @@ static bool test_phase4_equipment_magic_summons(
     game.encounter_meter =
         (uint16_t)((uint32_t)game.encounter_target * UINT32_C(2) -
                    UINT32_C(1));
-    if (game_move(&game, 1, 0) != GAME_EVENT_ENCOUNTER)
+    if (game_move(&game, 0, 1) != GAME_EVENT_ENCOUNTER)
         return fail_test(
             error, error_size,
             "encounter-half did not preserve deterministic cadence");
@@ -29750,6 +29872,84 @@ static bool test_item_catalog_runtime(char *error, size_t error_size)
     return true;
 }
 
+static bool test_field_boundaries(char *error, size_t error_size)
+{
+    fantasy_field_box box;
+    game_state game;
+    bool eave_found = false;
+    uint32_t steps;
+    int x;
+    int y;
+    if (!game_field_feet_box(4, 7, &box) ||
+        box.x != 66 || box.y != 122 ||
+        box.width != GAME_FIELD_FEET_WIDTH ||
+        box.height != GAME_FIELD_FEET_HEIGHT)
+        return fail_test(
+            error, error_size, "field feet-box geometry drifted");
+
+    game_init(&game);
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 1, 4, 7))
+        return fail_test(
+            error, error_size, "field NPC collision setup failed");
+    steps = game.steps;
+    if (game_move(&game, 1, 0) != GAME_EVENT_ERROR ||
+        game.player_x != 4 || game.player_y != 7 ||
+        game.steps != steps ||
+        strstr(game.message, "Someone") == NULL)
+        return fail_test(
+            error, error_size, "solid field NPC accepted penetration");
+
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 1, 7, 7))
+        return fail_test(
+            error, error_size, "field event-actor collision setup failed");
+    game.event_actors[0].x = 8;
+    game.event_actors[0].y = 7;
+    game.event_actors[0].visible = 1;
+    if (game_move(&game, 1, 0) != GAME_EVENT_ERROR ||
+        game.player_x != 7 || game.player_y != 7)
+        return fail_test(
+            error, error_size, "solid event actor accepted penetration");
+    game.event_actors[0].visible = 0;
+
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 1, 1, 1))
+        return fail_test(
+            error, error_size, "field wall collision setup failed");
+    if (game_move(&game, 0, -1) != GAME_EVENT_ERROR ||
+        game.player_x != 1 || game.player_y != 1)
+        return fail_test(
+            error, error_size, "proposed feet box entered terrain");
+    if (game_move(&game, 1, 1) != GAME_EVENT_ERROR ||
+        game.player_x != 1 || game.player_y != 1)
+        return fail_test(
+            error, error_size, "diagonal field movement was accepted");
+
+    if (!game_set_world_state(
+            &game, FANTASY_WORLD_CROWNED, 0, 9, 7))
+        return fail_test(
+            error, error_size, "fallback eave coverage setup failed");
+    for (y = 1; y < GAME_WORLD_ROWS - 1 && !eave_found; ++y)
+        for (x = 1; x < GAME_WORLD_COLUMNS - 1; ++x) {
+            char tile = game_zone_tile(&game, x, y);
+            if (tile_terrain(tile) != FANTASY_TERRAIN_LAND ||
+                game_zone_tile(&game, x, y + 1) != '#')
+                continue;
+            if (game_environment_overhead_tile(
+                    &game, tile, x, y) < 0)
+                return fail_test(
+                    error, error_size,
+                    "fallback structure edge lacks overhead coverage");
+            eave_found = true;
+            break;
+        }
+    if (!eave_found)
+        return fail_test(
+            error, error_size, "fallback eave coverage fixture drifted");
+    return true;
+}
+
 bool game_genre_selftest(char *error, size_t error_size)
 {
     game_state game;
@@ -29797,6 +29997,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (!test_phase6_story_replays(NULL, error, error_size))
         return false;
     if (!test_item_catalog_runtime(error, error_size))
+        return false;
+    if (!test_field_boundaries(error, error_size))
         return false;
 
     game_init(&game);

@@ -13,7 +13,8 @@ CONTROLS = ROOT / "controls.cfg"
 EXPECTED_ACTION_CRC = "4cd07379"
 # CAST-1: the prompt walk renders the formation and battle screens,
 # so the authored Kilix Land party rows move this hash.
-EXPECTED_PROMPT_CRC = "a9e5a7c1"
+# BOUNDARY-1: the field pair now renders a compact target-anchored tag.
+EXPECTED_PROMPT_CRC = "98bf8553"
 
 
 class InputTests(unittest.TestCase):

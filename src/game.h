@@ -126,10 +126,18 @@
  * cycle per direction, and the turn, talk, surprise, kneel, celebrate,
  * signature-work, sit, and carry reads. */
 #define GAME_FIELD_POSE_COLUMN_COUNT 24
+#define GAME_FIELD_TILE_SIZE 16
 #define GAME_FIELD_CELL_WIDTH 16
 #define GAME_FIELD_CELL_HEIGHT 24
 #define GAME_FIELD_FOOT_ANCHOR_X 8
 #define GAME_FIELD_FOOT_ANCHOR_Y 23
+/* Field collision is authored independently from the 16x24 sprite. The box
+ * spans three quarters of its visual width and one quarter of its height,
+ * centered on the spine and ending at the cell's ground-contact line. */
+#define GAME_FIELD_FEET_WIDTH 12
+#define GAME_FIELD_FEET_HEIGHT 6
+#define GAME_FIELD_FEET_OFFSET_X 2
+#define GAME_FIELD_FEET_OFFSET_Y 10
 /* Spec 9.4 battle sheet: separately authored from the field sheet, twelve
  * poses on the same foot line. The reviewer selected the spec 9.4 24x32
  * allowance ("allow 24x32 only for a silhouette that needs it") so the cast's
@@ -282,16 +290,24 @@
  * NPC/enemy data reports and the whole simulation block are unchanged, which
  * is the evidence that this diff is the enemy and portrait art and nothing
  * else. These pixels are 'scaffold' too.
+ *
+ * BACKDROP-1 re-pinned the battle/cinematic owners after the reviewed
+ * generated backdrop pack replaced the prior plates at commit 824f126; that
+ * asset commit intentionally changed those pixels but did not move its runtime
+ * tripwires. BOUNDARY-1 then moved only the field-bearing scene owners,
+ * input-prompt raster, and performance scene digest for the unified depth pass,
+ * complete eave coverage, and target-anchored field tags. Simulation hashes
+ * remain unchanged.
  */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x85b5253d)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x881d8abe)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xece34391)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x6f1f5fa9)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x3e262823)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x287696fd)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xeeae6b63)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0xd618d727)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x5f32ad78)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5b00d680)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -302,8 +318,8 @@
 /* 12 keyboard/controller scene pairs. Re-pinned when the spec 15.4 confirm
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
- * added to cover it. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xa9e5a7c1)
+ * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x98bf8553)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -348,7 +364,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x9228b187)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x0018f394)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -1387,6 +1403,13 @@ typedef struct fantasy_field_map {
     unsigned char weather_animated[GAME_FIELD_MAP_CELL_COUNT];
 } fantasy_field_map;
 
+typedef struct fantasy_field_box {
+    int x;
+    int y;
+    int width;
+    int height;
+} fantasy_field_box;
+
 typedef struct fantasy_speaker_data {
     const char *id;
     const char *name;
@@ -2200,6 +2223,7 @@ typedef struct game_graphics {
     const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    kilix_asset_image fallback_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
     bool cache_ready;
 } game_graphics;
 
@@ -2310,6 +2334,9 @@ int game_world_backdrop(const game_state *game);
 int game_encounter_backdrop(const game_state *game);
 int game_environment_kit(const game_state *game);
 const fantasy_field_map *game_field_map(const game_state *game);
+bool game_field_feet_box(int cell_x, int cell_y, fantasy_field_box *box);
+bool game_field_prompt_target(
+    const game_state *game, int *cell_x, int *cell_y);
 int game_environment_base_tile(
     const game_state *game, char tile, int x, int y);
 int game_environment_decoration_tile(

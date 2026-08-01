@@ -1102,23 +1102,28 @@ static int presentation_render_test(const char *directory)
      * authored Kilix Land bestiary replaced twelve procedural enemy visual
      * identities.  The eight other party-actor scenes did not move, because
      * no enemy is staged in them.
+     *
+     * BACKDROP-1 moved the four battle scenes and both cinematic scenes when
+     * commit 824f126 integrated the reviewed generated plates. BOUNDARY-1
+     * moved the field scenes and the normal dialogue's visible world beneath
+     * its window; sprite-free screens remain byte-identical.
      */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0x378210d5), UINT32_C(0xe96ee14e),
-        UINT32_C(0xf005e409), UINT32_C(0xb19bbd16),
-        UINT32_C(0x547b8751), UINT32_C(0xa03e6a58),
+        UINT32_C(0x7198c07b), UINT32_C(0x6219d330),
+        UINT32_C(0x5fff2ef9), UINT32_C(0xb19bbd16),
+        UINT32_C(0x97f26bfb), UINT32_C(0xa03e6a58),
         UINT32_C(0x6aa9872e), UINT32_C(0xd4bf7bc4),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
         UINT32_C(0x4cf595bd), UINT32_C(0xf5335106),
-        UINT32_C(0xa3381155), UINT32_C(0x1a04a902),
+        UINT32_C(0x36bfaed8), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
-        UINT32_C(0x2b4b087d), UINT32_C(0x1d4c5f5c),
-        UINT32_C(0xf974ec99), UINT32_C(0xf8580f6d),
+        UINT32_C(0x2b4b087d), UINT32_C(0x348d2987),
+        UINT32_C(0x2afa1a5a), UINT32_C(0xa1ff6d96),
         UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
         UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0x950994c3),
+        UINT32_C(0x6249325e), UINT32_C(0x73b3ed34),
         UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
         UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
         UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
@@ -1997,31 +2002,34 @@ static int native_cinematic_render_test(const char *directory)
      * them across all four of its phases, and those rows now carry the
      * authored bestiary.  The other thirty-nine captures reference enemy
      * row 5 or no enemy at all and are unchanged.
+     *
+     * BACKDROP-1 moved all forty-four captures when commit 824f126 replaced
+     * every scene's world plate with its reviewed generated backdrop.
      */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
-        UINT32_C(0x364e0479), UINT32_C(0x3ed20e47),
-        UINT32_C(0x40e2d403), UINT32_C(0x288c584a),
-        UINT32_C(0xca31bbce), UINT32_C(0xc1c4a142),
-        UINT32_C(0x2ad7eeb7), UINT32_C(0x8df93150),
-        UINT32_C(0x6ffde11d), UINT32_C(0x973de0f9),
-        UINT32_C(0x39b69c3a), UINT32_C(0xa0ffc760),
-        UINT32_C(0x06eb2caa), UINT32_C(0x87fb4048),
-        UINT32_C(0x0b426fd3), UINT32_C(0xccecbfd9),
-        UINT32_C(0x7512514e), UINT32_C(0x15b00578),
-        UINT32_C(0x679c27dd), UINT32_C(0xa2833fbc),
-        UINT32_C(0x5db4374d), UINT32_C(0x0abf7d26),
-        UINT32_C(0xd3933cc1), UINT32_C(0xfe2b01df),
-        UINT32_C(0xa298872f), UINT32_C(0x4f3d8c73),
-        UINT32_C(0xe03fc052), UINT32_C(0xa09d035e),
-        UINT32_C(0x211c1c03), UINT32_C(0xcbd14748),
-        UINT32_C(0x6d9a5ae2), UINT32_C(0x4b266deb),
-        UINT32_C(0x2081d4f8), UINT32_C(0x4e588fc4),
-        UINT32_C(0x598f1612), UINT32_C(0x157a3561),
-        UINT32_C(0x8ff54628), UINT32_C(0xb511e30c),
-        UINT32_C(0x59c4e758), UINT32_C(0xaf2bf482),
-        UINT32_C(0x2b036e88), UINT32_C(0x700b6c3d),
-        UINT32_C(0x0bc8e03c), UINT32_C(0x840c1e4b)
+        UINT32_C(0x4b21f246), UINT32_C(0x62e80690),
+        UINT32_C(0xb2d2105b), UINT32_C(0x74b6509d),
+        UINT32_C(0x417bbbae), UINT32_C(0x50f2c759),
+        UINT32_C(0xe3b3ca5e), UINT32_C(0xa6756739),
+        UINT32_C(0xed5293b0), UINT32_C(0xda3fa52d),
+        UINT32_C(0xbb19ee97), UINT32_C(0xedfd82b4),
+        UINT32_C(0xd1d64148), UINT32_C(0x30270325),
+        UINT32_C(0xd43af906), UINT32_C(0x3e607d6c),
+        UINT32_C(0x1500c78c), UINT32_C(0xe6092ef8),
+        UINT32_C(0x7aeb59d7), UINT32_C(0x3ee3e68a),
+        UINT32_C(0x294dc6a8), UINT32_C(0xf8986194),
+        UINT32_C(0xcc036cfb), UINT32_C(0xcc16889a),
+        UINT32_C(0xd592907c), UINT32_C(0x8ef2c1ee),
+        UINT32_C(0xea60410c), UINT32_C(0x75bcb778),
+        UINT32_C(0xf6ee4db2), UINT32_C(0x224ba603),
+        UINT32_C(0xebac94a0), UINT32_C(0xa2bc8ca0),
+        UINT32_C(0x544352e9), UINT32_C(0xd525301f),
+        UINT32_C(0x618bbac8), UINT32_C(0x699f1667),
+        UINT32_C(0xbe90b84a), UINT32_C(0x6cb35335),
+        UINT32_C(0x57034a7e), UINT32_C(0x768944bb),
+        UINT32_C(0x96c21421), UINT32_C(0x337ac59a),
+        UINT32_C(0xb0c3957b), UINT32_C(0xb2ed824e)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};

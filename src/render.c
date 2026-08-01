@@ -965,12 +965,12 @@ static void draw_thin_bar(ki_td_soft_renderer *renderer,
 }
 
 /*
- * Spec 8.4 field composition. The screen is built in six ordered passes --
- * ground, ground decals and low props, lower structure, actors sorted by foot
- * Y, overhead occlusion, then weather and fade -- instead of the three passes
- * that emitted NPCs inside the tile loop and always finished with the player.
+ * Spec 8.4 field composition. Ground and decals draw first; every structure,
+ * prop, actor and authored overhead tile then shares one ground-contact-Y
+ * queue, followed only by weather and fade. This lets scenery occlude an actor
+ * behind it and yield to one whose feet stand in front.
  */
-#define FIELD_ACTOR_CAPACITY 320
+#define FIELD_ACTOR_CAPACITY 512
 /*
  * Spec 5.4: terrain is opaque, and the only fractional alpha the field spends
  * on accessibility is one whole-screen dim laid over the finished terrain.
@@ -997,11 +997,13 @@ static void draw_thin_bar(ki_td_soft_renderer *renderer,
 #define FIELD_MESSAGE_TOAST_FRAMES UINT32_C(150)
 
 typedef enum field_actor_kind {
-    FIELD_ACTOR_PROP = 0,
-    FIELD_ACTOR_NPC = 1,
-    FIELD_ACTOR_EVENT = 2,
-    FIELD_ACTOR_VEHICLE = 3,
-    FIELD_ACTOR_PLAYER = 4
+    FIELD_ACTOR_STRUCTURE = 0,
+    FIELD_ACTOR_PROP = 1,
+    FIELD_ACTOR_NPC = 2,
+    FIELD_ACTOR_EVENT = 3,
+    FIELD_ACTOR_VEHICLE = 4,
+    FIELD_ACTOR_PLAYER = 5,
+    FIELD_ACTOR_OVERHEAD = 6
 } field_actor_kind;
 
 /*
@@ -1212,7 +1214,7 @@ static void draw_field_npc(ki_td_soft_renderer *renderer,
                            int x, int y)
 {
     float foot_x = MAP_X + (float)x * TILE_W + 8.0f;
-    float foot_y = MAP_Y + (float)y * TILE_H + 14.0f;
+    float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
     ki_td_rgba8 npc;
     ki_td_soft_fill_ellipse(
         renderer, view, foot_x, foot_y, 5.0f, 1.5f,
@@ -1233,7 +1235,7 @@ static void draw_field_vehicle(ki_td_soft_renderer *renderer,
     float px =
         MAP_X + (float)game->vehicle_x[vehicle] * TILE_W + TILE_W * 0.5f;
     float py =
-        MAP_Y + (float)game->vehicle_y[vehicle] * TILE_H + TILE_H - 2.0f;
+        MAP_Y + (float)game->vehicle_y[vehicle] * TILE_H + TILE_H;
     int animation_row =
         game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ? 0 :
         (int)((game->tick / UINT32_C(18)) & UINT32_C(1));
@@ -1262,7 +1264,7 @@ static void draw_field_event_actor(ki_td_soft_renderer *renderer,
     const fantasy_event_actor *actor = &game->event_actors[slot];
     ki_td_rgba8 actor_image;
     float px = MAP_X + (float)actor->x * TILE_W + TILE_W * 0.5f;
-    float py = MAP_Y + (float)actor->y * TILE_H + TILE_H - 2.0f;
+    float py = MAP_Y + (float)actor->y * TILE_H + TILE_H;
     ki_td_soft_fill_ellipse(
         renderer, view, px, py + 1.0f, 6.0f, 2.0f,
         UINT32_C(0x05070c), 0.58f);
@@ -1387,20 +1389,10 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_decoration_cell(
                 renderer, view, game, graphics, tile, x, y);
         }
-    /* 3. lower structure, with the props that dress it. */
-    for (y = board_first_row; y < board_last_row; ++y)
-        for (x = board_first_column; x < board_last_column; ++x) {
-            char tile = field_visual_tile(game, x, y);
-            if (tile != '#') continue;
-            draw_field_base_cell(
-                renderer, view, game, graphics, map, tile, x, y);
-            draw_field_decoration_cell(
-                renderer, view, game, graphics, tile, x, y);
-        }
     /*
      * Spec 5.4: one whole-screen accessibility dim over the finished terrain,
-     * replacing the per-tile 0.52/0.62 alphas. Actors and overhead stay at
-     * full strength above it, which is the point of dimming at all.
+     * replacing the per-tile 0.52/0.62 alphas. Sorted structure cells receive
+     * the same dim when they draw; actors and overhead stay at full strength.
      */
     if (game->accessibility_mode != GAME_ACCESSIBILITY_STANDARD)
         ki_td_soft_fill_rect_px(
@@ -1409,7 +1401,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             (float)ki_td_soft_height(renderer),
             UINT32_C(0x000000), FIELD_ACCESSIBILITY_DIM);
 
-    /* 4. actors and dynamic props, collected then sorted by foot Y. */
+    /* 3. scenery, actors and dynamic props, sorted by ground-contact Y. */
     have_player_rect =
         kilix_world_grid_init(
             &grid, GAME_WORLD_COLUMNS, GAME_WORLD_ROWS, NULL,
@@ -1433,14 +1425,24 @@ static void draw_world(ki_td_soft_renderer *renderer,
             char tile = field_visual_tile(game, x, y);
             int cell = y * GAME_WORLD_COLUMNS + x;
             float foot_x = MAP_X + (float)x * TILE_W + 8.0f;
-            float foot_y = MAP_Y + (float)y * TILE_H + 14.0f;
-            if (tile == 'N')
+            float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
+            int overhead =
+                game_environment_overhead_tile(game, tile, x, y);
+            if (tile == '#')
+                field_push_actor(
+                    actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
+                    foot_x, foot_y);
+            else if (tile == 'N')
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_NPC, cell,
                     foot_x, foot_y);
             else if (field_is_prop_tile(tile))
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_PROP, cell,
+                    foot_x, foot_y);
+            if (overhead >= 0)
+                field_push_actor(
+                    actors, &actor_count, FIELD_ACTOR_OVERHEAD, cell,
                     foot_x, foot_y);
         }
     for (index = 0; index < FANTASY_VEHICLE_COUNT; ++index) {
@@ -1452,7 +1454,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
         field_push_actor(
             actors, &actor_count, FIELD_ACTOR_VEHICLE, index,
             MAP_X + (float)game->vehicle_x[index] * TILE_W + TILE_W * 0.5f,
-            MAP_Y + (float)game->vehicle_y[index] * TILE_H + TILE_H - 2.0f);
+            MAP_Y + (float)game->vehicle_y[index] * TILE_H + TILE_H);
     }
     for (index = 0; index < FANTASY_EVENT_ACTOR_COUNT; ++index) {
         const fantasy_event_actor *actor = &game->event_actors[index];
@@ -1460,7 +1462,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
         field_push_actor(
             actors, &actor_count, FIELD_ACTOR_EVENT, index,
             MAP_X + (float)actor->x * TILE_W + TILE_W * 0.5f,
-            MAP_Y + (float)actor->y * TILE_H + TILE_H - 2.0f);
+            MAP_Y + (float)actor->y * TILE_H + TILE_H);
     }
     field_push_actor(
         actors, &actor_count, FIELD_ACTOR_PLAYER, 0,
@@ -1471,6 +1473,21 @@ static void draw_world(ki_td_soft_renderer *renderer,
         int cell_x = actor->index % GAME_WORLD_COLUMNS;
         int cell_y = actor->index / GAME_WORLD_COLUMNS;
         switch (actor->kind) {
+        case FIELD_ACTOR_STRUCTURE:
+            draw_field_base_cell(
+                renderer, view, game, graphics, map,
+                field_visual_tile(game, cell_x, cell_y), cell_x, cell_y);
+            draw_field_decoration_cell(
+                renderer, view, game, graphics,
+                field_visual_tile(game, cell_x, cell_y), cell_x, cell_y);
+            if (game->accessibility_mode != GAME_ACCESSIBILITY_STANDARD)
+                ki_td_soft_fill_rect(
+                    renderer, view,
+                    MAP_X + (float)cell_x * TILE_W,
+                    MAP_Y + (float)cell_y * TILE_H,
+                    TILE_W, TILE_H, UINT32_C(0x000000),
+                    FIELD_ACCESSIBILITY_DIM);
+            break;
         case FIELD_ACTOR_PROP:
             draw_field_prop(
                 renderer, view, graphics,
@@ -1488,6 +1505,18 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_vehicle(
                 renderer, view, game, graphics, actor->index);
             break;
+        case FIELD_ACTOR_OVERHEAD: {
+            int overhead = game_environment_overhead_tile(
+                game, field_visual_tile(game, cell_x, cell_y),
+                cell_x, cell_y);
+            if (overhead >= 0)
+                (void)draw_environment_tile(
+                    renderer, view, graphics, overhead,
+                    game_environment_kit(game),
+                    MAP_X + (float)cell_x * TILE_W,
+                    MAP_Y + (float)cell_y * TILE_H, 1.0f);
+            break;
+        }
         case FIELD_ACTOR_PLAYER:
         default:
             draw_field_player(
@@ -1495,20 +1524,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             break;
         }
     }
-    /* 5. overhead structure and occlusion. */
-    for (y = board_first_row; y < board_last_row; ++y)
-        for (x = board_first_column; x < board_last_column; ++x) {
-            int overhead =
-                game_environment_overhead_tile(
-                    game, field_visual_tile(game, x, y), x, y);
-            if (overhead < 0) continue;
-            (void)draw_environment_tile(
-                renderer, view, graphics, overhead,
-                game_environment_kit(game),
-                MAP_X + (float)x * TILE_W,
-                MAP_Y + (float)y * TILE_H, 1.0f);
-        }
-    /* 6. weather and light. Spec 5.4 keeps bounded weather fractional. */
+    /* 4. weather and light. Spec 5.4 keeps bounded weather fractional. */
     for (y = board_first_row; y < board_last_row; ++y)
         for (x = board_first_column; x < board_last_column; ++x) {
             int weather = game_environment_weather_tile(game, x, y);
@@ -5970,6 +5986,84 @@ bool game_render_localization_stress(
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }
 
+static void field_tag_position(
+    const ki_td_view *world_view, const ki_td_view *ui_view,
+    const game_state *game, int cell_x, int cell_y,
+    int width, int height, int *tag_x, int *tag_y)
+{
+    float target_x = (float)presentation_width(game) * 0.5f;
+    float target_top = (float)presentation_height(game) * 0.5f;
+    float target_bottom = target_top + TILE_H;
+    int screen_x = ki_td_screen_x(
+        world_view, MAP_X + ((float)cell_x + 0.5f) * TILE_W);
+    int screen_top = ki_td_screen_y(
+        world_view,
+        MAP_Y + ((float)cell_y + 1.0f) * TILE_H -
+            (float)GAME_FIELD_CELL_HEIGHT);
+    int screen_bottom = ki_td_screen_y(
+        world_view, MAP_Y + ((float)cell_y + 1.0f) * TILE_H);
+    float ignored;
+    int x;
+    int y;
+    if (!ki_td_screen_to_logical(
+            ui_view, (float)screen_x, (float)screen_top,
+            &target_x, &target_top) ||
+        !ki_td_screen_to_logical(
+            ui_view, (float)screen_x, (float)screen_bottom,
+            &ignored, &target_bottom)) {
+        target_x = (float)presentation_width(game) * 0.5f;
+        target_top = (float)presentation_height(game) * 0.5f;
+        target_bottom = target_top + TILE_H;
+    }
+    x = (int)target_x - width / 2;
+    y = (int)target_top - height - 4;
+    if (y < 6) y = (int)target_bottom + 4;
+    if (x < 6) x = 6;
+    if (x + width > presentation_width(game) - 6)
+        x = presentation_width(game) - 6 - width;
+    if (y + height > presentation_height(game) - 6)
+        y = presentation_height(game) - 6 - height;
+    if (y < 6) y = 6;
+    *tag_x = x;
+    *tag_y = y;
+}
+
+static void draw_field_target_tag(
+    ki_td_soft_renderer *renderer, const ki_td_view *world_view,
+    const ki_td_view *ui_view, sr_canvas *canvas, const game_state *game,
+    const char *label, int target_x, int target_y, uint32_t color)
+{
+    char lines[4][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
+    bool large =
+        game->accessibility_mode == GAME_ACCESSIBILITY_LARGE_TEXT;
+    size_t capacity = large ? 4u : 2u;
+    size_t count = wrap_text(label, lines, capacity, large ? 18u : 30u);
+    size_t line;
+    int scale = large ? 2 : 1;
+    int stride = large ? 19 : 11;
+    int width = 48;
+    int height;
+    int x;
+    int y;
+    if (count == 0u) return;
+    for (line = 0u; line < count; ++line) {
+        int line_width = snes_text_width(lines[line]) * scale + 16;
+        if (line_width > width) width = line_width;
+    }
+    if (width > presentation_width(game) - 12)
+        width = presentation_width(game) - 12;
+    height = 10 + (int)count * stride;
+    field_tag_position(
+        world_view, ui_view, game, target_x, target_y,
+        width, height, &x, &y);
+    draw_snes_window(renderer, ui_view, game, x, y, width, height);
+    for (line = 0u; line < count; ++line)
+        text_at(
+            canvas, ui_view, (float)(x + 8),
+            (float)(y + 6 + (int)line * stride),
+            lines[line], color, scale);
+}
+
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics)
 {
@@ -6106,16 +6200,23 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
 
     if (game->mode == GAME_MODE_WORLD &&
         game->input_system_open == GAME_INPUT_OVERLAY_NONE) {
-        /*
-         * Spec 8.1 allows the location name for 45-90 frames after entry. The
-         * retired `tick < 120` test was a session-opening banner: every zone
-         * entered after frame 120 -- which is every zone but the first -- was
-         * announced by nothing at all.
-         */
-        if (game->tick - game->zone_entry_tick <
-                FIELD_LOCATION_TOAST_FRAMES) {
+        bool show_message =
+            game->message[0] != '\0' &&
+            game->tick - game->message_tick <
+                FIELD_MESSAGE_TOAST_FRAMES &&
+            strcmp(game->message, GAME_PROFILE.objective) != 0;
+        if (show_message) {
+            int target_x;
+            int target_y;
+            (void)game_field_prompt_target(game, &target_x, &target_y);
+            draw_field_target_tag(
+                renderer, &world_view, &ui_view, canvas, game,
+                game->message, target_x, target_y,
+                present_color(
+                    game, UINT32_C(0xffffff), UINT32_C(0xffffff)));
+        } else if (game->tick - game->zone_entry_tick <
+                       FIELD_LOCATION_TOAST_FRAMES) {
             char location[40];
-            int width;
             if (game->accessibility_mode ==
                     GAME_ACCESSIBILITY_LARGE_TEXT)
                 (void)snprintf(
@@ -6125,50 +6226,11 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                 (void)snprintf(
                     location, sizeof location, "%.31s",
                     game_zone_name(game));
-            width = snes_text_width(location) *
-                (game->accessibility_mode ==
-                 GAME_ACCESSIBILITY_LARGE_TEXT ? 2 : 1) + 20;
-            if (width < 96) width = 96;
-            if (width > presentation_width(game) - 12)
-                width = presentation_width(game) - 12;
-            draw_snes_window(
-                renderer, &ui_view, game, 6, 6, width,
-                game->accessibility_mode ==
-                GAME_ACCESSIBILITY_LARGE_TEXT ? 28 : 22);
-            text_at(
-                canvas, &ui_view, 14.0f, 13.0f,
-                location,
+            draw_field_target_tag(
+                renderer, &world_view, &ui_view, canvas, game,
+                location, game->player_x, game->player_y,
                 present_color(
-                    game, UINT32_C(0xffe46b), UINT32_C(0xffffff)),
-                game->accessibility_mode ==
-                GAME_ACCESSIBILITY_LARGE_TEXT ? 2 : 1);
-        }
-        if (game->message[0] != '\0' &&
-            game->tick - game->message_tick <
-                FIELD_MESSAGE_TOAST_FRAMES &&
-            strcmp(game->message, GAME_PROFILE.objective) != 0) {
-            char lines[4][GAME_LOCALIZATION_LINE_BYTES] = {{0}};
-            bool large =
-                game->accessibility_mode ==
-                GAME_ACCESSIBILITY_LARGE_TEXT;
-            size_t count = wrap_text(
-                game->message, lines, large ? 4u : 2u,
-                large ? LARGE_TEXT_COLUMNS : 62u);
-            size_t line;
-            int height = 14 + (int)count * (large ? 19 : 16);
-            int y = presentation_height(game) - 6 - height;
-            draw_snes_window(
-                renderer, &ui_view, game, 6, y,
-                presentation_width(game) - 12, height);
-            for (line = 0u; line < count; ++line)
-                text_at(
-                    canvas, &ui_view, 14.0f,
-                    (float)(y + 7 + (int)line *
-                            (large ? 19 : 16)),
-                    lines[line],
-                    present_color(
-                        game, UINT32_C(0xffffff), UINT32_C(0xffffff)),
-                    large ? 2 : 1);
+                    game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
         }
     }
     if (game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM)

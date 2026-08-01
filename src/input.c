@@ -2415,7 +2415,7 @@ bool game_settings_selftest(
                 "standard encounter gear fixture diverged");
     standard.encounter_meter =
         (uint16_t)(standard.encounter_target - UINT16_C(1));
-    if (game_move(&standard, 1, 0) != GAME_EVENT_ENCOUNTER)
+    if (game_move(&standard, 0, 1) != GAME_EVENT_ENCOUNTER)
         return fail_input_test(
             error, error_size,
             "standard encounter option diverged");
@@ -2439,7 +2439,7 @@ bool game_settings_selftest(
         (uint16_t)(
             (uint32_t)reduced.encounter_target * UINT32_C(2) -
             UINT32_C(1));
-    if (game_move(&reduced, 1, 0) != GAME_EVENT_ENCOUNTER)
+    if (game_move(&reduced, 0, 1) != GAME_EVENT_ENCOUNTER)
         return fail_input_test(
             error, error_size,
             "reduced encounter option diverged");
@@ -2461,7 +2461,7 @@ bool game_settings_selftest(
         return fail_input_test(
             error, error_size, "disabled encounters were unreachable");
     disabled.encounter_meter = disabled.encounter_target;
-    if (game_move(&disabled, 1, 0) != GAME_EVENT_CONFIRM ||
+    if (game_move(&disabled, 0, 1) != GAME_EVENT_CONFIRM ||
         disabled.mode != GAME_MODE_WORLD ||
         disabled.encounter_meter != disabled.encounter_target)
         return fail_input_test(

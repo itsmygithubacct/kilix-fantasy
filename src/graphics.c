@@ -1,6 +1,7 @@
 #include "game.h"
 
 #include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -53,6 +54,85 @@ static bool resolve_png(const kilix_asset_locator *locator,
                KILIX_ASSET_OK &&
            kilix_asset_cache_load_png(cache, path, limits, image) ==
                KILIX_ASSET_OK;
+}
+
+/*
+ * The retained backdrop pack includes a P6 companion for every PNG. The
+ * pinned shared decoder deliberately accepts only grayscale/RGB/RGBA PNGs,
+ * while a subset of the reviewed reductions is indexed-color. Prefer PNG,
+ * then decode the already-authored P6 companion into the same bounded RGBA8
+ * representation; this changes no pixels and adds no image pipeline.
+ */
+static bool resolve_backdrop_ppm(
+    const kilix_asset_locator *locator, const char *png_relative_path,
+    uint32_t expected_width, uint32_t expected_height,
+    kilix_asset_image *image)
+{
+    char relative_path[GRAPHICS_PATH_BYTES];
+    char path[GRAPHICS_PATH_BYTES];
+    FILE *stream = NULL;
+    uint8_t *pixels = NULL;
+    uint8_t row[GAME_BACKDROP_SOURCE_WIDTH * 3u];
+    unsigned int width;
+    unsigned int height;
+    unsigned int maximum;
+    int separator;
+    size_t relative_length;
+    size_t rgba_size;
+    uint32_t y;
+    bool complete = false;
+    if (!locator || !png_relative_path || !image ||
+        expected_width != GAME_BACKDROP_SOURCE_WIDTH ||
+        expected_height != GAME_BACKDROP_SOURCE_HEIGHT)
+        return false;
+    relative_length = strlen(png_relative_path);
+    if (relative_length < 4u ||
+        strcmp(png_relative_path + relative_length - 4u, ".png") != 0 ||
+        relative_length >= sizeof relative_path)
+        return false;
+    memcpy(relative_path, png_relative_path, relative_length + 1u);
+    memcpy(relative_path + relative_length - 3u, "ppm", 3u);
+    if (kilix_asset_resolve(
+            locator, relative_path, path, sizeof path) != KILIX_ASSET_OK)
+        return false;
+    stream = fopen(path, "rb");
+    if (!stream || fscanf(
+            stream, "P6 %u %u %u", &width, &height, &maximum) != 3 ||
+        width != expected_width || height != expected_height ||
+        maximum != UINT8_MAX)
+        goto finished;
+    separator = fgetc(stream);
+    if (separator != '\n') goto finished;
+    rgba_size = (size_t)expected_width * (size_t)expected_height * 4u;
+    pixels = malloc(rgba_size);
+    if (!pixels) goto finished;
+    for (y = 0u; y < expected_height; ++y) {
+        size_t x;
+        if (fread(row, 1u, sizeof row, stream) != sizeof row)
+            goto finished;
+        for (x = 0u; x < (size_t)expected_width; ++x) {
+            size_t source = x * 3u;
+            size_t destination =
+                ((size_t)y * (size_t)expected_width + x) * 4u;
+            pixels[destination] = row[source];
+            pixels[destination + 1u] = row[source + 1u];
+            pixels[destination + 2u] = row[source + 2u];
+            pixels[destination + 3u] = UINT8_MAX;
+        }
+    }
+    if (fgetc(stream) != EOF || ferror(stream)) goto finished;
+    image->pixels = pixels;
+    image->width = expected_width;
+    image->height = expected_height;
+    image->stride = (size_t)expected_width * 4u;
+    image->byte_count = rgba_size;
+    pixels = NULL;
+    complete = true;
+finished:
+    free(pixels);
+    if (stream && fclose(stream) != 0) complete = false;
+    if (!complete) kilix_asset_image_clear(image);
+    return complete;
 }
 
 bool game_graphics_init(game_graphics *graphics, const char *asset_root)
@@ -115,10 +195,16 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
                 &graphics->manifest, identifier
             ) : NULL;
         const kilix_asset_image *image = NULL;
-        if (!record || record->width != GAME_BACKDROP_SOURCE_WIDTH ||
-            record->height != GAME_BACKDROP_SOURCE_HEIGHT ||
+        if (record && record->width == GAME_BACKDROP_SOURCE_WIDTH &&
+            record->height == GAME_BACKDROP_SOURCE_HEIGHT &&
             !resolve_png(&locator, &graphics->cache, &limits, record->path,
-                         &image) ||
+                         &image) &&
+            resolve_backdrop_ppm(
+                &locator, record->path, record->width, record->height,
+                &graphics->fallback_backdrops[index]))
+            image = &graphics->fallback_backdrops[index];
+        if (!record || record->width != GAME_BACKDROP_SOURCE_WIDTH ||
+            record->height != GAME_BACKDROP_SOURCE_HEIGHT || !image ||
             image->width != record->width || image->height != record->height)
             continue;
         graphics->backdrops[index] = image;
@@ -134,7 +220,10 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
 
 void game_graphics_shutdown(game_graphics *graphics)
 {
+    int index;
     if (!graphics) return;
+    for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
+        kilix_asset_image_clear(&graphics->fallback_backdrops[index]);
     kilix_asset_manifest_clear(&graphics->manifest);
     if (graphics->cache_ready) kilix_asset_cache_clear(&graphics->cache);
     (void)memset(graphics, 0, sizeof *graphics);
@@ -156,8 +245,13 @@ size_t game_graphics_loaded_count(const game_graphics *graphics)
 
 size_t game_graphics_runtime_bytes(const game_graphics *graphics)
 {
+    size_t bytes;
+    int index;
     if (!graphics || !graphics->cache_ready) return 0u;
-    return graphics->cache.byte_count;
+    bytes = graphics->cache.byte_count;
+    for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
+        bytes += graphics->fallback_backdrops[index].byte_count;
+    return bytes;
 }
 
 bool game_graphics_cell(const game_graphics *graphics,
