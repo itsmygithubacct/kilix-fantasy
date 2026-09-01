@@ -300,6 +300,13 @@ static void draw_snes_text_pass(ki_td_soft_renderer *renderer,
         int advance =
             snes_glyph_bounds(character, &left, &right);
         int row;
+        /* FF_AUTHENTIC_PRESENTATION.md: descenders sit below the baseline
+         * like the reference font, so 'g' stops reading as '9' and 'p' as
+         * 'P'. The glyph shapes already carry their tails; this drops them
+         * out of the x-height box. */
+        int drop =
+            character == 'g' || character == 'j' || character == 'p' ||
+            character == 'q' || character == 'y' ? 2 : 0;
         for (row = 0; row < SNES_FONT_HEIGHT; ++row) {
             uint8_t bits = snes_glyph_row(character, row);
             int column;
@@ -310,7 +317,7 @@ static void draw_snes_text_pass(ki_td_soft_renderer *renderer,
                 ki_td_soft_fill_rect(
                     renderer, view,
                     (float)(pen_x + column - left),
-                    (float)(y + row), 1.0f, 1.0f, color, 1.0f);
+                    (float)(y + row + drop), 1.0f, 1.0f, color, 1.0f);
             }
         }
         pen_x += advance;
@@ -676,6 +683,158 @@ static bool draw_native_character_foot(
     return true;
 }
 
+/*
+ * FF_AUTHENTIC_PRESENTATION.md: painted plates sample the source once per
+ * FRAMEBUFFER pixel across a logical rect, so a 1280-wide plate keeps its
+ * full detail at any window scale -- the kilix-land backdrop rule. This SDK
+ * checkout predates ki_td_soft_rgba_backdrop, so the mapping uses the
+ * public view API and writes the opaque rows directly.
+ */
+static void draw_painted_plate(ki_td_soft_renderer *renderer,
+                               const ki_td_view *view,
+                               const ki_td_rgba8 *image,
+                               float logical_x0, float logical_y0,
+                               float logical_x1, float logical_y1)
+{
+    sr_canvas *canvas;
+    int sx0;
+    int sy0;
+    int sx1;
+    int sy1;
+    int cx0;
+    int cy0;
+    int cx1;
+    int cy1;
+    int x;
+    int y;
+    if (!renderer || !ki_td_rgba8_is_valid(image)) return;
+    canvas = ki_td_soft_canvas(renderer);
+    if (!canvas || !canvas->px) return;
+    sx0 = ki_td_screen_x(view, logical_x0);
+    sy0 = ki_td_screen_y(view, logical_y0);
+    sx1 = ki_td_screen_x(view, logical_x1);
+    sy1 = ki_td_screen_y(view, logical_y1);
+    if (sx1 <= sx0 || sy1 <= sy0) return;
+    cx0 = sx0 < canvas->clip_x0 ? canvas->clip_x0 : sx0;
+    cy0 = sy0 < canvas->clip_y0 ? canvas->clip_y0 : sy0;
+    cx1 = sx1 > canvas->clip_x1 ? canvas->clip_x1 : sx1;
+    cy1 = sy1 > canvas->clip_y1 ? canvas->clip_y1 : sy1;
+    for (y = cy0; y < cy1; ++y) {
+        int v = (int)((int64_t)(y - sy0) * image->height / (sy1 - sy0));
+        const uint8_t *source_row =
+            image->pixels + (size_t)v * image->stride;
+        uint32_t *destination = canvas->px + (size_t)y * (size_t)canvas->w;
+        for (x = cx0; x < cx1; ++x) {
+            int u = (int)((int64_t)(x - sx0) * image->width / (sx1 - sx0));
+            const uint8_t *sample = source_row + (size_t)u * 4u;
+            destination[x] = UINT32_C(0xff000000) |
+                             (uint32_t)sample[0] << 16u |
+                             (uint32_t)sample[1] << 8u |
+                             (uint32_t)sample[2];
+        }
+    }
+}
+
+/*
+ * FF_AUTHENTIC_PRESENTATION.md battle materialize-in: the reference battle
+ * transition is a pulsing MOSAIC, not a swirl -- two short ramps and one
+ * long one over 32 frames, applied to the background layers while sprites
+ * stay crisp. Ridden on the first 32 encounter_intro_ticks and played
+ * big-to-small so the battlefield resolves clean; each block replicates its
+ * top-left pixel exactly like the hardware register.
+ */
+#define BATTLE_MOSAIC_TICKS 32
+static int battle_mosaic_block(int elapsed)
+{
+    if (elapsed < 0 || elapsed >= BATTLE_MOSAIC_TICKS) return 1;
+    if (elapsed < 16) return 16 - elapsed;
+    if (elapsed < 24) return 8 - (elapsed - 16);
+    return 8 - (elapsed - 24);
+}
+
+static void mosaic_battlefield(ki_td_soft_renderer *renderer,
+                               const ki_td_view *view,
+                               float logical_width, float logical_height,
+                               int logical_block)
+{
+    sr_canvas *canvas;
+    int x0;
+    int y0;
+    int x1;
+    int y1;
+    int block;
+    int x;
+    int y;
+    if (!renderer || logical_block <= 1) return;
+    canvas = ki_td_soft_canvas(renderer);
+    if (!canvas || !canvas->px) return;
+    x0 = ki_td_screen_x(view, 0.0f);
+    y0 = ki_td_screen_y(view, 0.0f);
+    x1 = ki_td_screen_x(view, logical_width);
+    y1 = ki_td_screen_y(view, logical_height);
+    block = ki_td_screen_x(view, (float)logical_block) - x0;
+    if (block <= 1) return;
+    if (x0 < canvas->clip_x0) x0 = canvas->clip_x0;
+    if (y0 < canvas->clip_y0) y0 = canvas->clip_y0;
+    if (x1 > canvas->clip_x1) x1 = canvas->clip_x1;
+    if (y1 > canvas->clip_y1) y1 = canvas->clip_y1;
+    for (y = y0; y < y1; y += block) {
+        int span_y = y + block > y1 ? y1 - y : block;
+        int row;
+        for (x = x0; x < x1; x += block) {
+            uint32_t sample = canvas->px[(size_t)y * (size_t)canvas->w + x];
+            int span_x = x + block > x1 ? x1 - x : block;
+            for (row = 0; row < span_y; ++row) {
+                uint32_t *line =
+                    canvas->px + (size_t)(y + row) * (size_t)canvas->w + x;
+                int column;
+                for (column = 0; column < span_x; ++column)
+                    line[column] = sample;
+            }
+        }
+    }
+}
+
+/*
+ * FF_AUTHENTIC_PRESENTATION.md: painted field actors draw from the
+ * painted-characters atlas when the identity's row has been imported, with
+ * the kilix-land ground shadow under the cell. The authored cell is 92x92
+ * (the kilix-land ROOM scale), but this field is a 16px-tile board where a
+ * door is one tile wide, so the field draw sizes the person against the
+ * door: two tiles tall. The classic 16x24 path below stays as the
+ * deterministic fallback, so this helper returns false rather than drawing
+ * anything when no painted row exists.
+ */
+#define PAINTED_FIELD_DRAW_SIZE 24
+static bool draw_painted_character_foot(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_graphics *graphics, int pose, int row,
+    float foot_x, float foot_y, bool mirrored, float alpha)
+{
+    ki_td_rgba8 image;
+    float x;
+    float y;
+    if (!game_graphics_cell(graphics, GAME_ATLAS_PAINTED_CHARACTERS,
+                            pose, row, &image) ||
+        image.width != GAME_PAINTED_FIELD_CELL_SIZE ||
+        image.height != GAME_PAINTED_FIELD_CELL_SIZE)
+        return false;
+    /* This SDK checkout has no resized+mirrored blit; mirrored stagings
+     * (cinematic layers) keep the classic path, which mirrors correctly. */
+    if (mirrored) return false;
+    ki_td_soft_fill_ellipse(
+        renderer, view, foot_x, foot_y, 7.0f, 2.2f,
+        UINT32_C(0x02040a), 0.52f * alpha);
+    x = foot_x - (float)PAINTED_FIELD_DRAW_SIZE * 0.5f;
+    y = foot_y + 1.0f - (float)PAINTED_FIELD_DRAW_SIZE *
+        ((float)GAME_PAINTED_FIELD_FOOT_ANCHOR_Y /
+         (float)GAME_PAINTED_FIELD_CELL_SIZE);
+    ki_td_soft_rgba_resized(
+        renderer, view, x, y, &image,
+        PAINTED_FIELD_DRAW_SIZE, PAINTED_FIELD_DRAW_SIZE, alpha);
+    return true;
+}
+
 /* Spec 8.6 field pose columns, in characters.png column_labels order. Every
  * field draw names its pose so no call site re-derives the sheet layout. */
 typedef enum field_pose {
@@ -728,6 +887,8 @@ typedef enum battle_pose {
 /* game.c seeds standard_attack_ticks at its maximum and counts down, so the
  * larger values are the earlier frames: the opening third is the lunge. */
 #define BATTLE_ATTACK_LUNGE_TICKS 8
+/* Mirrors FANTASY_STANDARD_ATTACK_TICKS in game.c for the bounce window. */
+#define BATTLE_STANDARD_ATTACK_TICKS 12
 /* Spec 9.4: below a quarter HP the battler holds the critical stance. */
 #define BATTLE_CRITICAL_HP_DIVISOR 4
 /* Spec 9.4 idle breathing: A and B alternate on a slow tick. */
@@ -861,11 +1022,9 @@ static int field_pose_request(const game_state *game, int party_index)
     return -1;
 }
 
-static bool player_motion_cell(const game_state *game,
-                               const game_graphics *graphics,
+static void player_motion_pose(const game_state *game,
                                int party_index,
-                               ki_td_rgba8 *image,
-                               bool *mirrored)
+                               int *pose_out, int *row_out)
 {
     bool moving = game->walk_ticks > 0u;
     int phase =
@@ -873,16 +1032,28 @@ static bool player_motion_cell(const game_state *game,
               FIELD_WALK_PHASE_COUNT);
     int requested = field_pose_request(game, party_index);
     field_pose pose;
-    int row = game_active_sprite(game, party_index);
-    if (mirrored) *mirrored = false;
     if (requested >= 0)
         pose = (field_pose)requested;
     else if (moving)
         pose = field_walk_pose(game->player_facing, phase);
     else
         pose = field_idle_pose(game->player_facing);
+    if (pose_out) *pose_out = (int)pose;
+    if (row_out) *row_out = game_active_sprite(game, party_index);
+}
+
+static bool player_motion_cell(const game_state *game,
+                               const game_graphics *graphics,
+                               int party_index,
+                               ki_td_rgba8 *image,
+                               bool *mirrored)
+{
+    int pose;
+    int row;
+    if (mirrored) *mirrored = false;
+    player_motion_pose(game, party_index, &pose, &row);
     return game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
-                              (int)pose, row, image);
+                              pose, row, image);
 }
 
 static bool draw_battle_pose_cell(
@@ -914,8 +1085,16 @@ static bool draw_battle_pose_boxed(
 {
     ki_td_rgba8 image;
     int width;
-    if (box < 4 ||
-        !game_graphics_cell(
+    if (box < 4) return false;
+    if (game_graphics_cell(
+            graphics, GAME_ATLAS_PAINTED_BATTLE, column, row, &image) &&
+        image.width == GAME_PAINTED_BATTLE_CELL_SIZE &&
+        image.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
+        ki_td_soft_rgba_resized(
+            renderer, view, x, y, &image, box, box, alpha);
+        return true;
+    }
+    if (!game_graphics_cell(
             graphics, GAME_ATLAS_PARTY_BATTLE, column, row, &image) ||
         image.width != GAME_BATTLE_CELL_WIDTH ||
         image.height != GAME_BATTLE_CELL_HEIGHT)
@@ -927,6 +1106,33 @@ static bool draw_battle_pose_boxed(
     return true;
 }
 
+/*
+ * FF_AUTHENTIC_PRESENTATION.md: the damage-numeral bounce is the reference
+ * curve exactly -- a 16px arc then an 8px rebound over 41 frames -- sampled
+ * across whatever display window the action grants, so short windows play
+ * the same shape faster. Positive values lift the numeral.
+ */
+static const int BATTLE_DAMAGE_BOUNCE[41] = {
+    3, 6, 8, 10, 11, 13, 14, 15, 15, 16, 16, 16, 16, 16, 15, 15, 14,
+    13, 11, 10, 8, 6, 3, 0, 3, 4, 5, 6, 7, 7, 8, 8, 7, 7, 6, 5, 4,
+    3, 0, 0, 0
+};
+
+static float battle_damage_lift(const game_state *game, int ticks_left,
+                                int ticks_total)
+{
+    int elapsed;
+    int frame;
+    if (game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION)
+        return 8.0f;
+    if (ticks_total <= 0) return 0.0f;
+    elapsed = ticks_total - ticks_left;
+    if (elapsed < 0) elapsed = 0;
+    frame = elapsed * 41 / ticks_total;
+    if (frame > 40) frame = 40;
+    return (float)BATTLE_DAMAGE_BOUNCE[frame];
+}
+
 /* Spec 9.4: the battle sheet shares the field foot line, so a battler is
  * placed by its feet and the cell hangs off the sheet's own anchor. */
 static bool draw_battle_pose_foot(
@@ -934,6 +1140,27 @@ static bool draw_battle_pose_foot(
     const game_graphics *graphics, int column, int row,
     float foot_x, float foot_y, bool mirrored, float alpha)
 {
+    /* FF_AUTHENTIC_PRESENTATION.md: painted 92x92 battlers draw at the
+     * staging the canvas was already sized for. The sheets are AUTHORED
+     * facing left (toward the enemy side), so the "mirrored/faces-left"
+     * flag draws them as-is and the unflagged case mirrors them. */
+    ki_td_rgba8 painted;
+    if (game_graphics_cell(graphics, GAME_ATLAS_PAINTED_BATTLE,
+                           column, row, &painted) &&
+        painted.width == GAME_PAINTED_BATTLE_CELL_SIZE &&
+        painted.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
+        float painted_x =
+            foot_x - (float)GAME_PAINTED_BATTLE_FOOT_ANCHOR_X;
+        float painted_y =
+            foot_y - (float)GAME_PAINTED_BATTLE_FOOT_ANCHOR_Y;
+        if (mirrored) {
+            ki_td_soft_rgba(
+                renderer, view, painted_x, painted_y, &painted, alpha);
+            return true;
+        }
+        return draw_image_mirrored(
+            renderer, view, &painted, painted_x, painted_y, alpha);
+    }
     return draw_battle_pose_cell(
         renderer, view, graphics, column, row,
         foot_x - (float)GAME_BATTLE_FOOT_ANCHOR_X,
@@ -1215,13 +1442,18 @@ static void draw_field_npc(ki_td_soft_renderer *renderer,
 {
     float foot_x = MAP_X + (float)x * TILE_W + 8.0f;
     float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
+    int style = game_field_npc_style(game, x, y);
     ki_td_rgba8 npc;
+    if (draw_painted_character_foot(
+            renderer, view, graphics, FIELD_POSE_IDLE_DOWN, style,
+            foot_x, foot_y, false, 1.0f))
+        return;
     ki_td_soft_fill_ellipse(
         renderer, view, foot_x, foot_y, 5.0f, 1.5f,
         UINT32_C(0x05070c), 0.58f);
     if (game_graphics_cell(
             graphics, GAME_ATLAS_CHARACTERS, FIELD_POSE_IDLE_DOWN,
-            game_field_npc_style(game, x, y), &npc))
+            style, &npc))
         (void)draw_native_character_foot(
             renderer, view, &npc, foot_x, foot_y, false, 1.0f);
 }
@@ -1265,6 +1497,11 @@ static void draw_field_event_actor(ki_td_soft_renderer *renderer,
     ki_td_rgba8 actor_image;
     float px = MAP_X + (float)actor->x * TILE_W + TILE_W * 0.5f;
     float py = MAP_Y + (float)actor->y * TILE_H + TILE_H;
+    if (draw_painted_character_foot(
+            renderer, view, graphics,
+            (int)event_actor_pose(actor->pose),
+            event_actor_rows[slot], px, py, false, 1.0f))
+        return;
     ki_td_soft_fill_ellipse(
         renderer, view, px, py + 1.0f, 6.0f, 2.0f,
         UINT32_C(0x05070c), 0.58f);
@@ -1311,6 +1548,15 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
                 vehicle_color(vehicle), 1.0f);
         return;
     }
+    {
+        int pose;
+        int row;
+        player_motion_pose(game, game->active_member, &pose, &row);
+        if (draw_painted_character_foot(
+                renderer, view, graphics, pose, row,
+                px, py + 8.0f, false, 1.0f))
+            return;
+    }
     ki_td_soft_fill_ellipse(
         renderer, view, px, py + 8.0f, 7.0f, 2.0f,
         UINT32_C(0x05070c), 0.65f);
@@ -1355,6 +1601,12 @@ static void draw_world(ki_td_soft_renderer *renderer,
     int index;
     int x;
     int y;
+    ki_td_rgba8 field_plate;
+    /* FF_AUTHENTIC_PRESENTATION.md: a painted zone plate repaints the whole
+     * authored board; the tile passes stay as the deterministic fallback.
+     * Props, NPCs, actors, and markers keep drawing above the plate. */
+    bool have_plate = game_graphics_painted_field(
+        graphics, game->zone, (int)game->world_state, &field_plate);
 
     field_view_cells(
         view, &first_column, &last_column, &first_row, &last_row);
@@ -1374,21 +1626,28 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_out_of_bounds_cell(
                 renderer, view, game, graphics, x, y);
         }
-    for (y = board_first_row; y < board_last_row; ++y)
-        for (x = board_first_column; x < board_last_column; ++x) {
-            char tile = field_visual_tile(game, x, y);
-            if (tile == '#') continue;
-            draw_field_base_cell(
-                renderer, view, game, graphics, map, tile, x, y);
-        }
-    /* 2. ground decals and low props. */
-    for (y = board_first_row; y < board_last_row; ++y)
-        for (x = board_first_column; x < board_last_column; ++x) {
-            char tile = field_visual_tile(game, x, y);
-            if (tile == '#') continue;
-            draw_field_decoration_cell(
-                renderer, view, game, graphics, tile, x, y);
-        }
+    if (have_plate) {
+        draw_painted_plate(
+            renderer, view, &field_plate, MAP_X, MAP_Y,
+            MAP_X + (float)GAME_WORLD_COLUMNS * TILE_W,
+            MAP_Y + (float)GAME_WORLD_ROWS * TILE_H);
+    } else {
+        for (y = board_first_row; y < board_last_row; ++y)
+            for (x = board_first_column; x < board_last_column; ++x) {
+                char tile = field_visual_tile(game, x, y);
+                if (tile == '#') continue;
+                draw_field_base_cell(
+                    renderer, view, game, graphics, map, tile, x, y);
+            }
+        /* 2. ground decals and low props. */
+        for (y = board_first_row; y < board_last_row; ++y)
+            for (x = board_first_column; x < board_last_column; ++x) {
+                char tile = field_visual_tile(game, x, y);
+                if (tile == '#') continue;
+                draw_field_decoration_cell(
+                    renderer, view, game, graphics, tile, x, y);
+            }
+    }
     /*
      * Spec 5.4: one whole-screen accessibility dim over the finished terrain,
      * replacing the per-tile 0.52/0.62 alphas. Sorted structure cells receive
@@ -1428,11 +1687,13 @@ static void draw_world(ki_td_soft_renderer *renderer,
             float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
             int overhead =
                 game_environment_overhead_tile(game, tile, x, y);
-            if (tile == '#')
-                field_push_actor(
-                    actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
-                    foot_x, foot_y);
-            else if (tile == 'N')
+            if (tile == '#') {
+                /* Painted plates carry their own walls and canopies. */
+                if (!have_plate)
+                    field_push_actor(
+                        actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
+                        foot_x, foot_y);
+            } else if (tile == 'N')
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_NPC, cell,
                     foot_x, foot_y);
@@ -1440,7 +1701,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_PROP, cell,
                     foot_x, foot_y);
-            if (overhead >= 0)
+            if (overhead >= 0 && !have_plate)
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_OVERHEAD, cell,
                     foot_x, foot_y);
@@ -2160,8 +2421,11 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
                 (void)snprintf(damage, sizeof damage, "-%d",
                                game->enemy_attack_damage);
             snes_text_at(renderer, view, (int)target_x + 12,
-                         (int)target_y - 11, damage,
-                         UINT32_C(0xffe5a0));
+                         (int)target_y - 11 -
+                         (int)battle_damage_lift(
+                             game, game->enemy_attack_ticks,
+                             FANTASY_ENEMY_ATTACK_TICKS),
+                         damage, UINT32_C(0xffe5a0));
         }
     }
 }
@@ -2337,12 +2601,10 @@ static void draw_party_attack_callout(ki_td_soft_renderer *renderer,
     if (callout[0] == '\0') return;
     x = enemy_screen_x(game, graphics, index);
     y = enemy_screen_y(game, graphics, index) - 22.0f;
-    /* The callout rises over its own lifetime; reduced motion holds it at
-     * the end of the rise so the result is still legible. */
-    rise = game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ?
-           8.0f : 8.0f - (float)game->standard_attack_ticks * 0.75f;
-    if (rise < 0.0f) rise = 0.0f;
-    if (rise > 8.0f) rise = 8.0f;
+    /* The callout rides the reference bounce; reduced motion holds a
+     * fixed legible lift instead of animating. */
+    rise = battle_damage_lift(
+        game, game->standard_attack_ticks, BATTLE_STANDARD_ATTACK_TICKS);
     snes_text_at(
         renderer, view,
         (int)x - snes_text_width(callout) / 2, (int)(y - rise),
@@ -2631,6 +2893,7 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                            const game_graphics *graphics)
 {
     ki_td_rgba8 backdrop;
+    ki_td_rgba8 painted_plate;
     char label[40];
     int screen_width = presentation_width(game);
     int stage_height = battlefield_height(game);
@@ -2657,12 +2920,23 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
      * the accessibility dim.
      */
     /*
-     * Every shipped backdrop is still a 256x152 plate authored against the
-     * retired canvas, so it is scaled to fill the fitted battlefield instead
-     * of being pinned to the top-left corner of it. The plate is visibly soft
-     * at 1.875x; painted 480x180 backdrops are a later item.
+     * FF_AUTHENTIC_PRESENTATION.md: a "painted.<id>" plate, when the record
+     * has one, is sampled per framebuffer pixel so its full 1280-wide detail
+     * survives any window scale. The 256x152 plate remains the deterministic
+     * fallback, scaled to fill the fitted battlefield; it is visibly soft at
+     * 1.875x.
      */
-    if (has_backdrop) {
+    if (game_graphics_painted_backdrop(graphics, backdrop_index,
+                                       &painted_plate)) {
+        draw_painted_plate(
+            renderer, world_view, &painted_plate, 0.0f, 0.0f,
+            (float)screen_width, (float)stage_height);
+        if (game->accessibility_mode != GAME_ACCESSIBILITY_STANDARD)
+            ki_td_soft_fill_rect(
+                renderer, world_view, 0.0f, 0.0f,
+                (float)screen_width, (float)stage_height,
+                GAME_PROFILE.panel, 0.34f);
+    } else if (has_backdrop) {
         ki_td_soft_rgba_resized(
             renderer, world_view, 0.0f, 0.0f, &backdrop,
             screen_width, stage_height, 1.0f);
@@ -2677,6 +2951,15 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
             (float)screen_width, (float)stage_height,
             GAME_PROFILE.panel, 1.0f);
     }
+    if (game->encounter_intro_ticks >
+        FANTASY_ENCOUNTER_INTRO_TICKS - BATTLE_MOSAIC_TICKS &&
+        game->accessibility_mode != GAME_ACCESSIBILITY_REDUCED_MOTION)
+        mosaic_battlefield(
+            renderer, world_view, (float)screen_width,
+            (float)stage_height,
+            battle_mosaic_block(
+                FANTASY_ENCOUNTER_INTRO_TICKS -
+                game->encounter_intro_ticks));
     for (index = 0; index < game->enemy_count; ++index)
         draw_enemy(renderer, world_view, game, graphics, index);
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
@@ -5201,6 +5484,13 @@ static void draw_native_cinematic_layer(
     case FANTASY_NATIVE_LAYER_CHARACTER:
         {
             ki_td_rgba8 image;
+            if (draw_painted_character_foot(
+                    renderer, view, graphics, layer->column,
+                    layer->row, (float)x, (float)y,
+                    layer->mirror != 0, opacity)) {
+                drawn = true;
+                break;
+            }
             ki_td_soft_fill_ellipse(
                 renderer, view, (float)x, (float)(y + 1),
                 6.0f, 2.0f, UINT32_C(0x05070c),

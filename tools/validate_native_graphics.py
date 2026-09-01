@@ -113,6 +113,16 @@ ROSTER_LABELS = [
     "mayor-pell",
     "neral-quoin",
 ]
+# FF_AUTHENTIC_PRESENTATION.md: painted actor atlases carry authored painted
+# cells with soft alpha and no palette budget (both withdrawn by the PAINTED
+# contract), landing one identity row at a time as a strict prefix of the
+# characters identity order. (columns, cell_width, cell_height); rows are
+# the manifest's to declare.
+PAINTED_ATLASES = {
+    "painted-characters": (len(FIELD_POSE_LABELS), 92, 92, "characters"),
+    "painted-battle": (len(BATTLE_POSE_LABELS), 92, 92, "party-battle"),
+}
+
 EXPECTED_IDENTITY_LABELS = {
     "characters": {
         "row_labels": list(FIELD_LABELS),
@@ -532,8 +542,69 @@ def validate_identity_pixels(
             fail("environment kit bank contains duplicate identities")
 
 
+def validate_painted_atlas(record: dict) -> int:
+    identifier = record["id"]
+    columns, cell_width, cell_height, base = PAINTED_ATLASES[identifier]
+    grid = record.get("grid")
+    native = record.get("native")
+    row_labels = record.get("row_labels")
+    if not isinstance(grid, dict) or not isinstance(native, dict):
+        fail(f"{identifier} is missing typed grid/native metadata")
+    if not isinstance(row_labels, list) or not row_labels:
+        fail(f"{identifier} must declare at least one identity row")
+    base_rows = EXPECTED_IDENTITY_LABELS[base]["row_labels"]
+    if row_labels != base_rows[: len(row_labels)]:
+        fail(f"{identifier} rows are not a prefix of the base identity order")
+    if record.get("column_labels") !=             EXPECTED_IDENTITY_LABELS[base]["column_labels"]:
+        fail(f"{identifier} column_labels do not match the base pose order")
+    rows = len(row_labels)
+    expected_grid = {
+        "columns": columns,
+        "rows": rows,
+        "width": columns * cell_width,
+        "height": rows * cell_height,
+        "cell_width": cell_width,
+        "cell_height": cell_height,
+    }
+    for key, value in expected_grid.items():
+        if grid.get(key) != value:
+            fail(f"{identifier} grid {key} is not {value}")
+    if set(native) != {"width", "height", "anchor_x", "anchor_y",
+                       "binary_alpha"}:
+        fail(f"{identifier} native metadata is not fully typed")
+    if native["width"] != cell_width or native["height"] != cell_height:
+        fail(f"{identifier} native size does not match its cells")
+    if (
+        not isinstance(native["anchor_x"], int)
+        or not 0 <= native["anchor_x"] < cell_width
+        or not isinstance(native["anchor_y"], int)
+        or not 0 <= native["anchor_y"] < cell_height
+        or native["binary_alpha"] is not False
+    ):
+        fail(f"{identifier} painted anchor/alpha contract is invalid")
+    path = ROOT / record["path"]
+    encoded = path.read_bytes()
+    if hashlib.sha256(encoded).hexdigest() != record.get("sha256"):
+        fail(f"{identifier} checksum does not match its manifest record")
+    validate_approval(identifier, record, True)
+    with Image.open(path) as loaded:
+        if loaded.size != (columns * cell_width, rows * cell_height):
+            fail(f"{identifier} image dimensions do not match its grid")
+        image = loaded.convert("RGBA")
+    for row in range(rows):
+        strip = image.crop(
+            (0, row * cell_height, columns * cell_width,
+             (row + 1) * cell_height))
+        alphas = {color[3] for color in set(strip.getdata())}
+        if not any(a == 0 for a in alphas) or not any(a > 0 for a in alphas):
+            fail(f"{identifier} row {row} lacks painted content over alpha")
+    return columns * rows
+
+
 def validate_atlas(record: dict) -> int:
     identifier = record["id"]
+    if identifier in PAINTED_ATLASES:
+        return validate_painted_atlas(record)
     columns, rows, cell_width, cell_height = validate_native_record(record)
     path = ROOT / record["path"]
     encoded = path.read_bytes()
@@ -681,9 +752,10 @@ def main() -> int:
     if not isinstance(atlases, list) or not isinstance(bitmaps, list):
         fail("graphics manifest has invalid resource arrays")
     records = {record.get("id"): record for record in atlases}
-    if set(records) != set(EXPECTED_ATLASES):
-        missing = sorted(set(EXPECTED_ATLASES) - set(records))
-        extra = sorted(set(records) - set(EXPECTED_ATLASES))
+    expected_ids = set(EXPECTED_ATLASES) | set(PAINTED_ATLASES)
+    if set(records) != expected_ids:
+        missing = sorted(expected_ids - set(records))
+        extra = sorted(set(records) - expected_ids)
         fail(f"native atlas set differs: missing={missing} extra={extra}")
     cells = sum(validate_atlas(records[key]) for key in sorted(records))
     battle_cells = validate_separately_authored(records)
@@ -692,7 +764,12 @@ def main() -> int:
         record for record in bitmaps if record.get("id") not in BACKDROP_IDS
     ]
     for record in derived:
-        validate_approval(record.get("id"), record, False)
+        # painted.* plates are runtime-loaded painted variants
+        # (FF_AUTHENTIC_PRESENTATION.md); other derived media stays
+        # authoring-side only.
+        validate_approval(
+            record.get("id"), record,
+            str(record.get("id", "")).startswith("painted."))
     catalog = atlases + bitmaps
     aggregate = derive_visual_approval(catalog)
     if manifest.get("visual_approval") != aggregate:

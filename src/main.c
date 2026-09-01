@@ -1107,23 +1107,32 @@ static int presentation_render_test(const char *directory)
      * commit 824f126 integrated the reviewed generated plates. BOUNDARY-1
      * moved the field scenes and the normal dialogue's visible world beneath
      * its window; sprite-free screens remain byte-identical.
+     *
+     * PAINTED-1 moved exactly the four scenes that draw the leader through
+     * the field path -- field, dialogue, choice, and large-field -- when the
+     * painted-characters atlas landed its first row and Arden began drawing
+     * as a 92x92 painted cell with the kilix-land ground shadow
+     * (FF_AUTHENTIC_PRESENTATION.md). Battle, menu, and every sprite-free
+     * frame kept their previous value, and --selftest still passes at its
+     * unchanged simulation hash, which is the evidence this diff is the
+     * painted field actor and nothing else.
      */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0x7198c07b), UINT32_C(0x6219d330),
-        UINT32_C(0x5fff2ef9), UINT32_C(0xb19bbd16),
-        UINT32_C(0x97f26bfb), UINT32_C(0xa03e6a58),
-        UINT32_C(0x6aa9872e), UINT32_C(0xd4bf7bc4),
+        UINT32_C(0xdc25789e), UINT32_C(0xf6fce2b2),
+        UINT32_C(0x4699bccb), UINT32_C(0xaf781a15),
+        UINT32_C(0xdc0e4981), UINT32_C(0xf8541476),
+        UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
-        UINT32_C(0x4cf595bd), UINT32_C(0xf5335106),
-        UINT32_C(0x36bfaed8), UINT32_C(0x1a04a902),
+        UINT32_C(0x4cf595bd), UINT32_C(0x11bfa8e0),
+        UINT32_C(0x4a271a7d), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
-        UINT32_C(0x2b4b087d), UINT32_C(0x348d2987),
-        UINT32_C(0x2afa1a5a), UINT32_C(0xa1ff6d96),
+        UINT32_C(0xa522fccb), UINT32_C(0x68258c2f),
+        UINT32_C(0xe522aa51), UINT32_C(0x7349addc),
         UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
         UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0x73b3ed34),
+        UINT32_C(0x6249325e), UINT32_C(0x1312e2c8),
         UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
         UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
         UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
@@ -2008,28 +2017,28 @@ static int native_cinematic_render_test(const char *directory)
      */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
-        UINT32_C(0x4b21f246), UINT32_C(0x62e80690),
-        UINT32_C(0xb2d2105b), UINT32_C(0x74b6509d),
-        UINT32_C(0x417bbbae), UINT32_C(0x50f2c759),
-        UINT32_C(0xe3b3ca5e), UINT32_C(0xa6756739),
-        UINT32_C(0xed5293b0), UINT32_C(0xda3fa52d),
-        UINT32_C(0xbb19ee97), UINT32_C(0xedfd82b4),
-        UINT32_C(0xd1d64148), UINT32_C(0x30270325),
-        UINT32_C(0xd43af906), UINT32_C(0x3e607d6c),
-        UINT32_C(0x1500c78c), UINT32_C(0xe6092ef8),
+        UINT32_C(0x92afdac5), UINT32_C(0xe737c50f),
+        UINT32_C(0xe3f3489a), UINT32_C(0xf1699302),
+        UINT32_C(0x45496b97), UINT32_C(0x69a2c75b),
+        UINT32_C(0xf4c68248), UINT32_C(0x8eb0aae6),
+        UINT32_C(0x51a6e733), UINT32_C(0xedefcdaa),
+        UINT32_C(0x07ed9a14), UINT32_C(0xda2dea33),
+        UINT32_C(0x51e1606b), UINT32_C(0x7de5a0b2),
+        UINT32_C(0x540dd825), UINT32_C(0x73a2defb),
+        UINT32_C(0x3bc2687e), UINT32_C(0xe6092ef8),
         UINT32_C(0x7aeb59d7), UINT32_C(0x3ee3e68a),
-        UINT32_C(0x294dc6a8), UINT32_C(0xf8986194),
-        UINT32_C(0xcc036cfb), UINT32_C(0xcc16889a),
+        UINT32_C(0x6dc2a75b), UINT32_C(0x0130c38d),
+        UINT32_C(0x7c9f58ef), UINT32_C(0x1a166078),
         UINT32_C(0xd592907c), UINT32_C(0x8ef2c1ee),
         UINT32_C(0xea60410c), UINT32_C(0x75bcb778),
-        UINT32_C(0xf6ee4db2), UINT32_C(0x224ba603),
-        UINT32_C(0xebac94a0), UINT32_C(0xa2bc8ca0),
-        UINT32_C(0x544352e9), UINT32_C(0xd525301f),
-        UINT32_C(0x618bbac8), UINT32_C(0x699f1667),
-        UINT32_C(0xbe90b84a), UINT32_C(0x6cb35335),
-        UINT32_C(0x57034a7e), UINT32_C(0x768944bb),
-        UINT32_C(0x96c21421), UINT32_C(0x337ac59a),
-        UINT32_C(0xb0c3957b), UINT32_C(0xb2ed824e)
+        UINT32_C(0xc1e106da), UINT32_C(0xd0476825),
+        UINT32_C(0xdca3dfc8), UINT32_C(0x50b04286),
+        UINT32_C(0x900368c6), UINT32_C(0x4cdf54a1),
+        UINT32_C(0x8fe71c86), UINT32_C(0xf06572d9),
+        UINT32_C(0x2ee2b76c), UINT32_C(0xbc622ff2),
+        UINT32_C(0x074f89d4), UINT32_C(0xa658387c),
+        UINT32_C(0xfa6c02b9), UINT32_C(0xc5fe6d6c),
+        UINT32_C(0xdc6d83e3), UINT32_C(0x44692ab8)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};

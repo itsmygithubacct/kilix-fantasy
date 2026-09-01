@@ -30,7 +30,7 @@ The runtime enforces intentionally conservative ceilings:
 
 | Resource | Ceiling |
 |---|---:|
-| Decoded native graphics | 52,428,800 bytes |
+| Decoded native graphics | 134,217,728 bytes |
 | Graphics and framebuffer initialization | 10 seconds |
 | Any audited effect batch or rendered frame | 2 seconds |
 | Complete performance audit | 60 seconds |

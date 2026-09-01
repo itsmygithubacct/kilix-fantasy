@@ -71,7 +71,7 @@
 #define GAME_MUSIC_TRACK_COUNT 8u
 #define GAME_AUDIO_BANK_COUNT \
     (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
-#define GAME_GRAPHICS_ATLAS_COUNT 8
+#define GAME_GRAPHICS_ATLAS_COUNT 10
 #define GAME_GRAPHICS_CORE_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_REGION_BACKDROP_START 4
 #define GAME_GRAPHICS_REGION_BACKDROP_COUNT 32
@@ -131,6 +131,21 @@
 #define GAME_FIELD_CELL_HEIGHT 24
 #define GAME_FIELD_FOOT_ANCHOR_X 8
 #define GAME_FIELD_FOOT_ANCHOR_Y 23
+/*
+ * FF_AUTHENTIC_PRESENTATION.md painted field actors: 92x92 cells authored
+ * at the PAINTED contract foot anchor, pre-anchored by
+ * tools/painted_cast_pipeline.py so the runtime never rescans pixels. The
+ * painted-characters atlas carries one row per imported identity as a
+ * strict prefix of the characters row order; identities without a painted
+ * row fall back to the 16x24 native cells, which remain the deterministic
+ * missing-asset fallback.
+ */
+#define GAME_PAINTED_FIELD_CELL_SIZE 92
+#define GAME_PAINTED_BATTLE_CELL_SIZE 92
+#define GAME_PAINTED_BATTLE_FOOT_ANCHOR_X 46
+#define GAME_PAINTED_BATTLE_FOOT_ANCHOR_Y 91
+#define GAME_PAINTED_FIELD_FOOT_ANCHOR_X 46
+#define GAME_PAINTED_FIELD_FOOT_ANCHOR_Y 91
 /* Field collision is authored independently from the 16x24 sprite. The box
  * spans three quarters of its visual width and one quarter of its height,
  * centered on the spine and ending at the cell's ground-contact line. */
@@ -220,7 +235,7 @@
 #define GAME_PERFORMANCE_SCHEDULE_TICKS 60
 #define GAME_PERFORMANCE_FRAME_COUNT 225
 #define GAME_PERFORMANCE_SCENE_COUNT 14
-#define GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES 52428800u
+#define GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES 134217728u
 #define GAME_PERFORMANCE_INIT_BUDGET_NS UINT64_C(10000000000)
 #define GAME_PERFORMANCE_FRAME_BUDGET_NS UINT64_C(2000000000)
 #define GAME_PERFORMANCE_TOTAL_BUDGET_NS UINT64_C(60000000000)
@@ -301,13 +316,13 @@
  */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xece34391)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x6f1f5fa9)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x30802bf2)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x34c359d1)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0xd618d727)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x5f32ad78)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5b00d680)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x14058748)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x0e91b943)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x076c3656)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -319,7 +334,7 @@
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x98bf8553)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x70f9a026)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -364,7 +379,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x0018f394)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x15df350c)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -580,7 +595,9 @@ typedef enum game_graphics_atlas {
     GAME_ATLAS_ITEMS_EFFECTS = 4,
     GAME_ATLAS_PORTRAITS = 5,
     GAME_ATLAS_VEHICLES = 6,
-    GAME_ATLAS_PARTY_BATTLE = 7
+    GAME_ATLAS_PARTY_BATTLE = 7,
+    GAME_ATLAS_PAINTED_CHARACTERS = 8,
+    GAME_ATLAS_PAINTED_BATTLE = 9
 } game_graphics_atlas;
 
 typedef enum fantasy_job {
@@ -2224,6 +2241,16 @@ typedef struct game_graphics {
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
     kilix_asset_image fallback_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    /* FF_AUTHENTIC_PRESENTATION.md: optional painted plates ("painted.<id>"
+     * bitmap records) drawn per framebuffer pixel; NULL falls back to the
+     * classic 256x152 plate. */
+    const kilix_asset_image *painted_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
+    /* Painted field plates ("painted.field.z<zone>.w<world>") repaint a
+     * zone variant's full 20x12 board; NULL falls back to the tile passes.
+     * Capacity mirrors FANTASY_ZONE_COUNT (static-asserted in graphics.c)
+     * so every major zone and minor interior can carry a plate. */
+    const kilix_asset_image
+        *painted_fields[97 * FANTASY_WORLD_STATE_COUNT];
     bool cache_ready;
 } game_graphics;
 
@@ -2663,6 +2690,10 @@ bool game_graphics_cell(const game_graphics *graphics,
 bool game_graphics_enemy_cell(
     const game_graphics *graphics, int column, int row,
     ki_td_rgba8 *image, int *anchor_x, int *anchor_y);
+bool game_graphics_painted_backdrop(const game_graphics *graphics, int index,
+                                    ki_td_rgba8 *image);
+bool game_graphics_painted_field(const game_graphics *graphics, int zone,
+                                 int world, ki_td_rgba8 *image);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);

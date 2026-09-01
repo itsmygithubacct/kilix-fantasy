@@ -1,2218 +1,2546 @@
 {
-  "schema_version": 1,
-  "game": "kilix-fantasy",
-  "generated_at": "2026-07-27",
-  "generator": {
-    "name": "OpenAI built-in image generation",
-    "mode": "generation and reference-guided generation",
-    "postprocess": "border-sampled chroma removal, despill, grid normalization, deterministic native roster identity expansion, and approved centered-crop Lanczos cinematic derivatives"
+ "schema_version": 1,
+ "game": "kilix-fantasy",
+ "generated_at": "2026-07-27",
+ "generator": {
+  "name": "OpenAI built-in image generation",
+  "mode": "generation and reference-guided generation",
+  "postprocess": "border-sampled chroma removal, despill, grid normalization, deterministic native roster identity expansion, and approved centered-crop Lanczos cinematic derivatives"
+ },
+ "provenance": {
+  "clean_room": true,
+  "copyrighted_game_assets_used_as_references": false,
+  "statement": "Generated exclusively from original Kilix Fantasy concepts and visual direction."
+ },
+ "atlases": [
+  {
+   "id": "characters",
+   "path": "assets/graphics/atlases/characters.png",
+   "source": "assets/graphics/source/characters-transparent-source.png",
+   "sha256": "e46093ba98ccb5b874c6c51a45ba6dff22a548d4e125da2fbceb342a1df93cca",
+   "alpha_required": true,
+   "grid": {
+    "columns": 24,
+    "rows": 68,
+    "width": 384,
+    "height": 1632,
+    "cell_width": 16,
+    "cell_height": 24
+   },
+   "row_labels": [
+    "arden",
+    "mira",
+    "sol",
+    "tamsin",
+    "nyra",
+    "ilex",
+    "oru",
+    "fen",
+    "kiva",
+    "rue",
+    "ione",
+    "edda",
+    "cairn",
+    "mayor-pell",
+    "neral-quoin",
+    "mira-stormwritten",
+    "lumen-child",
+    "lumen-elder",
+    "lumen-trader",
+    "lumen-glassmender",
+    "archive-reader",
+    "archive-courier",
+    "bracken-ferrier",
+    "bracken-reedworker",
+    "sable-sailor",
+    "sable-chandler",
+    "meridian-cook",
+    "meridian-petitioner",
+    "mosswake-farmer",
+    "mosswake-herder",
+    "orrery-student",
+    "orrery-kitewright",
+    "orchard-gardener",
+    "orchard-patient",
+    "bellweather-smith",
+    "bellweather-ringer",
+    "emberstep-potter",
+    "emberstep-carrier",
+    "march-traveler",
+    "roadside-parent",
+    "civic-keeper",
+    "civic-surveyor",
+    "civic-clerk",
+    "civic-mayoral-aide",
+    "civic-quartermaster",
+    "civic-lockkeeper",
+    "civic-medic",
+    "civic-route-witness",
+    "hostile-survey-enforcer",
+    "hostile-controlled-surveyor",
+    "hostile-atlas-warden",
+    "hostile-blank-ink-courier",
+    "hostile-route-seizer",
+    "hostile-masked-reader",
+    "hostile-press-guard",
+    "hostile-glass-thrall",
+    "keeper-sen",
+    "mallow",
+    "steel",
+    "surveyor-aven",
+    "lockkeeper-brin",
+    "healer-sio",
+    "bellkeeper-vey",
+    "clerk-aris",
+    "rootspeaker-loam",
+    "reader-nemi",
+    "graftkeeper-iri",
+    "kilnmaster-hesh"
+   ],
+   "column_labels": [
+    "idle-down",
+    "idle-left",
+    "idle-right",
+    "idle-up",
+    "walk-down-a",
+    "walk-down-b",
+    "walk-down-c",
+    "walk-left-a",
+    "walk-left-b",
+    "walk-left-c",
+    "walk-right-a",
+    "walk-right-b",
+    "walk-right-c",
+    "walk-up-a",
+    "walk-up-b",
+    "walk-up-c",
+    "turn-attention",
+    "talk-gesture",
+    "surprise",
+    "kneel-hurt",
+    "celebrate",
+    "signature-work",
+    "sit-rest",
+    "carry-haul"
+   ],
+   "native": {
+    "width": 16,
+    "height": 24,
+    "anchor_x": 8,
+    "anchor_y": 23,
+    "palette_colors": 16,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Native field pose sheet for the complete permanent and guest roster, Mira's Stormwritten form, 40 reusable civilian/civic/hostile roles, and 12 named supporting characters: four-direction idle, a three-frame walk cycle per direction, and the turn, talk, surprise, kneel, celebrate, signature-work, sit, and carry reads spec 8.6 and 8.8 require. Rows 4 and up are procedural scaffold. The Arden, Mira, Sol and Tamsin rows are a deterministic spec 7.3 reduction of the owner's authored Kilix Land fantasy cast: authored identity on the native grid, still not native pixel art and still scaffold until a human redraws it.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "authored-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/import_kilix_land_cast.py",
+    "method": "authored-source-reduction",
+    "origin_project": "kilix-land",
+    "origin_path": "assets/graphics/casts/fantasy-characters.png",
+    "origin_sha256": "6039cf233c51ffabe0d02caad530e6c35c2060a68aa083b6c6f396e1990e57c1",
+    "vendored_source": "assets/graphics/source/characters-transparent-source.png",
+    "rows": [
+     "arden",
+     "mira",
+     "sol",
+     "tamsin"
+    ],
+    "authored_columns": [
+     "idle-down",
+     "idle-left",
+     "idle-right",
+     "idle-up",
+     "walk-down-a",
+     "walk-down-c",
+     "walk-left-b",
+     "walk-right-b",
+     "walk-up-a",
+     "surprise",
+     "signature-work"
+    ],
+    "derived_columns": {
+     "walk-down-b": "passing frame: the authored idle stands between the two authored down steps",
+     "walk-left-a": "mirrored side pose leaning into the step",
+     "walk-left-c": "mirrored side pose leaning out of the step",
+     "walk-right-a": "authored side pose leaning into the step",
+     "walk-right-c": "authored side pose leaning out of the step",
+     "walk-up-b": "passing frame: the authored back idle",
+     "walk-up-c": "authored back step mirrored for the opposite leg",
+     "turn-attention": "authored back idle mirrored into a turn away",
+     "talk-gesture": "authored front idle mirrored; no authored talk pose exists",
+     "kneel-hurt": "authored hurt pose reduced to a lowered stance",
+     "celebrate": "authored raised-arm surprise mirrored into a celebration",
+     "sit-rest": "authored front idle reduced to a seated height",
+     "carry-haul": "authored front step mirrored; no authored carry pose exists"
+    },
+    "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. The four party rows of characters carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
+   }
   },
-  "provenance": {
-    "clean_room": true,
-    "copyrighted_game_assets_used_as_references": false,
-    "statement": "Generated exclusively from original Kilix Fantasy concepts and visual direction."
+  {
+   "id": "party-battle",
+   "path": "assets/graphics/atlases/party-battle.png",
+   "source": "assets/graphics/source/characters-transparent-source.png",
+   "sha256": "2e177c3bd51a1422a0864b891bce871a704897612867d35e355fabfc64866a30",
+   "alpha_required": true,
+   "grid": {
+    "columns": 12,
+    "rows": 16,
+    "width": 288,
+    "height": 512,
+    "cell_width": 24,
+    "cell_height": 32
+   },
+   "row_labels": [
+    "arden",
+    "mira",
+    "sol",
+    "tamsin",
+    "nyra",
+    "ilex",
+    "oru",
+    "fen",
+    "kiva",
+    "rue",
+    "ione",
+    "edda",
+    "cairn",
+    "mayor-pell",
+    "neral-quoin",
+    "mira-stormwritten"
+   ],
+   "column_labels": [
+    "idle-a",
+    "idle-b-ready",
+    "step-lunge",
+    "attack-contact",
+    "cast-anticipation",
+    "cast-release",
+    "hit-recoil",
+    "critical-low-hp",
+    "defend-brace",
+    "ko",
+    "victory",
+    "signature-command"
+   ],
+   "native": {
+    "width": 24,
+    "height": 32,
+    "anchor_x": 12,
+    "anchor_y": 31,
+    "palette_colors": 16,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Native battle pose sheet, authored separately from the field sheet per spec 7.4, carrying the twelve spec 9.4 poses for the complete roster and Mira\u2019s Stormwritten form on a stable foot line. Rows 4 and up are procedural scaffold. The Arden, Mira, Sol and Tamsin rows are a deterministic spec 7.3 reduction of the owner's authored Kilix Land fantasy cast: authored identity on the native grid, still not native pixel art and still scaffold until a human redraws it.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "authored-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/import_kilix_land_cast.py",
+    "method": "authored-source-reduction",
+    "origin_project": "kilix-land",
+    "origin_path": "assets/graphics/casts/fantasy-characters.png",
+    "origin_sha256": "6039cf233c51ffabe0d02caad530e6c35c2060a68aa083b6c6f396e1990e57c1",
+    "vendored_source": "assets/graphics/source/characters-transparent-source.png",
+    "rows": [
+     "arden",
+     "mira",
+     "sol",
+     "tamsin"
+    ],
+    "authored_columns": [
+     "idle-a",
+     "attack-contact",
+     "cast-anticipation",
+     "cast-release",
+     "hit-recoil"
+    ],
+    "derived_columns": {
+     "idle-b-ready": "authored side pose with a one-pixel ready lean",
+     "step-lunge": "authored side pose leaning two pixels into the lunge",
+     "critical-low-hp": "authored side pose reduced to a failing stance",
+     "defend-brace": "authored front idle crouched behind the signature prop",
+     "ko": "authored hurt pose laid on the ground line",
+     "victory": "authored raised-arm surprise mirrored into a victory",
+     "signature-command": "authored signature action committed one pixel forward"
+    },
+    "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. The four party rows of party-battle carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
+   }
   },
-  "atlases": [
-    {
-      "id": "characters",
-      "path": "assets/graphics/atlases/characters.png",
-      "source": "assets/graphics/source/characters-transparent-source.png",
-      "sha256": "e46093ba98ccb5b874c6c51a45ba6dff22a548d4e125da2fbceb342a1df93cca",
-      "alpha_required": true,
-      "grid": {
-        "columns": 24,
-        "rows": 68,
-        "width": 384,
-        "height": 1632,
-        "cell_width": 16,
-        "cell_height": 24
-      },
-      "row_labels": [
-        "arden",
-        "mira",
-        "sol",
-        "tamsin",
-        "nyra",
-        "ilex",
-        "oru",
-        "fen",
-        "kiva",
-        "rue",
-        "ione",
-        "edda",
-        "cairn",
-        "mayor-pell",
-        "neral-quoin",
-        "mira-stormwritten",
-        "lumen-child",
-        "lumen-elder",
-        "lumen-trader",
-        "lumen-glassmender",
-        "archive-reader",
-        "archive-courier",
-        "bracken-ferrier",
-        "bracken-reedworker",
-        "sable-sailor",
-        "sable-chandler",
-        "meridian-cook",
-        "meridian-petitioner",
-        "mosswake-farmer",
-        "mosswake-herder",
-        "orrery-student",
-        "orrery-kitewright",
-        "orchard-gardener",
-        "orchard-patient",
-        "bellweather-smith",
-        "bellweather-ringer",
-        "emberstep-potter",
-        "emberstep-carrier",
-        "march-traveler",
-        "roadside-parent",
-        "civic-keeper",
-        "civic-surveyor",
-        "civic-clerk",
-        "civic-mayoral-aide",
-        "civic-quartermaster",
-        "civic-lockkeeper",
-        "civic-medic",
-        "civic-route-witness",
-        "hostile-survey-enforcer",
-        "hostile-controlled-surveyor",
-        "hostile-atlas-warden",
-        "hostile-blank-ink-courier",
-        "hostile-route-seizer",
-        "hostile-masked-reader",
-        "hostile-press-guard",
-        "hostile-glass-thrall",
-        "keeper-sen",
-        "mallow",
-        "steel",
-        "surveyor-aven",
-        "lockkeeper-brin",
-        "healer-sio",
-        "bellkeeper-vey",
-        "clerk-aris",
-        "rootspeaker-loam",
-        "reader-nemi",
-        "graftkeeper-iri",
-        "kilnmaster-hesh"
-      ],
-      "column_labels": [
-        "idle-down",
-        "idle-left",
-        "idle-right",
-        "idle-up",
-        "walk-down-a",
-        "walk-down-b",
-        "walk-down-c",
-        "walk-left-a",
-        "walk-left-b",
-        "walk-left-c",
-        "walk-right-a",
-        "walk-right-b",
-        "walk-right-c",
-        "walk-up-a",
-        "walk-up-b",
-        "walk-up-c",
-        "turn-attention",
-        "talk-gesture",
-        "surprise",
-        "kneel-hurt",
-        "celebrate",
-        "signature-work",
-        "sit-rest",
-        "carry-haul"
-      ],
-      "native": {
-        "width": 16,
-        "height": 24,
-        "anchor_x": 8,
-        "anchor_y": 23,
-        "palette_colors": 16,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Native field pose sheet for the complete permanent and guest roster, Mira's Stormwritten form, 40 reusable civilian/civic/hostile roles, and 12 named supporting characters: four-direction idle, a three-frame walk cycle per direction, and the turn, talk, surprise, kneel, celebrate, signature-work, sit, and carry reads spec 8.6 and 8.8 require. Rows 4 and up are procedural scaffold. The Arden, Mira, Sol and Tamsin rows are a deterministic spec 7.3 reduction of the owner's authored Kilix Land fantasy cast: authored identity on the native grid, still not native pixel art and still scaffold until a human redraws it.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "authored-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      },
-      "derivation": {
-        "tool": "tools/import_kilix_land_cast.py",
-        "method": "authored-source-reduction",
-        "origin_project": "kilix-land",
-        "origin_path": "assets/graphics/casts/fantasy-characters.png",
-        "origin_sha256": "6039cf233c51ffabe0d02caad530e6c35c2060a68aa083b6c6f396e1990e57c1",
-        "vendored_source": "assets/graphics/source/characters-transparent-source.png",
-        "rows": [
-          "arden",
-          "mira",
-          "sol",
-          "tamsin"
-        ],
-        "authored_columns": [
-          "idle-down",
-          "idle-left",
-          "idle-right",
-          "idle-up",
-          "walk-down-a",
-          "walk-down-c",
-          "walk-left-b",
-          "walk-right-b",
-          "walk-up-a",
-          "surprise",
-          "signature-work"
-        ],
-        "derived_columns": {
-          "walk-down-b": "passing frame: the authored idle stands between the two authored down steps",
-          "walk-left-a": "mirrored side pose leaning into the step",
-          "walk-left-c": "mirrored side pose leaning out of the step",
-          "walk-right-a": "authored side pose leaning into the step",
-          "walk-right-c": "authored side pose leaning out of the step",
-          "walk-up-b": "passing frame: the authored back idle",
-          "walk-up-c": "authored back step mirrored for the opposite leg",
-          "turn-attention": "authored back idle mirrored into a turn away",
-          "talk-gesture": "authored front idle mirrored; no authored talk pose exists",
-          "kneel-hurt": "authored hurt pose reduced to a lowered stance",
-          "celebrate": "authored raised-arm surprise mirrored into a celebration",
-          "sit-rest": "authored front idle reduced to a seated height",
-          "carry-haul": "authored front step mirrored; no authored carry pose exists"
-        },
-        "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. The four party rows of characters carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
-      }
-    },
-    {
-      "id": "party-battle",
-      "path": "assets/graphics/atlases/party-battle.png",
-      "source": "assets/graphics/source/characters-transparent-source.png",
-      "sha256": "2e177c3bd51a1422a0864b891bce871a704897612867d35e355fabfc64866a30",
-      "alpha_required": true,
-      "grid": {
-        "columns": 12,
-        "rows": 16,
-        "width": 288,
-        "height": 512,
-        "cell_width": 24,
-        "cell_height": 32
-      },
-      "row_labels": [
-        "arden",
-        "mira",
-        "sol",
-        "tamsin",
-        "nyra",
-        "ilex",
-        "oru",
-        "fen",
-        "kiva",
-        "rue",
-        "ione",
-        "edda",
-        "cairn",
-        "mayor-pell",
-        "neral-quoin",
-        "mira-stormwritten"
-      ],
-      "column_labels": [
-        "idle-a",
-        "idle-b-ready",
-        "step-lunge",
-        "attack-contact",
-        "cast-anticipation",
-        "cast-release",
-        "hit-recoil",
-        "critical-low-hp",
-        "defend-brace",
-        "ko",
-        "victory",
-        "signature-command"
-      ],
-      "native": {
-        "width": 24,
-        "height": 32,
-        "anchor_x": 12,
-        "anchor_y": 31,
-        "palette_colors": 16,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Native battle pose sheet, authored separately from the field sheet per spec 7.4, carrying the twelve spec 9.4 poses for the complete roster and Mira’s Stormwritten form on a stable foot line. Rows 4 and up are procedural scaffold. The Arden, Mira, Sol and Tamsin rows are a deterministic spec 7.3 reduction of the owner's authored Kilix Land fantasy cast: authored identity on the native grid, still not native pixel art and still scaffold until a human redraws it.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "authored-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      },
-      "derivation": {
-        "tool": "tools/import_kilix_land_cast.py",
-        "method": "authored-source-reduction",
-        "origin_project": "kilix-land",
-        "origin_path": "assets/graphics/casts/fantasy-characters.png",
-        "origin_sha256": "6039cf233c51ffabe0d02caad530e6c35c2060a68aa083b6c6f396e1990e57c1",
-        "vendored_source": "assets/graphics/source/characters-transparent-source.png",
-        "rows": [
-          "arden",
-          "mira",
-          "sol",
-          "tamsin"
-        ],
-        "authored_columns": [
-          "idle-a",
-          "attack-contact",
-          "cast-anticipation",
-          "cast-release",
-          "hit-recoil"
-        ],
-        "derived_columns": {
-          "idle-b-ready": "authored side pose with a one-pixel ready lean",
-          "step-lunge": "authored side pose leaning two pixels into the lunge",
-          "critical-low-hp": "authored side pose reduced to a failing stance",
-          "defend-brace": "authored front idle crouched behind the signature prop",
-          "ko": "authored hurt pose laid on the ground line",
-          "victory": "authored raised-arm surprise mirrored into a victory",
-          "signature-command": "authored signature action committed one pixel forward"
-        },
-        "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. The four party rows of party-battle carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
-      }
-    },
-    {
-      "id": "enemies",
-      "path": "assets/graphics/atlases/enemies.png",
-      "source": "assets/graphics/source/enemies-transparent-source.png",
-      "sha256": "f47b32c8e5599b2b36c87269ca3fb3f2be7237e58cfe6f6c81c5e8f8cfc60046",
-      "alpha_required": true,
-      "grid": {
-        "columns": 15,
-        "rows": 25,
-        "width": 1440,
-        "height": 2800,
-        "cell_width": 96,
-        "cell_height": 112
-      },
-      "column_labels": [
-        "bank-1-idle",
-        "bank-1-action",
-        "bank-1-hurt-or-defeated",
-        "bank-2-idle",
-        "bank-2-action",
-        "bank-2-hurt-or-defeated",
-        "bank-3-idle",
-        "bank-3-action",
-        "bank-3-hurt-or-defeated",
-        "bank-4-idle",
-        "bank-4-action",
-        "bank-4-hurt-or-defeated",
-        "bank-5-idle",
-        "bank-5-action",
-        "bank-5-hurt-or-defeated"
-      ],
-      "native": {
-        "width": 96,
-        "height": 112,
-        "anchor_x": 48,
-        "anchor_y": 111,
-        "palette_colors": 48,
-        "binary_alpha": true
-      },
-      "prompt_brief": "One hundred record-specific native enemy identities organized into 50 coherent families, 24 boss/set-piece composites, and one explicit missing-asset fallback, each with idle, action, and defeat poses.",
-      "identity_labels": [
-        "enemy-000-slime-knight",
-        "enemy-001-cave-moth",
-        "enemy-002-march-wolf",
-        "enemy-003-archive-wisp",
-        "enemy-004-glass-golem",
-        "enemy-005-rootglass-eye",
-        "enemy-006-wyrm-tail",
-        "enemy-007-wyrm-core",
-        "enemy-008-wyrm-crown",
-        "enemy-009-folded-strider",
-        "enemy-010-blank-moth",
-        "enemy-011-reed-lock-crab",
-        "enemy-012-silt-echo",
-        "enemy-013-ledger-leech",
-        "enemy-014-name-wraith",
-        "enemy-015-glassfin-raider",
-        "enemy-016-beacon-husk",
-        "enemy-017-rain-census-drone",
-        "enemy-018-route-collapse",
-        "enemy-019-census-seal",
-        "enemy-020-root-burrower",
-        "enemy-021-migration-knot",
-        "enemy-022-parliament-maw",
-        "enemy-023-harbor-echo",
-        "enemy-024-name-undertow",
-        "enemy-025-orrery-raptor",
-        "enemy-026-false-forecast",
-        "enemy-027-constellation-loom",
-        "enemy-028-bell-warden",
-        "enemy-029-atlas-mechanism",
-        "enemy-030-neral-quoin",
-        "enemy-031-shoal-lantern",
-        "enemy-032-tideglass-grazer",
-        "enemy-033-bellray-heart",
-        "enemy-034-reedshield-beetle",
-        "enemy-035-margin-jackal",
-        "enemy-036-rainthread-moth",
-        "enemy-037-cairnback-tortoise",
-        "enemy-038-rootglass-lurker",
-        "enemy-039-prism-burrower",
-        "enemy-040-hollow-bellcap",
-        "enemy-041-relay-scarab",
-        "enemy-042-archive-quillwing",
-        "enemy-043-margin-gloss",
-        "enemy-044-sealed-index",
-        "enemy-045-inkglass-sentinel",
-        "enemy-046-crater-ashkite",
-        "enemy-047-crown-shardling",
-        "enemy-048-basalt-choir",
-        "enemy-049-uncrowned-scale",
-        "enemy-050-lantern-gnawer",
-        "enemy-051-survey-snare",
-        "enemy-052-cutbank-rook",
-        "enemy-053-milestone-mimic",
-        "enemy-054-reedmaze-skater",
-        "enemy-055-lockjaw-newt",
-        "enemy-056-sluice-heron",
-        "enemy-057-weir-shellback",
-        "enemy-058-registry-scribefish",
-        "enemy-059-saltname-wisp",
-        "enemy-060-tide-ledger",
-        "enemy-061-drowned-bailiff",
-        "enemy-062-beacon-moth",
-        "enemy-063-fogline-eel",
-        "enemy-064-lantern-barnacle",
-        "enemy-065-sounding-wraith",
-        "enemy-066-census-tick",
-        "enemy-067-margin-clerk",
-        "enemy-068-rainmark-jelly",
-        "enemy-069-ordinance-hound",
-        "enemy-070-mosswake-sporeling",
-        "enemy-071-rootpath-stag",
-        "enemy-072-migration-tick",
-        "enemy-073-burrow-lantern",
-        "enemy-074-consent-briar",
-        "enemy-075-shared-trail-boar",
-        "enemy-076-rootvote-wisp",
-        "enemy-077-canopy-witness",
-        "enemy-078-orrery-skyray",
-        "enemy-079-forecast-kite",
-        "enemy-080-meridian-gearling",
-        "enemy-081-starline-moth",
-        "enemy-082-graftglass-doe",
-        "enemy-083-covenant-crow",
-        "enemy-084-second-bloom-wisp",
-        "enemy-085-memory-husk",
-        "enemy-086-atlas-needleling",
-        "enemy-087-measure-shade",
-        "enemy-088-sealbound-hand",
-        "enemy-089-margin-authority",
-        "enemy-090-bellweather-clapper",
-        "enemy-091-brassshift-hound",
-        "enemy-092-noon-gear",
-        "enemy-093-foundry-echo",
-        "enemy-094-emberstep-cinderling",
-        "enemy-095-kiln-salamander",
-        "enemy-096-aqueduct-coil",
-        "enemy-097-ashwing-rook",
-        "enemy-098-cinder-census",
-        "enemy-099-cooling-glassworm",
-        "boss-00-encounter-005-rootglass-eye",
-        "boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown",
-        "boss-02-encounter-008-rootglass-eye-glass-golem",
-        "boss-03-encounter-013-reed-lock-crab-silt-echo",
-        "boss-04-encounter-016-name-wraith",
-        "boss-05-encounter-019-beacon-husk-glassfin-raider",
-        "boss-06-encounter-022-route-collapse-rain-census-drone",
-        "boss-07-encounter-023-census-seal",
-        "boss-08-encounter-026-harbor-echo-name-undertow",
-        "boss-09-encounter-028-parliament-maw",
-        "boss-10-encounter-031-constellation-loom-false-forecast",
-        "boss-11-encounter-036-atlas-mechanism",
-        "boss-12-encounter-037-atlas-mechanism-atlas-mechanism",
-        "boss-13-encounter-038-atlas-mechanism-false-forecast",
-        "boss-14-encounter-039-neral-quoin",
-        "boss-15-encounter-043-rootglass-eye-glass-golem",
-        "boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider",
-        "boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater",
-        "boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp",
-        "boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth",
-        "boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick",
-        "boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar",
-        "boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag",
-        "boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite",
-        "missing-enemy-fallback"
-      ],
-      "approval": {
-        "state": "scaffold",
-        "authoring": "authored-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      },
-      "derivation": {
-        "tool": "tools/import_kilix_land_cast.py",
-        "method": "authored-source-reduction",
-        "origin_project": "kilix-land",
-        "origin_path": "assets/graphics/casts/fantasy-enemies.png",
-        "origin_sha256": "3ce3d23db8794d9985212b0f13072727c0dbaea58befc4651385605da0d58fbe",
-        "vendored_source": "assets/graphics/source/enemies-cast-source.png",
-        "authored_creatures": [
-          "helm-and-shell-guard",
-          "crescent-wing-moth",
-          "mossbacked-wolf",
-          "shard-and-smoke-drift",
-          "crystal-block-golem",
-          "rooted-eye-ring",
-          "crystal-leaf-coil",
-          "ember-cored-heart",
-          "crowned-wyrm-head"
-        ],
-        "authored_identities": [
-          {
-            "identity": 101,
-            "label": "boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown",
-            "creature": "crowned-wyrm-head",
-            "note": "the whole authored wyrm at boss scale, framed on the idle silhouette so the breath of the attack pose reaches the cell wall instead of shrinking the head"
-          },
-          {
-            "identity": 8,
-            "label": "enemy-008-wyrm-crown",
-            "creature": "crowned-wyrm-head",
-            "note": "the authored wyrm head at target scale beside the composite"
-          },
-          {
-            "identity": 7,
-            "label": "enemy-007-wyrm-core",
-            "creature": "ember-cored-heart",
-            "note": "the authored ember-cored heart as the wyrm's exposed core, staged smaller than the Basalt Choir that shares the creature"
-          },
-          {
-            "identity": 6,
-            "label": "enemy-006-wyrm-tail",
-            "creature": "crystal-leaf-coil",
-            "note": "the authored crystalline coil as the wyrm's trailing segment"
-          },
-          {
-            "identity": 35,
-            "label": "enemy-035-margin-jackal",
-            "creature": "mossbacked-wolf",
-            "note": ""
-          },
-          {
-            "identity": 36,
-            "label": "enemy-036-rainthread-moth",
-            "creature": "crescent-wing-moth",
-            "note": ""
-          },
-          {
-            "identity": 37,
-            "label": "enemy-037-cairnback-tortoise",
-            "creature": "helm-and-shell-guard",
-            "note": ""
-          },
-          {
-            "identity": 38,
-            "label": "enemy-038-rootglass-lurker",
-            "creature": "rooted-eye-ring",
-            "note": ""
-          },
-          {
-            "identity": 39,
-            "label": "enemy-039-prism-burrower",
-            "creature": "crystal-leaf-coil",
-            "note": ""
-          },
-          {
-            "identity": 46,
-            "label": "enemy-046-crater-ashkite",
-            "creature": "shard-and-smoke-drift",
-            "note": ""
-          },
-          {
-            "identity": 47,
-            "label": "enemy-047-crown-shardling",
-            "creature": "crystal-block-golem",
-            "note": ""
-          },
-          {
-            "identity": 48,
-            "label": "enemy-048-basalt-choir",
-            "creature": "ember-cored-heart",
-            "note": ""
-          }
-        ],
-        "procedural_identities": "the other 113 visual identities are still drawn by tools/repack_enemy_atlas.py",
-        "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. These cells carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
-      }
-    },
-    {
-      "id": "environment",
-      "path": "assets/graphics/atlases/environment.png",
-      "source": "assets/graphics/source/environment.png",
-      "sha256": "d5be2e3b3a327276831144dcccd44fe871842c1931da04376afa94b440aad93b",
-      "alpha_required": true,
-      "grid": {
-        "columns": 128,
-        "rows": 38,
-        "width": 2048,
-        "height": 608,
-        "cell_width": 16,
-        "cell_height": 16
-      },
-      "row_labels": [
-        "overworld-crowned",
-        "overworld-overprint",
-        "overworld-manyroad",
-        "lumen-exterior",
-        "bracken-exterior",
-        "meridian-exterior",
-        "mosswake-exterior",
-        "bellweather-exterior",
-        "emberstep-exterior",
-        "blackwake-exterior",
-        "orrery-exterior",
-        "orchard-exterior",
-        "parliament-exterior",
-        "hearth-interior",
-        "market-interior",
-        "civic-interior",
-        "workshop-interior",
-        "sanctuary-interior",
-        "rootglass-dungeon",
-        "archive-dungeon",
-        "crater-dungeon",
-        "lantern-cut-dungeon",
-        "registry-dungeon",
-        "blackwake-dungeon",
-        "parliament-dungeon",
-        "orrery-dungeon",
-        "orchard-dungeon",
-        "last-atlas-dungeon",
-        "reedmaze-dungeon",
-        "meridian-dungeon",
-        "cave-utility",
-        "route-utility",
-        "vault-utility",
-        "service-utility",
-        "skiff-special",
-        "barge-special",
-        "rootstrider-special",
-        "starling-special"
-      ],
-      "column_labels": [
-        "ground-01",
-        "ground-02",
-        "ground-03",
-        "ground-04",
-        "ground-05",
-        "ground-06",
-        "ground-07",
-        "ground-08",
-        "ground-09",
-        "ground-10",
-        "ground-11",
-        "ground-12",
-        "ground-13",
-        "ground-14",
-        "ground-15",
-        "ground-16",
-        "structure-01",
-        "structure-02",
-        "structure-03",
-        "structure-04",
-        "structure-05",
-        "structure-06",
-        "structure-07",
-        "structure-08",
-        "structure-09",
-        "structure-10",
-        "structure-11",
-        "structure-12",
-        "structure-13",
-        "structure-14",
-        "structure-15",
-        "structure-16",
-        "animated-01",
-        "animated-02",
-        "animated-03",
-        "animated-04",
-        "animated-05",
-        "animated-06",
-        "animated-07",
-        "animated-08",
-        "animated-09",
-        "animated-10",
-        "animated-11",
-        "animated-12",
-        "animated-13",
-        "animated-14",
-        "animated-15",
-        "animated-16",
-        "entrance-01",
-        "entrance-02",
-        "entrance-03",
-        "entrance-04",
-        "entrance-05",
-        "entrance-06",
-        "entrance-07",
-        "entrance-08",
-        "entrance-09",
-        "entrance-10",
-        "entrance-11",
-        "entrance-12",
-        "entrance-13",
-        "entrance-14",
-        "entrance-15",
-        "entrance-16",
-        "decoration-01",
-        "decoration-02",
-        "decoration-03",
-        "decoration-04",
-        "decoration-05",
-        "decoration-06",
-        "decoration-07",
-        "decoration-08",
-        "decoration-09",
-        "decoration-10",
-        "decoration-11",
-        "decoration-12",
-        "decoration-13",
-        "decoration-14",
-        "decoration-15",
-        "decoration-16",
-        "interaction-01",
-        "interaction-02",
-        "interaction-03",
-        "interaction-04",
-        "interaction-05",
-        "interaction-06",
-        "interaction-07",
-        "interaction-08",
-        "interaction-09",
-        "interaction-10",
-        "interaction-11",
-        "interaction-12",
-        "interaction-13",
-        "interaction-14",
-        "interaction-15",
-        "interaction-16",
-        "overhead-01",
-        "overhead-02",
-        "overhead-03",
-        "overhead-04",
-        "overhead-05",
-        "overhead-06",
-        "overhead-07",
-        "overhead-08",
-        "overhead-09",
-        "overhead-10",
-        "overhead-11",
-        "overhead-12",
-        "overhead-13",
-        "overhead-14",
-        "overhead-15",
-        "overhead-16",
-        "weather-01",
-        "weather-02",
-        "weather-03",
-        "weather-04",
-        "weather-05",
-        "weather-06",
-        "weather-07",
-        "weather-08",
-        "weather-09",
-        "weather-10",
-        "weather-11",
-        "weather-12",
-        "weather-13",
-        "weather-14",
-        "weather-15",
-        "weather-16"
-      ],
-      "native": {
-        "width": 16,
-        "height": 16,
-        "anchor_x": 0,
-        "anchor_y": 0,
-        "palette_colors": 8,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Thirty-eight native field kits and 4,864 exact 16x16 cells cover three overworlds, ten settlement exteriors, five interiors, twelve dungeons, four utilities, and four vehicle/special themes with animated, interaction, overhead, and weather banks.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "procedural-repack",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "interface",
-      "path": "assets/graphics/atlases/interface.png",
-      "source": "assets/graphics/source/interface-transparent-source.png",
-      "authoring_module": "tools/native_ui_skin.py",
-      "sha256": "9c09eb95dc4b8685a3d6ecefd936707868cfce2b0a9c3b08950616aaf84ea7cc",
-      "alpha_required": true,
-      "grid": {
-        "columns": 8,
-        "rows": 4,
-        "width": 64,
-        "height": 32,
-        "cell_width": 8,
-        "cell_height": 8
-      },
-      "row_labels": [
-        "frame-corners-and-edges",
-        "body-bands-divider-tabs",
-        "cursors-select-scroll",
-        "prompts-and-marks"
-      ],
-      "column_labels": [
-        "slot-01",
-        "slot-02",
-        "slot-03",
-        "slot-04",
-        "slot-05",
-        "slot-06",
-        "slot-07",
-        "slot-08"
-      ],
-      "cell_labels": [
-        "frame-corner-top-left",
-        "frame-edge-top",
-        "frame-corner-top-right",
-        "frame-edge-left",
-        "frame-edge-right",
-        "frame-corner-bottom-left",
-        "frame-edge-bottom",
-        "frame-corner-bottom-right",
-        "body-band-top",
-        "body-band-mid",
-        "body-band-bottom",
-        "divider-cap-left",
-        "divider-fill",
-        "divider-cap-right",
-        "tab-cap-left",
-        "tab-cap-right",
-        "cursor-right",
-        "cursor-down",
-        "select-row-fill",
-        "select-cap-left",
-        "select-cap-right",
-        "disabled-checker",
-        "scroll-track",
-        "scroll-thumb",
-        "prompt-advance",
-        "prompt-more",
-        "mark-check",
-        "mark-cross",
-        "mark-bullet",
-        "mark-lock",
-        "gauge-cap-left",
-        "gauge-cap-right"
-      ],
-      "native": {
-        "width": 8,
-        "height": 8,
-        "anchor_x": 0,
-        "anchor_y": 0,
-        "palette_colors": 8,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Modular native window skin authored from the eight-colour tools/native_ui_skin.py palette: a tiling nine-slice ring, body bands, divider and tab caps, cursors, selected-row bar, scrollbar, disabled checker, message prompts, and compact status marks.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "procedural-repack",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "items-effects",
-      "path": "assets/graphics/atlases/items-effects.png",
-      "source": "assets/graphics/source/items-effects-transparent-source.png",
-      "sha256": "912c72fcc25ce6fbb4dbebe246a0c56a55cae75808aa63a28bae16bbb1686d93",
-      "alpha_required": true,
-      "grid": {
-        "columns": 8,
-        "rows": 4,
-        "width": 192,
-        "height": 96,
-        "cell_width": 24,
-        "cell_height": 24
-      },
-      "row_labels": [
-        "consumables-and-weapons",
-        "equipment-and-world",
-        "spells-and-combat",
-        "statuses-and-interaction"
-      ],
-      "column_labels": [
-        "slot-01",
-        "slot-02",
-        "slot-03",
-        "slot-04",
-        "slot-05",
-        "slot-06",
-        "slot-07",
-        "slot-08"
-      ],
-      "native": {
-        "width": 24,
-        "height": 24,
-        "anchor_x": 12,
-        "anchor_y": 23,
-        "palette_colors": 24,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Native campaign items, equipment, spells, statuses, and world interaction icons.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "procedural-repack",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "portraits",
-      "path": "assets/graphics/atlases/portraits.png",
-      "source": "assets/graphics/source/portraits-transparent-source.png",
-      "sha256": "fc21b6e9d52fae163625a1925c7f9abb792afa302f0eaea861b5fb42d94d6aad",
-      "alpha_required": true,
-      "grid": {
-        "columns": 27,
-        "rows": 4,
-        "width": 1080,
-        "height": 160,
-        "cell_width": 40,
-        "cell_height": 40
-      },
-      "row_labels": [
-        "neutral",
-        "concern",
-        "resolve",
-        "injured"
-      ],
-      "column_labels": [
-        "arden",
-        "mira",
-        "sol",
-        "tamsin",
-        "nyra",
-        "ilex",
-        "oru",
-        "fen",
-        "kiva",
-        "rue",
-        "ione",
-        "edda",
-        "cairn",
-        "mayor-pell",
-        "neral-quoin",
-        "keeper-sen",
-        "mallow",
-        "steel",
-        "surveyor-aven",
-        "lockkeeper-brin",
-        "healer-sio",
-        "bellkeeper-vey",
-        "clerk-aris",
-        "rootspeaker-loam",
-        "reader-nemi",
-        "graftkeeper-iri",
-        "kilnmaster-hesh"
-      ],
-      "native": {
-        "width": 40,
-        "height": 40,
-        "anchor_x": 20,
-        "anchor_y": 39,
-        "palette_colors": 32,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Native identity-consistent dialogue portraits for the complete permanent/guest roster and 12 named supporting characters in neutral, concern, resolve, and injured expressions. The Arden, Mira, Sol and Tamsin columns are a deterministic spec 7.3 reduction of the owner's authored Kilix Land portrait sheet; the other 23 columns are procedural scaffold. Neither is native pixel art yet.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "authored-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      },
-      "derivation": {
-        "tool": "tools/import_kilix_land_cast.py",
-        "method": "authored-source-reduction",
-        "origin_project": "kilix-land",
-        "origin_path": "assets/graphics/casts/fantasy-portraits.png",
-        "origin_sha256": "c28ec591d10c5aef333456bd24b32a4c42da5ad41c55b6280b5365b53769ef5b",
-        "vendored_source": "assets/graphics/source/portraits-transparent-source.png",
-        "identities": [
-          "arden",
-          "mira",
-          "sol",
-          "tamsin"
-        ],
-        "authored_expressions": [
-          "neutral",
-          "resolve"
-        ],
-        "derived_expressions": {
-          "concern": "no authored concern portrait exists; the authored neutral bust framed one step closer",
-          "injured": "no authored injured portrait exists; the authored action bust framed closer and stepped down in value"
-        },
-        "procedural_identities": "the other 23 portrait columns are still drawn by tools/repack_ui_atlases.py",
-        "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. These cells carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
-      }
-    },
-    {
-      "id": "vehicles",
-      "path": "assets/graphics/atlases/vehicles.png",
-      "source": "assets/graphics/source/vehicles-generated.png",
-      "sha256": "8fe04104206d11378d6f72b19ac874fa7ea679f986300dc495eb51d53f813b20",
-      "alpha_required": true,
-      "grid": {
-        "columns": 4,
-        "rows": 2,
-        "width": 192,
-        "height": 80,
-        "cell_width": 48,
-        "cell_height": 40
-      },
-      "row_labels": [
-        "idle",
-        "travel"
-      ],
-      "column_labels": [
-        "reed-skiff",
-        "lantern-barge",
-        "rootstrider",
-        "starling-kite"
-      ],
-      "native": {
-        "width": 48,
-        "height": 40,
-        "anchor_x": 24,
-        "anchor_y": 37,
-        "palette_colors": 24,
-        "binary_alpha": true
-      },
-      "prompt_brief": "Original native field sprites for the Reed Skiff, Lantern Barge, Rootstrider, and Starling Kite.",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "procedural-repack",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    }
-  ],
-  "bitmaps": [
-    {
-      "id": "verdant-march",
-      "png": "assets/graphics/bitmaps/backdrops/verdant-march.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "0e35065ab0a989a9739aea384fec375d3483b449733ce3bf2942a786f5163078",
-      "sha256_ppm": "e9b7ccea5ed50192ac221fa4e1aec181a02e896edfe76e122f2ed4d0c85e74d2",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "rootglass-hollow",
-      "png": "assets/graphics/bitmaps/backdrops/rootglass-hollow.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "c767b98c1ee506da75aecd70723a175cc68113f8bb5a99431ef2da6963630f40",
-      "sha256_ppm": "67b3957e702066672b9ab40eab4a3cee628756aabce724e3fe445de50a3958e2",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "sky-archive",
-      "png": "assets/graphics/bitmaps/backdrops/sky-archive.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/sky-archive.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "9de0ce89f244c4be32263afb5ec35742400d55c80327952135fc4008142dce5c",
-      "sha256_ppm": "c2413b9a6dc15a1b982463045c064420f85a36e658eb1717c13693f315a4cda3",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "crown-crater",
-      "png": "assets/graphics/bitmaps/backdrops/crown-crater.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/crown-crater.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "f193f6fa7a57f89bb03665487a1e4b80152e562d70c86a0d843103007a300c55",
-      "sha256_ppm": "d561750c1fbf3f0ead9e64d6a2916680e921c0714e503bc2fe81123504d9816f",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.verdant-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "39f3000075c22225205501d2f9f200c89356231dfb944b789d6edcb134cae5f0",
-      "sha256_ppm": "1b9effc79e427866578281c93790713352523e0d6873c3609e5551c2c82951a3",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.verdant-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "cc386e2c8122add4064d97a73f01c0e31760a396b26eea19402eedb2d2bc091d",
-      "sha256_ppm": "5b442d0fed5434ae37a80c492af2839ca345dd9fddf6dd7f34636188fe196a70",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.verdant-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "0b0cc8ad233a39de86304823f2f49a2efb13d413373299d7da84c703c006542d",
-      "sha256_ppm": "e50c19b987274a97d263df2da92638c18853f30778850321d8a1255d4df6e1e6",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.rootglass-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "48a0f2682320410cceabbfdf1433c57a9277b37682a417596db1e53d5329a848",
-      "sha256_ppm": "71df5b7b3261dde1de2ae3c4f56e7020b92d3358e28e587462e51efb9d1b4ef7",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.rootglass-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b13e7bc8a2c5ba6d08aa03e8b1bb4216dd9f42e900a8d8a99b19b8802c7c78da",
-      "sha256_ppm": "172404f7d175c83159a8ae3a277a8869564fdd9840bfa16ec0974ebdac0cef10",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.rootglass-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "d0e4fc6dc9c50a692eff089439fcd19eedd61e5a4ad41f718d82f8f4d324bd48",
-      "sha256_ppm": "1b3eda3af91d19b28c11cdd8f772950900c7fcde92bce39917e2a41472105aa3",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.archive-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "35b91575eafb7a33a397815e20c01598e38ac38f0d832e6c580f221657df7154",
-      "sha256_ppm": "e0c2e08551e0148698a9b23bf5f4203848aa7f028c402799a6958255b647f2cf",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.crater-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "309b5479271ad7a3e002effcc14cc4a25470d4feb334fda07f459615c16cff7d",
-      "sha256_ppm": "ae6930bd27306a7285844111af9dbe5cfdda3dcd68e0c638a50f90d98d1f1f57",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.crater-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "a95502a6b526f37e3a9286c8b963bfc874d677aaa7da489cfdf9c0ac40193e13",
-      "sha256_ppm": "fbf502a72b8565c418a574fd17c1773508e5cafc0ab006be3bc515f8af42a951",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.crater-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "2c5352304428b6f67582e6e3f3a76f25dd069a90a9e45c453296568e2dfb02a7",
-      "sha256_ppm": "96882046ed4a2a76f0eefe8d4592a5cf055f4175bc0eaa08623982802aa70b20",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.lantern-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b3b90bcfd501ceb0eb191038c41499b2397e8b1debbf79c06e35a9d22a5c3042",
-      "sha256_ppm": "989f5ee71c674ca0879b680d1d506f910ce2ac09bd3a9e2d01eb02ec52f36c63",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.lantern-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "30d31bc78ddac062d3bd2ccf2fc802e6c4b6646e9ad58ea22c2a32c01d2e686f",
-      "sha256_ppm": "3a83607f31c6c2715ace19f7e0f4a5054cd74c1ba2792d1930a3ee9ff905b5ef",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.lantern-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b85bb191571ef82f383c5195cf41afbd9e093828c0dd7a9aac2b3d3e133893dd",
-      "sha256_ppm": "7cb6f0a0a77bf4f58a5fa01ff156964d095dca113e098660afa0bd22c4b5f3d4",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.bracken-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "2210b8e44187099a0f477f9f7301c89d69003e756fbcc86db103dda09a4ff101",
-      "sha256_ppm": "2af37f5150b4812a5c60a9bd6df709bf062f3eb4a4ca567dae29fb2f05a869c2",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.bracken-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "39bfcdc686ecdef44b6e60609e2a636e611642fdcac094000a88da2a86e1b36c",
-      "sha256_ppm": "50e0be61349a877d3c62f6768158cda7081814141275aae854163864dd617304",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.bracken-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "cd96d6c6a9e7a525cce3b5d708cd1fef68a0c6a2befa682e7bea44d75ff1d029",
-      "sha256_ppm": "ac433597a67c7928d44d633cfa45c4747cd47bcbebd18e50221c30c942d39a87",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.registry-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "9a92552c33cfbedeffe6ddb7491cf3d1ce57020dd056d97e3a2a0e8b4b92f819",
-      "sha256_ppm": "0efb9183bf4afc2b2daac06cd040b9b4bedd16bf831ea9042de3f088f6eb9ced",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.registry-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "41b516fb85a73d4653c7daa44cd0525562758274a7726ee03fa17c0985c02a5d",
-      "sha256_ppm": "416fe20dd63eaf325eafabbbfa47aeff47a80a4ea3e4ba3a633ebc1da4bea257",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.registry-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "bb2c2fb395ae6e78a0f06efd1b9bc2b0e7fce37764d88bd346fd714e69a0783b",
-      "sha256_ppm": "3b7f096c5b5ac5f134858aa84e9545cfc92f42c78f006b503c44de48d937c57b",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.blackwake-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "5c2acb0b4e38b3415ed7a318367fec1f4f7fbed91c1bb1d3deab5a6d875485a3",
-      "sha256_ppm": "c1b241655dcfad16f899ed177a43dab5b0a717df73bc7d420f20de9d4ff85dc5",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.blackwake-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "943ad68adbc1065a447d6ee3f17921c47ff7ee7a79dc1d7dab5b0fb4ea84bd3a",
-      "sha256_ppm": "511c935965040d37fc89e0d42bfbe88e9d03e28db13f089107b4c3e52d59e5ba",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.blackwake-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "39a3b6d3ff8730c0d75f118a623597f37326045ce2780674b2bb89536eccf854",
-      "sha256_ppm": "ed421f02927e4a23635e5ece7a691f6030d3a1dc4fdf371e045d4d5f6c3cdb4a",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.meridian-crowned",
-      "png": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "20cef11447d67d5922db22496f98482814153b5798f85f4c931fe54ae7c64b19",
-      "sha256_ppm": "8c1654028dde605240bbb9ab528579fb786b35971ac3de7af945a04a9e51411a",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.meridian-overprint",
-      "png": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "260e1c247f333f6783e659f0ba297b46eb6d2cd09d748ba4e515d838202c8bb1",
-      "sha256_ppm": "ebeecd448c05b960d5441bf3103b6bbd44f38c3143eea02013dc516424bc2113",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.meridian-manyroad",
-      "png": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b7a21b38cfb295e5ac67f0f8ac2308b85db46d8869de5b3018f6658a4bcb514c",
-      "sha256_ppm": "53e9d15c449c1bcd225f8822662a7d72bf5e6460b299add2cef1a094c5f336ff",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.mosswake-routes",
-      "png": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "a27b53298056a1da90dcf89319b09c4a43a19b6dbaade985f1ea7040ef561e95",
-      "sha256_ppm": "5b796b46f97028a1ed140ec184287ac07753924e0fe7a07bfe39ed3f67808dce",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.parliament-root",
-      "png": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "7804c025f60df4dfb30383cea606f947cc5054260d9a5cc8ff166cde5435c03f",
-      "sha256_ppm": "1400f64c27cd3594eda1613463a14a0f26a89d482a2d71c77b785292b894d9e4",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.orrery-reach",
-      "png": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "5f7dfdfb995dbe22f8eef28f51c18bc9640b97556a8ac8a96a90b8d3c4baa612",
-      "sha256_ppm": "222cdeb7b53488788af50e653e3ed1ed73dd9120d5647ce0b59d3a6df9ab8a8f",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.pale-orchard",
-      "png": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "bb631e38fa1484449f33f897a1d2555d12cba4d672ee533e19e2673670598532",
-      "sha256_ppm": "1393c41954e18d22df404980639d025f59b53442dcdc38ba43ef2ce4651a514d",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.last-atlas",
-      "png": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "9fd40bc8c5a57efcf29345db18d28623eb5c6656209f4ebcf4694f8e0b71d0f3",
-      "sha256_ppm": "68400335b80c2a3fcc3f8eb7cc9fe2498ad3c39c7e69355294578648edfa65a0",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.bellweather-routes",
-      "png": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "47fd964ef06acb48e80bcea23dbda4adc217974dae34d4360d016f6be291c330",
-      "sha256_ppm": "47ca4c08f73170452c61088ee5aa12fba801ad6dc54c9022aa45a34182cf0e5d",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-region.emberstep-routes",
-      "png": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b7b7307c6fce5db1bff87a564050c0eada66e769f12ff39f81e47fe9c211f2d9",
-      "sha256_ppm": "e41647e8ab3896287650502b7bafe42ed7374bd589817bbe952d6e6c48a29510",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-00",
-      "png": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "a98188d290cd17d29a56eda8c27139a8ce0a0a9c6ab96112d0142d3a5b1779b4",
-      "sha256_ppm": "faec9b25addaeffe8cbb4cf53538cb00710c20b546db336b0a60a6e77e561e9a",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-01",
-      "png": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "aee63ceee7a2cd3d0e300952b451ab155aa56b89b7d481e938aa9ca8de994fbb",
-      "sha256_ppm": "865128fbd212f19377f66beba7e60add645b177de0871e67dc1ea2b6f3802e9a",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-02",
-      "png": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "f33068f2c66a3ab6b6de37c97a8c03bbf942d07720a41ae298a4e8525cd855b9",
-      "sha256_ppm": "b1d45f8c2f1d3a98ca67b95a9868880f8dba3592d2398e665d76b758acc23d91",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-03",
-      "png": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "e296c03fbec4c8807f125a4f867286ab280444f9e0691a40d1c655c29b4cb616",
-      "sha256_ppm": "1c8c08e3ee9402ff9fa8afd7e8887855769b0be70578f414bbb4a8b0f2945644",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-04",
-      "png": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "6b406f2e9acaaf2019b3a8c9b657ac4857cdda2474a60961093a462838611c0f",
-      "sha256_ppm": "e33f428f354aa6358c3601b79dd0a317ede099a9aa78f8c5fef02e70eba26978",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-05",
-      "png": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "856595b3ca591006b0d0f982c4761abed4f2869d1155258c7cf5778167235453",
-      "sha256_ppm": "8be9673955bbea2d8019fb102733d204a3468929dd743977bb145aeffa967c9a",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-06",
-      "png": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "6f97f3cef30b1f699146918d6800175344017d3626686f41ced9fd3a45c60cfc",
-      "sha256_ppm": "d898c178ea02d46faadfc9b5e09a2fe6d6c47c8e05a18f9e545ffef68faddec9",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-07",
-      "png": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b4253bb73190321436f7d78a082fe3ae6f315ac7c74d01f265f5564f690603f2",
-      "sha256_ppm": "ea71158a6997ef8e5b866d3fc45e257d016b757eaaaebd3f536443201c305242",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-08",
-      "png": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "44a43c9f62dc9987efb68b1cd6af92af111679f08846525dd8319951c5bed2c5",
-      "sha256_ppm": "741f15c7e34b226d637fd20aefdb1408f5eab81fa1789c8250f71731e7b596f1",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-09",
-      "png": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "e19510e80f42f1821189b24b39d6f8262d638741e1893206a18b95f538359be6",
-      "sha256_ppm": "1917283f6f93c6bb0521a466235ec27668012169fd06c6f9f84975eff62bdfd5",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-10",
-      "png": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "f3138c5b19c85f44a0d204d6d89f530fa343ca806c0255a91ddff0052c3127b0",
-      "sha256_ppm": "632cdcf3e45db6d7ced0ab24765d792b21bc201f066cf58076a6023debdae902",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-11",
-      "png": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "e5c3b70a4db9a09dd0045190d2004693a76ce81af06979f2a9f241e8dec4089b",
-      "sha256_ppm": "98060083fec8c572e1cf343503b7d137aa019d7581f70dbfdde8d90a2d9117ef",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-12",
-      "png": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "3a74c50ffe725d9533e93d54506053b42c90f0e139558ced380cf0d4abca0c5a",
-      "sha256_ppm": "18adaaff8e8f7c68f6e328ddae37ec88d1b13e023dc1477e7cf2587f66d7b34e",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-13",
-      "png": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "1bcf6fc4a245ba4dad636da6c93c44ec27a2853c79b426337c7e88d434754ed3",
-      "sha256_ppm": "e172c3f7025051d33541f3c63dc9243445f031ab92027e843a7a83a5ca82a532",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-14",
-      "png": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "f81d84e12c53d1264e379636a3e4a433d2407cc36028061ddeff451e7b3ef3cd",
-      "sha256_ppm": "e2b0c196854abe611759a0a82cb53cb99ea0e077f252e288ef14902cf0915e7b",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-15",
-      "png": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "d90408f328d4319cba05d808797ba3c09d7a0b70b8cc7c4cc8dec62e6e4b59a1",
-      "sha256_ppm": "cb69812441b3925546570f1cf81c56a80708e8b7b79e5e00e0b373fa2188f470",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-16",
-      "png": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "e6636928d71c7ba180ac376dd7fc671b002821dc02ae3485c7ca6442b0f89d3a",
-      "sha256_ppm": "1c621a0f3d5c6915931845911dfdf41a4bd46ebe666dc15da26f298930af60b4",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-17",
-      "png": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "e23ba56b2b2521240ff255ec89846a270baaf999532ffd43ceebe6c88ef5fb1f",
-      "sha256_ppm": "65643dbc883d42041df896d5a1bfcb3f926c8b55828dfe8500c6d9ea5360671d",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-18",
-      "png": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "2834239ba550f835d1fe206c1868b8fe9870a3ec1335eb2bb73bb381c4f93989",
-      "sha256_ppm": "b8943ae595bd253cee4ef6b73d2f7dd5d64df50b6fefd308a6270f4431b1eb6b",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-19",
-      "png": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "9c85149e305f568abc9f01af2c983cce30e49ff6fde0203df712c3bcad7240c5",
-      "sha256_ppm": "c93734aff333eaf553d8bdb09967bd61ee28da3021fc2bc0ad1605bb373889d6",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-20",
-      "png": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "f4c7c66611abe42716535bf421f8e672cf4bf2af59d9e6f2cdbfd237f6cdccc7",
-      "sha256_ppm": "8e6ec3461b8d69667f733302c1140a49b0d341275bd4ae529c57d30392a7e98f",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-21",
-      "png": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "3eeaacbd23f00458db7075aad3b6406e22540c0c5d599fc115c2b349b55e5e50",
-      "sha256_ppm": "f2b677dc849ae60153147ecead595c66de6eb9938a992ed3388380f86a8f8e03",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-22",
-      "png": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "c3ccf479c6859e62383d1aea4ff09900440868f54c03ce28e96ddbd16fac148c",
-      "sha256_ppm": "8bab85cdd202ce5dbebc53657c7cb0c3499af3e4a267bfd5aad611eadbab3ddd",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "battle-boss-23",
-      "png": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.png",
-      "ppm": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.ppm",
-      "width": 256,
-      "height": 152,
-      "ground_y": 104,
-      "sha256_png": "b6f3cbe5f4305a1d184a6d386ec31bd6f504382392a4067512de21a70485a1ab",
-      "sha256_ppm": "3586765260567560511c81f09b54abd1ce8ddae5ced75ddc35d829ac549688c3",
-      "approval": {
-        "state": "scaffold",
-        "authoring": "generated-source-reduction",
-        "profile": "default",
-        "runtime_loaded": true,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.crown-unbound",
-      "png": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "6ab3f9b3bac47c8bd7962e3d4cd629b48505b05e9ab95ea117f1a5b608292423",
-      "sha256_ppm": "63ed7d809edda7059155e70983da939778a0a14cc428863a62effbe88bee01c8",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.lantern-cut-rescue",
-      "png": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "5a1554d528355b313eca95f4316d13db75a57e2ad330dfc0c440f8385f2d492d",
-      "sha256_ppm": "f81187b2a18f51f45095596887dfd6ab7f857a22515bdbe41d0c29c64c7abb50",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.overprint-decision",
-      "png": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "95e4b5c1075d7ffeb1ead7409ce7ba245c887f1afc2334a6ef25f3e46caf7c81",
-      "sha256_ppm": "8f06c1729c77c6b5d20826daef81b7ea1513887a4e9497d706160a5cf1d76581",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.overprint-world-shift",
-      "png": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "3c9c8a846886fe77d334da878ce0c1e6eb2d22a3e3df398217147f9a821fec78",
-      "sha256_ppm": "a0327de2b2cd845ed8287c10e6aa744f7ecde10fe0acfdea3cd2bc0e658b6ae9",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.manyroad-overview",
-      "png": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "84559992f01872e37db409d6fcf763b6af9e099f655210c74d1ba13837b26c9f",
-      "sha256_ppm": "ef864a5d4f9ccaffb24fdea2df876819266109e00cf6453b878c6a8b6c3a1e2d",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.rootward-consent",
-      "png": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "51e55d68e4a6422c5acb82e0d69099dbfb075443fc150579ff9be5e9973cb4ae",
-      "sha256_ppm": "d8272c6c15c92a43b4e8b3ae57e8502ccbe1b37bc1dab91c8b0b4150b1814677",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.tideward-witness",
-      "png": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "f526ee01a31d7dc91a02750d37fa4f53e4c9b5f47779368b13a7cf2919743e38",
-      "sha256_ppm": "052ad1b5b5c323856d9ae088c0516d748028c14ba4d539f1b01d0bc9968a5a8a",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.skyward-revision",
-      "png": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "da4c2918b31a258bc567b0e14328a356914ccf34532cb5431539a63c4cd29326",
-      "sha256_ppm": "4cd6f5ab3129a495d010005549143a0c79c03704ff8f6fc2405b8b202a561c36",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.pale-orchard-reunion",
-      "png": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "4d5d3a4f8fd7433ee51ad750bcd8e80f19e45e9068fb0d131167280ede7107c6",
-      "sha256_ppm": "251e5686ec005e4fb455770b043632bb674bf500acb1f5aa61e92e8e3c238478",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.last-atlas-confrontation",
-      "png": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "aabe026945ba1125d2a5ee005eb63f1ec5aeb228fd98884ab365e94c66fbebe8",
-      "sha256_ppm": "b4a65313071187843624a892201bb8187756c08ac6c1706e92c134f16a57f3f4",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    },
-    {
-      "id": "cin.lumen-crossroads-ending",
-      "png": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.png",
-      "ppm": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.ppm",
-      "width": 320,
-      "height": 180,
-      "sha256_png": "75076d9b11824bb98bfd5fc69d7680f75bdf77de9cb6ca848dc64df74f2f52c3",
-      "sha256_ppm": "948c105bc1045da19a7ba6ab34910fbf8b4d87e2b4d606f56701220b46c51c30",
-      "approval": {
-        "state": "concept",
-        "authoring": "reference-derivative",
-        "profile": "default",
-        "runtime_loaded": false,
-        "review": null
-      }
-    }
-  ],
-  "visual_approval": {
-    "contract_version": 1,
-    "state": "concept",
-    "default_profile_state": "scaffold",
-    "human_approved": false,
-    "approved_scene_ids": [],
-    "technical_validation_is_approval": false
+  {
+   "id": "enemies",
+   "path": "assets/graphics/atlases/enemies.png",
+   "source": "assets/graphics/source/enemies-transparent-source.png",
+   "sha256": "f47b32c8e5599b2b36c87269ca3fb3f2be7237e58cfe6f6c81c5e8f8cfc60046",
+   "alpha_required": true,
+   "grid": {
+    "columns": 15,
+    "rows": 25,
+    "width": 1440,
+    "height": 2800,
+    "cell_width": 96,
+    "cell_height": 112
+   },
+   "column_labels": [
+    "bank-1-idle",
+    "bank-1-action",
+    "bank-1-hurt-or-defeated",
+    "bank-2-idle",
+    "bank-2-action",
+    "bank-2-hurt-or-defeated",
+    "bank-3-idle",
+    "bank-3-action",
+    "bank-3-hurt-or-defeated",
+    "bank-4-idle",
+    "bank-4-action",
+    "bank-4-hurt-or-defeated",
+    "bank-5-idle",
+    "bank-5-action",
+    "bank-5-hurt-or-defeated"
+   ],
+   "native": {
+    "width": 96,
+    "height": 112,
+    "anchor_x": 48,
+    "anchor_y": 111,
+    "palette_colors": 48,
+    "binary_alpha": true
+   },
+   "prompt_brief": "One hundred record-specific native enemy identities organized into 50 coherent families, 24 boss/set-piece composites, and one explicit missing-asset fallback, each with idle, action, and defeat poses.",
+   "identity_labels": [
+    "enemy-000-slime-knight",
+    "enemy-001-cave-moth",
+    "enemy-002-march-wolf",
+    "enemy-003-archive-wisp",
+    "enemy-004-glass-golem",
+    "enemy-005-rootglass-eye",
+    "enemy-006-wyrm-tail",
+    "enemy-007-wyrm-core",
+    "enemy-008-wyrm-crown",
+    "enemy-009-folded-strider",
+    "enemy-010-blank-moth",
+    "enemy-011-reed-lock-crab",
+    "enemy-012-silt-echo",
+    "enemy-013-ledger-leech",
+    "enemy-014-name-wraith",
+    "enemy-015-glassfin-raider",
+    "enemy-016-beacon-husk",
+    "enemy-017-rain-census-drone",
+    "enemy-018-route-collapse",
+    "enemy-019-census-seal",
+    "enemy-020-root-burrower",
+    "enemy-021-migration-knot",
+    "enemy-022-parliament-maw",
+    "enemy-023-harbor-echo",
+    "enemy-024-name-undertow",
+    "enemy-025-orrery-raptor",
+    "enemy-026-false-forecast",
+    "enemy-027-constellation-loom",
+    "enemy-028-bell-warden",
+    "enemy-029-atlas-mechanism",
+    "enemy-030-neral-quoin",
+    "enemy-031-shoal-lantern",
+    "enemy-032-tideglass-grazer",
+    "enemy-033-bellray-heart",
+    "enemy-034-reedshield-beetle",
+    "enemy-035-margin-jackal",
+    "enemy-036-rainthread-moth",
+    "enemy-037-cairnback-tortoise",
+    "enemy-038-rootglass-lurker",
+    "enemy-039-prism-burrower",
+    "enemy-040-hollow-bellcap",
+    "enemy-041-relay-scarab",
+    "enemy-042-archive-quillwing",
+    "enemy-043-margin-gloss",
+    "enemy-044-sealed-index",
+    "enemy-045-inkglass-sentinel",
+    "enemy-046-crater-ashkite",
+    "enemy-047-crown-shardling",
+    "enemy-048-basalt-choir",
+    "enemy-049-uncrowned-scale",
+    "enemy-050-lantern-gnawer",
+    "enemy-051-survey-snare",
+    "enemy-052-cutbank-rook",
+    "enemy-053-milestone-mimic",
+    "enemy-054-reedmaze-skater",
+    "enemy-055-lockjaw-newt",
+    "enemy-056-sluice-heron",
+    "enemy-057-weir-shellback",
+    "enemy-058-registry-scribefish",
+    "enemy-059-saltname-wisp",
+    "enemy-060-tide-ledger",
+    "enemy-061-drowned-bailiff",
+    "enemy-062-beacon-moth",
+    "enemy-063-fogline-eel",
+    "enemy-064-lantern-barnacle",
+    "enemy-065-sounding-wraith",
+    "enemy-066-census-tick",
+    "enemy-067-margin-clerk",
+    "enemy-068-rainmark-jelly",
+    "enemy-069-ordinance-hound",
+    "enemy-070-mosswake-sporeling",
+    "enemy-071-rootpath-stag",
+    "enemy-072-migration-tick",
+    "enemy-073-burrow-lantern",
+    "enemy-074-consent-briar",
+    "enemy-075-shared-trail-boar",
+    "enemy-076-rootvote-wisp",
+    "enemy-077-canopy-witness",
+    "enemy-078-orrery-skyray",
+    "enemy-079-forecast-kite",
+    "enemy-080-meridian-gearling",
+    "enemy-081-starline-moth",
+    "enemy-082-graftglass-doe",
+    "enemy-083-covenant-crow",
+    "enemy-084-second-bloom-wisp",
+    "enemy-085-memory-husk",
+    "enemy-086-atlas-needleling",
+    "enemy-087-measure-shade",
+    "enemy-088-sealbound-hand",
+    "enemy-089-margin-authority",
+    "enemy-090-bellweather-clapper",
+    "enemy-091-brassshift-hound",
+    "enemy-092-noon-gear",
+    "enemy-093-foundry-echo",
+    "enemy-094-emberstep-cinderling",
+    "enemy-095-kiln-salamander",
+    "enemy-096-aqueduct-coil",
+    "enemy-097-ashwing-rook",
+    "enemy-098-cinder-census",
+    "enemy-099-cooling-glassworm",
+    "boss-00-encounter-005-rootglass-eye",
+    "boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown",
+    "boss-02-encounter-008-rootglass-eye-glass-golem",
+    "boss-03-encounter-013-reed-lock-crab-silt-echo",
+    "boss-04-encounter-016-name-wraith",
+    "boss-05-encounter-019-beacon-husk-glassfin-raider",
+    "boss-06-encounter-022-route-collapse-rain-census-drone",
+    "boss-07-encounter-023-census-seal",
+    "boss-08-encounter-026-harbor-echo-name-undertow",
+    "boss-09-encounter-028-parliament-maw",
+    "boss-10-encounter-031-constellation-loom-false-forecast",
+    "boss-11-encounter-036-atlas-mechanism",
+    "boss-12-encounter-037-atlas-mechanism-atlas-mechanism",
+    "boss-13-encounter-038-atlas-mechanism-false-forecast",
+    "boss-14-encounter-039-neral-quoin",
+    "boss-15-encounter-043-rootglass-eye-glass-golem",
+    "boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider",
+    "boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater",
+    "boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp",
+    "boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth",
+    "boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick",
+    "boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar",
+    "boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag",
+    "boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite",
+    "missing-enemy-fallback"
+   ],
+   "approval": {
+    "state": "scaffold",
+    "authoring": "authored-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/import_kilix_land_cast.py",
+    "method": "authored-source-reduction",
+    "origin_project": "kilix-land",
+    "origin_path": "assets/graphics/casts/fantasy-enemies.png",
+    "origin_sha256": "3ce3d23db8794d9985212b0f13072727c0dbaea58befc4651385605da0d58fbe",
+    "vendored_source": "assets/graphics/source/enemies-cast-source.png",
+    "authored_creatures": [
+     "helm-and-shell-guard",
+     "crescent-wing-moth",
+     "mossbacked-wolf",
+     "shard-and-smoke-drift",
+     "crystal-block-golem",
+     "rooted-eye-ring",
+     "crystal-leaf-coil",
+     "ember-cored-heart",
+     "crowned-wyrm-head"
+    ],
+    "authored_identities": [
+     {
+      "identity": 101,
+      "label": "boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown",
+      "creature": "crowned-wyrm-head",
+      "note": "the whole authored wyrm at boss scale, framed on the idle silhouette so the breath of the attack pose reaches the cell wall instead of shrinking the head"
+     },
+     {
+      "identity": 8,
+      "label": "enemy-008-wyrm-crown",
+      "creature": "crowned-wyrm-head",
+      "note": "the authored wyrm head at target scale beside the composite"
+     },
+     {
+      "identity": 7,
+      "label": "enemy-007-wyrm-core",
+      "creature": "ember-cored-heart",
+      "note": "the authored ember-cored heart as the wyrm's exposed core, staged smaller than the Basalt Choir that shares the creature"
+     },
+     {
+      "identity": 6,
+      "label": "enemy-006-wyrm-tail",
+      "creature": "crystal-leaf-coil",
+      "note": "the authored crystalline coil as the wyrm's trailing segment"
+     },
+     {
+      "identity": 35,
+      "label": "enemy-035-margin-jackal",
+      "creature": "mossbacked-wolf",
+      "note": ""
+     },
+     {
+      "identity": 36,
+      "label": "enemy-036-rainthread-moth",
+      "creature": "crescent-wing-moth",
+      "note": ""
+     },
+     {
+      "identity": 37,
+      "label": "enemy-037-cairnback-tortoise",
+      "creature": "helm-and-shell-guard",
+      "note": ""
+     },
+     {
+      "identity": 38,
+      "label": "enemy-038-rootglass-lurker",
+      "creature": "rooted-eye-ring",
+      "note": ""
+     },
+     {
+      "identity": 39,
+      "label": "enemy-039-prism-burrower",
+      "creature": "crystal-leaf-coil",
+      "note": ""
+     },
+     {
+      "identity": 46,
+      "label": "enemy-046-crater-ashkite",
+      "creature": "shard-and-smoke-drift",
+      "note": ""
+     },
+     {
+      "identity": 47,
+      "label": "enemy-047-crown-shardling",
+      "creature": "crystal-block-golem",
+      "note": ""
+     },
+     {
+      "identity": 48,
+      "label": "enemy-048-basalt-choir",
+      "creature": "ember-cored-heart",
+      "note": ""
+     }
+    ],
+    "procedural_identities": "the other 113 visual identities are still drawn by tools/repack_enemy_atlas.py",
+    "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. These cells carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
+   }
+  },
+  {
+   "id": "environment",
+   "path": "assets/graphics/atlases/environment.png",
+   "source": "assets/graphics/source/environment.png",
+   "sha256": "d5be2e3b3a327276831144dcccd44fe871842c1931da04376afa94b440aad93b",
+   "alpha_required": true,
+   "grid": {
+    "columns": 128,
+    "rows": 38,
+    "width": 2048,
+    "height": 608,
+    "cell_width": 16,
+    "cell_height": 16
+   },
+   "row_labels": [
+    "overworld-crowned",
+    "overworld-overprint",
+    "overworld-manyroad",
+    "lumen-exterior",
+    "bracken-exterior",
+    "meridian-exterior",
+    "mosswake-exterior",
+    "bellweather-exterior",
+    "emberstep-exterior",
+    "blackwake-exterior",
+    "orrery-exterior",
+    "orchard-exterior",
+    "parliament-exterior",
+    "hearth-interior",
+    "market-interior",
+    "civic-interior",
+    "workshop-interior",
+    "sanctuary-interior",
+    "rootglass-dungeon",
+    "archive-dungeon",
+    "crater-dungeon",
+    "lantern-cut-dungeon",
+    "registry-dungeon",
+    "blackwake-dungeon",
+    "parliament-dungeon",
+    "orrery-dungeon",
+    "orchard-dungeon",
+    "last-atlas-dungeon",
+    "reedmaze-dungeon",
+    "meridian-dungeon",
+    "cave-utility",
+    "route-utility",
+    "vault-utility",
+    "service-utility",
+    "skiff-special",
+    "barge-special",
+    "rootstrider-special",
+    "starling-special"
+   ],
+   "column_labels": [
+    "ground-01",
+    "ground-02",
+    "ground-03",
+    "ground-04",
+    "ground-05",
+    "ground-06",
+    "ground-07",
+    "ground-08",
+    "ground-09",
+    "ground-10",
+    "ground-11",
+    "ground-12",
+    "ground-13",
+    "ground-14",
+    "ground-15",
+    "ground-16",
+    "structure-01",
+    "structure-02",
+    "structure-03",
+    "structure-04",
+    "structure-05",
+    "structure-06",
+    "structure-07",
+    "structure-08",
+    "structure-09",
+    "structure-10",
+    "structure-11",
+    "structure-12",
+    "structure-13",
+    "structure-14",
+    "structure-15",
+    "structure-16",
+    "animated-01",
+    "animated-02",
+    "animated-03",
+    "animated-04",
+    "animated-05",
+    "animated-06",
+    "animated-07",
+    "animated-08",
+    "animated-09",
+    "animated-10",
+    "animated-11",
+    "animated-12",
+    "animated-13",
+    "animated-14",
+    "animated-15",
+    "animated-16",
+    "entrance-01",
+    "entrance-02",
+    "entrance-03",
+    "entrance-04",
+    "entrance-05",
+    "entrance-06",
+    "entrance-07",
+    "entrance-08",
+    "entrance-09",
+    "entrance-10",
+    "entrance-11",
+    "entrance-12",
+    "entrance-13",
+    "entrance-14",
+    "entrance-15",
+    "entrance-16",
+    "decoration-01",
+    "decoration-02",
+    "decoration-03",
+    "decoration-04",
+    "decoration-05",
+    "decoration-06",
+    "decoration-07",
+    "decoration-08",
+    "decoration-09",
+    "decoration-10",
+    "decoration-11",
+    "decoration-12",
+    "decoration-13",
+    "decoration-14",
+    "decoration-15",
+    "decoration-16",
+    "interaction-01",
+    "interaction-02",
+    "interaction-03",
+    "interaction-04",
+    "interaction-05",
+    "interaction-06",
+    "interaction-07",
+    "interaction-08",
+    "interaction-09",
+    "interaction-10",
+    "interaction-11",
+    "interaction-12",
+    "interaction-13",
+    "interaction-14",
+    "interaction-15",
+    "interaction-16",
+    "overhead-01",
+    "overhead-02",
+    "overhead-03",
+    "overhead-04",
+    "overhead-05",
+    "overhead-06",
+    "overhead-07",
+    "overhead-08",
+    "overhead-09",
+    "overhead-10",
+    "overhead-11",
+    "overhead-12",
+    "overhead-13",
+    "overhead-14",
+    "overhead-15",
+    "overhead-16",
+    "weather-01",
+    "weather-02",
+    "weather-03",
+    "weather-04",
+    "weather-05",
+    "weather-06",
+    "weather-07",
+    "weather-08",
+    "weather-09",
+    "weather-10",
+    "weather-11",
+    "weather-12",
+    "weather-13",
+    "weather-14",
+    "weather-15",
+    "weather-16"
+   ],
+   "native": {
+    "width": 16,
+    "height": 16,
+    "anchor_x": 0,
+    "anchor_y": 0,
+    "palette_colors": 8,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Thirty-eight native field kits and 4,864 exact 16x16 cells cover three overworlds, ten settlement exteriors, five interiors, twelve dungeons, four utilities, and four vehicle/special themes with animated, interaction, overhead, and weather banks.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "procedural-repack",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "interface",
+   "path": "assets/graphics/atlases/interface.png",
+   "source": "assets/graphics/source/interface-transparent-source.png",
+   "authoring_module": "tools/native_ui_skin.py",
+   "sha256": "9c09eb95dc4b8685a3d6ecefd936707868cfce2b0a9c3b08950616aaf84ea7cc",
+   "alpha_required": true,
+   "grid": {
+    "columns": 8,
+    "rows": 4,
+    "width": 64,
+    "height": 32,
+    "cell_width": 8,
+    "cell_height": 8
+   },
+   "row_labels": [
+    "frame-corners-and-edges",
+    "body-bands-divider-tabs",
+    "cursors-select-scroll",
+    "prompts-and-marks"
+   ],
+   "column_labels": [
+    "slot-01",
+    "slot-02",
+    "slot-03",
+    "slot-04",
+    "slot-05",
+    "slot-06",
+    "slot-07",
+    "slot-08"
+   ],
+   "cell_labels": [
+    "frame-corner-top-left",
+    "frame-edge-top",
+    "frame-corner-top-right",
+    "frame-edge-left",
+    "frame-edge-right",
+    "frame-corner-bottom-left",
+    "frame-edge-bottom",
+    "frame-corner-bottom-right",
+    "body-band-top",
+    "body-band-mid",
+    "body-band-bottom",
+    "divider-cap-left",
+    "divider-fill",
+    "divider-cap-right",
+    "tab-cap-left",
+    "tab-cap-right",
+    "cursor-right",
+    "cursor-down",
+    "select-row-fill",
+    "select-cap-left",
+    "select-cap-right",
+    "disabled-checker",
+    "scroll-track",
+    "scroll-thumb",
+    "prompt-advance",
+    "prompt-more",
+    "mark-check",
+    "mark-cross",
+    "mark-bullet",
+    "mark-lock",
+    "gauge-cap-left",
+    "gauge-cap-right"
+   ],
+   "native": {
+    "width": 8,
+    "height": 8,
+    "anchor_x": 0,
+    "anchor_y": 0,
+    "palette_colors": 8,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Modular native window skin authored from the eight-colour tools/native_ui_skin.py palette: a tiling nine-slice ring, body bands, divider and tab caps, cursors, selected-row bar, scrollbar, disabled checker, message prompts, and compact status marks.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "procedural-repack",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "items-effects",
+   "path": "assets/graphics/atlases/items-effects.png",
+   "source": "assets/graphics/source/items-effects-transparent-source.png",
+   "sha256": "912c72fcc25ce6fbb4dbebe246a0c56a55cae75808aa63a28bae16bbb1686d93",
+   "alpha_required": true,
+   "grid": {
+    "columns": 8,
+    "rows": 4,
+    "width": 192,
+    "height": 96,
+    "cell_width": 24,
+    "cell_height": 24
+   },
+   "row_labels": [
+    "consumables-and-weapons",
+    "equipment-and-world",
+    "spells-and-combat",
+    "statuses-and-interaction"
+   ],
+   "column_labels": [
+    "slot-01",
+    "slot-02",
+    "slot-03",
+    "slot-04",
+    "slot-05",
+    "slot-06",
+    "slot-07",
+    "slot-08"
+   ],
+   "native": {
+    "width": 24,
+    "height": 24,
+    "anchor_x": 12,
+    "anchor_y": 23,
+    "palette_colors": 24,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Native campaign items, equipment, spells, statuses, and world interaction icons.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "procedural-repack",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "portraits",
+   "path": "assets/graphics/atlases/portraits.png",
+   "source": "assets/graphics/source/portraits-transparent-source.png",
+   "sha256": "fc21b6e9d52fae163625a1925c7f9abb792afa302f0eaea861b5fb42d94d6aad",
+   "alpha_required": true,
+   "grid": {
+    "columns": 27,
+    "rows": 4,
+    "width": 1080,
+    "height": 160,
+    "cell_width": 40,
+    "cell_height": 40
+   },
+   "row_labels": [
+    "neutral",
+    "concern",
+    "resolve",
+    "injured"
+   ],
+   "column_labels": [
+    "arden",
+    "mira",
+    "sol",
+    "tamsin",
+    "nyra",
+    "ilex",
+    "oru",
+    "fen",
+    "kiva",
+    "rue",
+    "ione",
+    "edda",
+    "cairn",
+    "mayor-pell",
+    "neral-quoin",
+    "keeper-sen",
+    "mallow",
+    "steel",
+    "surveyor-aven",
+    "lockkeeper-brin",
+    "healer-sio",
+    "bellkeeper-vey",
+    "clerk-aris",
+    "rootspeaker-loam",
+    "reader-nemi",
+    "graftkeeper-iri",
+    "kilnmaster-hesh"
+   ],
+   "native": {
+    "width": 40,
+    "height": 40,
+    "anchor_x": 20,
+    "anchor_y": 39,
+    "palette_colors": 32,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Native identity-consistent dialogue portraits for the complete permanent/guest roster and 12 named supporting characters in neutral, concern, resolve, and injured expressions. The Arden, Mira, Sol and Tamsin columns are a deterministic spec 7.3 reduction of the owner's authored Kilix Land portrait sheet; the other 23 columns are procedural scaffold. Neither is native pixel art yet.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "authored-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/import_kilix_land_cast.py",
+    "method": "authored-source-reduction",
+    "origin_project": "kilix-land",
+    "origin_path": "assets/graphics/casts/fantasy-portraits.png",
+    "origin_sha256": "c28ec591d10c5aef333456bd24b32a4c42da5ad41c55b6280b5365b53769ef5b",
+    "vendored_source": "assets/graphics/source/portraits-transparent-source.png",
+    "identities": [
+     "arden",
+     "mira",
+     "sol",
+     "tamsin"
+    ],
+    "authored_expressions": [
+     "neutral",
+     "resolve"
+    ],
+    "derived_expressions": {
+     "concern": "no authored concern portrait exists; the authored neutral bust framed one step closer",
+     "injured": "no authored injured portrait exists; the authored action bust framed closer and stepped down in value"
+    },
+    "procedural_identities": "the other 23 portrait columns are still drawn by tools/repack_ui_atlases.py",
+    "honesty": "Spec 7.3: a reduction of authored high-resolution art is not native pixel art, and spec 7.4 names shipping one as a prohibited shortcut. These cells carry the authored Kilix Land identity onto the native grid; they remain scaffold until a human redraws them."
+   }
+  },
+  {
+   "id": "vehicles",
+   "path": "assets/graphics/atlases/vehicles.png",
+   "source": "assets/graphics/source/vehicles-generated.png",
+   "sha256": "8fe04104206d11378d6f72b19ac874fa7ea679f986300dc495eb51d53f813b20",
+   "alpha_required": true,
+   "grid": {
+    "columns": 4,
+    "rows": 2,
+    "width": 192,
+    "height": 80,
+    "cell_width": 48,
+    "cell_height": 40
+   },
+   "row_labels": [
+    "idle",
+    "travel"
+   ],
+   "column_labels": [
+    "reed-skiff",
+    "lantern-barge",
+    "rootstrider",
+    "starling-kite"
+   ],
+   "native": {
+    "width": 48,
+    "height": 40,
+    "anchor_x": 24,
+    "anchor_y": 37,
+    "palette_colors": 24,
+    "binary_alpha": true
+   },
+   "prompt_brief": "Original native field sprites for the Reed Skiff, Lantern Barge, Rootstrider, and Starling Kite.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "procedural-repack",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted-characters",
+   "path": "assets/graphics/atlases/painted-characters.png",
+   "source": "assets/graphics/source/painted/arden-field-sheet.png",
+   "sha256": "6aee0151f6a81f9162e886dd1ab5c38a3d2c42d40c70d63d9275fe5f7efea85e",
+   "alpha_required": true,
+   "grid": {
+    "columns": 24,
+    "rows": 16,
+    "width": 2208,
+    "height": 1472,
+    "cell_width": 92,
+    "cell_height": 92
+   },
+   "row_labels": [
+    "arden",
+    "mira",
+    "sol",
+    "tamsin",
+    "nyra",
+    "ilex",
+    "oru",
+    "fen",
+    "kiva",
+    "rue",
+    "ione",
+    "edda",
+    "cairn",
+    "mayor-pell",
+    "neral-quoin",
+    "mira-stormwritten"
+   ],
+   "column_labels": [
+    "idle-down",
+    "idle-left",
+    "idle-right",
+    "idle-up",
+    "walk-down-a",
+    "walk-down-b",
+    "walk-down-c",
+    "walk-left-a",
+    "walk-left-b",
+    "walk-left-c",
+    "walk-right-a",
+    "walk-right-b",
+    "walk-right-c",
+    "walk-up-a",
+    "walk-up-b",
+    "walk-up-c",
+    "turn-attention",
+    "talk-gesture",
+    "surprise",
+    "kneel-hurt",
+    "celebrate",
+    "signature-work",
+    "sit-rest",
+    "carry-haul"
+   ],
+   "native": {
+    "width": 92,
+    "height": 92,
+    "anchor_x": 46,
+    "anchor_y": 91,
+    "binary_alpha": false
+   },
+   "prompt_brief": "FF_AUTHENTIC_PRESENTATION.md painted field actors: codex-generated painted pose sheets reduced to pre-anchored 92x92 cells by tools/painted_cast_pipeline.py. Rows are a strict prefix of the characters row order and land one identity at a time; arden carries all 24 authored poses.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted-battle",
+   "path": "assets/graphics/atlases/painted-battle.png",
+   "source": "assets/graphics/source/painted/arden-battle-sheet.png",
+   "sha256": "3ff3c27f1c672b2ae7fda933f9a455cc3ef26c1bd179a41b011a1e1cd24b1884",
+   "alpha_required": true,
+   "grid": {
+    "columns": 12,
+    "rows": 4,
+    "width": 1104,
+    "height": 368,
+    "cell_width": 92,
+    "cell_height": 92
+   },
+   "row_labels": [
+    "arden",
+    "mira",
+    "sol",
+    "tamsin"
+   ],
+   "column_labels": [
+    "idle-a",
+    "idle-b-ready",
+    "step-lunge",
+    "attack-contact",
+    "cast-anticipation",
+    "cast-release",
+    "hit-recoil",
+    "critical-low-hp",
+    "defend-brace",
+    "ko",
+    "victory",
+    "signature-command"
+   ],
+   "native": {
+    "width": 92,
+    "height": 92,
+    "anchor_x": 46,
+    "anchor_y": 91,
+    "binary_alpha": false
+   },
+   "prompt_brief": "FF_AUTHENTIC_PRESENTATION.md painted battle actors: codex-generated side-view 12-pose sheets reduced to pre-anchored 92x92 cells. Rows are a strict prefix of the party-battle row order.",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
   }
+ ],
+ "bitmaps": [
+  {
+   "id": "verdant-march",
+   "png": "assets/graphics/bitmaps/backdrops/verdant-march.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/verdant-march.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "0e35065ab0a989a9739aea384fec375d3483b449733ce3bf2942a786f5163078",
+   "sha256_ppm": "e9b7ccea5ed50192ac221fa4e1aec181a02e896edfe76e122f2ed4d0c85e74d2",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "rootglass-hollow",
+   "png": "assets/graphics/bitmaps/backdrops/rootglass-hollow.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/rootglass-hollow.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "c767b98c1ee506da75aecd70723a175cc68113f8bb5a99431ef2da6963630f40",
+   "sha256_ppm": "67b3957e702066672b9ab40eab4a3cee628756aabce724e3fe445de50a3958e2",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "sky-archive",
+   "png": "assets/graphics/bitmaps/backdrops/sky-archive.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/sky-archive.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "9de0ce89f244c4be32263afb5ec35742400d55c80327952135fc4008142dce5c",
+   "sha256_ppm": "c2413b9a6dc15a1b982463045c064420f85a36e658eb1717c13693f315a4cda3",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "crown-crater",
+   "png": "assets/graphics/bitmaps/backdrops/crown-crater.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/crown-crater.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "f193f6fa7a57f89bb03665487a1e4b80152e562d70c86a0d843103007a300c55",
+   "sha256_ppm": "d561750c1fbf3f0ead9e64d6a2916680e921c0714e503bc2fe81123504d9816f",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.verdant-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-00-region-verdant-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "39f3000075c22225205501d2f9f200c89356231dfb944b789d6edcb134cae5f0",
+   "sha256_ppm": "1b9effc79e427866578281c93790713352523e0d6873c3609e5551c2c82951a3",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.verdant-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-01-region-verdant-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "cc386e2c8122add4064d97a73f01c0e31760a396b26eea19402eedb2d2bc091d",
+   "sha256_ppm": "5b442d0fed5434ae37a80c492af2839ca345dd9fddf6dd7f34636188fe196a70",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.verdant-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-02-region-verdant-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "0b0cc8ad233a39de86304823f2f49a2efb13d413373299d7da84c703c006542d",
+   "sha256_ppm": "e50c19b987274a97d263df2da92638c18853f30778850321d8a1255d4df6e1e6",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.rootglass-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-03-region-rootglass-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "48a0f2682320410cceabbfdf1433c57a9277b37682a417596db1e53d5329a848",
+   "sha256_ppm": "71df5b7b3261dde1de2ae3c4f56e7020b92d3358e28e587462e51efb9d1b4ef7",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.rootglass-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-04-region-rootglass-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b13e7bc8a2c5ba6d08aa03e8b1bb4216dd9f42e900a8d8a99b19b8802c7c78da",
+   "sha256_ppm": "172404f7d175c83159a8ae3a277a8869564fdd9840bfa16ec0974ebdac0cef10",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.rootglass-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-05-region-rootglass-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "d0e4fc6dc9c50a692eff089439fcd19eedd61e5a4ad41f718d82f8f4d324bd48",
+   "sha256_ppm": "1b3eda3af91d19b28c11cdd8f772950900c7fcde92bce39917e2a41472105aa3",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.archive-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-06-region-archive-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "35b91575eafb7a33a397815e20c01598e38ac38f0d832e6c580f221657df7154",
+   "sha256_ppm": "e0c2e08551e0148698a9b23bf5f4203848aa7f028c402799a6958255b647f2cf",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.crater-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-07-region-crater-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "309b5479271ad7a3e002effcc14cc4a25470d4feb334fda07f459615c16cff7d",
+   "sha256_ppm": "ae6930bd27306a7285844111af9dbe5cfdda3dcd68e0c638a50f90d98d1f1f57",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.crater-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-08-region-crater-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "a95502a6b526f37e3a9286c8b963bfc874d677aaa7da489cfdf9c0ac40193e13",
+   "sha256_ppm": "fbf502a72b8565c418a574fd17c1773508e5cafc0ab006be3bc515f8af42a951",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.crater-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-09-region-crater-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "2c5352304428b6f67582e6e3f3a76f25dd069a90a9e45c453296568e2dfb02a7",
+   "sha256_ppm": "96882046ed4a2a76f0eefe8d4592a5cf055f4175bc0eaa08623982802aa70b20",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.lantern-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-10-region-lantern-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b3b90bcfd501ceb0eb191038c41499b2397e8b1debbf79c06e35a9d22a5c3042",
+   "sha256_ppm": "989f5ee71c674ca0879b680d1d506f910ce2ac09bd3a9e2d01eb02ec52f36c63",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.lantern-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-11-region-lantern-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "30d31bc78ddac062d3bd2ccf2fc802e6c4b6646e9ad58ea22c2a32c01d2e686f",
+   "sha256_ppm": "3a83607f31c6c2715ace19f7e0f4a5054cd74c1ba2792d1930a3ee9ff905b5ef",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.lantern-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-12-region-lantern-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b85bb191571ef82f383c5195cf41afbd9e093828c0dd7a9aac2b3d3e133893dd",
+   "sha256_ppm": "7cb6f0a0a77bf4f58a5fa01ff156964d095dca113e098660afa0bd22c4b5f3d4",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.bracken-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-13-region-bracken-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "2210b8e44187099a0f477f9f7301c89d69003e756fbcc86db103dda09a4ff101",
+   "sha256_ppm": "2af37f5150b4812a5c60a9bd6df709bf062f3eb4a4ca567dae29fb2f05a869c2",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.bracken-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-14-region-bracken-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "39bfcdc686ecdef44b6e60609e2a636e611642fdcac094000a88da2a86e1b36c",
+   "sha256_ppm": "50e0be61349a877d3c62f6768158cda7081814141275aae854163864dd617304",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.bracken-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-15-region-bracken-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "cd96d6c6a9e7a525cce3b5d708cd1fef68a0c6a2befa682e7bea44d75ff1d029",
+   "sha256_ppm": "ac433597a67c7928d44d633cfa45c4747cd47bcbebd18e50221c30c942d39a87",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.registry-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-16-region-registry-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "9a92552c33cfbedeffe6ddb7491cf3d1ce57020dd056d97e3a2a0e8b4b92f819",
+   "sha256_ppm": "0efb9183bf4afc2b2daac06cd040b9b4bedd16bf831ea9042de3f088f6eb9ced",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.registry-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-17-region-registry-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "41b516fb85a73d4653c7daa44cd0525562758274a7726ee03fa17c0985c02a5d",
+   "sha256_ppm": "416fe20dd63eaf325eafabbbfa47aeff47a80a4ea3e4ba3a633ebc1da4bea257",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.registry-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-18-region-registry-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "bb2c2fb395ae6e78a0f06efd1b9bc2b0e7fce37764d88bd346fd714e69a0783b",
+   "sha256_ppm": "3b7f096c5b5ac5f134858aa84e9545cfc92f42c78f006b503c44de48d937c57b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.blackwake-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-19-region-blackwake-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "5c2acb0b4e38b3415ed7a318367fec1f4f7fbed91c1bb1d3deab5a6d875485a3",
+   "sha256_ppm": "c1b241655dcfad16f899ed177a43dab5b0a717df73bc7d420f20de9d4ff85dc5",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.blackwake-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-20-region-blackwake-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "943ad68adbc1065a447d6ee3f17921c47ff7ee7a79dc1d7dab5b0fb4ea84bd3a",
+   "sha256_ppm": "511c935965040d37fc89e0d42bfbe88e9d03e28db13f089107b4c3e52d59e5ba",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.blackwake-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-21-region-blackwake-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "39a3b6d3ff8730c0d75f118a623597f37326045ce2780674b2bb89536eccf854",
+   "sha256_ppm": "ed421f02927e4a23635e5ece7a691f6030d3a1dc4fdf371e045d4d5f6c3cdb4a",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.meridian-crowned",
+   "png": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-22-region-meridian-crowned.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "20cef11447d67d5922db22496f98482814153b5798f85f4c931fe54ae7c64b19",
+   "sha256_ppm": "8c1654028dde605240bbb9ab528579fb786b35971ac3de7af945a04a9e51411a",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.meridian-overprint",
+   "png": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-23-region-meridian-overprint.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "260e1c247f333f6783e659f0ba297b46eb6d2cd09d748ba4e515d838202c8bb1",
+   "sha256_ppm": "ebeecd448c05b960d5441bf3103b6bbd44f38c3143eea02013dc516424bc2113",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.meridian-manyroad",
+   "png": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-24-region-meridian-manyroad.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b7a21b38cfb295e5ac67f0f8ac2308b85db46d8869de5b3018f6658a4bcb514c",
+   "sha256_ppm": "53e9d15c449c1bcd225f8822662a7d72bf5e6460b299add2cef1a094c5f336ff",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.mosswake-routes",
+   "png": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-25-region-mosswake-routes.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "a27b53298056a1da90dcf89319b09c4a43a19b6dbaade985f1ea7040ef561e95",
+   "sha256_ppm": "5b796b46f97028a1ed140ec184287ac07753924e0fe7a07bfe39ed3f67808dce",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.parliament-root",
+   "png": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-26-region-parliament-root.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "7804c025f60df4dfb30383cea606f947cc5054260d9a5cc8ff166cde5435c03f",
+   "sha256_ppm": "1400f64c27cd3594eda1613463a14a0f26a89d482a2d71c77b785292b894d9e4",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.orrery-reach",
+   "png": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-27-region-orrery-reach.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "5f7dfdfb995dbe22f8eef28f51c18bc9640b97556a8ac8a96a90b8d3c4baa612",
+   "sha256_ppm": "222cdeb7b53488788af50e653e3ed1ed73dd9120d5647ce0b59d3a6df9ab8a8f",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.pale-orchard",
+   "png": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-28-region-pale-orchard.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "bb631e38fa1484449f33f897a1d2555d12cba4d672ee533e19e2673670598532",
+   "sha256_ppm": "1393c41954e18d22df404980639d025f59b53442dcdc38ba43ef2ce4651a514d",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.last-atlas",
+   "png": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-29-region-last-atlas.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "9fd40bc8c5a57efcf29345db18d28623eb5c6656209f4ebcf4694f8e0b71d0f3",
+   "sha256_ppm": "68400335b80c2a3fcc3f8eb7cc9fe2498ad3c39c7e69355294578648edfa65a0",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.bellweather-routes",
+   "png": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-30-region-bellweather-routes.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "47fd964ef06acb48e80bcea23dbda4adc217974dae34d4360d016f6be291c330",
+   "sha256_ppm": "47ca4c08f73170452c61088ee5aa12fba801ad6dc54c9022aa45a34182cf0e5d",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-region.emberstep-routes",
+   "png": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/region-31-region-emberstep-routes.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b7b7307c6fce5db1bff87a564050c0eada66e769f12ff39f81e47fe9c211f2d9",
+   "sha256_ppm": "e41647e8ab3896287650502b7bafe42ed7374bd589817bbe952d6e6c48a29510",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-00",
+   "png": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-00-encounter-005-rootglass-eye.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "a98188d290cd17d29a56eda8c27139a8ce0a0a9c6ab96112d0142d3a5b1779b4",
+   "sha256_ppm": "faec9b25addaeffe8cbb4cf53538cb00710c20b546db336b0a60a6e77e561e9a",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-01",
+   "png": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "aee63ceee7a2cd3d0e300952b451ab155aa56b89b7d481e938aa9ca8de994fbb",
+   "sha256_ppm": "865128fbd212f19377f66beba7e60add645b177de0871e67dc1ea2b6f3802e9a",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-02",
+   "png": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-02-encounter-008-rootglass-eye-glass-golem.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "f33068f2c66a3ab6b6de37c97a8c03bbf942d07720a41ae298a4e8525cd855b9",
+   "sha256_ppm": "b1d45f8c2f1d3a98ca67b95a9868880f8dba3592d2398e665d76b758acc23d91",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-03",
+   "png": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-03-encounter-013-reed-lock-crab-silt-echo.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "e296c03fbec4c8807f125a4f867286ab280444f9e0691a40d1c655c29b4cb616",
+   "sha256_ppm": "1c8c08e3ee9402ff9fa8afd7e8887855769b0be70578f414bbb4a8b0f2945644",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-04",
+   "png": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-04-encounter-016-name-wraith.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "6b406f2e9acaaf2019b3a8c9b657ac4857cdda2474a60961093a462838611c0f",
+   "sha256_ppm": "e33f428f354aa6358c3601b79dd0a317ede099a9aa78f8c5fef02e70eba26978",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-05",
+   "png": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-05-encounter-019-beacon-husk-glassfin-raider.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "856595b3ca591006b0d0f982c4761abed4f2869d1155258c7cf5778167235453",
+   "sha256_ppm": "8be9673955bbea2d8019fb102733d204a3468929dd743977bb145aeffa967c9a",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-06",
+   "png": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-06-encounter-022-route-collapse-rain-census-drone.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "6f97f3cef30b1f699146918d6800175344017d3626686f41ced9fd3a45c60cfc",
+   "sha256_ppm": "d898c178ea02d46faadfc9b5e09a2fe6d6c47c8e05a18f9e545ffef68faddec9",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-07",
+   "png": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-07-encounter-023-census-seal.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b4253bb73190321436f7d78a082fe3ae6f315ac7c74d01f265f5564f690603f2",
+   "sha256_ppm": "ea71158a6997ef8e5b866d3fc45e257d016b757eaaaebd3f536443201c305242",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-08",
+   "png": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-08-encounter-026-harbor-echo-name-undertow.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "44a43c9f62dc9987efb68b1cd6af92af111679f08846525dd8319951c5bed2c5",
+   "sha256_ppm": "741f15c7e34b226d637fd20aefdb1408f5eab81fa1789c8250f71731e7b596f1",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-09",
+   "png": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-09-encounter-028-parliament-maw.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "e19510e80f42f1821189b24b39d6f8262d638741e1893206a18b95f538359be6",
+   "sha256_ppm": "1917283f6f93c6bb0521a466235ec27668012169fd06c6f9f84975eff62bdfd5",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-10",
+   "png": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-10-encounter-031-constellation-loom-false-forecast.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "f3138c5b19c85f44a0d204d6d89f530fa343ca806c0255a91ddff0052c3127b0",
+   "sha256_ppm": "632cdcf3e45db6d7ced0ab24765d792b21bc201f066cf58076a6023debdae902",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-11",
+   "png": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-11-encounter-036-atlas-mechanism.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "e5c3b70a4db9a09dd0045190d2004693a76ce81af06979f2a9f241e8dec4089b",
+   "sha256_ppm": "98060083fec8c572e1cf343503b7d137aa019d7581f70dbfdde8d90a2d9117ef",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-12",
+   "png": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-12-encounter-037-atlas-mechanism-atlas-mechanism.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "3a74c50ffe725d9533e93d54506053b42c90f0e139558ced380cf0d4abca0c5a",
+   "sha256_ppm": "18adaaff8e8f7c68f6e328ddae37ec88d1b13e023dc1477e7cf2587f66d7b34e",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-13",
+   "png": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-13-encounter-038-atlas-mechanism-false-forecast.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "1bcf6fc4a245ba4dad636da6c93c44ec27a2853c79b426337c7e88d434754ed3",
+   "sha256_ppm": "e172c3f7025051d33541f3c63dc9243445f031ab92027e843a7a83a5ca82a532",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-14",
+   "png": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-14-encounter-039-neral-quoin.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "f81d84e12c53d1264e379636a3e4a433d2407cc36028061ddeff451e7b3ef3cd",
+   "sha256_ppm": "e2b0c196854abe611759a0a82cb53cb99ea0e077f252e288ef14902cf0915e7b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-15",
+   "png": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-15-encounter-043-rootglass-eye-glass-golem.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "d90408f328d4319cba05d808797ba3c09d7a0b70b8cc7c4cc8dec62e6e4b59a1",
+   "sha256_ppm": "cb69812441b3925546570f1cf81c56a80708e8b7b79e5e00e0b373fa2188f470",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-16",
+   "png": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-16-encounter-046-bellray-heart-tideglass-grazer-glassfin-raider.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "e6636928d71c7ba180ac376dd7fc671b002821dc02ae3485c7ca6442b0f89d3a",
+   "sha256_ppm": "1c621a0f3d5c6915931845911dfdf41a4bd46ebe666dc15da26f298930af60b4",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-17",
+   "png": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-17-encounter-160-weir-shellback-sluice-heron-reedmaze-skater.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "e23ba56b2b2521240ff255ec89846a270baaf999532ffd43ceebe6c88ef5fb1f",
+   "sha256_ppm": "65643dbc883d42041df896d5a1bfcb3f926c8b55828dfe8500c6d9ea5360671d",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-18",
+   "png": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-18-encounter-161-drowned-bailiff-tide-ledger-saltname-wisp.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "2834239ba550f835d1fe206c1868b8fe9870a3ec1335eb2bb73bb381c4f93989",
+   "sha256_ppm": "b8943ae595bd253cee4ef6b73d2f7dd5d64df50b6fefd308a6270f4431b1eb6b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-19",
+   "png": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-19-encounter-162-sounding-wraith-lantern-barnacle-beacon-moth.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "9c85149e305f568abc9f01af2c983cce30e49ff6fde0203df712c3bcad7240c5",
+   "sha256_ppm": "c93734aff333eaf553d8bdb09967bd61ee28da3021fc2bc0ad1605bb373889d6",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-20",
+   "png": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-20-encounter-163-ordinance-hound-rainmark-jelly-census-tick.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "f4c7c66611abe42716535bf421f8e672cf4bf2af59d9e6f2cdbfd237f6cdccc7",
+   "sha256_ppm": "8e6ec3461b8d69667f733302c1140a49b0d341275bd4ae529c57d30392a7e98f",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-21",
+   "png": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-21-encounter-164-canopy-witness-rootvote-wisp-consent-briar.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "3eeaacbd23f00458db7075aad3b6406e22540c0c5d599fc115c2b349b55e5e50",
+   "sha256_ppm": "f2b677dc849ae60153147ecead595c66de6eb9938a992ed3388380f86a8f8e03",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-22",
+   "png": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-22-encounter-165-burrow-lantern-migration-tick-rootpath-stag.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "c3ccf479c6859e62383d1aea4ff09900440868f54c03ce28e96ddbd16fac148c",
+   "sha256_ppm": "8bab85cdd202ce5dbebc53657c7cb0c3499af3e4a267bfd5aad611eadbab3ddd",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "battle-boss-23",
+   "png": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.png",
+   "ppm": "assets/graphics/bitmaps/backdrops/boss-23-encounter-166-starline-moth-meridian-gearling-forecast-kite.ppm",
+   "width": 256,
+   "height": 152,
+   "ground_y": 104,
+   "sha256_png": "b6f3cbe5f4305a1d184a6d386ec31bd6f504382392a4067512de21a70485a1ab",
+   "sha256_ppm": "3586765260567560511c81f09b54abd1ce8ddae5ced75ddc35d829ac549688c3",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.crown-unbound",
+   "png": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-01-crown-unbound.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "6ab3f9b3bac47c8bd7962e3d4cd629b48505b05e9ab95ea117f1a5b608292423",
+   "sha256_ppm": "63ed7d809edda7059155e70983da939778a0a14cc428863a62effbe88bee01c8",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.lantern-cut-rescue",
+   "png": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-02-lantern-cut-rescue.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "5a1554d528355b313eca95f4316d13db75a57e2ad330dfc0c440f8385f2d492d",
+   "sha256_ppm": "f81187b2a18f51f45095596887dfd6ab7f857a22515bdbe41d0c29c64c7abb50",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.overprint-decision",
+   "png": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-03-overprint-decision.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "95e4b5c1075d7ffeb1ead7409ce7ba245c887f1afc2334a6ef25f3e46caf7c81",
+   "sha256_ppm": "8f06c1729c77c6b5d20826daef81b7ea1513887a4e9497d706160a5cf1d76581",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.overprint-world-shift",
+   "png": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-04-overprint-world-shift.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "3c9c8a846886fe77d334da878ce0c1e6eb2d22a3e3df398217147f9a821fec78",
+   "sha256_ppm": "a0327de2b2cd845ed8287c10e6aa744f7ecde10fe0acfdea3cd2bc0e658b6ae9",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.manyroad-overview",
+   "png": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-05-manyroad-overview.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "84559992f01872e37db409d6fcf763b6af9e099f655210c74d1ba13837b26c9f",
+   "sha256_ppm": "ef864a5d4f9ccaffb24fdea2df876819266109e00cf6453b878c6a8b6c3a1e2d",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.rootward-consent",
+   "png": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-05a-rootward-consent.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "51e55d68e4a6422c5acb82e0d69099dbfb075443fc150579ff9be5e9973cb4ae",
+   "sha256_ppm": "d8272c6c15c92a43b4e8b3ae57e8502ccbe1b37bc1dab91c8b0b4150b1814677",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.tideward-witness",
+   "png": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-05b-tideward-witness.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "f526ee01a31d7dc91a02750d37fa4f53e4c9b5f47779368b13a7cf2919743e38",
+   "sha256_ppm": "052ad1b5b5c323856d9ae088c0516d748028c14ba4d539f1b01d0bc9968a5a8a",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.skyward-revision",
+   "png": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-05c-skyward-revision.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "da4c2918b31a258bc567b0e14328a356914ccf34532cb5431539a63c4cd29326",
+   "sha256_ppm": "4cd6f5ab3129a495d010005549143a0c79c03704ff8f6fc2405b8b202a561c36",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.pale-orchard-reunion",
+   "png": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-06-pale-orchard-reunion.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "4d5d3a4f8fd7433ee51ad750bcd8e80f19e45e9068fb0d131167280ede7107c6",
+   "sha256_ppm": "251e5686ec005e4fb455770b043632bb674bf500acb1f5aa61e92e8e3c238478",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.last-atlas-confrontation",
+   "png": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-07-last-atlas-confrontation.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "aabe026945ba1125d2a5ee005eb63f1ec5aeb228fd98884ab365e94c66fbebe8",
+   "sha256_ppm": "b4a65313071187843624a892201bb8187756c08ac6c1706e92c134f16a57f3f4",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "cin.lumen-crossroads-ending",
+   "png": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.png",
+   "ppm": "assets/graphics/cinematics/runtime/cin-08-lumen-crossroads-ending.ppm",
+   "width": 320,
+   "height": 180,
+   "sha256_png": "75076d9b11824bb98bfd5fc69d7680f75bdf77de9cb6ca848dc64df74f2f52c3",
+   "sha256_ppm": "948c105bc1045da19a7ba6ab34910fbf8b4d87e2b4d606f56701220b46c51c30",
+   "approval": {
+    "state": "concept",
+    "authoring": "reference-derivative",
+    "profile": "default",
+    "runtime_loaded": false,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.verdant-march",
+   "png": "assets/graphics/bitmaps/painted-backdrops/verdant-march.png",
+   "width": 1280,
+   "height": 480,
+   "ground_y": 330,
+   "sha256_png": "be7522989e93096b713061146e19c0b8c74fb1c77296e4ad0716ee5bb26d8ef9",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/verdant-march.ppm",
+   "sha256_ppm": "6363516527b264a72b6af80c84d90738de29daedd4b9fd6273d8c71acc878240"
+  },
+  {
+   "id": "painted.battle-region.verdant-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/verdant-crowned.png",
+   "width": 1280,
+   "height": 480,
+   "ground_y": 330,
+   "sha256_png": "be7522989e93096b713061146e19c0b8c74fb1c77296e4ad0716ee5bb26d8ef9",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/verdant-crowned.ppm",
+   "sha256_ppm": "6363516527b264a72b6af80c84d90738de29daedd4b9fd6273d8c71acc878240"
+  },
+  {
+   "id": "painted.battle-region.verdant-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/verdant-overprint.png",
+   "width": 1280,
+   "height": 480,
+   "ground_y": 330,
+   "sha256_png": "0a1312c2c658990f66d5a4445b3c5b897ee44ff500450ad4ba39a93bf776938c",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/verdant-overprint.ppm",
+   "sha256_ppm": "52045a8470b170fd9c43b1a9400dffbe716e4b70fb4612cc708bb29f4c5d75e4"
+  },
+  {
+   "id": "painted.battle-region.verdant-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/verdant-manyroad.png",
+   "width": 1280,
+   "height": 480,
+   "ground_y": 330,
+   "sha256_png": "e0e0050d29cb5a353c3706ba4d1577be565025f201f2c7daa9f82e65a5381c7b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/verdant-manyroad.ppm",
+   "sha256_ppm": "4d4552e8817472e635cb92a29308c8011690ce4213f143c6c9624a750dca010c"
+  },
+  {
+   "id": "painted.field.z00.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z00-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z00-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "969c9a8ce84f40613905959c5c264747bebd3bce2c367a7501eaccb2ac7f516d",
+   "sha256_ppm": "e547829c46672a68fe3a8a17fedef021286fd865f206e10935408d98d3aa5587",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z00.w1",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z00-w1.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z00-w1.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "ee57fc0b3948359eec6460c66425c55f6167bbcc288dec84ed229321f3723b57",
+   "sha256_ppm": "57b8a8c2548b796c22b27984d2db0fb4263e44c98ccebf76640b213d29db09e3",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z00.w2",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z00-w2.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z00-w2.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "f5ff1174db83c54bf64d94289299dcfb84579b1b4140aa48a5edcd057d6414bb",
+   "sha256_ppm": "b9faa6ece6ac9a1214b95c4c3f348bf1232b5551126327befbc2eea8b80f9b80",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z01.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z01-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z01-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "1d9fca38e2fea7b8706f93d8c98e006cdc198013d39723aa1a3446b6d2aad775",
+   "sha256_ppm": "1d5ff5313578d17a784d9ae91256296528ae95b49c524652efc057250ccff65b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z02.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z02-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z02-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "2cc2d1a6ba85a4733e6a3173acc98f1e486b76e07c844ab693136bf1c67666af",
+   "sha256_ppm": "8f9818f952e119f0a142d154338a6de5717ca71c4859aa5c273f6f7229834bf4",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z03.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z03-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z03-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "144e94fbb7fbd4a7c2398ecde45dde451991ece8b363dee03aaf8210f070f888",
+   "sha256_ppm": "aa2ce3a2e67687eac3b81a1eb85c5e1a76c414b8a59eee271f9f2df17acaee9b",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z04.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z04-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z04-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "dd645b6443f9231ad2e31f8cae851f7f1b90ff069869887f1b8b1c57fe083790",
+   "sha256_ppm": "32e9464c94a6b29d8fd9aa10a8889164130206cbb09872dddefb068ab4f8978e",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z05.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z05-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z05-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "5b4faf299924037151c1b8e975abbe3a63a67b9781315fc1bb583fd7801f83fb",
+   "sha256_ppm": "de9e40549804413994163b25494c3985c19044975a02f115d6a1adb317c6756d",
+   "approval": {
+    "state": "scaffold",
+    "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  }
+ ],
+ "visual_approval": {
+  "contract_version": 1,
+  "state": "concept",
+  "default_profile_state": "scaffold",
+  "human_approved": false,
+  "approved_scene_ids": [],
+  "technical_validation_is_approval": false
+ }
 }

@@ -13,7 +13,7 @@ BINARY = ROOT / "kilix-fantasy"
 # (34231296 -> 34378752) and repaints every party actor.
 # BACKDROP-1 moved the world plates; BOUNDARY-1 then moved the field scene's
 # depth and target-tag composition. Runtime bytes remain exactly unchanged.
-EXPECTED_CRC = "0018f394"
+EXPECTED_CRC = "15df350c"
 
 
 class PerformanceRuntimeTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class PerformanceRuntimeTests(unittest.TestCase):
             result.stdout,
             "PASS performance game=kilix-fantasy actors=7 effects=64 "
             "rates=15/30/60/120 ticks=60 frames=225 scenes=14 "
-            "low=480x270 graphics=34378752/52428800 budgets=pass "
+            "low=480x270 graphics=90292224/134217728 budgets=pass "
             f"hash={EXPECTED_CRC}\n",
         )
 
