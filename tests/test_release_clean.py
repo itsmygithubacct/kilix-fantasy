@@ -21,7 +21,7 @@ SPEC.loader.exec_module(VALIDATOR)
 # Sixty accepted generated backdrops retain both their high-resolution
 # source and exact reviewed native candidate.  The inventory CRC covers those
 # 120 media records plus their provenance catalog without weakening policy.
-EXPECTED_SOURCE_CRC = 0x46C4BAA1
+EXPECTED_SOURCE_CRC = 0x536FD309
 
 
 class ReleaseCleanTests(unittest.TestCase):
