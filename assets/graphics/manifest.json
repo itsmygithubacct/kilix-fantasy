@@ -281,7 +281,7 @@
    "id": "enemies",
    "path": "assets/graphics/atlases/enemies.png",
    "source": "assets/graphics/source/enemies-transparent-source.png",
-   "sha256": "f47b32c8e5599b2b36c87269ca3fb3f2be7237e58cfe6f6c81c5e8f8cfc60046",
+   "sha256": "aa5d27c7af4134fb1ef803b00d63ed7484a290695ae765cb4558ab0a295599da",
    "alpha_required": true,
    "grid": {
     "columns": 15,
@@ -881,7 +881,7 @@
    "id": "portraits",
    "path": "assets/graphics/atlases/portraits.png",
    "source": "assets/graphics/source/portraits-transparent-source.png",
-   "sha256": "fc21b6e9d52fae163625a1925c7f9abb792afa302f0eaea861b5fb42d94d6aad",
+   "sha256": "01bd4365cb12b6c3dbee024d5d5e02eab199a532d694a199ba8c738852004d3d",
    "alpha_required": true,
    "grid": {
     "columns": 27,
@@ -1130,6 +1130,221 @@
     "profile": "default",
     "runtime_loaded": true,
     "review": null
+   }
+  },
+  {
+   "id": "enemies-painted",
+   "path": "assets/graphics/atlases/enemies-painted.png",
+   "source": "assets/graphics/source/enemies-cast-source.png",
+   "sha256": "8c83eb805344aca5b125e0a4800a289302b38833c65a66011420138dc6c7b082",
+   "alpha_required": true,
+   "grid": {
+    "columns": 3,
+    "rows": 12,
+    "width": 612,
+    "height": 1344,
+    "cell_width": 204,
+    "cell_height": 112
+   },
+   "row_labels": [
+    "identity-006",
+    "identity-007",
+    "identity-008",
+    "identity-035",
+    "identity-036",
+    "identity-037",
+    "identity-038",
+    "identity-039",
+    "identity-046",
+    "identity-047",
+    "identity-048",
+    "identity-101"
+   ],
+   "column_labels": [
+    "idle",
+    "attack",
+    "defeated"
+   ],
+   "native": {
+    "width": 204,
+    "height": 112,
+    "anchor_x": 102,
+    "anchor_y": 111,
+    "binary_alpha": false
+   },
+   "prompt_brief": "Painted bestiary sheet: the nine authored Kilix Land creatures staged onto the twelve visual identities the proving slice and the highest-traffic encounters actually field, at the section 5.2 136x68 ordinary display size and up to 204x102 for the set piece. Every other enemy identity stays procedural scaffold. Candidate, not approved.",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/import_kilix_land_cast.py",
+    "method": "authored-painted-master",
+    "origin_project": "kilix-land",
+    "origin_path": "assets/graphics/casts/fantasy-enemies.png",
+    "origin_sha256": "3ce3d23db8794d9985212b0f13072727c0dbaea58befc4651385605da0d58fbe",
+    "vendored_source": "assets/graphics/source/enemies-cast-source.png",
+    "display_scale": "136x68 ordinary, 204x102 set piece, stored in a 204x112 cell the runtime trims to content",
+    "palette_crushed": false,
+    "outline_stamped": false,
+    "authored_alpha_preserved": true,
+    "authored_creatures": [
+     "helm-and-shell-guard",
+     "crescent-wing-moth",
+     "mossbacked-wolf",
+     "shard-and-smoke-drift",
+     "crystal-block-golem",
+     "rooted-eye-ring",
+     "crystal-leaf-coil",
+     "ember-cored-heart",
+     "crowned-wyrm-head"
+    ],
+    "authored_identities": [
+     {
+      "row": 0,
+      "identity": 6,
+      "label": "enemy-006-wyrm-tail",
+      "creature": "crystal-leaf-coil",
+      "note": "the authored crystalline coil as the wyrm's trailing segment"
+     },
+     {
+      "row": 1,
+      "identity": 7,
+      "label": "enemy-007-wyrm-core",
+      "creature": "ember-cored-heart",
+      "note": "the authored ember-cored heart as the wyrm's exposed core, staged smaller than the Basalt Choir that shares the creature"
+     },
+     {
+      "row": 2,
+      "identity": 8,
+      "label": "enemy-008-wyrm-crown",
+      "creature": "crowned-wyrm-head",
+      "note": "the authored wyrm head at target scale beside the composite"
+     },
+     {
+      "row": 3,
+      "identity": 35,
+      "label": "enemy-035-margin-jackal",
+      "creature": "mossbacked-wolf",
+      "note": ""
+     },
+     {
+      "row": 4,
+      "identity": 36,
+      "label": "enemy-036-rainthread-moth",
+      "creature": "crescent-wing-moth",
+      "note": ""
+     },
+     {
+      "row": 5,
+      "identity": 37,
+      "label": "enemy-037-cairnback-tortoise",
+      "creature": "helm-and-shell-guard",
+      "note": ""
+     },
+     {
+      "row": 6,
+      "identity": 38,
+      "label": "enemy-038-rootglass-lurker",
+      "creature": "rooted-eye-ring",
+      "note": ""
+     },
+     {
+      "row": 7,
+      "identity": 39,
+      "label": "enemy-039-prism-burrower",
+      "creature": "crystal-leaf-coil",
+      "note": ""
+     },
+     {
+      "row": 8,
+      "identity": 46,
+      "label": "enemy-046-crater-ashkite",
+      "creature": "shard-and-smoke-drift",
+      "note": ""
+     },
+     {
+      "row": 9,
+      "identity": 47,
+      "label": "enemy-047-crown-shardling",
+      "creature": "crystal-block-golem",
+      "note": ""
+     },
+     {
+      "row": 10,
+      "identity": 48,
+      "label": "enemy-048-basalt-choir",
+      "creature": "ember-cored-heart",
+      "note": ""
+     },
+     {
+      "row": 11,
+      "identity": 101,
+      "label": "boss-01-encounter-007-wyrm-tail-wyrm-core-wyrm-crown",
+      "creature": "crowned-wyrm-head",
+      "note": "the whole authored wyrm at boss scale, framed on the idle silhouette so the breath of the attack pose reaches the cell wall instead of shrinking the head"
+     }
+    ],
+    "procedural_identities": "the other 113 visual identities have no authored painted master and are still the small procedural scaffold on the legacy enemies atlas, which the runtime falls back to; the 100-row enemy catalog audit in src/game.c is unaffected because no catalog row was removed",
+    "honesty": "PAINTED_PRESENTATION_PARITY.md section 7.3: this is a deterministic reduction of the owner's own authored painted masters, presented at the scale they were painted for, with no palette crushing, no stamped outline and the authored alpha preserved. That is what lets it be recorded as a candidate. It is NOT approved: only a human visual review under section 20 can approve it, and no checksum of it may be frozen into content/render-goldens.json before that review."
+   }
+  },
+  {
+   "id": "painted-effects",
+   "path": "assets/graphics/atlases/painted-effects.png",
+   "source": "assets/graphics/source/painted/spells-master.png",
+   "sha256": "679a3f2a2164de13c398390c37c7fd927499aebeb8bc3a64f97ffbcc0c05a85a",
+   "alpha_required": true,
+   "grid": {
+    "columns": 6,
+    "rows": 8,
+    "width": 384,
+    "height": 512,
+    "cell_width": 64,
+    "cell_height": 64
+   },
+   "row_labels": [
+    "fire",
+    "ice",
+    "lightning",
+    "wind",
+    "water",
+    "earth",
+    "heal",
+    "shadow"
+   ],
+   "column_labels": [
+    "gather",
+    "anticipate",
+    "release",
+    "contact",
+    "response",
+    "recover"
+   ],
+   "native": {
+    "width": 64,
+    "height": 64,
+    "anchor_x": 32,
+    "anchor_y": 63,
+    "binary_alpha": false
+   },
+   "prompt_brief": "Original painted spell sequences: anticipation, release, contact, response and recovery at one fixed authored scale.",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "derivation": {
+    "tool": "tools/repack_painted_effects.py",
+    "method": "fixed-frame-alpha-reduction",
+    "source_sha256": "b850072aa080b26d09532b50f32319e59111a666ed03b4c01d75d2bbadf00ac9",
+    "prompt": "assets/graphics/source/painted/spells-prompt.txt",
+    "prompt_sha256": "ba0daef280a0e0952d21722d90f88a7d07b0c3c0ac5b0cb91e865ba523ba1729"
    }
   }
  ],
@@ -2529,6 +2744,57 @@
    "approval": {
     "state": "scaffold",
     "authoring": "generated-source-reduction",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z27.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z27-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z27-w0.ppm",
+   "width": 1619,
+   "height": 971,
+   "ground_y": 330,
+   "sha256_png": "ac06ee8d073e196145f46adefe655edaea2a5fbc61ef882873e4e59b0aabba08",
+   "sha256_ppm": "0f499c91cde3dd6ceee38b1ce9939f6c695bf8a4642b66ce477fc305e6770c9d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-01",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-01.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-01.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 330,
+   "sha256_png": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11",
+   "sha256_ppm": "6d754a44169cabd9c4e718dd17c75b24a1abc8e864b750c8a70913965bdace4b",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.crown-crater",
+   "png": "assets/graphics/bitmaps/painted-backdrops/crown-crater.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/crown-crater.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 330,
+   "sha256_png": "e3efa75c029a0bc2901c68523a7ffaadfd9eaf24fefe521e56d77fdb6c90601e",
+   "sha256_ppm": "df385bb11f38adf1a0006ac750b759719828d7039164e379fe6ef1f3b2c6a0c5",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
     "profile": "default",
     "runtime_loaded": true,
     "review": null

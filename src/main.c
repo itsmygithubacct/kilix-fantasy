@@ -1116,10 +1116,14 @@ static int presentation_render_test(const char *directory)
      * frame kept their previous value, and --selftest still passes at its
      * unchanged simulation hash, which is the evidence this diff is the
      * painted field actor and nothing else.
+     *
+     * Painted enemy silhouettes, scaled battle staging and target cursors
+     * change the four battle fixtures. The other 33 scene hashes stay fixed;
+     * render-layout separately checks bounds, formations and state purity.
      */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0xdc25789e), UINT32_C(0xf6fce2b2),
-        UINT32_C(0x4699bccb), UINT32_C(0xaf781a15),
+        UINT32_C(0xdc25789e), UINT32_C(0x91cd40ca),
+        UINT32_C(0xfd607d4f), UINT32_C(0xaf781a15),
         UINT32_C(0xdc0e4981), UINT32_C(0xf8541476),
         UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
@@ -1127,7 +1131,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0x4a271a7d), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
         UINT32_C(0xa522fccb), UINT32_C(0x68258c2f),
-        UINT32_C(0xe522aa51), UINT32_C(0x7349addc),
+        UINT32_C(0x85bfeae7), UINT32_C(0x8b2bd6ec),
         UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
@@ -1713,12 +1717,12 @@ static bool build_candidate_state(int index, game_state *game)
         game->tick = UINT32_C(180);
         return true;
     case 1:  /* G-V1-02 Lumen shop interior */
-        game->zone = 1;
-        game->player_x = 5;
-        game->player_y = 5;
+        game->zone = 27;
+        game->player_x = 10;
+        game->player_y = 9;
         game->gil = 840;
-        return game_action(game) == GAME_EVENT_CONFIRM &&
-               game->mode == GAME_MODE_SHOP;
+        game->tick = UINT32_C(180);
+        return true;
     case 2:  /* G-V1-03 Crowned overworld */
         game->world_flags = UINT32_C(0xfff);
         game->event_flags = UINT32_C(0x7ff);
@@ -1983,6 +1987,142 @@ done:
 
 static void store_hash(uint8_t bytes[4], uint32_t value);
 
+/* Script inputs into the real 60 Hz simulation and pull its offline mixer.
+ * The review builder encodes these temporary streams; no save or approval
+ * record is written. The first 15 seconds show field-to-battle play, followed
+ * by eight seconds of the separately staged Crown Unbound scene. */
+static int review_motion_capture(const char *directory)
+{
+    enum { REVIEW_TICKS = 23 * 60, REVIEW_SAMPLES_PER_TICK = 735 };
+    static const int action_ticks[3] = {240, 390, 540};
+    static const int actors[3] = {0, FANTASY_JOB_BLACK_MAGE, FANTASY_JOB_WHITE_MAGE};
+    game_graphics graphics = {0};
+    ki_td_soft_renderer renderer = {0};
+    game_audio audio = {0};
+    game_state game;
+    FILE *video = NULL;
+    FILE *sound = NULL;
+    FILE *report = NULL;
+    char path[PATH_MAX];
+    int16_t samples[REVIEW_SAMPLES_PER_TICK];
+    uint8_t little_endian[REVIEW_SAMPLES_PER_TICK * 2];
+    int issued_ticks[3] = {0};
+    int issued = 0;
+    int frames = 0;
+    int peak = 0;
+    int tick;
+    bool complete = false;
+    if (!directory ||
+        (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !build_candidate_state(0, &game) ||
+        !game_graphics_init(&graphics, ".") ||
+        !ki_td_soft_renderer_init(&renderer, 960, 540) ||
+        !game_audio_init(&audio, false) ||
+        audio.runtime.mixer.sample_rate != 44100u)
+        goto done;
+#define OPEN_REVIEW_STREAM(target, filename) do { \
+    int length = snprintf(path, sizeof path, "%s/%s", directory, filename); \
+    if (length < 0 || (size_t)length >= sizeof path || \
+        ((target) = fopen(path, "wb")) == NULL) goto done; \
+} while (0)
+    OPEN_REVIEW_STREAM(video, "motion-rgba.raw");
+    OPEN_REVIEW_STREAM(sound, "motion-s16le.raw");
+    OPEN_REVIEW_STREAM(report, "motion.json");
+#undef OPEN_REVIEW_STREAM
+    for (tick = 0; tick < REVIEW_TICKS; ++tick) {
+        game_event event = GAME_EVENT_NONE;
+        int enemy_attack_before;
+        int sample;
+        if (tick < 150 && tick % 18 == 0)
+            event = game_move(&game, tick < 72 ? 1 : -1, 0);
+        if (tick == 150) {
+            event = game_begin_encounter_id(&game, 58);
+            if (event == GAME_EVENT_NONE) goto done;
+        }
+        if (tick >= 150 && tick < 900 && issued < 3 &&
+            tick >= action_ticks[issued] && game.mode == GAME_MODE_ENCOUNTER) {
+            int attempt;
+            for (attempt = 0; attempt < FANTASY_PARTY_COUNT; ++attempt) {
+                int member = game.active_member;
+                if (member == actors[issued] &&
+                    game.party_atb[member].phase == FANTASY_ATB_SELECTING) {
+                    if (issued == 0)
+                        event = game_standard_attack(&game);
+                    else {
+                        game.selected_spell = issued == 1 ? FANTASY_SPELL_FIRE : FANTASY_SPELL_CURE;
+                        game.selected_party = 0;
+                        event = game_battle_command(&game, FANTASY_COMMAND_MAGIC);
+                    }
+                    if (event != GAME_EVENT_ATTACK && event != GAME_EVENT_MAGIC)
+                        goto done;
+                    issued_ticks[issued++] = tick;
+                    break;
+                }
+                (void)game_cycle_ready_actor(&game, 1);
+            }
+        }
+        if (tick == 900) {
+            if (issued != 3 || !build_candidate_state(11, &game)) goto done;
+            game_audio_shutdown(&audio);
+            if (!game_audio_init(&audio, false)) goto done;
+            event = GAME_EVENT_CINEMATIC_START;
+        } else if (tick > 900 && (tick - 900) % 120 == 0) {
+            event = game_action(&game);
+        }
+        if (event != GAME_EVENT_NONE) play_event(&audio, &game, event);
+        enemy_attack_before = game.enemy_attack_ticks;
+        game_update(&game);
+        if (enemy_attack_before <= 0 && game.enemy_attack_ticks > 0)
+            game_audio_play(&audio, GAME_AUDIO_ENEMY_ATTACK);
+        event = game_take_pending_event(&game);
+        if (event != GAME_EVENT_NONE) play_event(&audio, &game, event);
+        play_authored_audio(&audio, &game);
+        (void)game_audio_sync_world(&audio, &game);
+        game_audio_update(&audio, 1.0f / 60.0f);
+        pcmmix_mix_block(&audio.runtime.mixer, samples, REVIEW_SAMPLES_PER_TICK);
+        for (sample = 0; sample < REVIEW_SAMPLES_PER_TICK; ++sample) {
+            uint16_t word = (uint16_t)samples[sample];
+            int magnitude = abs((int)samples[sample]);
+            if (magnitude > peak) peak = magnitude;
+            little_endian[sample * 2] = (uint8_t)(word & UINT16_C(255));
+            little_endian[sample * 2 + 1] = (uint8_t)(word >> 8u);
+        }
+        if (fwrite(little_endian, 1u, sizeof little_endian, sound) != sizeof little_endian)
+            goto done;
+        if (tick % 2 == 0) {
+            if (!game_render(&renderer, &game, &graphics) ||
+                !ki_td_soft_pack_rgba(&renderer) ||
+                fwrite(renderer.rgba, 1u, renderer.rgba_size, video) != renderer.rgba_size)
+                goto done;
+            ++frames;
+        }
+    }
+    if (peak == 0 || frames != REVIEW_TICKS / 2 || issued != 3) goto done;
+    if (fprintf(report,
+        "{\"width\":960,\"height\":540,\"fps\":30,\"frames\":%d,"
+        "\"simulation_hz\":60,\"ticks\":%d,\"sample_rate\":44100,"
+        "\"audio_frames\":%d,\"audio_peak\":%d,"
+        "\"audio_source\":\"game offline mixer\","
+        "\"action_ticks\":{\"attack\":%d,\"fire\":%d,\"cure\":%d},"
+        "\"human_approved\":false}\n",
+        frames, REVIEW_TICKS, REVIEW_TICKS * REVIEW_SAMPLES_PER_TICK, peak,
+        issued_ticks[0], issued_ticks[1], issued_ticks[2]) < 0) goto done;
+    complete = true;
+done:
+    if (video && fclose(video) != 0) complete = false;
+    if (sound && fclose(sound) != 0) complete = false;
+    if (report && fclose(report) != 0) complete = false;
+    game_audio_shutdown(&audio);
+    game_graphics_shutdown(&graphics);
+    ki_td_soft_renderer_destroy(&renderer);
+    if (!complete) {
+        (void)fprintf(stderr, "FAIL review-motion frames=%d actions=%d\n", frames, issued);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS review-motion seconds=23 frames=%d actions=3 audio=game-mixer approval=pending\n", frames);
+    return EXIT_SUCCESS;
+}
+
 static int native_cinematic_render_test(const char *directory)
 {
     enum {
@@ -2014,31 +2154,35 @@ static int native_cinematic_render_test(const char *directory)
      *
      * BACKDROP-1 moved all forty-four captures when commit 824f126 replaced
      * every scene's world plate with its reviewed generated backdrop.
+     *
+     * Painted backdrop selection and mirrored painted character poses move
+     * 43 fixtures; Crown Unbound also gains its new plate and staging. These
+     * technical snapshots are separate from the unapproved proving ledger.
      */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
-        UINT32_C(0x92afdac5), UINT32_C(0xe737c50f),
-        UINT32_C(0xe3f3489a), UINT32_C(0xf1699302),
-        UINT32_C(0x45496b97), UINT32_C(0x69a2c75b),
-        UINT32_C(0xf4c68248), UINT32_C(0x8eb0aae6),
-        UINT32_C(0x51a6e733), UINT32_C(0xedefcdaa),
-        UINT32_C(0x07ed9a14), UINT32_C(0xda2dea33),
-        UINT32_C(0x51e1606b), UINT32_C(0x7de5a0b2),
-        UINT32_C(0x540dd825), UINT32_C(0x73a2defb),
-        UINT32_C(0x3bc2687e), UINT32_C(0xe6092ef8),
-        UINT32_C(0x7aeb59d7), UINT32_C(0x3ee3e68a),
-        UINT32_C(0x6dc2a75b), UINT32_C(0x0130c38d),
-        UINT32_C(0x7c9f58ef), UINT32_C(0x1a166078),
-        UINT32_C(0xd592907c), UINT32_C(0x8ef2c1ee),
-        UINT32_C(0xea60410c), UINT32_C(0x75bcb778),
-        UINT32_C(0xc1e106da), UINT32_C(0xd0476825),
-        UINT32_C(0xdca3dfc8), UINT32_C(0x50b04286),
-        UINT32_C(0x900368c6), UINT32_C(0x4cdf54a1),
-        UINT32_C(0x8fe71c86), UINT32_C(0xf06572d9),
-        UINT32_C(0x2ee2b76c), UINT32_C(0xbc622ff2),
-        UINT32_C(0x074f89d4), UINT32_C(0xa658387c),
-        UINT32_C(0xfa6c02b9), UINT32_C(0xc5fe6d6c),
-        UINT32_C(0xdc6d83e3), UINT32_C(0x44692ab8)
+        UINT32_C(0x319438d2), UINT32_C(0xfa908cb2),
+        UINT32_C(0x76e4f900), UINT32_C(0xeccedabf),
+        UINT32_C(0x45496b97), UINT32_C(0x5a33637d),
+        UINT32_C(0x721228bf), UINT32_C(0xc71d08da),
+        UINT32_C(0xf3ae7afe), UINT32_C(0x721d47d5),
+        UINT32_C(0xa5e507d9), UINT32_C(0x45df604c),
+        UINT32_C(0x23759948), UINT32_C(0x8724e786),
+        UINT32_C(0x43c7bb08), UINT32_C(0xf8d12f51),
+        UINT32_C(0x59e2e28c), UINT32_C(0x9640e41f),
+        UINT32_C(0x5b2c2964), UINT32_C(0x1e3c82b8),
+        UINT32_C(0x344036f8), UINT32_C(0x21a834b8),
+        UINT32_C(0x251dc94c), UINT32_C(0x3a8e974d),
+        UINT32_C(0x215547f0), UINT32_C(0xf477f8cb),
+        UINT32_C(0x26770f55), UINT32_C(0x68ac6f39),
+        UINT32_C(0x64cc4c1d), UINT32_C(0x10acbd5c),
+        UINT32_C(0x798e950f), UINT32_C(0x905b97ff),
+        UINT32_C(0xa591066b), UINT32_C(0x562a9e34),
+        UINT32_C(0x87784a79), UINT32_C(0x2754a26a),
+        UINT32_C(0xca903a6f), UINT32_C(0x30c038ce),
+        UINT32_C(0x656ca0cf), UINT32_C(0x2afa2f40),
+        UINT32_C(0x3dce4bb1), UINT32_C(0xc6e2d918),
+        UINT32_C(0x563b31ea), UINT32_C(0xb0af4b13)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
@@ -2120,8 +2264,9 @@ static int native_cinematic_render_test(const char *directory)
     }
     (void)printf(
         "PASS native-cinematic render scenes=%d captures=%d "
-        "size=256x224 crc=%08x dir=%s\n",
-        game_cinematic_count(), capture, aggregate, directory);
+        "size=%dx%d crc=%08x dir=%s\n",
+        game_cinematic_count(), capture,
+        GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT, aggregate, directory);
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
     return EXIT_SUCCESS;
@@ -3301,9 +3446,14 @@ static int graphics_test(void)
     store_hash(scene_hashes + 36u, cinematic_hash);
     {
         game_graphics missing = graphics;
+        uint32_t legacy_hash;
+        missing.painted = NULL;
+        if (!render_scene_hash(&renderer, &game, &missing, &legacy_hash) ||
+            legacy_hash == cinematic_hash)
+            goto failed;
         missing.backdrops[3] = NULL;
         if (!render_scene_hash(&renderer, &game, &missing, &hash) ||
-            hash == cinematic_hash)
+            hash == cinematic_hash || hash == legacy_hash)
             goto failed;
     }
     store_hash(scene_hashes + 40u, hash);
@@ -3504,7 +3654,7 @@ static int graphics_test(void)
                  "cinematics=%d scenes=28 enemy-mappings=%d "
                  "enemy-identities=%u enemy-families=%u bosses=%u "
                  "npcs=40 speakers=12 portraits=4 "
-                 "fallback-scenes=2 enemy-crc=%08x npc-crc=%08x crc=%08x\n",
+                 "fallback-scenes=3 enemy-crc=%08x npc-crc=%08x crc=%08x\n",
                  GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(),
@@ -4383,6 +4533,7 @@ static void usage(const char *program)
         "--controls FILE | --controls-check FILE | --render-test FILE | "
         "--presentation-render-test DIR | "
         "--proving-slice-capture DIR | "
+        "--review-motion-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
         "--cinematic-render-test FILE | "
@@ -4493,6 +4644,8 @@ int main(int argc, char **argv)
     if (argc == 3 &&
         strcmp(argv[1], "--proving-slice-capture") == 0)
         return proving_slice_capture(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--review-motion-capture") == 0)
+        return review_motion_capture(argv[2]);
     if (argc == 3 &&
         strcmp(argv[1], "--localization-render-test") == 0)
         return localization_render_test(argv[2]);

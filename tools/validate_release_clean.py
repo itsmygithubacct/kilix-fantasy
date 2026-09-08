@@ -77,17 +77,17 @@ MEDIA_ROOTS = [
     "assets/graphics/cinematics/runtime",
 ]
 FORBIDDEN_EXECUTABLE_OPTIONS = ["--cheat", "--debug", "--grant-all"]
-GRAPHICS_ATLAS_COUNT = 10
+GRAPHICS_ATLAS_COUNT = 12
 # The retained art sources under assets/graphics/source/: fifteen atlas inputs
 # plus sixty generated high-resolution backdrops and the sixty
 # exact native candidates selected during visual review.
-GRAPHICS_SOURCE_COUNT = 165
+GRAPHICS_SOURCE_COUNT = 168
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24
 GRAPHICS_CINEMATIC_BITMAPS = 11
 # FF_AUTHENTIC_PRESENTATION.md painted plates ("painted.<id>" records).
-GRAPHICS_PAINTED_BITMAPS = 12
+GRAPHICS_PAINTED_BITMAPS = 15
 GRAPHICS_BITMAP_COUNT = (
     GRAPHICS_CORE_BITMAPS
     + GRAPHICS_REGION_BITMAPS
@@ -543,6 +543,16 @@ def _validate_source_lineage(
     origin project, the path inside that project, and the digest that must
     match the vendored bytes for a byte-identical import.
     """
+    if isinstance(lineage, dict) and lineage.get("relationship") == "original-generated-master":
+        entry = require_keys(lineage, {"relationship", "generator", "prompt", "prompt_sha256"},
+                             f"generated graphics source lineage: {path}")
+        require(entry["generator"] == "OpenAI image generation",
+                f"generated graphics source has no declared generator: {path}")
+        prompt = safe_path(entry["prompt"])
+        require(prompt.startswith("assets/graphics/source/") and prompt.endswith(".txt"),
+                f"generated graphics prompt is outside its source root: {path}")
+        require_sha256(entry["prompt_sha256"], f"generated graphics prompt: {path}")
+        return
     entry = require_keys(
         lineage, SOURCE_LINEAGE_KEYS, f"graphics source lineage: {path}"
     )
@@ -804,6 +814,11 @@ def collect_media_catalog(
     package_media.update(package_graphics)
     if verify_source_media:
         _verify_media(reader, source_media)
+        for record in graphics_sources["assets"]:
+            lineage = record.get("lineage", {})
+            if lineage.get("relationship") == "original-generated-master":
+                require(sha256(reader(lineage["prompt"])) == lineage["prompt_sha256"],
+                        f"generated graphics prompt checksum differs: {record['path']}")
     else:
         _verify_media(reader, package_media)
     return MediaCatalog(

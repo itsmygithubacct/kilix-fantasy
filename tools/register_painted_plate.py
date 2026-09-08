@@ -14,6 +14,7 @@ import pathlib
 import shutil
 
 from PIL import Image
+from validate_native_graphics import derive_visual_approval
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "assets/graphics/manifest.json"
@@ -29,12 +30,16 @@ def main() -> None:
     ap.add_argument("record_id", help="e.g. painted.field.z00.w0")
     ap.add_argument("master", type=pathlib.Path)
     ap.add_argument("--ground-y", type=int, default=330)
+    ap.add_argument("--prompt", type=pathlib.Path,
+                    help="retain and checksum the original generation prompt")
     args = ap.parse_args()
     if not args.record_id.startswith("painted."):
         raise SystemExit("record id must start with painted.")
     with Image.open(args.master) as im:
         width, height = im.size
         rgb = im.convert("RGB")
+    if width < 960 or height < 540:
+        raise SystemExit("painted scene masters must be at least 960x540")
     slug = args.record_id.replace("painted.", "").replace(".", "-")
     subdir = "painted-fields" if ".field." in args.record_id else \
         "painted-backdrops"
@@ -44,9 +49,13 @@ def main() -> None:
     ppm = out_dir / f"{slug}.ppm"
     shutil.copyfile(args.master, png)
     rgb.save(ppm)
-    source = ROOT / "assets/graphics/source/painted" / f"{slug}-master.png"
-    source.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(args.master, source)
+    source_root = ROOT / "assets/graphics/source"
+    if args.master.resolve().is_relative_to(source_root):
+        source = args.master.resolve()
+    else:
+        source = source_root / "painted" / f"{slug}-master.png"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(args.master, source)
 
     manifest = json.loads(MANIFEST.read_text())
     manifest["bitmaps"] = [
@@ -62,27 +71,40 @@ def main() -> None:
         "sha256_png": sha256(png),
         "sha256_ppm": sha256(ppm),
         "approval": {
-            "state": "scaffold",
-            "authoring": "generated-source-reduction",
+            "state": "candidate",
+            "authoring": "authored-painted-master",
             "profile": "default",
             "runtime_loaded": True,
             "review": None,
         },
     })
-    MANIFEST.write_text(json.dumps(manifest, indent=1))
+    manifest["visual_approval"] = derive_visual_approval(
+        manifest["atlases"] + manifest["bitmaps"])
+    MANIFEST.write_text(json.dumps(manifest, indent=1) + "\n")
 
     sources = json.loads(SOURCES.read_text())
     src_rel = str(source.relative_to(ROOT))
-    sources["assets"] = [
-        a for a in sources["assets"] if a["path"] != src_rel
-    ]
-    sources["assets"].append({
-        "path": src_rel,
-        "sha256": sha256(source),
-        "used_by": [str(png.relative_to(ROOT)),
-                    str(ppm.relative_to(ROOT))],
-    })
-    SOURCES.write_text(json.dumps(sources, indent=1))
+    record = next((a for a in sources["assets"] if a["path"] == src_rel), None)
+    if record is None:
+        record = {"path": src_rel, "sha256": sha256(source), "used_by": []}
+        sources["assets"].append(record)
+    if record["sha256"] != sha256(source):
+        raise SystemExit("source master differs from its pinned checksum")
+    for path in [png, ppm]:
+        target = str(path.relative_to(ROOT))
+        if target not in record["used_by"]:
+            record["used_by"].append(target)
+    if args.prompt:
+        prompt = source.with_name(f"{slug}-prompt.txt")
+        if args.prompt.resolve() != prompt.resolve():
+            shutil.copyfile(args.prompt, prompt)
+        record["lineage"] = {
+            "relationship": "original-generated-master",
+            "generator": "OpenAI image generation",
+            "prompt": prompt.relative_to(ROOT).as_posix(),
+            "prompt_sha256": sha256(prompt),
+        }
+    SOURCES.write_text(json.dumps(sources, indent=1) + "\n")
     print(f"registered {args.record_id} {width}x{height} -> {png.name}")
 
 

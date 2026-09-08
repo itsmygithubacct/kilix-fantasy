@@ -2564,6 +2564,43 @@ fantasy_target_mode game_spell_target_mode(int spell)
            FANTASY_SPELLS[spell].target_mode : FANTASY_TARGET_MODE_COUNT;
 }
 
+/* Presentation reads the selected command's authored target family. This
+ * query does not resolve a turn, choose random targets or mutate the queue. */
+fantasy_target_mode game_battle_target_mode(const game_state *game)
+{
+    const fantasy_party_member *actor;
+    if (!game || game->mode != GAME_MODE_ENCOUNTER ||
+        game->active_member < 0 || game->active_member >= FANTASY_PARTY_COUNT)
+        return FANTASY_TARGET_MODE_COUNT;
+    actor = &game->party[game->active_member];
+    switch (game->input_command_cursor) {
+    case FANTASY_COMMAND_ATTACK:
+    case FANTASY_COMMAND_SCAN:
+        return FANTASY_TARGET_SINGLE_ENEMY;
+    case FANTASY_COMMAND_MAGIC:
+        return game_spell_target_mode(game->selected_spell);
+    case FANTASY_COMMAND_ITEM:
+        return game->selected_item >= 0 && game->selected_item < FANTASY_ITEM_COUNT ?
+            FANTASY_ITEMS[game->selected_item].target_mode : FANTASY_TARGET_MODE_COUNT;
+    case FANTASY_COMMAND_ROW:
+    case FANTASY_COMMAND_DEFEND:
+        return FANTASY_TARGET_SELF;
+    case FANTASY_COMMAND_UNIQUE: {
+        int count = game_member_command_count(game, actor);
+        int slot = count > 0 && game->selected_unique >= 0 ?
+            game->selected_unique % count : 0;
+        int command = game_member_command_index(game, actor, slot);
+        return command >= 0 && command < FANTASY_SIGNATURE_COMMAND_COUNT ?
+            FANTASY_SIGNATURE_COMMANDS[command].target_mode : FANTASY_TARGET_MODE_COUNT;
+    }
+    case FANTASY_COMMAND_SUMMON:
+        return actor->equipped_summon >= 0 && actor->equipped_summon < FANTASY_SUMMON_COUNT ?
+            FANTASY_SUMMONS[actor->equipped_summon].target_mode : FANTASY_TARGET_MODE_COUNT;
+    default:
+        return FANTASY_TARGET_MODE_COUNT;
+    }
+}
+
 int game_spell_animation(int spell)
 {
     return spell >= 0 && spell < FANTASY_SPELL_COUNT ?

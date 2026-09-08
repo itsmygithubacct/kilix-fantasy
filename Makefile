@@ -100,6 +100,12 @@ VEHICLE_ATLAS_TOOL := tools/repack_vehicle_atlas.py
 
 all: $(BIN)
 
+review: $(BIN)
+	mkdir -p build/review-captures
+	./$(BIN) --proving-slice-capture build/review-captures
+	$(PYTHON) tools/build_game_review.py --captures build/review-captures \
+		--output build/review --motion
+
 $(BIN): $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
 	$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB)
 	$(CC) $(CFLAGS) -o $@ $(OBJ) $(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) \
@@ -115,6 +121,12 @@ build/%.o: src/%.c src/game.h src/input.h src/localization.h src/production.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+build/render-layout-test: tests/render_layout.c $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< \
+		$(filter-out build/main.o build/render.o,$(OBJ)) \
+		$(KILIX_UI_LIB) $(KILIX_WORLD_LIBS) $(KILIX_TD_LIBS) \
+		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/game.o: $(CAMPAIGN_HEADER) $(FIELD_MAP_HEADER)
 build/cinematics.o: $(CINEMATIC_HEADER)
@@ -157,7 +169,8 @@ build:
 test: $(BIN) test-headless test-content test-audio test-graphics \
 	test-release-clean test-link
 
-test-headless: $(BIN) | build
+test-headless: $(BIN) build/render-layout-test | build
+	./build/render-layout-test
 	./$(BIN) --selftest
 	./$(BIN) --campaign-test
 	./$(BIN) --campaign-route-test
@@ -277,6 +290,9 @@ test-graphics:
 	$(PYTHON) $(ENVIRONMENT_ATLAS_TOOL)
 	$(PYTHON) $(ENEMY_ATLAS_TOOL)
 	$(PYTHON) $(VEHICLE_ATLAS_TOOL)
+	$(PYTHON) tools/import_kilix_land_cast.py --check-painted \
+		--painted-atlas enemies-painted
+	$(PYTHON) tools/repack_painted_effects.py
 	$(PYTHON) $(NATIVE_GRAPHICS_VALIDATOR)
 	$(PYTHON) $(NATIVE_CINEMATIC_COMPILER) \
 		$(NATIVE_CINEMATIC_SOURCE) $(CINEMATIC_INDEX) \
@@ -427,3 +443,4 @@ clean:
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package test-graphics-approval
+.PHONY: review

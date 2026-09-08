@@ -21,7 +21,7 @@ SPEC.loader.exec_module(VALIDATOR)
 # Sixty accepted generated backdrops retain both their high-resolution
 # source and exact reviewed native candidate.  The inventory CRC covers those
 # 120 media records plus their provenance catalog without weakening policy.
-EXPECTED_SOURCE_CRC = 0x536FD309
+EXPECTED_SOURCE_CRC = 0x5F6CEDDD
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -54,8 +54,8 @@ class ReleaseCleanTests(unittest.TestCase):
         first = VALIDATOR.validate_source(ROOT, self.policy)
         second = VALIDATOR.validate_source(ROOT, self.policy)
         self.assertEqual(first, second)
-        self.assertEqual(first.files, 576)
-        self.assertEqual(first.media, 425)
+        self.assertEqual(first.files, 594)
+        self.assertEqual(first.media, 436)
         self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)
@@ -89,6 +89,15 @@ class ReleaseCleanTests(unittest.TestCase):
                     VALIDATOR.ReleaseCleanError, message
                 ):
                     VALIDATOR.validate_policy(mutated)
+
+    def test_generated_art_prompts_are_pinned(self) -> None:
+        prompt = "assets/graphics/source/painted/spells-prompt.txt"
+
+        def changed_prompt(path: str) -> bytes:
+            return b"different brief" if path == prompt else self.source_reader(path)
+
+        with self.assertRaisesRegex(VALIDATOR.ReleaseCleanError, "prompt checksum differs"):
+            VALIDATOR.collect_media_catalog(self.policy, changed_prompt, verify_source_media=True)
 
     def test_media_provenance_and_hashes_are_enforced(self) -> None:
         audio_provenance_path = self.policy["source"][

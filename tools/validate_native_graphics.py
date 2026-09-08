@@ -25,6 +25,9 @@ from native_enemy_catalog import (
     GRID_COLUMNS as ENEMY_GRID_COLUMNS,
     GRID_ROWS as ENEMY_GRID_ROWS,
     POSE_COUNT as ENEMY_POSE_COUNT,
+    PAINTED_IDENTITIES as PAINTED_ENEMY_IDENTITIES,
+    PAINTED_CELL_WIDTH as PAINTED_ENEMY_CELL_WIDTH,
+    PAINTED_CELL_HEIGHT as PAINTED_ENEMY_CELL_HEIGHT,
     VISUAL_IDENTITY_COUNT as ENEMY_VISUAL_IDENTITY_COUNT,
     family_rows as enemy_family_rows,
     load_documents as load_enemy_documents,
@@ -121,6 +124,9 @@ ROSTER_LABELS = [
 PAINTED_ATLASES = {
     "painted-characters": (len(FIELD_POSE_LABELS), 92, 92, "characters"),
     "painted-battle": (len(BATTLE_POSE_LABELS), 92, 92, "party-battle"),
+    "enemies-painted": (ENEMY_POSE_COUNT, PAINTED_ENEMY_CELL_WIDTH,
+                        PAINTED_ENEMY_CELL_HEIGHT, "enemies"),
+    "painted-effects": (6, 64, 64, "effects"),
 }
 
 EXPECTED_IDENTITY_LABELS = {
@@ -160,19 +166,16 @@ REVIEW_KEYS = {
     "approved_sha256",
 }
 APPROVAL_PROFILES = {"default", "accessibility"}
-# Spec 7.3: generated or painted high-resolution art "is not native pixel art
-# after a nearest-neighbor reduction", and spec 7.4 names "shipping a
-# high-resolution illustration reduced to sprite size" as a prohibited
-# shortcut.  A deterministic reduction of the project's own authored cast art
-# therefore carries more identity than a procedural scaffold but is still not
-# a candidate: only a human redrawing on the native grid lifts it.  Its
-# ceiling is deliberately the same 'scaffold' as a procedural repack.
+# The legacy palette-limited reductions remain scaffolds. Painted masters
+# retaining their authored colour and alpha may enter review as candidates;
+# neither a deterministic import nor this validator can approve artwork.
 AUTHORING_CEILING = {
     "reference-derivative": "concept",
     "procedural-repack": "scaffold",
     "authored-source-reduction": "scaffold",
     "generated-source-reduction": "scaffold",
     "native-redraw": "candidate",
+    "authored-painted-master": "candidate",
 }
 REVIEW_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
@@ -272,6 +275,10 @@ def validate_approval(
         fail(f"{record_id} declares unknown approval state {state!r}")
     if authoring not in AUTHORING_CEILING:
         fail(f"{record_id} declares unknown authoring method {authoring!r}")
+    if authoring == "authored-painted-master" and not (
+        record_id in PAINTED_ATLASES or record_id.startswith("painted.")
+    ):
+        fail(f"{record_id} is not a painted asset")
     if approval["profile"] not in APPROVAL_PROFILES:
         fail(f"{record_id} declares an unknown release profile")
     if approval["runtime_loaded"] is not expect_runtime:
@@ -552,10 +559,23 @@ def validate_painted_atlas(record: dict) -> int:
         fail(f"{identifier} is missing typed grid/native metadata")
     if not isinstance(row_labels, list) or not row_labels:
         fail(f"{identifier} must declare at least one identity row")
-    base_rows = EXPECTED_IDENTITY_LABELS[base]["row_labels"]
-    if row_labels != base_rows[: len(row_labels)]:
-        fail(f"{identifier} rows are not a prefix of the base identity order")
-    if record.get("column_labels") !=             EXPECTED_IDENTITY_LABELS[base]["column_labels"]:
+    if base == "effects":
+        from repack_painted_effects import ROWS, POSES
+        if row_labels != ROWS:
+            fail(f"{identifier} rows do not match the painted effect families")
+        pose_labels = POSES
+    elif base == "enemies":
+        base_rows = [f"identity-{identity:03d}"
+                     for identity in PAINTED_ENEMY_IDENTITIES]
+        if row_labels != base_rows:
+            fail(f"{identifier} rows do not match the painted identity table")
+        pose_labels = ["idle", "attack", "defeated"]
+    else:
+        base_rows = EXPECTED_IDENTITY_LABELS[base]["row_labels"]
+        if row_labels != base_rows[: len(row_labels)]:
+            fail(f"{identifier} rows are not a prefix of the base identity order")
+        pose_labels = EXPECTED_IDENTITY_LABELS[base]["column_labels"]
+    if record.get("column_labels") != pose_labels:
         fail(f"{identifier} column_labels do not match the base pose order")
     rows = len(row_labels)
     expected_grid = {
@@ -777,7 +797,7 @@ def main() -> int:
     histogram = approval_histogram(catalog)
     print(
         f"PASS native-graphics atlases={len(records)} cells={cells} "
-        f"backdrops={backdrops} binary-alpha=yes palettes=bounded"
+        f"backdrops={backdrops} legacy-binary-alpha=yes painted-soft-alpha=yes legacy-palettes=bounded"
     )
     print(
         "PASS native-graphics-character-sheets "
@@ -792,7 +812,7 @@ def main() -> int:
         "PASS native-graphics-approval "
         f"records={len(catalog)} "
         + " ".join(f"{state}={histogram[state]}" for state in ASSET_STATES)
-        + f" runtime-loaded={len(catalog) - len(derived)}"
+        + f" runtime-loaded={sum(record['approval']['runtime_loaded'] for record in catalog)}"
         f" state={aggregate['state']}"
         f" default-profile-state={aggregate['default_profile_state']}"
     )

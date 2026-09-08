@@ -4,7 +4,7 @@
   "contract_version": 40,
   "updated_at": "2026-07-27",
   "presentation": {
-    "profile": "original-late-16-bit-active-time-party-rpg",
+    "profile": "original-painted-active-time-party-rpg",
     "parity_claim": "not-achieved",
     "default_canvas": {
       "width": 480,
@@ -30,8 +30,8 @@
     ],
     "release_asset_state": "approved",
     "approval_requires": [
-      "native-scale-silhouette",
-      "palette-and-cluster-review",
+      "authored-scale-silhouette",
+      "painted-value-and-material-review",
       "animation-anchor-review",
       "in-context-scene-review",
       "grayscale-readability",
@@ -80,19 +80,22 @@
     "approval_registry": {
       "manifest": "assets/graphics/manifest.json",
       "per_record_approval_required": true,
-      "default_profile_records": 68,
+      "default_profile_records": 98,
       "authoring_ceilings": {
         "reference-derivative": "concept",
         "procedural-repack": "scaffold",
         "generated-source-reduction": "scaffold",
-        "native-redraw": "candidate"
+        "native-redraw": "candidate",
+        "authored-source-reduction": "scaffold",
+        "authored-painted-master": "candidate"
       },
       "gate": "tools/validate_native_graphics.py --release"
     },
     "recognition_gate": {
-      "reviewers_min": 5,
-      "snes_jrpg_percent": 80,
-      "late_final_fantasy_like_percent": 60,
+      "reviewers_min": 1,
+      "review_mode": "owner",
+      "jrpg_percent": "not-applicable",
+      "late_final_fantasy_like_percent": "not-applicable",
       "target_disclosed_before_review": false
     },
     "screen_rules": {

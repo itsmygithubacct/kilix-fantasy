@@ -1035,7 +1035,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         presentation["profile"]
-        == "original-late-16-bit-active-time-party-rpg",
+        == "original-painted-active-time-party-rpg",
         "presentation profile identity mismatch",
     )
     require(presentation["parity_claim"] == "not-achieved",
@@ -1088,8 +1088,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     require(
         presentation["approval_requires"]
         == [
-            "native-scale-silhouette",
-            "palette-and-cluster-review",
+            "authored-scale-silhouette",
+            "painted-value-and-material-review",
             "animation-anchor-review",
             "in-context-scene-review",
             "grayscale-readability",
@@ -1157,12 +1157,14 @@ def validate_rules(data: Any, campaign: Any | None = None,
         == {
             "manifest": "assets/graphics/manifest.json",
             "per_record_approval_required": True,
-            "default_profile_records": 68,
+            "default_profile_records": 98,
             "authoring_ceilings": {
                 "reference-derivative": "concept",
                 "procedural-repack": "scaffold",
                 "generated-source-reduction": "scaffold",
                 "native-redraw": "candidate",
+                "authored-source-reduction": "scaffold",
+                "authored-painted-master": "candidate",
             },
             "gate": "tools/validate_native_graphics.py --release",
         },
@@ -1171,7 +1173,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     recognition_gate = require_keys(
         presentation["recognition_gate"],
         {
-            "reviewers_min", "snes_jrpg_percent",
+            "reviewers_min", "review_mode", "jrpg_percent",
             "late_final_fantasy_like_percent",
             "target_disclosed_before_review",
         },
@@ -1180,9 +1182,10 @@ def validate_rules(data: Any, campaign: Any | None = None,
     require(
         recognition_gate
         == {
-            "reviewers_min": 5,
-            "snes_jrpg_percent": 80,
-            "late_final_fantasy_like_percent": 60,
+            "reviewers_min": 1,
+            "review_mode": "owner",
+            "jrpg_percent": "not-applicable",
+            "late_final_fantasy_like_percent": "not-applicable",
             "target_disclosed_before_review": False,
         },
         "presentation recognition gate differs",

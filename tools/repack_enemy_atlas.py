@@ -57,6 +57,19 @@ PALETTES = (
 )
 
 
+class LegacyEnemyDraw(ImageDraw.ImageDraw):
+    """Order the old scaffold's ten inverted rectangles explicitly.
+
+    Recent Pillow versions reject them. Ordering retains the original arm
+    and body shapes without dropping short or narrow silhouettes.
+    """
+
+    def rectangle(self, xy, fill=None, outline=None, width=1):
+        x0, y0, x1, y1 = xy
+        bounds = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+        super().rectangle(bounds, fill=fill, outline=outline, width=width)
+
+
 def load_approved_source() -> None:
     """Retain and validate the approved concept source in the art lineage."""
     encoded = SOURCE.read_bytes()
@@ -632,7 +645,7 @@ def build_atlas() -> tuple[Image.Image, tuple[str, ...], tuple[int, ...]]:
             cell = Image.new(
                 "RGBA", (CELL_WIDTH, CELL_HEIGHT), (0, 0, 0, 0)
             )
-            draw = ImageDraw.Draw(cell)
+            draw = LegacyEnemyDraw(cell)
             if identity < ENEMY_RECORD_COUNT:
                 draw_ordinary(
                     draw,

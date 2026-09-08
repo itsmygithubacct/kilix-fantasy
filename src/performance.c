@@ -406,6 +406,13 @@ bool game_performance_selftest(
         measured.total_ns > GAME_PERFORMANCE_TOTAL_BUDGET_NS)
         goto finished;
 
+    measured.graphics_bytes = game_graphics_peak_bytes(&graphics);
+    if (measured.graphics_bytes > GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES) {
+        (void)performance_fail(
+            error, error_size, "scene residency exceeded graphics budget");
+        goto finished;
+    }
+
 #define APPEND_PERFORMANCE_WORD(value) \
     performance_append_word( \
         report, sizeof report, &report_offset, (uint32_t)(value))

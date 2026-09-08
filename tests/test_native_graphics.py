@@ -55,10 +55,10 @@ class ApprovalLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(VALIDATOR.RELEASE_STATE, "approved")
 
-    def test_manifest_claims_no_candidate_or_approved_art(self) -> None:
+    def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 93)
-        self.assertEqual(histogram["candidate"], 0)
+        self.assertEqual(len(self.records), 98)
+        self.assertEqual(histogram["candidate"], 5)
         self.assertEqual(histogram["approved"], 0)
         self.assertEqual(histogram["scaffold"], 82)
         self.assertEqual(histogram["concept"], 11)
@@ -102,7 +102,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 82)
+        self.assertEqual(len(runtime), 87)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])
@@ -119,6 +119,26 @@ class ApprovalLifecycleTests(unittest.TestCase):
         record["approval"]["state"] = "candidate"
         with self.assertRaisesRegex(ValueError, "the ceiling is 'scaffold'"):
             VALIDATOR.validate_approval("example", record, True)
+
+    def test_painted_candidates_require_the_painted_asset_class(self) -> None:
+        record = scaffold_record()
+        record["approval"] = VALIDATOR.default_approval(
+            "candidate", "authored-painted-master", True)
+        with self.assertRaisesRegex(ValueError, "is not a painted asset"):
+            VALIDATOR.validate_approval("characters", record, True)
+        self.assertEqual(VALIDATOR.validate_approval("painted-effects", record, True),
+                         "candidate")
+        record["approval"]["state"] = "approved"
+        with self.assertRaisesRegex(ValueError, "without a fully typed review"):
+            VALIDATOR.validate_approval("painted-effects", record, True)
+
+    def test_painted_enemy_identity_order_is_binding(self) -> None:
+        record = deepcopy(next(record for record in self.records
+                               if record["id"] == "enemies-painted"))
+        record["row_labels"][0], record["row_labels"][1] = (
+            record["row_labels"][1], record["row_labels"][0])
+        with self.assertRaisesRegex(ValueError, "painted identity table"):
+            VALIDATOR.validate_painted_atlas(record)
 
     def test_generated_reduction_cannot_claim_candidate(self) -> None:
         record = scaffold_record()
@@ -240,7 +260,7 @@ class ReleaseGateTests(unittest.TestCase):
         result = self.run_validator("--release")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(
-            "RELEASE-BLOCKED native-graphics unapproved-default-profile=93",
+            "RELEASE-BLOCKED native-graphics unapproved-default-profile=98",
             result.stdout,
         )
 

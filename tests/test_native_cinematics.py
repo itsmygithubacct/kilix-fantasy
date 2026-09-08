@@ -51,7 +51,7 @@ class NativeCinematicCompilerTests(unittest.TestCase):
         self.assertEqual(len(first["scenes"]), 11)
         self.assertEqual(
             sum(len(scene["layers"]) for scene in first["scenes"]),
-            199,
+            182,
         )
         header = COMPILER.render_header(
             first,

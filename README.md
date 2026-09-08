@@ -9,6 +9,14 @@ the Last Atlas confrontation, three eligibility-based endings, a traversable
 postgame, and twelve optional character stories spanning the permanent roster.
 All primary content-scale targets and secondary scale goals are met.
 
+The completion candidate adds painted spell sequences and enemy poses, readable
+battle formations, bounded scene streaming, a painted Lumen shop, and the two
+roads in Crown Unbound. `make review` builds an image gallery at
+`build/review/index.html` with all twelve proving scenes and accessibility
+variants. See [PRESENTATION.md](PRESENTATION.md) for the current art and review
+status. The primary campaign is playable; final presentation and production
+qualification remain open.
+
 ## Implemented campaign and RPG systems
 
 - Seventeen authored overworld, town, dungeon, and major interior zones plus

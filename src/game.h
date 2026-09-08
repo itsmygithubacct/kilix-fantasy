@@ -71,7 +71,7 @@
 #define GAME_MUSIC_TRACK_COUNT 8u
 #define GAME_AUDIO_BANK_COUNT \
     (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
-#define GAME_GRAPHICS_ATLAS_COUNT 10
+#define GAME_GRAPHICS_ATLAS_COUNT 12
 #define GAME_GRAPHICS_CORE_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_REGION_BACKDROP_START 4
 #define GAME_GRAPHICS_REGION_BACKDROP_COUNT 32
@@ -316,13 +316,13 @@
  */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x30802bf2)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x34c359d1)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x39e38568)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x140000bf)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x14058748)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x0e91b943)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x076c3656)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x6c658dc0)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xd25d7a62)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -334,7 +334,7 @@
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x70f9a026)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x63e3931e)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -379,7 +379,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x15df350c)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x9c5bad1a)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -597,7 +597,9 @@ typedef enum game_graphics_atlas {
     GAME_ATLAS_VEHICLES = 6,
     GAME_ATLAS_PARTY_BATTLE = 7,
     GAME_ATLAS_PAINTED_CHARACTERS = 8,
-    GAME_ATLAS_PAINTED_BATTLE = 9
+    GAME_ATLAS_PAINTED_BATTLE = 9,
+    GAME_ATLAS_PAINTED_ENEMIES = 10,
+    GAME_ATLAS_PAINTED_EFFECTS = 11
 } game_graphics_atlas;
 
 typedef enum fantasy_job {
@@ -2234,6 +2236,14 @@ typedef struct game_audio {
     float transient_seconds;
 } game_audio;
 
+typedef struct game_painted_cache game_painted_cache;
+
+typedef struct game_graphics_enemy_pose {
+    ki_td_rgba8 image;
+    int anchor_x;
+    int anchor_y;
+} game_graphics_enemy_pose;
+
 typedef struct game_graphics {
     kilix_asset_cache cache;
     kilix_asset_manifest manifest;
@@ -2241,16 +2251,12 @@ typedef struct game_graphics {
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
     const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
     kilix_asset_image fallback_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
-    /* FF_AUTHENTIC_PRESENTATION.md: optional painted plates ("painted.<id>"
-     * bitmap records) drawn per framebuffer pixel; NULL falls back to the
-     * classic 256x152 plate. */
-    const kilix_asset_image *painted_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
-    /* Painted field plates ("painted.field.z<zone>.w<world>") repaint a
-     * zone variant's full 20x12 board; NULL falls back to the tile passes.
-     * Capacity mirrors FANTASY_ZONE_COUNT (static-asserted in graphics.c)
-     * so every major zone and minor interior can carry a plate. */
-    const kilix_asset_image
-        *painted_fields[97 * FANTASY_WORLD_STATE_COUNT];
+    game_graphics_enemy_pose enemies[GAME_ENEMY_VISUAL_IDENTITY_COUNT][GAME_ENEMY_POSE_COUNT];
+    /* Scene residency is owned separately from the immutable atlas tables.
+     * At most one field and one battle plate are decoded, regardless of the
+     * number of authored world variants. Rendering may populate this cache
+     * without changing campaign state or invalidating any atlas pointer. */
+    game_painted_cache *painted;
     bool cache_ready;
 } game_graphics;
 
@@ -2319,6 +2325,7 @@ const char *game_element_name(fantasy_element element);
 int game_enemy_level(int kind);
 fantasy_element game_spell_element(int spell);
 fantasy_target_mode game_spell_target_mode(int spell);
+fantasy_target_mode game_battle_target_mode(const game_state *game);
 int game_spell_animation(int spell);
 int game_spell_audio(int spell);
 int game_spell_ai_value(int spell);
@@ -2698,6 +2705,7 @@ bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
 size_t game_graphics_runtime_bytes(const game_graphics *graphics);
+size_t game_graphics_peak_bytes(const game_graphics *graphics);
 
 bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
                  const game_graphics *graphics);

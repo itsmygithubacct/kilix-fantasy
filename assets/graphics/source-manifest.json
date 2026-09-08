@@ -565,7 +565,9 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/38-crowned-wyrm.png",
    "sha256": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/38-crowned-wyrm.png"
+    "assets/graphics/source/generated-backdrops/native/38-crowned-wyrm.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-01.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-01.ppm"
    ]
   },
   {
@@ -939,7 +941,8 @@
    "path": "assets/graphics/source/enemies-cast-source.png",
    "sha256": "3ce3d23db8794d9985212b0f13072727c0dbaea58befc4651385605da0d58fbe",
    "used_by": [
-    "assets/graphics/atlases/enemies.png"
+    "assets/graphics/atlases/enemies.png",
+    "assets/graphics/atlases/enemies-painted.png"
    ],
    "lineage": {
     "origin_project": "kilix-land",
@@ -1253,6 +1256,47 @@
     "assets/graphics/bitmaps/painted-fields/field-z05-w0.png",
     "assets/graphics/bitmaps/painted-fields/field-z05-w0.ppm"
    ]
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z27-w0-master.png",
+   "sha256": "ac06ee8d073e196145f46adefe655edaea2a5fbc61ef882873e4e59b0aabba08",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z27-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z27-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z27-w0-prompt.txt",
+    "prompt_sha256": "252ce3699639fcdb7a897556c58e794556fbfb35e36b13e42b7c1d14d60b6171"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/spells-master.png",
+   "sha256": "b850072aa080b26d09532b50f32319e59111a666ed03b4c01d75d2bbadf00ac9",
+   "used_by": [
+    "assets/graphics/atlases/painted-effects.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/spells-prompt.txt",
+    "prompt_sha256": "ba0daef280a0e0952d21722d90f88a7d07b0c3c0ac5b0cb91e865ba523ba1729"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/crown-crater-master.png",
+   "sha256": "e3efa75c029a0bc2901c68523a7ffaadfd9eaf24fefe521e56d77fdb6c90601e",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-backdrops/crown-crater.png",
+    "assets/graphics/bitmaps/painted-backdrops/crown-crater.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/crown-crater-prompt.txt",
+    "prompt_sha256": "8f5062856984b12e2c4d4b95c93b9af4c5f4009e53f3ab563f6bfee2260cb700"
+   }
   }
  ]
 }

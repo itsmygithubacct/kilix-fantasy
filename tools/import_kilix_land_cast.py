@@ -2081,13 +2081,16 @@ PAINTED_ATLASES = (
 )
 
 
-def build_painted_atlases() -> list[tuple[PaintedAtlas, Image.Image, bytes,
+def build_painted_atlases(selected: list[str] | None = None
+                          ) -> list[tuple[PaintedAtlas, Image.Image, bytes,
                                           list[str]]]:
     """Every painted atlas, deterministically, without writing anything."""
     import repack_enemy_atlas
 
     outputs = []
     for spec in PAINTED_ATLASES:
+        if selected and spec.atlas_id not in selected:
+            continue
         atlas, report = spec.build()
         expected = (
             spec.cell_width * len(spec.column_labels),
@@ -2131,7 +2134,6 @@ def painted_manifest_record(spec: PaintedAtlas, digest: str) -> dict:
             # Section 6 withdraws the per-asset colour ceiling for painted
             # records and section 5.5 withdraws binary alpha, so the record
             # declares both as inapplicable rather than inventing a number.
-            "palette_colors": None,
             "binary_alpha": False,
         },
         "prompt_brief": spec.brief,
@@ -2328,7 +2330,7 @@ def update_source_manifest(sources: dict) -> list[str]:
             sources["assets"].append(record)
         record["sha256"] = sheet.sha256()
         for target in targets:
-            if target not in record["used_by"]:
+            if (ROOT / target).is_file() and target not in record["used_by"]:
                 record["used_by"].append(target)
         record["lineage"] = source_lineage(sheet)
         touched.append(path)
@@ -2388,7 +2390,6 @@ def update_manifests(atlases: dict[str, tuple[str | None, str]]) -> list[str]:
         manifest["atlases"] + manifest["bitmaps"]
     )
     update_source_manifest(sources)
-    sources["assets"].sort(key=lambda record: record["path"])
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -2412,6 +2413,8 @@ def update_painted_manifest(digests: dict[str, str]) -> list[str]:
     }
     written = []
     for spec in PAINTED_ATLASES:
+        if spec.atlas_id not in digests:
+            continue
         record = painted_manifest_record(spec, digests[spec.atlas_id])
         if spec.atlas_id in index:
             manifest["atlases"][index[spec.atlas_id]] = record
@@ -2422,7 +2425,6 @@ def update_painted_manifest(digests: dict[str, str]) -> list[str]:
         manifest["atlases"] + manifest["bitmaps"]
     )
     update_source_manifest(sources)
-    sources["assets"].sort(key=lambda record: record["path"])
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -2434,10 +2436,10 @@ def update_painted_manifest(digests: dict[str, str]) -> list[str]:
     return written
 
 
-def write_painted() -> int:
+def write_painted(selected: list[str] | None = None) -> int:
     """Rebuild every painted atlas and record it in the manifests."""
     digests: dict[str, str] = {}
-    for spec, atlas, encoded, _report in build_painted_atlases():
+    for spec, atlas, encoded, _report in build_painted_atlases(selected):
         spec.output.write_bytes(encoded)
         digests[spec.atlas_id] = hashlib.sha256(encoded).hexdigest()
         print(
@@ -2463,10 +2465,11 @@ def write_painted() -> int:
     return 0
 
 
-def check_painted() -> int:
+def check_painted(selected: list[str] | None = None) -> int:
     """Fail unless the shipped painted atlases match a fresh derivation."""
     failures = []
-    for spec, _atlas, encoded, _report in build_painted_atlases():
+    outputs = build_painted_atlases(selected)
+    for spec, _atlas, encoded, _report in outputs:
         if not spec.output.is_file():
             failures.append(f"missing {spec.output.relative_to(ROOT)}")
             continue
@@ -2478,7 +2481,7 @@ def check_painted() -> int:
         print("FAIL painted-cast " + " ".join(failures))
         return 1
     print(
-        f"PASS painted-cast atlases={len(PAINTED_ATLASES)} "
+        f"PASS painted-cast atlases={len(outputs)} "
         f"identities={len(PAINTED_ROW_LABELS)} "
         f"actor-cell={PAINTED_CELL_WIDTH}x{PAINTED_CELL_HEIGHT} "
         f"enemy-identities={len(PAINTED_ENEMY_IDENTITIES)} deterministic=yes"
@@ -2515,11 +2518,18 @@ def build_painted_preview(destination: pathlib.Path, scale: int) -> dict:
 
 
 def verify_origin() -> list[str]:
-    """Cross-check the vendored copies against the Kilix Land originals."""
+    """Verify pinned in-tree masters; report later changes in a sibling repo."""
+    sources = json.loads((ROOT / "assets/graphics/source-manifest.json")
+                         .read_text(encoding="utf-8"))
+    pinned = {record["path"]: record["sha256"]
+              for record in sources["assets"]}
     notes = []
     for sheet in AUTHORED_SHEETS:
         if not sheet.vendored.is_file():
             sys.exit(f"missing vendored cast source: {sheet.vendored}")
+        path = sheet.vendored.relative_to(ROOT).as_posix()
+        if pinned.get(path) != sheet.sha256():
+            sys.exit(f"vendored cast source differs from its pinned checksum: {path}")
         if not sheet.origin_file.is_file():
             notes.append(f"origin-absent {sheet.origin_path}")
             continue
@@ -2527,10 +2537,8 @@ def verify_origin() -> list[str]:
             sheet.origin_file.read_bytes()
         ).hexdigest()
         if sheet.byte_identical and digest != sheet.sha256():
-            sys.exit(
-                f"vendored {sheet.vendored.name} no longer matches the "
-                f"authored {sheet.origin_path}"
-            )
+            notes.append(f"origin-changed pinned-copy-verified {sheet.origin_path}")
+            continue
         notes.append(
             f"origin-verified {sheet.origin_path}"
             if sheet.byte_identical else
@@ -2648,17 +2656,20 @@ def main() -> int:
     parser.add_argument("--check-painted", action="store_true",
                         help="verify the shipped painted atlases are a fresh "
                              "deterministic derivation of the masters")
+    parser.add_argument("--painted-atlas", action="append",
+                        choices=[spec.atlas_id for spec in PAINTED_ATLASES],
+                        help="limit painted write/check to this atlas; repeatable")
     args = parser.parse_args()
 
     notes = verify_origin()
 
     if args.check_painted:
         print(" ".join(notes))
-        return check_painted()
+        return check_painted(args.painted_atlas)
 
     if args.write_painted:
         print(" ".join(notes))
-        return write_painted()
+        return write_painted(args.painted_atlas)
 
     if args.preview_painted:
         report = build_painted_preview(args.preview_painted, args.scale)

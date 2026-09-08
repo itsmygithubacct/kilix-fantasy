@@ -9,6 +9,15 @@
 #define GRAPHICS_MANIFEST_LIMIT (1024u * 1024u)
 #define GRAPHICS_CACHE_BYTES (128u * 1024u * 1024u)
 
+struct game_painted_cache {
+    char source_root[GRAPHICS_PATH_BYTES];
+    kilix_asset_image field;
+    kilix_asset_image backdrop;
+    int field_key;
+    int backdrop_key;
+    size_t peak_bytes;
+};
+
 typedef struct atlas_expectation {
     const char *id;
     uint32_t columns;
@@ -44,8 +53,20 @@ static const atlas_expectation ATLAS_EXPECTATIONS[
     /* Painted rows land one identity at a time, so the row count is the
      * manifest's to declare: zero here means "any positive prefix". */
     {"painted-characters", GAME_FIELD_POSE_COLUMN_COUNT, 0u},
-    {"painted-battle", GAME_BATTLE_POSE_COLUMN_COUNT, 0u}
+    {"painted-battle", GAME_BATTLE_POSE_COLUMN_COUNT, 0u},
+    {"enemies-painted", GAME_ENEMY_POSE_COUNT, 12u},
+    {"painted-effects", 6u, 8u}
 };
+
+/* Mirrors native_enemy_catalog.PAINTED_IDENTITIES. Each row contains the
+ * authored idle, attack and defeated poses of this combat visual identity. */
+static const int PAINTED_ENEMY_IDENTITIES[] = {
+    6, 7, 8, 35, 36, 37, 38, 39, 46, 47, 48, 101
+};
+
+static bool read_enemy_cell(
+    const game_graphics *graphics, int pose, int identity,
+    ki_td_rgba8 *image, int *anchor_x, int *anchor_y);
 
 static bool resolve_png(const kilix_asset_locator *locator,
                         kilix_asset_cache *cache,
@@ -157,13 +178,20 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
     limits.max_image_bytes = 64u * 1024u * 1024u;
     limits.max_dimension = 4096u;
 
-    /* Slot headroom for one optional painted plate per backdrop record. */
     if (!kilix_asset_cache_init(&graphics->cache,
-                                (size_t)(GAME_GRAPHICS_RESOURCE_COUNT +
-                                         GAME_GRAPHICS_BACKDROP_COUNT),
+                                (size_t)GAME_GRAPHICS_RESOURCE_COUNT,
                                 GRAPHICS_CACHE_BYTES))
         return false;
     graphics->cache_ready = true;
+    graphics->painted = calloc(1u, sizeof *graphics->painted);
+    if (!graphics->painted) return false;
+    if (strlen(locator.source_root) >= sizeof graphics->painted->source_root)
+        return false;
+    (void)snprintf(graphics->painted->source_root,
+                   sizeof graphics->painted->source_root,
+                   "%s", locator.source_root);
+    graphics->painted->field_key = -1;
+    graphics->painted->backdrop_key = -1;
     if (kilix_asset_resolve(&locator, "assets/graphics/manifest.json",
                             manifest_path, sizeof manifest_path) !=
             KILIX_ASSET_OK ||
@@ -173,6 +201,26 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
         !graphics->manifest.game ||
         strcmp(graphics->manifest.game, "kilix-fantasy") != 0)
         return false;
+    /* Resolve the root once. Later scene loads must use the same package as
+     * its manifest, even if an environment override changes in the process. */
+    {
+        const char *suffix = "assets/graphics/manifest.json";
+        size_t length = strlen(manifest_path);
+        size_t suffix_length = strlen(suffix);
+        if (length < suffix_length ||
+            strcmp(manifest_path + length - suffix_length, suffix) != 0)
+            return false;
+        length -= suffix_length;
+        if (length == 0u) {
+            (void)snprintf(graphics->painted->source_root,
+                           sizeof graphics->painted->source_root, ".");
+        } else {
+            (void)memcpy(graphics->painted->source_root, manifest_path, length);
+            graphics->painted->source_root[length] = '\0';
+        }
+        locator.environment_variable = NULL;
+        locator.source_root = graphics->painted->source_root;
+    }
 
     for (index = 0; index < GAME_GRAPHICS_ATLAS_COUNT; ++index) {
         const atlas_expectation *expected = &ATLAS_EXPECTATIONS[index];
@@ -210,45 +258,21 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
                 &locator, record->path, record->width, record->height,
                 &graphics->fallback_backdrops[index]))
             image = &graphics->fallback_backdrops[index];
-        if (record) {
-            char painted_id[112];
-            const kilix_asset_manifest_bitmap *painted;
-            const kilix_asset_image *plate = NULL;
-            (void)snprintf(painted_id, sizeof painted_id, "painted.%s",
-                           identifier);
-            painted = kilix_asset_manifest_find_bitmap(&graphics->manifest,
-                                                       painted_id);
-            if (painted && painted->width > 0u && painted->height > 0u &&
-                resolve_png(&locator, &graphics->cache, &limits,
-                            painted->path, &plate) &&
-                plate->width == painted->width &&
-                plate->height == painted->height)
-                graphics->painted_backdrops[index] = plate;
-        }
         if (!record || record->width != GAME_BACKDROP_SOURCE_WIDTH ||
             record->height != GAME_BACKDROP_SOURCE_HEIGHT || !image ||
             image->width != record->width || image->height != record->height)
             continue;
         graphics->backdrops[index] = image;
     }
-    for (index = 0;
-         index < (int)(sizeof graphics->painted_fields /
-                       sizeof graphics->painted_fields[0]);
-         ++index) {
-        char field_id[48];
-        const kilix_asset_manifest_bitmap *record;
-        const kilix_asset_image *plate = NULL;
-        (void)snprintf(field_id, sizeof field_id, "painted.field.z%02d.w%d",
-                       index / FANTASY_WORLD_STATE_COUNT,
-                       index % FANTASY_WORLD_STATE_COUNT);
-        record = kilix_asset_manifest_find_bitmap(&graphics->manifest,
-                                                  field_id);
-        if (record && record->width > 0u && record->height > 0u &&
-            resolve_png(&locator, &graphics->cache, &limits, record->path,
-                        &plate) &&
-            plate->width == record->width &&
-            plate->height == record->height)
-            graphics->painted_fields[index] = plate;
+    /* Atlases remain resident. Measure each silhouette once instead of
+     * rescanning three poses for every clamp and action on every frame. */
+    for (index = 0; index < GAME_ENEMY_VISUAL_IDENTITY_COUNT; ++index) {
+        int pose;
+        for (pose = 0; pose < GAME_ENEMY_POSE_COUNT; ++pose) {
+            game_graphics_enemy_pose *sprite = &graphics->enemies[index][pose];
+            (void)read_enemy_cell(graphics, pose, index, &sprite->image,
+                                  &sprite->anchor_x, &sprite->anchor_y);
+        }
     }
     for (index = 0; index < GAME_GRAPHICS_ATLAS_COUNT; ++index)
         if (!kilix_asset_image_is_valid(graphics->atlas_images[index]))
@@ -256,6 +280,7 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
         if (!kilix_asset_image_is_valid(graphics->backdrops[index]))
             return false;
+    graphics->painted->peak_bytes = game_graphics_runtime_bytes(graphics);
     return true;
 }
 
@@ -263,6 +288,11 @@ void game_graphics_shutdown(game_graphics *graphics)
 {
     int index;
     if (!graphics) return;
+    if (graphics->painted) {
+        kilix_asset_image_clear(&graphics->painted->field);
+        kilix_asset_image_clear(&graphics->painted->backdrop);
+        free(graphics->painted);
+    }
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
         kilix_asset_image_clear(&graphics->fallback_backdrops[index]);
     kilix_asset_manifest_clear(&graphics->manifest);
@@ -292,7 +322,58 @@ size_t game_graphics_runtime_bytes(const game_graphics *graphics)
     bytes = graphics->cache.byte_count;
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
         bytes += graphics->fallback_backdrops[index].byte_count;
+    if (graphics->painted)
+        bytes += graphics->painted->field.byte_count +
+                 graphics->painted->backdrop.byte_count;
     return bytes;
+}
+
+size_t game_graphics_peak_bytes(const game_graphics *graphics)
+{
+    size_t current = game_graphics_runtime_bytes(graphics);
+    return graphics && graphics->painted &&
+           graphics->painted->peak_bytes > current ?
+           graphics->painted->peak_bytes : current;
+}
+
+static const kilix_asset_image *painted_scene_image(
+    const game_graphics *graphics, const char *identifier,
+    kilix_asset_image *slot, int *previous_key, int key)
+{
+    const kilix_asset_manifest_bitmap *record;
+    kilix_asset_locator locator;
+    kilix_asset_limits limits;
+    char path[GRAPHICS_PATH_BYTES];
+    size_t resident;
+    if (*previous_key == key)
+        return kilix_asset_image_is_valid(slot) ? slot : NULL;
+    /* A missing or rejected scene is remembered, so a failure cannot turn
+     * into repeated disk access on every frame. The next scene retries. */
+    *previous_key = key;
+    kilix_asset_image_clear(slot);
+    record = kilix_asset_manifest_find_bitmap(&graphics->manifest, identifier);
+    if (!record || record->width == 0u || record->height == 0u) return NULL;
+    resident = game_graphics_runtime_bytes(graphics);
+    if (resident >= GRAPHICS_CACHE_BYTES) return NULL;
+    kilix_asset_locator_init(&locator);
+    locator.source_root = graphics->painted->source_root;
+    kilix_asset_limits_init(&limits);
+    limits.max_file_bytes = 32u * 1024u * 1024u;
+    limits.max_image_bytes = GRAPHICS_CACHE_BYTES - resident;
+    if (limits.max_image_bytes > 64u * 1024u * 1024u)
+        limits.max_image_bytes = 64u * 1024u * 1024u;
+    limits.max_dimension = 4096u;
+    if (kilix_asset_resolve(&locator, record->path, path, sizeof path) !=
+            KILIX_ASSET_OK ||
+        kilix_asset_image_load_png(slot, path, &limits) != KILIX_ASSET_OK ||
+        slot->width != record->width || slot->height != record->height) {
+        kilix_asset_image_clear(slot);
+        return NULL;
+    }
+    resident = game_graphics_runtime_bytes(graphics);
+    if (resident > graphics->painted->peak_bytes)
+        graphics->painted->peak_bytes = resident;
+    return slot;
 }
 
 bool game_graphics_cell(const game_graphics *graphics,
@@ -302,7 +383,7 @@ bool game_graphics_cell(const game_graphics *graphics,
     kilix_asset_region region;
     if (image) *image = (ki_td_rgba8){0};
     if (!graphics || !image || atlas < GAME_ATLAS_CHARACTERS ||
-        atlas > GAME_ATLAS_PAINTED_BATTLE || column < 0 || row < 0)
+        atlas >= GAME_GRAPHICS_ATLAS_COUNT || column < 0 || row < 0)
         return false;
     region = kilix_asset_atlas_cell(&graphics->atlases[atlas],
                                     (uint32_t)column, (uint32_t)row);
@@ -316,7 +397,7 @@ bool game_graphics_cell(const game_graphics *graphics,
     return ki_td_rgba8_is_valid(image);
 }
 
-bool game_graphics_enemy_cell(
+static bool read_enemy_cell(
     const game_graphics *graphics, int pose, int identity,
     ki_td_rgba8 *image, int *anchor_x, int *anchor_y)
 {
@@ -328,6 +409,8 @@ bool game_graphics_enemy_cell(
     int top;
     int bottom = -1;
     int y;
+    size_t painted_row;
+    bool painted = false;
     if (image) *image = (ki_td_rgba8){0};
     if (anchor_x) *anchor_x = 0;
     if (anchor_y) *anchor_y = 0;
@@ -339,10 +422,18 @@ bool game_graphics_enemy_cell(
         (identity % GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW) *
         GAME_ENEMY_POSE_COUNT + pose;
     row = identity / GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW;
-    if (
-        !game_graphics_cell(
-            graphics, GAME_ATLAS_ENEMIES, column, row, &cell)
-    )
+    for (painted_row = 0u; painted_row < sizeof PAINTED_ENEMY_IDENTITIES /
+                                       sizeof PAINTED_ENEMY_IDENTITIES[0];
+         ++painted_row) {
+        if (PAINTED_ENEMY_IDENTITIES[painted_row] == identity) {
+            painted = game_graphics_cell(
+                graphics, GAME_ATLAS_PAINTED_ENEMIES,
+                pose, (int)painted_row, &cell);
+            break;
+        }
+    }
+    if (!painted && !game_graphics_cell(
+            graphics, GAME_ATLAS_ENEMIES, column, row, &cell))
         return false;
     left = cell.width;
     top = cell.height;
@@ -372,6 +463,25 @@ bool game_graphics_enemy_cell(
     return ki_td_rgba8_is_valid(image);
 }
 
+bool game_graphics_enemy_cell(
+    const game_graphics *graphics, int pose, int identity,
+    ki_td_rgba8 *image, int *anchor_x, int *anchor_y)
+{
+    const game_graphics_enemy_pose *sprite;
+    if (image) *image = (ki_td_rgba8){0};
+    if (anchor_x) *anchor_x = 0;
+    if (anchor_y) *anchor_y = 0;
+    if (!graphics || !image || !anchor_x || !anchor_y ||
+        pose < 0 || pose >= GAME_ENEMY_POSE_COUNT ||
+        identity < 0 || identity >= GAME_ENEMY_VISUAL_IDENTITY_COUNT)
+        return false;
+    sprite = &graphics->enemies[identity][pose];
+    *image = sprite->image;
+    *anchor_x = sprite->anchor_x;
+    *anchor_y = sprite->anchor_y;
+    return ki_td_rgba8_is_valid(image);
+}
+
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
                             ki_td_rgba8 *image)
 {
@@ -395,11 +505,17 @@ bool game_graphics_painted_backdrop(const game_graphics *graphics, int index,
                                     ki_td_rgba8 *image)
 {
     const kilix_asset_image *asset;
+    char base_id[96];
+    char identifier[112];
     if (image) *image = (ki_td_rgba8){0};
-    if (!graphics || !image || index < 0 ||
+    if (!graphics || !graphics->painted || !image || index < 0 ||
         index >= GAME_GRAPHICS_BACKDROP_COUNT)
         return false;
-    asset = graphics->painted_backdrops[index];
+    if (!game_backdrop_asset_id(index, base_id, sizeof base_id)) return false;
+    (void)snprintf(identifier, sizeof identifier, "painted.%s", base_id);
+    asset = painted_scene_image(
+        graphics, identifier, &graphics->painted->backdrop,
+        &graphics->painted->backdrop_key, index);
     if (!kilix_asset_image_is_valid(asset)) return false;
     *image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
                               (int)asset->height);
@@ -411,15 +527,16 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
                                  int world, ki_td_rgba8 *image)
 {
     const kilix_asset_image *asset;
+    char identifier[48];
     if (image) *image = (ki_td_rgba8){0};
-    if (!graphics || !image || zone < 0 ||
-        world < 0 || world >= FANTASY_WORLD_STATE_COUNT ||
-        (size_t)(zone * FANTASY_WORLD_STATE_COUNT + world) >=
-            sizeof graphics->painted_fields /
-            sizeof graphics->painted_fields[0])
+    if (!graphics || !graphics->painted || !image || zone < 0 || zone >= 97 ||
+        world < 0 || world >= FANTASY_WORLD_STATE_COUNT)
         return false;
-    asset = graphics->painted_fields[zone * FANTASY_WORLD_STATE_COUNT +
-                                     world];
+    (void)snprintf(identifier, sizeof identifier,
+                   "painted.field.z%02d.w%d", zone, world);
+    asset = painted_scene_image(
+        graphics, identifier, &graphics->painted->field,
+        &graphics->painted->field_key, zone * FANTASY_WORLD_STATE_COUNT + world);
     if (!kilix_asset_image_is_valid(asset)) return false;
     *image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
                               (int)asset->height);
@@ -439,6 +556,91 @@ static bool image_has_visible_pixel(const ki_td_rgba8 *image)
             if (pixels[(size_t)x * 4u + 3u] >= UINT8_C(8)) return true;
     }
     return false;
+}
+
+static uint32_t image_pixel_hash(const ki_td_rgba8 *image)
+{
+    uint32_t hash = UINT32_C(2166136261);
+    int y;
+    for (y = 0; y < image->height; ++y) {
+        size_t x;
+        for (x = 0u; x < (size_t)image->width * 4u; ++x) {
+            hash ^= image->pixels[(size_t)y * image->stride + x];
+            hash *= UINT32_C(16777619);
+        }
+    }
+    return hash;
+}
+
+/* Visit the complete authored scene registry, evict both scene slots and
+ * return to the first field. This catches eager residency, stale views,
+ * failed reloads and missing-asset handling independently of render CRCs. */
+static bool painted_cache_selftest(game_graphics *graphics)
+{
+    size_t base = game_graphics_runtime_bytes(graphics);
+    size_t largest_field = 0u;
+    size_t largest_backdrop = 0u;
+    size_t index;
+    ki_td_rgba8 image;
+    uint32_t first_hash;
+    if (!game_graphics_painted_field(graphics, 0, 0, &image)) return false;
+    first_hash = image_pixel_hash(&image);
+    largest_field = image.stride * (size_t)image.height;
+    for (index = 0u; index < graphics->manifest.bitmap_count; ++index) {
+        const kilix_asset_manifest_bitmap *record =
+            &graphics->manifest.bitmaps[index];
+        int zone;
+        int world;
+        bool found = false;
+        bool field = false;
+        if (sscanf(record->id, "painted.field.z%d.w%d", &zone, &world) == 2) {
+            field = true;
+            found = game_graphics_painted_field(graphics, zone, world, &image);
+        } else if (strncmp(record->id, "painted.", 8u) == 0) {
+            int backdrop;
+            for (backdrop = 0; backdrop < GAME_GRAPHICS_BACKDROP_COUNT;
+                 ++backdrop) {
+                char identifier[96];
+                if (game_backdrop_asset_id(backdrop, identifier,
+                                            sizeof identifier) &&
+                    strcmp(identifier, record->id + 8) == 0) {
+                    found = game_graphics_painted_backdrop(
+                        graphics, backdrop, &image);
+                    break;
+                }
+            }
+        } else {
+            continue;
+        }
+        if (!found || image.width != (int)record->width ||
+            image.height != (int)record->height ||
+            !image_has_visible_pixel(&image)) return false;
+        if (field && image.stride * (size_t)image.height > largest_field)
+            largest_field = image.stride * (size_t)image.height;
+        if (!field && image.stride * (size_t)image.height > largest_backdrop)
+            largest_backdrop = image.stride * (size_t)image.height;
+        if (game_graphics_runtime_bytes(graphics) >
+            base + largest_field + largest_backdrop) return false;
+    }
+    if (game_graphics_painted_field(graphics, -1, 0, &image) ||
+        game_graphics_painted_field(graphics, 0, FANTASY_WORLD_STATE_COUNT,
+                                     &image) ||
+        game_graphics_painted_backdrop(graphics, GAME_GRAPHICS_BACKDROP_COUNT,
+                                        &image)) return false;
+    /* An absent semantic ID must clear the previous scene and stay absent
+     * on repeated lookup, without affecting the other scene slot. */
+    if (painted_scene_image(graphics, "painted.missing-selftest",
+                            &graphics->painted->field,
+                            &graphics->painted->field_key, -2) ||
+        painted_scene_image(graphics, "painted.missing-selftest",
+                            &graphics->painted->field,
+                            &graphics->painted->field_key, -2) ||
+        graphics->painted->field.byte_count != 0u) return false;
+    if (!game_graphics_painted_field(graphics, 0, 0, &image) ||
+        image_pixel_hash(&image) != first_hash) return false;
+    return game_graphics_peak_bytes(graphics) <= GRAPHICS_CACHE_BYTES &&
+           game_graphics_peak_bytes(graphics) <=
+               base + largest_field + largest_backdrop;
 }
 
 bool game_graphics_selftest(size_t *loaded_resources)
@@ -477,7 +679,7 @@ bool game_graphics_selftest(size_t *loaded_resources)
                     &graphics, pose, index, &image,
                     &anchor_x, &anchor_y) ||
                 !image_has_visible_pixel(&image) ||
-                anchor_x < 0 || anchor_x >= GAME_ENEMY_CELL_WIDTH ||
+                anchor_x < 0 || anchor_x >= 204 ||
                 anchor_y < 0 || anchor_y >= GAME_ENEMY_CELL_HEIGHT) {
                 game_graphics_shutdown(&graphics);
                 return false;
@@ -493,6 +695,7 @@ bool game_graphics_selftest(size_t *loaded_resources)
             return false;
         }
     }
+    complete = painted_cache_selftest(&graphics);
     game_graphics_shutdown(&graphics);
-    return true;
+    return complete;
 }

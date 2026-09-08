@@ -14,7 +14,9 @@ EXPECTED_ACTION_CRC = "4cd07379"
 # CAST-1: the prompt walk renders the formation and battle screens,
 # so the authored Kilix Land party rows move this hash.
 # BOUNDARY-1: the field pair now renders a compact target-anchored tag.
-EXPECTED_PROMPT_CRC = "70f9a026"
+# Painted battle placement and field camera bounds change the scene pixels;
+# the semantic action walk retains its independent checksum above.
+EXPECTED_PROMPT_CRC = "63e3931e"
 
 
 class InputTests(unittest.TestCase):
