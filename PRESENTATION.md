@@ -14,11 +14,23 @@ scripted gameplay and Crown Unbound at normal speed with the game's audio.
 It does not alter
 the golden ledger or record human approval.
 
+`make review-campaign` creates a separate `build/campaign-review/index.html`
+with 141 scenes and 705 captures: 21 painted field variants, all 60 battle
+stages, 44 story pages and sixteen party-group views. It includes search,
+an enlarged image viewer and accessibility variants, and links to the original
+scene/video review when both galleries are present. Story and enemy
+placeholders remain visible in these captures.
+
 The candidate integrates twelve painted enemy visual identities with three
 poses each, eight elemental effect families with six authored frames each,
 the Mallow & Steel shop, the Crowned Wyrm's original master backdrop, and a
 new Crown Unbound plate with two physical roads. Crown Unbound stages all four
 party members and Cairn, with the original event and save semantics.
+All sixteen battle identities now have twelve distinct painted poses.
+Original masters, generation prompts and deterministic row derivations are
+retained; the first four battle rows keep their preceding pixels. The remaining
+battle stages now use their existing full-resolution masters, and twelve
+previously unused field masters are bound to their matching map variants.
 
 Painted scenes stream through one field slot and one battle/story slot.
 Enemy silhouettes are measured at load time. The graphics audit visits and
@@ -28,9 +40,9 @@ party rows, ordinary/boss encounters and display sizes, verifies actor bounds,
 and checks that rendering leaves game state unchanged. Map-edge checks cover
 both canvases, including scripted camera offsets.
 
-The normal, strict Clang and ASan/UBSan suites each pass all 229 Python tests
-and the headless gameplay/rendering checks. Shared-library tests and the source
-publication audit also pass. Peak graphics residency is 59,374,496 bytes.
+The normal, strict Clang and ASan/UBSan suites each pass all 234 Python tests
+and the headless gameplay/rendering checks. Shared-link and source provenance
+audits also pass. Peak graphics residency is 64,346,112 bytes.
 
 The release policy uses owner review (`reviewers_min = 1`), as the painted
 contract specifies. Blind recognition percentages are not applicable to that

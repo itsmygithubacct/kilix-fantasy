@@ -1,0 +1,3 @@
+Create an original production-ready 16:9 battle background for Kilix Fantasy, a late-16-bit fantasy JRPG. Use a wide side-view combat stage, a readable empty foreground floor across the lower third, layered depth, crisp clustered pixel-art detail, a deliberate limited-feeling palette, and environmental storytelling. Do not include characters, creatures, interface elements, text, logos, watermarks, or a decorative frame. Do not imitate a named franchise or artist.
+
+Scene: The empty final Reedmaze Weir arena at Bracken Ferry: massive timber-and-stone sluice gates flank a rain-slick service platform where three spillways converge beneath a suspended lock wheel, with reed galleries, warning chimes, abstract flood gauges, and a missing road almost submerged beyond.

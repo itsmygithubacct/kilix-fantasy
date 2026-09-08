@@ -1,0 +1,25 @@
+Use case: original production environment art for Kilix Fantasy, an original terminal JRPG.
+
+Asset type: painted field map plate, repainting an exact authored layout.
+
+Input: the file guide-z11-w0.png in this workspace is a 1280x768 color-coded layout diagram of a 20x12 tile map (64x64 pixels per tile). Open and study it carefully before generating. IMPORTANT: the guide's colors are CATEGORY CODES ONLY, never paint colors - repaint every category in the scene's own materials and palette; no guide color may appear literally in the finished image. The category legend:
+- dark slate gray = BLOCKED terrain in this scene's own materials; the outer border ring is the scene's natural frame
+- medium green = open walkable ground in the scene's own ground material
+- blue = water or liquid
+- sandy yellow = exits: the walkable ground simply continues off-map through a gap; keep the ground material unchanged
+- pink = character stand spots: the SAME plain walkable ground, completely unmarked
+- purple = a small boat mooring at the liquid's edge
+- orange = a notice board on a post
+- brown = a stone waystone marker with a soft violet-blue crystal glow
+- light gray = a standing stone sign
+- pale teal = an animated feature (fountain, glowing crystal, small mechanism)
+- yellow-green = a small door in a blocked face
+Any other tint also means plain walkable ground; interactive objects are drawn by the game engine on top, so never paint chests, levers, or pickups.
+
+Primary request: Generate one PNG image, exactly 1280x768 pixels, a painted overhead-three-quarter RPG field map that reproduces the guide's layout EXACTLY: every blocked, liquid, walkable, and exit tile must remain in its exact grid position and footprint. Do not move, add, or remove any obstacle. Keep walkable areas visually open and flat.
+
+Scene: Parliament Root: a cathedral of living root, walkable smooth heartwood floors, blocked tiles of massive braided root columns and bark walls threaded with faint green sap-light, hanging moss curtains, deep amber gloom between the columns.
+
+Style: dense, modern, high-resolution painterly pixel art for a premium 16-bit-inspired fantasy RPG; rich cluster shading; crisp readable shapes; consistent top-down-three-quarter perspective where vertical faces show their south side.
+
+Constraints: environment only; absolutely no people, animals, or creatures; no text, letters, numbers, signage glyphs, UI, borders, grid lines, or watermarks; obstacles stay fully inside their blocked tiles.

@@ -1,0 +1,3 @@
+Create an original production-ready 16:9 battle background for Kilix Fantasy, a late-16-bit fantasy JRPG. Use a wide side-view combat stage, a readable empty foreground floor across the lower third, layered depth, crisp clustered pixel-art detail, a deliberate limited-feeling palette, and environmental storytelling. Do not include characters, creatures, interface elements, text, logos, watermarks, or a decorative frame. Do not imitate a named franchise or artist.
+
+Scene: An empty arena prepared for the Rootglass Eye: a vast frozen rootglass relay chamber where luminous cyan roots form a circular iris-like architectural aperture around a sealed crystal lens, with branching conduits, frost arches, and a black reflective floor.

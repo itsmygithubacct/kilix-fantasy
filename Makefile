@@ -443,4 +443,9 @@ clean:
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package test-graphics-approval
-.PHONY: review
+.PHONY: review review-campaign
+
+review-campaign: $(BIN)
+	./$(BIN) --campaign-presentation-capture build/campaign-presentation-captures
+	$(PYTHON) tools/build_game_review.py --campaign \
+		--captures build/campaign-presentation-captures --output build/campaign-review

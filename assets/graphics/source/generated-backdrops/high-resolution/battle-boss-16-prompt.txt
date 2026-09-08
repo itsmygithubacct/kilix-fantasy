@@ -1,0 +1,3 @@
+Create an original production-ready 16:9 battle background for Kilix Fantasy, a late-16-bit fantasy JRPG. Use a wide side-view combat stage, a readable empty foreground floor across the lower third, layered depth, crisp clustered pixel-art detail, a deliberate limited-feeling palette, and environmental storytelling. Do not include characters, creatures, interface elements, text, logos, watermarks, or a decorative frame. Do not imitate a named franchise or artist.
+
+Scene: The empty Bellray Heart arena beneath the Glassfin Shoals: a colossal drowned second bell hangs inside a tide-carved glass cavern above a circular reef-stone platform, with translucent shoal ridges, tideglass columns, submerged signal chains, current channels, and distant lighthouse glow.

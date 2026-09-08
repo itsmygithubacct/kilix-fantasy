@@ -317,12 +317,12 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x39e38568)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x140000bf)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0xf2ca7387)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x6c658dc0)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xd25d7a62)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0xe3b2f037)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xf6c85a63)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -379,7 +379,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x9c5bad1a)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x32941b3e)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -2309,6 +2309,8 @@ uint32_t game_member_status_immunities(
 uint32_t game_member_gear_hooks(const fantasy_party_member *member);
 const char *game_enemy_name(int kind);
 int game_enemy_catalog_count(void);
+int game_zone_count(void);
+int game_encounter_count(void);
 int game_enemy_sprite(int kind);
 int game_boss_visual_row(int encounter_id);
 int game_enemy_battle_visual(const game_state *game, int enemy_index);

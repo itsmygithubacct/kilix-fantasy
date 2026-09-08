@@ -2630,6 +2630,16 @@ int game_enemy_catalog_count(void)
     return FANTASY_ENEMY_CATALOG_COUNT;
 }
 
+int game_zone_count(void)
+{
+    return FANTASY_ZONE_COUNT;
+}
+
+int game_encounter_count(void)
+{
+    return FANTASY_ENCOUNTER_COUNT;
+}
+
 int game_enemy_sprite(int kind)
 {
     return kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT ?

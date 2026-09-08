@@ -1120,6 +1120,8 @@ static int presentation_render_test(const char *directory)
      * Painted enemy silhouettes, scaled battle staging and target cursors
      * change the four battle fixtures. The other 33 scene hashes stay fixed;
      * render-layout separately checks bounds, formations and state purity.
+     * Campaign-wide full-resolution stage bindings also change the two
+     * cinematic fixtures; their other 35 presentation hashes remain fixed.
      */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
         UINT32_C(0xdc25789e), UINT32_C(0x91cd40ca),
@@ -1128,7 +1130,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
         UINT32_C(0x4cf595bd), UINT32_C(0x11bfa8e0),
-        UINT32_C(0x4a271a7d), UINT32_C(0x1a04a902),
+        UINT32_C(0x7ac6177c), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
         UINT32_C(0xa522fccb), UINT32_C(0x68258c2f),
         UINT32_C(0x85bfeae7), UINT32_C(0x8b2bd6ec),
@@ -1136,7 +1138,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
         UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0x1312e2c8),
+        UINT32_C(0x6249325e), UINT32_C(0x273fa3db),
         UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
         UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
         UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
@@ -1987,6 +1989,238 @@ done:
 
 static void store_hash(uint8_t bytes[4], uint32_t value);
 
+static bool campaign_cast_fixture(game_state *game, int group, int pose)
+{
+    static const int groups[4][FANTASY_PARTY_COUNT] = {
+        {FANTASY_ROSTER_ARDEN, FANTASY_ROSTER_MIRA,
+         FANTASY_ROSTER_SOL, FANTASY_ROSTER_TAMSIN},
+        {FANTASY_ROSTER_NYRA, FANTASY_ROSTER_ILEX,
+         FANTASY_ROSTER_ORU, FANTASY_ROSTER_FEN},
+        {FANTASY_ROSTER_KIVA, FANTASY_ROSTER_RUE,
+         FANTASY_ROSTER_IONE, FANTASY_ROSTER_EDDA},
+        {FANTASY_ROSTER_CAIRN, FANTASY_ROSTER_MIRA,
+         FANTASY_ROSTER_NERAL_QUOIN, FANTASY_ROSTER_ARDEN}
+    };
+    int slot;
+    if (group < 0 || group >= 4 || pose < 0 || pose >= 4) return false;
+    game_init(game);
+    game->party_required[game->active_party_group] = 0u;
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot) {
+        int roster = groups[group][slot];
+        fantasy_roster_condition condition =
+            roster == FANTASY_ROSTER_CAIRN || roster == FANTASY_ROSTER_NERAL_QUOIN ?
+            FANTASY_ROSTER_GUEST : FANTASY_ROSTER_READY;
+        if (!game_roster_set_condition(game, roster, condition) ||
+            !game_formation_assign(game, slot, roster))
+            return false;
+    }
+    if (group == 3 && !game_apply_form(game, FANTASY_ROSTER_MIRA, 0))
+        return false;
+    if (game_begin_encounter_id(game, 58) != GAME_EVENT_ENCOUNTER)
+        return false;
+    game->encounter_intro_ticks = 0;
+    game->active_member = 0;
+    game->atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
+    game->tick = UINT32_C(180);
+    for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot)
+        game->party_atb[slot].phase = FANTASY_ATB_READY;
+    game->party_atb[0].phase = FANTASY_ATB_SELECTING;
+    if (pose == 1) {
+        game->standard_attack_actor = 0;
+        game->standard_attack_ticks = 5;
+        game->battle_action.active = true;
+        game->battle_action.side = FANTASY_ACTOR_PARTY;
+        game->battle_action.actor = 1;
+        game->battle_action.command = FANTASY_COMMAND_MAGIC;
+        game->battle_action.phase = FANTASY_ACTION_EXECUTING;
+        game->enemy_attack_target = 2;
+        game->enemy_attack_damage = 10;
+        game->enemy_attack_ticks = 5;
+        game->defend_mask = UINT32_C(1) << 3;
+    } else if (pose == 2) {
+        for (slot = 0; slot < FANTASY_PARTY_COUNT; ++slot)
+            game->party[slot].hp = game->party[slot].max_hp / 8;
+        game->party[2].hp = 0;
+    } else if (pose == 3) {
+        for (slot = 0; slot < game->enemy_count; ++slot)
+            game->enemies[slot].hp = 0;
+    }
+    return true;
+}
+
+/* Capture each installed painted field and battle stage plus every story
+ * page. These are review fixtures; no save, golden or approval is written. */
+static int campaign_presentation_capture(const char *directory)
+{
+    proving_slice_context context = {0};
+    bool seen_backdrops[GAME_GRAPHICS_BACKDROP_COUNT] = {false};
+    char manifest_path[PATH_MAX];
+    char id[64];
+    char slug[64];
+    game_state game;
+    ki_td_rgba8 image;
+    int zone;
+    int world;
+    int encounter;
+    int cinematic;
+    int group;
+    int scene_count = 0;
+    int field_count = 0;
+    int battle_count = 0;
+    int length;
+    bool complete = false;
+    if (!directory ||
+        (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !game_graphics_init(&context.graphics, "."))
+        return EXIT_FAILURE;
+    context.directory = directory;
+    length = snprintf(manifest_path, sizeof manifest_path,
+                      "%s/candidates.json", directory);
+    if (length < 0 || (size_t)length >= sizeof manifest_path ||
+        !ki_td_soft_renderer_init(&context.exact,
+            GAME_LOGICAL_WIDTH, GAME_LOGICAL_HEIGHT) ||
+        !ki_td_soft_renderer_init(&context.scaled,
+            GAME_LOGICAL_WIDTH * 4, GAME_LOGICAL_HEIGHT * 4) ||
+        !ki_td_soft_renderer_init(&context.large,
+            GAME_ACCESSIBILITY_LOGICAL_WIDTH,
+            GAME_ACCESSIBILITY_LOGICAL_HEIGHT))
+        goto done;
+    context.manifest = fopen(manifest_path, "wb");
+    if (!context.manifest) goto done;
+    (void)fprintf(context.manifest,
+        "{\n  \"schema_version\": 1,\n"
+        "  \"kind\": \"campaign-presentation-candidates\",\n"
+        "  \"captures\": [");
+    for (zone = 0; zone < game_zone_count(); ++zone) {
+        for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+            int x;
+            int y;
+            int best_distance = INT_MAX;
+            if (!game_graphics_painted_field(
+                    &context.graphics, zone, world, &image))
+                continue;
+            game_init(&game);
+            game.zone = zone;
+            game.world_state = (fantasy_world_state)world;
+            game.tick = UINT32_C(180);
+            /* Place the leader on plain ground nearest the board centre. */
+            for (y = 1; y < GAME_WORLD_ROWS - 1; ++y) {
+                for (x = 1; x < GAME_WORLD_COLUMNS - 1; ++x) {
+                    int distance = abs(x - GAME_WORLD_COLUMNS / 2) +
+                                   abs(y - GAME_WORLD_ROWS / 2);
+                    if (game_zone_tile(&game, x, y) == '.' &&
+                        distance < best_distance) {
+                        best_distance = distance;
+                        game.player_x = x;
+                        game.player_y = y;
+                    }
+                }
+            }
+            if (best_distance == INT_MAX) goto done;
+            (void)snprintf(id, sizeof id, "FIELD-%02d-%d", zone, world);
+            (void)snprintf(slug, sizeof slug, "field-z%02d-w%d", zone, world);
+            if (!write_candidate_scene(&context, id, slug,
+                    "painted materials, clear routes, local identity and character scale",
+                    &game, false, false))
+                goto done;
+            ++scene_count;
+            ++field_count;
+        }
+    }
+    for (encounter = 0;
+         encounter < game_zone_count() * FANTASY_WORLD_STATE_COUNT + game_encounter_count();
+         ++encounter) {
+        int backdrop;
+        int variants = game_zone_count() * FANTASY_WORLD_STATE_COUNT;
+        int fixture_encounter = encounter < variants ? 58 : encounter - variants;
+        game_init(&game);
+        if (encounter < variants) {
+            game.zone = encounter / FANTASY_WORLD_STATE_COUNT;
+            game.world_state = (fantasy_world_state)(encounter % FANTASY_WORLD_STATE_COUNT);
+        }
+        if (game_begin_encounter_id(&game, fixture_encounter) != GAME_EVENT_ENCOUNTER)
+            goto done;
+        backdrop = game_encounter_backdrop(&game);
+        if (backdrop < 0 || backdrop >= GAME_GRAPHICS_BACKDROP_COUNT)
+            goto done;
+        if (seen_backdrops[backdrop]) continue;
+        if (!game_graphics_painted_backdrop(&context.graphics, backdrop, &image))
+            continue;
+        seen_backdrops[backdrop] = true;
+        /* A settled command-selection fixture, matching the renderer's
+         * formation tests without running an under-level party into a boss. */
+        game.encounter_intro_ticks = 0;
+        game.active_member = 0;
+        game.party_atb[0].phase = FANTASY_ATB_SELECTING;
+        game.atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
+        game.tick = UINT32_C(180);
+        (void)snprintf(id, sizeof id, "BATTLE-%02d", backdrop);
+        (void)snprintf(slug, sizeof slug, "battle-stage-%02d", backdrop);
+        if (!write_candidate_scene(&context, id, slug,
+                "stage identity, grounded actors, enemy silhouettes and readable targets",
+                &game, false, false))
+            goto done;
+        ++scene_count;
+        ++battle_count;
+    }
+    for (cinematic = 0; cinematic < game_cinematic_count(); ++cinematic) {
+        const fantasy_cinematic_data *scene = game_cinematic_at(cinematic);
+        int page;
+        game_init(&game);
+        if (!scene) goto done;
+        game.world_flags = scene->requires_world_flags;
+        game.zone = scene->fallback_zone;
+        if (game_begin_cinematic_id(&game, scene->id) !=
+                          GAME_EVENT_CINEMATIC_START)
+            goto done;
+        for (page = 0; page < scene->page_count; ++page) {
+            game.cinematic_page = page;
+            game.tick = UINT32_C(180);
+            (void)snprintf(id, sizeof id, "STORY-%02d-%d", cinematic, page);
+            (void)snprintf(slug, sizeof slug, "cinematic-%02d-page-%d",
+                           cinematic, page + 1);
+            if (!write_candidate_scene(&context, id, slug,
+                    "story blocking, visible cast, physical landmarks and readable dialogue",
+                    &game, false, false))
+                goto done;
+            ++scene_count;
+        }
+    }
+    for (group = 0; group < 4; ++group) {
+        static const char *const poses[] = {"ready", "actions", "critical", "victory"};
+        int pose;
+        for (pose = 0; pose < 4; ++pose) {
+            if (!campaign_cast_fixture(&game, group, pose)) goto done;
+            (void)snprintf(id, sizeof id, "CAST-%d-%d", group + 1, pose);
+            (void)snprintf(slug, sizeof slug, "cast-group-%d-%s", group + 1, poses[pose]);
+            if (!write_candidate_scene(&context, id, slug,
+                    "cast identity, consistent body scale, grounded poses and readable silhouettes",
+                    &game, false, false))
+                goto done;
+            ++scene_count;
+        }
+    }
+    (void)fprintf(context.manifest,
+        "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
+        "  \"painted_battle_stages\": %d\n}\n",
+        scene_count, field_count, battle_count);
+    complete = !ferror(context.manifest);
+done:
+    if (context.manifest && fclose(context.manifest) != 0) complete = false;
+    ki_td_soft_renderer_destroy(&context.large);
+    ki_td_soft_renderer_destroy(&context.scaled);
+    ki_td_soft_renderer_destroy(&context.exact);
+    game_graphics_shutdown(&context.graphics);
+    if (!complete) {
+        (void)fprintf(stderr, "FAIL campaign-presentation capture\n");
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS campaign-presentation scenes=%d fields=%d battles=%d "
+                 "captures=%d dir=%s\n",
+                 scene_count, field_count, battle_count, context.rows, directory);
+    return EXIT_SUCCESS;
+}
+
 /* Script inputs into the real 60 Hz simulation and pull its offline mixer.
  * The review builder encodes these temporary streams; no save or approval
  * record is written. The first 15 seconds show field-to-battle play, followed
@@ -2158,25 +2392,27 @@ static int native_cinematic_render_test(const char *directory)
      * Painted backdrop selection and mirrored painted character poses move
      * 43 fixtures; Crown Unbound also gains its new plate and staging. These
      * technical snapshots are separate from the unapproved proving ledger.
+     * The remaining full-resolution battle stages change the sixteen
+     * Lantern Cut, Overprint, Rootward and Skyward captures.
      */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
         UINT32_C(0x319438d2), UINT32_C(0xfa908cb2),
         UINT32_C(0x76e4f900), UINT32_C(0xeccedabf),
-        UINT32_C(0x45496b97), UINT32_C(0x5a33637d),
-        UINT32_C(0x721228bf), UINT32_C(0xc71d08da),
-        UINT32_C(0xf3ae7afe), UINT32_C(0x721d47d5),
-        UINT32_C(0xa5e507d9), UINT32_C(0x45df604c),
+        UINT32_C(0x1d99dbf0), UINT32_C(0xe454fcc2),
+        UINT32_C(0xcd0ed6a1), UINT32_C(0xd2fe415b),
+        UINT32_C(0x6a1b1f02), UINT32_C(0xdc4707db),
+        UINT32_C(0x3c506225), UINT32_C(0xeb852042),
         UINT32_C(0x23759948), UINT32_C(0x8724e786),
         UINT32_C(0x43c7bb08), UINT32_C(0xf8d12f51),
         UINT32_C(0x59e2e28c), UINT32_C(0x9640e41f),
         UINT32_C(0x5b2c2964), UINT32_C(0x1e3c82b8),
-        UINT32_C(0x344036f8), UINT32_C(0x21a834b8),
-        UINT32_C(0x251dc94c), UINT32_C(0x3a8e974d),
+        UINT32_C(0x1f7fca95), UINT32_C(0x88918177),
+        UINT32_C(0xfe5f9cce), UINT32_C(0xca17c8e2),
         UINT32_C(0x215547f0), UINT32_C(0xf477f8cb),
         UINT32_C(0x26770f55), UINT32_C(0x68ac6f39),
-        UINT32_C(0x64cc4c1d), UINT32_C(0x10acbd5c),
-        UINT32_C(0x798e950f), UINT32_C(0x905b97ff),
+        UINT32_C(0x3309a41e), UINT32_C(0xd2f9007a),
+        UINT32_C(0x2874db99), UINT32_C(0x520e2ad9),
         UINT32_C(0xa591066b), UINT32_C(0x562a9e34),
         UINT32_C(0x87784a79), UINT32_C(0x2754a26a),
         UINT32_C(0xca903a6f), UINT32_C(0x30c038ce),
@@ -4534,6 +4770,7 @@ static void usage(const char *program)
         "--presentation-render-test DIR | "
         "--proving-slice-capture DIR | "
         "--review-motion-capture DIR | "
+        "--campaign-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
         "--cinematic-render-test FILE | "
@@ -4646,6 +4883,8 @@ int main(int argc, char **argv)
         return proving_slice_capture(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--review-motion-capture") == 0)
         return review_motion_capture(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--campaign-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2]);
     if (argc == 3 &&
         strcmp(argv[1], "--localization-render-test") == 0)
         return localization_render_test(argv[2]);

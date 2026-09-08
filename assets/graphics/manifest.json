@@ -1086,13 +1086,13 @@
    "id": "painted-battle",
    "path": "assets/graphics/atlases/painted-battle.png",
    "source": "assets/graphics/source/painted/arden-battle-sheet.png",
-   "sha256": "3ff3c27f1c672b2ae7fda933f9a455cc3ef26c1bd179a41b011a1e1cd24b1884",
+   "sha256": "3ee702130c3d5677e7f72d0b416acd156bca24782994e00ace299aca80c2dca7",
    "alpha_required": true,
    "grid": {
     "columns": 12,
-    "rows": 4,
+    "rows": 16,
     "width": 1104,
-    "height": 368,
+    "height": 1472,
     "cell_width": 92,
     "cell_height": 92
    },
@@ -1100,7 +1100,19 @@
     "arden",
     "mira",
     "sol",
-    "tamsin"
+    "tamsin",
+    "nyra",
+    "ilex",
+    "oru",
+    "fen",
+    "kiva",
+    "rue",
+    "ione",
+    "edda",
+    "cairn",
+    "mayor-pell",
+    "neral-quoin",
+    "mira-stormwritten"
    ],
    "column_labels": [
     "idle-a",
@@ -1125,11 +1137,109 @@
    },
    "prompt_brief": "FF_AUTHENTIC_PRESENTATION.md painted battle actors: codex-generated side-view 12-pose sheets reduced to pre-anchored 92x92 cells. Rows are a strict prefix of the party-battle row order.",
    "approval": {
-    "state": "scaffold",
-    "authoring": "generated-source-reduction",
+    "state": "candidate",
+    "authoring": "authored-painted-master",
     "profile": "default",
     "runtime_loaded": true,
     "review": null
+   },
+   "row_derivations": {
+    "nyra": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2098,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/nyra-battle-sheet.png"
+     ]
+    },
+    "ilex": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2153,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/ilex-battle-alpha.png"
+     ]
+    },
+    "oru": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2138,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/oru-battle-sheet.png"
+     ]
+    },
+    "fen": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.1911,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/fen-battle-sheet.png"
+     ]
+    },
+    "kiva": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2138,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/kiva-battle-sheet.png"
+     ]
+    },
+    "rue": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2381,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/rue-battle-sheet.png"
+     ]
+    },
+    "ione": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2143,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/ione-battle-sheet.png"
+     ]
+    },
+    "edda": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2217,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/edda-battle-sheet.png"
+     ]
+    },
+    "cairn": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.229,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/cairn-battle-key.png"
+     ]
+    },
+    "mayor-pell": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2446,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mayor-pell-battle-key.png"
+     ]
+    },
+    "neral-quoin": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2493,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/neral-quoin-battle-key.png"
+     ]
+    },
+    "mira-stormwritten": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2479,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mira-stormwritten-battle-key.png"
+     ]
+    }
    }
   },
   {
@@ -2792,6 +2902,1128 @@
    "ground_y": 330,
    "sha256_png": "e3efa75c029a0bc2901c68523a7ffaadfd9eaf24fefe521e56d77fdb6c90601e",
    "sha256_ppm": "df385bb11f38adf1a0006ac750b759719828d7039164e379fe6ef1f3b2c6a0c5",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.rootglass-hollow",
+   "png": "assets/graphics/bitmaps/painted-backdrops/rootglass-hollow.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/rootglass-hollow.ppm",
+   "width": 1625,
+   "height": 968,
+   "ground_y": 813,
+   "sha256_png": "ce64ee0019151dae83057e615bbf51450fa4c7c654b2e53ca623e785f6ad5090",
+   "sha256_ppm": "91dad9aaf4bfe10bf69c965a6ad4acce409b400391b1558194732a75dffdd5f2",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.sky-archive",
+   "png": "assets/graphics/bitmaps/painted-backdrops/sky-archive.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/sky-archive.ppm",
+   "width": 1626,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "820e34462acfc3544b7eb590cdd97042e2531ce26eaa617d209222315eb2ec06",
+   "sha256_ppm": "84d50fc26b238ea1aa91b5eeb3e56944e322adf281233088575b947b0fe4dd4d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.rootglass-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-crowned.ppm",
+   "width": 1627,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c",
+   "sha256_ppm": "e56061ebc5c9697fc22b2136d00c5c7f111d559ea4dee29e736899ae588570b3",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.rootglass-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-overprint.ppm",
+   "width": 1627,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497",
+   "sha256_ppm": "5072c4e73165fd9d3676334db7d53181f790729d7c10543fea032e95df1f2ebb",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.rootglass-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-manyroad.ppm",
+   "width": 1625,
+   "height": 968,
+   "ground_y": 813,
+   "sha256_png": "c78beb8f83be5fa723176724f09c4e58d3fd9e68605a1c31948e1add6ac76efa",
+   "sha256_ppm": "2ec7a37ccce1ef3a73a4032f1570609f8d55e9a206d65a5f343c0ebc453af47e",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.archive-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-archive-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-archive-overprint.ppm",
+   "width": 1627,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "98f1b4a2ee3eae764e094c5b69f19eb35f3693f020c326d7ce289b718b24a772",
+   "sha256_ppm": "7a6cd29d314a19878cfb236c50844212387f3ea3ed3b35baa0f60941f6dc52c3",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.crater-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-crowned.ppm",
+   "width": 1627,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "794311a7d66825555fd2f034da3785b65f73a6355fa5cc05cd4b93967519122f",
+   "sha256_ppm": "bbb85fddd2eedbf7a26ca6557f32419b2ea4eaf2efcd2b6fe738f6d208147d05",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.crater-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-overprint.ppm",
+   "width": 1626,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "1d7062612c6aac8f528090f89dadb5b6d3ff58ce55e24e3fb47296e70214ae20",
+   "sha256_ppm": "da7a10e5ef5e32bec5e16a2824c1224a0699c52dc66672f17a1ec54b8eb5b563",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.crater-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-manyroad.ppm",
+   "width": 1626,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "ca5572b851512b4f4662e94ecf6422ce3c5cc7a373430f8ffded7d2f8d286748",
+   "sha256_ppm": "1e4a9ba8734589ff0fde5f1c6dfe5580af1a6ec462644cab78f8ec4b26a71cf3",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.lantern-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-crowned.ppm",
+   "width": 1626,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "719d459940569d47c43ba538e01dbbe475d7be42f4e0e1dfd626a9cf4fdf3018",
+   "sha256_ppm": "e88bf9ad5b2ec284e6a8c04b340cab4f58e0a2ac53464398aedcf7fc5fd4d667",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.lantern-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-overprint.ppm",
+   "width": 1626,
+   "height": 967,
+   "ground_y": 812,
+   "sha256_png": "d92905d2b91b258c07d113e86a565bf5a4d131110ebe3449b8c230694e224ad9",
+   "sha256_ppm": "6ac92ce92d3f7cc22437af5ed0bebed6c4ab2f7661014d86b349690c5d41cd8f",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.lantern-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-manyroad.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "16593c04fa932e3e75f627abfa9f4c4b381d88904d651beb30c75157cb4dd90c",
+   "sha256_ppm": "b28d383177abc013e354bf7acd59bf4f06992b73c21abd538e58f0bb813bb931",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.bracken-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-crowned.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "df2f383867635d7ae3cb2299885aa2ab8ef5e74577fd9d7c717c72f719aaf1de",
+   "sha256_ppm": "f429f59535eb8476def657ac4b8045bbc87acd1eae9fefd7cf4a6ab2afccb7f5",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.bracken-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-overprint.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb",
+   "sha256_ppm": "3d4d91b8ddbd9a32076638ab91e46b04915a6f063d077b6a13dd79b382449040",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.bracken-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-manyroad.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "3dc3779da1b06773efe849c8383dcc271d9ff15c9e61ab6a14916a3110fd457b",
+   "sha256_ppm": "e3487fa0d927be6c49ef51e5fa688a41848baaf0c4f744a72b1649991b9c434f",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.registry-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-crowned.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9",
+   "sha256_ppm": "abae1a4df976437c66f4efe49981fca65e107dba4d8d5ef88913995845781e48",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.registry-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-overprint.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "698bdf179cefe33c920bd2cd46340d8ecc9b8d1f8f00643c56716c60a296a351",
+   "sha256_ppm": "3046fe964136648f1d1680362cb623326b5550aba9f36544a8771f9851f80533",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.registry-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-manyroad.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb",
+   "sha256_ppm": "42e6670ce0b7c641b643f968cd6a0f1fd9f3ea1b56478eaf5e7737884f23af1f",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.blackwake-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-crowned.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "2130d5ccc36a8c8e18dd789fc2ef35f1c12b10fe69a490a3906dc93dc1f7e4ee",
+   "sha256_ppm": "8ea818be6de6dc00b3f992ac6a347b60fcdc0a5bb3935cb29bdb1421af85ecac",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.blackwake-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-overprint.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952",
+   "sha256_ppm": "7e756b619add52734167d63965a16dbaa38ebbfc49b38a2dd2c84e6bf16da4ab",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.blackwake-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-manyroad.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "f5024a955a48d5e57f298a28724b1ebeaa4792d13f5e55b3485548ab024192c7",
+   "sha256_ppm": "1bbd312bb53d55d0ad4f9ddcd44d5b89db59af6b8ee46f1c15f5fcc11e9b1e21",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.meridian-crowned",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-crowned.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-crowned.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09",
+   "sha256_ppm": "630b7a1cb5732728629fecb36affb9d599e6f8279d791d36f9f5d398457d6c1d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.meridian-overprint",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-overprint.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-overprint.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "db4055405d7e9f84a3b3fc993a6fec543597aaa889ade21f93ad6b6de33dde51",
+   "sha256_ppm": "c953105025cc6f5bf0eb08aef4f8ce3d6963870ce39e7f5f7763ca888b6c93d3",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.meridian-manyroad",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-manyroad.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-manyroad.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "fab2b6790a090439166945ccf2f32dcae4ce5cff0fcf2f18789e8e55bc1eaa9f",
+   "sha256_ppm": "67207fbfdae7cd8776849f3f2e08059cf7d1212445e0262d2219b105e61989da",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.mosswake-routes",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-mosswake-routes.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-mosswake-routes.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "9a3bfefb9cc428e281a6d981882c44afbb981f058375de9069ca4378c7824e63",
+   "sha256_ppm": "dbb733f7d1a8d07c964bbd1ed900a03b65dffc0cb08c6f62bed61e84f3865abf",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.parliament-root",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-parliament-root.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-parliament-root.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "c8e7392bf890823dc0027f4f4d8ffccefbf67b813ba80bc8342b31db513ba214",
+   "sha256_ppm": "61d1e4dae599fd700dc91be41c054c055db13e7027156d011dc6e2fc88928569",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.orrery-reach",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-orrery-reach.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-orrery-reach.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "837627501874818a4d7eba6cbf2e2ce6379f39a43ae546a074cf9aa7caff7910",
+   "sha256_ppm": "73885966728af5d06de8e3d5e1c03fd2bef50dd86903869c92b21c54ebd79bfb",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.pale-orchard",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-pale-orchard.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-pale-orchard.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "e3c8806e97f4560081c9a7cf72db54bbe9ec486835e892a3208a70fce10180dd",
+   "sha256_ppm": "33b3d87cae81c42a7d1fec2fab853b293afa41e764656d570f4986ce798fe826",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.last-atlas",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-last-atlas.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-last-atlas.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc",
+   "sha256_ppm": "9e94dc3ed66f45a659c7e89b1928de20fd69aaadd1ac4c16fe7c612e7e5a22e9",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.bellweather-routes",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-bellweather-routes.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-bellweather-routes.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45",
+   "sha256_ppm": "64f61e71daa528baa737a1d06e5738c5622f8d19f07a3ae2b566abdb93561134",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-region.emberstep-routes",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-region-emberstep-routes.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-region-emberstep-routes.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "dd219d9458abce3b4200414cdae89ac2d42b8e97b8e56292e3a966486fd797da",
+   "sha256_ppm": "6d969651fe04171aab11fd2cd86262207ac0ccd055f8b0428318c9a40c20852e",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-00",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-00.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-00.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "14038d2f35dabf200f7c9b6e857dfb19a1431bf9e37669820d744ede84b80796",
+   "sha256_ppm": "d5992423dfa58a2ce85f59aaf44129ec5d0ccdfe09f80d36d930583c5611e6d3",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-02",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-02.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-02.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "d2b7fa52a400ebb93c4905a335e27cfd4a6f3a1578b87c9799ba6ee08259e873",
+   "sha256_ppm": "4259b4434d53405d4adb08d94d6b524f917ce964eb216a913443fbb4e352c934",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-03",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-03.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-03.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "a9ceb1220d5330e9bce6ceb2166b798051198c8ead2ad34826f198e605da0671",
+   "sha256_ppm": "e26a5fcbb57d18a7f0cb8ff3a8d2c593b2585a05619e53921691a8a2e79dee98",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-04",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-04.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-04.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b",
+   "sha256_ppm": "fc4167e1f0a2f2552151b489e52da4fa3cfc5146c16378f3bbeae1340e8bba79",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-05",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-05.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-05.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664",
+   "sha256_ppm": "bf1e2367ec8f27d379aaff80a0d4a0af8ff15d2549de788e9c29a05c44ceec7f",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-06",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-06.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-06.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "844b14895b2d76324e79e47c251360658f676f9bacd418a1aea989ea879ef405",
+   "sha256_ppm": "4d191582c8da498079b864a3d9494d048435fcc53a0bd6ed56f79230b7f2d8de",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-07",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-07.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-07.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "9bf3c1d05ae7df0557c1b26a7eb97c0d19fb39095be44d3f909837f04edb197e",
+   "sha256_ppm": "6e8ad0372a37154516037160c5a2d8935e8570447c718c3cdaa6b1c6a5a90668",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-08",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-08.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-08.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "4fcb2c5f1fee7f40b5ac01d3f876ce7d75554ab95589c3693e554267e6a41543",
+   "sha256_ppm": "6968f2abe56a4c7a30050adf711ec07498038d0e78359904a797bcd2721a390d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-09",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-09.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-09.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114",
+   "sha256_ppm": "91a503c6b4b44f4a6afa97b13d1fc93d6ac5dbf76dc0c9d1ed62785dde8a36e2",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-10",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-10.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-10.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "f914b30a7009a19bdc9f2ea3939c41781e2e53e97cdfeb8f08e8da99b8489be3",
+   "sha256_ppm": "1d81f8ae28125bf4764c8d1f0afb043e43a057784ac9a9b7c0c7b00530bcfd5e",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-11",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-11.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-11.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "5d50af44eb17b9f1466943cdc857125f6d766bc5928b273ab5dd4c8c5aad7bca",
+   "sha256_ppm": "a4745400fc42303c6460029efe065956fdadc9d118ff4176d1582da40a1782a4",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-12",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-12.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-12.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "2d0e65a39654781d359add10cb8c36972d6ebc071fe2d241373ad7eef23c3f73",
+   "sha256_ppm": "d2caf06db3661f0b6e060fbed4d90fe76df3febf52ed9094c142d182678a4984",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-13",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-13.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-13.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "3452e1cfc83f60071fdf0cc03b9ec203e1d830ba9036a70ea7feb52368b389a8",
+   "sha256_ppm": "ef878beaf8e769141d97d8640d9260842a059ed797bd6d74a2e4d73c68f73875",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-14",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-14.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-14.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "cf75692003e6bd8be73656f38590cae9dafa5095f6e9f56957df8cf01bca64ca",
+   "sha256_ppm": "f5ee130eb4efcea3e5a92de21b37efd3cd0db5eb011837bb29dddd149313e139",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-15",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-15.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-15.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "1c5e9ad998e12ff0122615697fee4b70f5cd5e09c01fb6880bdfc605a3d45105",
+   "sha256_ppm": "bf4b41d819af25b88246d9d443fc935c0183ebebd5c2fa0e25b7776c268e2fcc",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-16",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-16.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-16.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583",
+   "sha256_ppm": "cfd924a6c2ebef212b2a42094cd10b98b1cf2ee689406303557a5bd30429a516",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-17",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-17.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-17.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1",
+   "sha256_ppm": "03c1967322992d22f69adf754d807b1092aff46d6378c1f1142efa828b2a8edd",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-18",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-18.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-18.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "ff75ad00623c99ff54c5a30e00f6b64093945220ad9ea6d41df74b6637680e20",
+   "sha256_ppm": "b2e301b5becb3bee5c292a6aaec6f74c5e88781cc6e26f1a680a033ad8640881",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-19",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-19.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-19.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "ec2803ebee62b05d446bfb2e83f69f2b0fa1df5287adaf0ad953dd40614a6bf4",
+   "sha256_ppm": "8d5e17fe693edb2dd5ea32bd855a10ec352474da04edfebf61f1e5cbdb68ef8d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-20",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-20.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-20.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "976aa4f504275c2324fa6df2cd1c4e77212388a5dfe4ff6bc8b0684fe0338a7b",
+   "sha256_ppm": "201bad6cde1a383eb8694f4299bb6f8d0d3a1167ba9844cb2e61663a78844497",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-21",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-21.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-21.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "74c1f6a34ff3648a9b3bf1097902819f54523c9b81f1f20e796c951b79b302f2",
+   "sha256_ppm": "cf860b56ec03278c7b6377cfd561a9191788b3c97ce39002695fd637e3f798f7",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-22",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-22.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-22.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "b37bfeba5a114f0c80c6b4cb091ec234a75556b1052c642317fef6a2050a0124",
+   "sha256_ppm": "6eebba29e10d913e54eb02ffe1c7dcd471a81e2f76e0eb9a238ccb32a8a7da41",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.battle-boss-23",
+   "png": "assets/graphics/bitmaps/painted-backdrops/battle-boss-23.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/battle-boss-23.ppm",
+   "width": 1672,
+   "height": 941,
+   "ground_y": 790,
+   "sha256_png": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7",
+   "sha256_ppm": "ec25e76fe9e406ef4820b652b89d164e87db71d7103fb777ac73ed71e331ff89",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z01.w1",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z01-w1.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z01-w1.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "ac28901cf3d7a6f3154eb0ee78961444f859b5b060e5cacc1662b91e0ab970f3",
+   "sha256_ppm": "b12fc6a6a66bf4b81309254b4978e9f96ec630268766fb268871f031e2908f05",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z06.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z06-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z06-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "200004ca06c5321d4a636f40c11c22beb7d69acd3b29130056391fdb031002c4",
+   "sha256_ppm": "a4cf3bc25e28cd69c60ee918047688df4a5b7130f32a74417c4c12862188c1cd",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z07.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z07-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z07-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "a91bd38fe848f20c2de4f61a62190372a6c9cd600ef9a6db6f459a4e35a1d5ee",
+   "sha256_ppm": "1ace4e1dceea7ccae762d1fb624923a61c3673320cfcda495c8851964e31ac90",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z08.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z08-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z08-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "962d1bd6a9c0a40d1a1038238b996d58d72abeb7a59fa827cf700a5b90d6a59d",
+   "sha256_ppm": "0763991e09f2daf4013a3f1a97d3fff683f8fc32364e13ed4f27382481d69086",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z09.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z09-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z09-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "06058d291247916ff68edd3d31ee244f1aa468ae6e8aceb0246a74940819978a",
+   "sha256_ppm": "3a49843bbc629997420c354fdc5648561f9ba09ac67ea41df1c7bad54dc31117",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z10.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z10-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z10-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "6f1a2c1fead0450031c270b4ba4723e3fc8d4950d89c2eb855e3350195389d14",
+   "sha256_ppm": "e5b24115e6d5c35b3ec2c1d29b73c10887ae308dcae26f15f0f60f60da54e7af",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z11.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z11-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z11-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "f64af3787daa1af332457e28bf3fc8f97b9729a36699f108b941b63ba1d463c8",
+   "sha256_ppm": "8d583ac4bc5df49d73bb7bc163b31c11ae198e71737858394f5a7b0c1858086d",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z12.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z12-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z12-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "c05ca03920b50e3581c30113bdf34d9e217c9863944fae98714e15ff1f9638eb",
+   "sha256_ppm": "b5a0fdf92af39e450012ecb0f94aff72ff270b1b429373065a6ebafc757a8841",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z13.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z13-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z13-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "1a0187abe2ae6a2b47a04efa13dd5f6e066945e11a8db506ce5f8d7687b4f4b2",
+   "sha256_ppm": "56076e8eb7c168d5123d923e6dd20e422a5f37cdac077f82831e34d1a50fdaf7",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z14.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z14-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z14-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "e23b302845193a55402c50978928ba103a5e2c6e94910412e81e4a4f47dd0ccb",
+   "sha256_ppm": "d6705a0c669f78746ce343e9757a27061d03cedf820218f475403a86488e79ff",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z15.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z15-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z15-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "4ec89b48857b21283c3226b6bc3984370013dad1df89427aaae82d63e3c67bf1",
+   "sha256_ppm": "ebea428dd13ffd39facb26bcfbd55b1ee5ae9498f142c2899357e37aa0d54c13",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   }
+  },
+  {
+   "id": "painted.field.z16.w0",
+   "png": "assets/graphics/bitmaps/painted-fields/field-z16-w0.png",
+   "ppm": "assets/graphics/bitmaps/painted-fields/field-z16-w0.ppm",
+   "width": 1280,
+   "height": 768,
+   "ground_y": 330,
+   "sha256_png": "d5d771a63b217f039c52e87db70d93737859e16db184e38d174f3532b74ef184",
+   "sha256_ppm": "537931308b9d46980cc0f5729f304ba5f3de0221894e9b364a8567f6288b8d5d",
    "approval": {
     "state": "candidate",
     "authoring": "authored-painted-master",

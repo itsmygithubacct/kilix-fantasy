@@ -16,6 +16,8 @@ roads in Crown Unbound. `make review` builds an image gallery at
 variants. See [PRESENTATION.md](PRESENTATION.md) for the current art and review
 status. The primary campaign is playable; final presentation and production
 qualification remain open.
+`make review-campaign` adds a searchable gallery of all sixty painted battle
+stages, 21 field variants, the story pages and the full painted battle cast.
 
 ## Implemented campaign and RPG systems
 
@@ -490,11 +492,10 @@ The release-blocking
 [content/release-clean.json](content/release-clean.json) policy inventories
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
-must account for every media hash. `make test-release-clean` scans all 264
-candidate public-source files, exactly 137 declared media files, eight
-submodules, and sixteen source licenses. Package verification repeats the
-policy over all 157 archive entries, 122 shipped media files, and fourteen
-shipped licenses.
+must account for every media hash. `make test-release-clean` scans the source
+tree, all 597 declared media files, two direct submodules, and sixteen source
+licenses. Package verification repeats the policy over the actual archive
+contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
 schemas, cross-references, localized copy, stable string coverage, layout
 budgets, derivative checksums, and trigger links, then emit deterministic
@@ -596,36 +597,25 @@ Packages include the native cinematic program, the concept-state 640x360 and
 320x180 review/lineage derivatives, and the validated scale dashboard while
 omitting the larger source masters. The game loads only native assets.
 
-### SNES presentation profile status (Phase V1)
+### Presentation qualification
 
-The SNES presentation profile is in Phase V1 and is not complete. The
-presentation requirement report stands at 0 done, 45 partial, and 18 missing;
+The painted presentation rollout is incomplete. The historical `KF-SNES-*`
+requirement report remains at 0 done, 45 partial and 18 missing;
 `content/rules.json` keeps `presentation.parity_claim` at `not-achieved`.
 
-- Nothing in this repository has been visually approved. All 79 graphics
-  records in `assets/graphics/manifest.json` are `scaffold` (68) or `concept`
-  (11); `visual_approval.human_approved` is `false`, and
-  `technical_validation_is_approval` is `false`. The honest ceiling for the
-  procedurally generated runtime pixels is `scaffold`, not authored art.
-- `make package` is **expected to fail** with
-  `RELEASE-BLOCKED native-graphics unapproved-default-profile=79 of=79
-  required-state=approved`. The `test-graphics-approval` prerequisite runs
-  `tools/validate_native_graphics.py --release`, which is release blocking by
-  design and will keep failing until human approval lands. This failure is the
-  gate working, not a regression.
-- `./kilix-fantasy --proving-slice-capture <dir>` writes the candidate
-  captures a reviewer needs: 62 deterministic P6 stills over the twelve
-  Section 19 golden scenes—twelve exact-1x 480x270 frames plus integer-4x
-  (1920x1080), grayscale, high-contrast, large-text (384x216), and single
-  reduced-flash and text-revealed variants—beside a `candidates.json`
-  index. They are candidates only. Every `observed_crc32` is informational
-  and stays in that generated file; none may be frozen into
-  `content/render-goldens.json`, whose twelve rows all remain `candidate`
-  with no checksum. The captures are single stills, so the Section 19
-  3-10 second motion requirement is still unproven.
-- The blind five-reviewer recognition gate has not been run, so no
-  `KF-SNES-*` requirement can move to done. See
-  [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+The graphics registry contains 164 records: 72 painted candidates, 81 scaffolds
+and eleven concept references. No record has a formal approval entry, and
+technical validation does not create one. `make package` remains gated by
+`tools/validate_native_graphics.py --release` until the required owner review
+is recorded. The painted contract requires one owner reviewer; the retired
+blind five-reviewer gate does not apply.
+
+`make review` supplies 62 still captures across twelve proving scenes and two
+videos with game audio. `make review-campaign` covers the wider rollout.
+Capture checksums describe those candidates; the twelve rows in
+`content/render-goldens.json` remain unfrozen. Remaining world art, field
+gestures, NPC identities, enemy poses, cinematic staging and production
+qualification are tracked in [PRESENTATION.md](PRESENTATION.md).
 
 ## Controls
 

@@ -57,10 +57,10 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 98)
-        self.assertEqual(histogram["candidate"], 5)
+        self.assertEqual(len(self.records), 164)
+        self.assertEqual(histogram["candidate"], 72)
         self.assertEqual(histogram["approved"], 0)
-        self.assertEqual(histogram["scaffold"], 82)
+        self.assertEqual(histogram["scaffold"], 81)
         self.assertEqual(histogram["concept"], 11)
         for record in self.records:
             self.assertIsNone(record["approval"]["review"])
@@ -70,7 +70,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record["approval"]["authoring"] for record in self.records
         ]
         self.assertEqual(
-            authoring.count("generated-source-reduction"), 74
+            authoring.count("generated-source-reduction"), 73
         )
         self.assertEqual(authoring.count("procedural-repack"), 4)
         self.assertEqual(
@@ -102,7 +102,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 87)
+        self.assertEqual(len(runtime), 153)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])
@@ -253,14 +253,14 @@ class ReleaseGateTests(unittest.TestCase):
         result = self.run_validator()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("PASS native-graphics-approval", result.stdout)
-        self.assertIn("scaffold=82", result.stdout)
+        self.assertIn("scaffold=81", result.stdout)
         self.assertIn("approved=0", result.stdout)
 
     def test_release_gate_fails_while_assets_are_unapproved(self) -> None:
         result = self.run_validator("--release")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(
-            "RELEASE-BLOCKED native-graphics unapproved-default-profile=98",
+            "RELEASE-BLOCKED native-graphics unapproved-default-profile=164",
             result.stdout,
         )
 

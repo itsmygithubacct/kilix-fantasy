@@ -25,8 +25,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/02-rootglass-hollow.png",
    "sha256": "ce64ee0019151dae83057e615bbf51450fa4c7c654b2e53ca623e785f6ad5090",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png",
+    "assets/graphics/bitmaps/painted-backdrops/rootglass-hollow.png",
+    "assets/graphics/bitmaps/painted-backdrops/rootglass-hollow.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/rootglass-hollow-prompt.txt",
+    "prompt_sha256": "589ff97f16f20aba1f3e70fc182bdd75afb3e4fc86043d602fb231c94e41eb0e"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/02-rootglass-hollow.png",
@@ -40,8 +48,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/03-sky-archive.png",
    "sha256": "820e34462acfc3544b7eb590cdd97042e2531ce26eaa617d209222315eb2ec06",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/03-sky-archive.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/03-sky-archive.png",
+    "assets/graphics/bitmaps/painted-backdrops/sky-archive.png",
+    "assets/graphics/bitmaps/painted-backdrops/sky-archive.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/sky-archive-prompt.txt",
+    "prompt_sha256": "8e700d3a5ad87897e0ab9287c9682aa68b76060b73b4ee8089f8e4c6d898738f"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/03-sky-archive.png",
@@ -115,8 +131,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/08-rootglass-crowned.png",
    "sha256": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-rootglass-crowned-prompt.txt",
+    "prompt_sha256": "b0097337323752a2728a4018b84e8317ef059a4d55610bf7544e1d7cc6410193"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/08-rootglass-crowned.png",
@@ -130,8 +154,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/09-rootglass-overprint.png",
    "sha256": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-rootglass-overprint-prompt.txt",
+    "prompt_sha256": "56c06388db284586fd4f2e6984ce3695bfe3717573f88b9a475716d661773f91"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/09-rootglass-overprint.png",
@@ -145,8 +177,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/10-rootglass-manyroad.png",
    "sha256": "c78beb8f83be5fa723176724f09c4e58d3fd9e68605a1c31948e1add6ac76efa",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-rootglass-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-rootglass-manyroad-prompt.txt",
+    "prompt_sha256": "b6ede8ab4037342a52e39dfbb1308beb76f98092adb5535820c32aa8ef692cd5"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/10-rootglass-manyroad.png",
@@ -160,8 +200,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/11-archive-overprint.png",
    "sha256": "98f1b4a2ee3eae764e094c5b69f19eb35f3693f020c326d7ce289b718b24a772",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-archive-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-archive-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-archive-overprint-prompt.txt",
+    "prompt_sha256": "238167bfa2eb88aeea22c4e6e57da46bb4eb2614cea67bb47d7d52206a76915f"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/11-archive-overprint.png",
@@ -175,8 +223,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/12-crater-crowned.png",
    "sha256": "794311a7d66825555fd2f034da3785b65f73a6355fa5cc05cd4b93967519122f",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-crater-crowned-prompt.txt",
+    "prompt_sha256": "53bc80fcf63e014b989d90d23fba94490faf81df3cc529df05f30ddb76e5ae8b"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/12-crater-crowned.png",
@@ -190,8 +246,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/13-crater-overprint.png",
    "sha256": "1d7062612c6aac8f528090f89dadb5b6d3ff58ce55e24e3fb47296e70214ae20",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-crater-overprint-prompt.txt",
+    "prompt_sha256": "ae840bf51dab575c13726552d7a89a02b0bdef6ba3fba21448ea7179074b8eda"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/13-crater-overprint.png",
@@ -205,8 +269,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/14-crater-manyroad.png",
    "sha256": "ca5572b851512b4f4662e94ecf6422ce3c5cc7a373430f8ffded7d2f8d286748",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-crater-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-crater-manyroad-prompt.txt",
+    "prompt_sha256": "bf2b198c053706933877d86528081236a3f67ce55f647f80a86157985105f462"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/14-crater-manyroad.png",
@@ -220,8 +292,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/15-lantern-crowned.png",
    "sha256": "719d459940569d47c43ba538e01dbbe475d7be42f4e0e1dfd626a9cf4fdf3018",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-lantern-crowned-prompt.txt",
+    "prompt_sha256": "618d529101e2fc5f742fcbc3f08d2a1e98792c64ee931135c2f5ac31a50caef8"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/15-lantern-crowned.png",
@@ -235,8 +315,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/16-lantern-overprint.png",
    "sha256": "d92905d2b91b258c07d113e86a565bf5a4d131110ebe3449b8c230694e224ad9",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-lantern-overprint-prompt.txt",
+    "prompt_sha256": "c48a63eb7fff136dfa7a0ca4ce6e779765a0bb0af274bcc273d7f48042a1eb9c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/16-lantern-overprint.png",
@@ -250,8 +338,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/17-lantern-manyroad.png",
    "sha256": "16593c04fa932e3e75f627abfa9f4c4b381d88904d651beb30c75157cb4dd90c",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-lantern-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-lantern-manyroad-prompt.txt",
+    "prompt_sha256": "4a0feb8da88fa88d74a8c0f24f66f3245e9aafed004e43f3977952e95e05d214"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/17-lantern-manyroad.png",
@@ -265,8 +361,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/18-bracken-crowned.png",
    "sha256": "df2f383867635d7ae3cb2299885aa2ab8ef5e74577fd9d7c717c72f719aaf1de",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-bracken-crowned-prompt.txt",
+    "prompt_sha256": "29d39e0161cefd571f6bbb4ec0321d9045deda98b78097fa60967a846d15a36f"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/18-bracken-crowned.png",
@@ -280,8 +384,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/19-bracken-overprint.png",
    "sha256": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-bracken-overprint-prompt.txt",
+    "prompt_sha256": "da2cca39350c76c6db086727ce1d1171706af371a275027ad491b56e7dd5d488"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/19-bracken-overprint.png",
@@ -295,8 +407,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/20-bracken-manyroad.png",
    "sha256": "3dc3779da1b06773efe849c8383dcc271d9ff15c9e61ab6a14916a3110fd457b",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bracken-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-bracken-manyroad-prompt.txt",
+    "prompt_sha256": "7d2265ec0b6c9c18e54354755536ea536a3255ac417aab1a2c41820b719c8509"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/20-bracken-manyroad.png",
@@ -310,8 +430,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/21-registry-crowned.png",
    "sha256": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-registry-crowned-prompt.txt",
+    "prompt_sha256": "db01b0cb4404aeedae4bb8871a824f1d199cc1395ceaacbf126988e9a059821b"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/21-registry-crowned.png",
@@ -325,8 +453,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/22-registry-overprint.png",
    "sha256": "698bdf179cefe33c920bd2cd46340d8ecc9b8d1f8f00643c56716c60a296a351",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-registry-overprint-prompt.txt",
+    "prompt_sha256": "eb20749b9c0e441cbbe6652c45f1a1b287c4175a32742e864e6d760ae335465a"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/22-registry-overprint.png",
@@ -340,8 +476,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/23-registry-manyroad.png",
    "sha256": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-registry-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-registry-manyroad-prompt.txt",
+    "prompt_sha256": "4746f546e7546d8f2782440236a26bb29643e9d6d6f9b76a08c88bc0d6c1a57d"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/23-registry-manyroad.png",
@@ -355,8 +499,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/24-blackwake-crowned.png",
    "sha256": "2130d5ccc36a8c8e18dd789fc2ef35f1c12b10fe69a490a3906dc93dc1f7e4ee",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-blackwake-crowned-prompt.txt",
+    "prompt_sha256": "47b99d9a5a2fdde7f3744c4dae576c6315ab738445155d330ea7a9992e811c85"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/24-blackwake-crowned.png",
@@ -370,8 +522,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/25-blackwake-overprint.png",
    "sha256": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-blackwake-overprint-prompt.txt",
+    "prompt_sha256": "4e0a0a0ec7e661516d05b28aacfd6b6d1b70d3aa8b4b192feccf94bc033c73f9"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/25-blackwake-overprint.png",
@@ -385,8 +545,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/26-blackwake-manyroad.png",
    "sha256": "f5024a955a48d5e57f298a28724b1ebeaa4792d13f5e55b3485548ab024192c7",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-blackwake-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-blackwake-manyroad-prompt.txt",
+    "prompt_sha256": "e33be84fd274b1e2d130aceb511d2b7f1a64cfcef0032040e694a6c9fc8a53c2"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/26-blackwake-manyroad.png",
@@ -400,8 +568,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/27-meridian-crowned.png",
    "sha256": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-crowned.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-crowned.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-meridian-crowned-prompt.txt",
+    "prompt_sha256": "fa1bb059b63a9406d53ea40af269e3295c64dfa0571be75dea2fcf5e3dfd1564"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/27-meridian-crowned.png",
@@ -415,8 +591,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/28-meridian-overprint.png",
    "sha256": "db4055405d7e9f84a3b3fc993a6fec543597aaa889ade21f93ad6b6de33dde51",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-overprint.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-overprint.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-meridian-overprint-prompt.txt",
+    "prompt_sha256": "670a157b0280a55bc6d6f592349145ab80935e6870b2f94d996173b5690de311"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/28-meridian-overprint.png",
@@ -430,8 +614,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/29-meridian-manyroad.png",
    "sha256": "fab2b6790a090439166945ccf2f32dcae4ce5cff0fcf2f18789e8e55bc1eaa9f",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-manyroad.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-meridian-manyroad.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-meridian-manyroad-prompt.txt",
+    "prompt_sha256": "4ee38db774a1b6ac37e11867112fccc8ad2ab690e00fe71c200cda5ca9ac64b5"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/29-meridian-manyroad.png",
@@ -445,8 +637,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/30-mosswake-routes.png",
    "sha256": "9a3bfefb9cc428e281a6d981882c44afbb981f058375de9069ca4378c7824e63",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-mosswake-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-mosswake-routes.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-mosswake-routes-prompt.txt",
+    "prompt_sha256": "026e11da4bdfb2f27f153df642354f5e5ea94608630d15b45bfc18254e4ebfaf"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/30-mosswake-routes.png",
@@ -460,8 +660,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/31-parliament-root.png",
    "sha256": "c8e7392bf890823dc0027f4f4d8ffccefbf67b813ba80bc8342b31db513ba214",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/31-parliament-root.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/31-parliament-root.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-parliament-root.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-parliament-root.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-parliament-root-prompt.txt",
+    "prompt_sha256": "d9f57d06036976329bc436f4ab67344310d16189f589c4e56f8893da5b7d094b"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/31-parliament-root.png",
@@ -475,8 +683,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/32-orrery-reach.png",
    "sha256": "837627501874818a4d7eba6cbf2e2ce6379f39a43ae546a074cf9aa7caff7910",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-orrery-reach.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-orrery-reach.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-orrery-reach-prompt.txt",
+    "prompt_sha256": "c6ab99f055339ca6cb62b3a2884778416f03fd0582cc31f8b0da3ac49fe0885d"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/32-orrery-reach.png",
@@ -490,8 +706,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/33-pale-orchard.png",
    "sha256": "e3c8806e97f4560081c9a7cf72db54bbe9ec486835e892a3208a70fce10180dd",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-pale-orchard.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-pale-orchard.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-pale-orchard-prompt.txt",
+    "prompt_sha256": "1ca1d362cd3d40fd2374e8e51785cbb21c952f5541b86658c2016876dc7e72e2"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/33-pale-orchard.png",
@@ -505,8 +729,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/34-last-atlas.png",
    "sha256": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/34-last-atlas.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/34-last-atlas.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-last-atlas.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-last-atlas.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-last-atlas-prompt.txt",
+    "prompt_sha256": "23d790eb1295aed610328573a7780bd56ea28cd401df929a2c3ffc2f08d6f41c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/34-last-atlas.png",
@@ -520,8 +752,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/35-bellweather-routes.png",
    "sha256": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bellweather-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-bellweather-routes.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-bellweather-routes-prompt.txt",
+    "prompt_sha256": "6c3d25c2af7e14ade95a7dc4485f43ba57dc6c5afaf181c98ad5901f8e6dc114"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/35-bellweather-routes.png",
@@ -535,8 +775,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/36-emberstep-routes.png",
    "sha256": "dd219d9458abce3b4200414cdae89ac2d42b8e97b8e56292e3a966486fd797da",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-emberstep-routes.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-region-emberstep-routes.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-region-emberstep-routes-prompt.txt",
+    "prompt_sha256": "ee1f8b8ecfd8a42c34e30c0ed70a687a3dac660fb46a8bda167a0f46c662d58b"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/36-emberstep-routes.png",
@@ -550,8 +798,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/37-rootglass-eye.png",
    "sha256": "14038d2f35dabf200f7c9b6e857dfb19a1431bf9e37669820d744ede84b80796",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-00.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-00.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-00-prompt.txt",
+    "prompt_sha256": "1897c26615f97cea7acef83caee4b4d389a9f9568dcf4c51b8b820690e683e23"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/37-rootglass-eye.png",
@@ -582,8 +838,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/39-rootglass-golem.png",
    "sha256": "d2b7fa52a400ebb93c4905a335e27cfd4a6f3a1578b87c9799ba6ee08259e873",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-02.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-02.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-02-prompt.txt",
+    "prompt_sha256": "050da5675197cbca7b18d243116f13d7821bf43b7c7d009ef25f5325db3d1450"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/39-rootglass-golem.png",
@@ -597,8 +861,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/40-reed-lock-crab.png",
    "sha256": "a9ceb1220d5330e9bce6ceb2166b798051198c8ead2ad34826f198e605da0671",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-03.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-03.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-03-prompt.txt",
+    "prompt_sha256": "81c0dca6f996692082c11f771d4de9458e731792e64a22a49dc86d11a427dc60"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/40-reed-lock-crab.png",
@@ -612,8 +884,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/41-name-wraith.png",
    "sha256": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/41-name-wraith.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/41-name-wraith.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-04.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-04.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-04-prompt.txt",
+    "prompt_sha256": "7ccc8a23d14165d2fb3fcc092acf07d88a89c6497a045ef79303ae36ed57758a"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/41-name-wraith.png",
@@ -627,8 +907,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/42-beacon-husk.png",
    "sha256": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-05.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-05.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-05-prompt.txt",
+    "prompt_sha256": "d018502f009288d8aa3a753620029bbde57176cf2ba03c9c2b0795b1d3045122"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/42-beacon-husk.png",
@@ -642,8 +930,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/43-route-collapse.png",
    "sha256": "844b14895b2d76324e79e47c251360658f676f9bacd418a1aea989ea879ef405",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/43-route-collapse.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/43-route-collapse.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-06.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-06.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-06-prompt.txt",
+    "prompt_sha256": "04364b3a21df08b4850ae581a4f545f564a872fc8d652b44daba37a8b068882c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/43-route-collapse.png",
@@ -657,8 +953,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/44-census-seal.png",
    "sha256": "9bf3c1d05ae7df0557c1b26a7eb97c0d19fb39095be44d3f909837f04edb197e",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/44-census-seal.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/44-census-seal.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-07.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-07.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-07-prompt.txt",
+    "prompt_sha256": "ceed4ed2b53d296da2192dc22a8799ba4f5cb7c4dcc5e36c4b51d7b46ea607a9"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/44-census-seal.png",
@@ -672,8 +976,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/45-harbor-echo.png",
    "sha256": "4fcb2c5f1fee7f40b5ac01d3f876ce7d75554ab95589c3693e554267e6a41543",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-08.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-08.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-08-prompt.txt",
+    "prompt_sha256": "80fa71902f9e7233ca6950956a3c027da7c5e60c9b486e5046217f5e31bcbb06"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/45-harbor-echo.png",
@@ -687,8 +999,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/46-parliament-maw.png",
    "sha256": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-09.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-09.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-09-prompt.txt",
+    "prompt_sha256": "ed35b77d31b78e89c22750355abb3393dae9866d079ff8265f354097724dadfb"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/46-parliament-maw.png",
@@ -702,8 +1022,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/47-constellation-loom.png",
    "sha256": "f914b30a7009a19bdc9f2ea3939c41781e2e53e97cdfeb8f08e8da99b8489be3",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-10.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-10.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-10-prompt.txt",
+    "prompt_sha256": "6486362a6b4467475a7dceb46a24d00c602d6c43ca033f3d3a7c27d477be1854"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/47-constellation-loom.png",
@@ -717,8 +1045,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/48-atlas-needle.png",
    "sha256": "5d50af44eb17b9f1466943cdc857125f6d766bc5928b273ab5dd4c8c5aad7bca",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-11.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-11.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-11-prompt.txt",
+    "prompt_sha256": "673fd8bffac89c3b3051e11f65c9708356060e85f397567c6561ab9386f158b1"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/48-atlas-needle.png",
@@ -732,8 +1068,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/49-atlas-measure.png",
    "sha256": "2d0e65a39654781d359add10cb8c36972d6ebc071fe2d241373ad7eef23c3f73",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-12.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-12.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-12-prompt.txt",
+    "prompt_sha256": "1524f1c4ad0c62223fbd2eef5ce0e2c0810572a8585898af852c558fa867626c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/49-atlas-measure.png",
@@ -747,8 +1091,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/50-atlas-seal.png",
    "sha256": "3452e1cfc83f60071fdf0cc03b9ec203e1d830ba9036a70ea7feb52368b389a8",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-13.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-13.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-13-prompt.txt",
+    "prompt_sha256": "6b199186ddde9a92458827b6ce031fb093e63d249658a0938d34c0e91abd1157"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/50-atlas-seal.png",
@@ -762,8 +1114,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/51-authority-leaf.png",
    "sha256": "cf75692003e6bd8be73656f38590cae9dafa5095f6e9f56957df8cf01bca64ca",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-14.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-14.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-14-prompt.txt",
+    "prompt_sha256": "bf9fa01e8c879cf08eef18657803afc233e4916bdc150feb9c499eb1311334b2"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/51-authority-leaf.png",
@@ -777,8 +1137,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/52-rootglass-relay.png",
    "sha256": "1c5e9ad998e12ff0122615697fee4b70f5cd5e09c01fb6880bdfc605a3d45105",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-15.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-15.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-15-prompt.txt",
+    "prompt_sha256": "e5cb2a7b278cb235f52a18d5683407881a7c0aad96398574a207b6207a7af133"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/52-rootglass-relay.png",
@@ -792,8 +1160,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/53-bellray-heart.png",
    "sha256": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-16.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-16.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-16-prompt.txt",
+    "prompt_sha256": "0436873cf89dc5c560e53444df1076669614a81d00095c05b781feb85dd93720"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/53-bellray-heart.png",
@@ -807,8 +1183,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/54-reedmaze-weir.png",
    "sha256": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-17.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-17.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-17-prompt.txt",
+    "prompt_sha256": "586f7279933b9cc2a86b8dd1534e2fae3f2d24f2efd2e32f5c3204f0fe22972c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/54-reedmaze-weir.png",
@@ -822,8 +1206,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/55-drowned-appeal.png",
    "sha256": "ff75ad00623c99ff54c5a30e00f6b64093945220ad9ea6d41df74b6637680e20",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-18.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-18.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-18-prompt.txt",
+    "prompt_sha256": "6e15dc5553e6c64658781356dde9f0de90605186d52b84c4e6b09366ecd64fde"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/55-drowned-appeal.png",
@@ -837,8 +1229,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/56-false-signals.png",
    "sha256": "ec2803ebee62b05d446bfb2e83f69f2b0fa1df5287adaf0ad953dd40614a6bf4",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/56-false-signals.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/56-false-signals.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-19.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-19.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-19-prompt.txt",
+    "prompt_sha256": "565b00d53b6bcaa6d12a52d303b904a741ea8f70f7a80360dfdb657fa282da25"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/56-false-signals.png",
@@ -852,8 +1252,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/57-meridian-clauses.png",
    "sha256": "976aa4f504275c2324fa6df2cd1c4e77212388a5dfe4ff6bc8b0684fe0338a7b",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-20.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-20.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-20-prompt.txt",
+    "prompt_sha256": "41eb74b152426635c0e51629418a293081ea57f053eb371811f97cf76b7043c6"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/57-meridian-clauses.png",
@@ -867,8 +1275,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/58-rootward-vote.png",
    "sha256": "74c1f6a34ff3648a9b3bf1097902819f54523c9b81f1f20e796c951b79b302f2",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-21.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-21.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-21-prompt.txt",
+    "prompt_sha256": "af20d44d577b944aa2ef76d8e5a78a831c6fe7a48bfb348028c690d1a5685f6c"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/58-rootward-vote.png",
@@ -882,8 +1298,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/59-tideward-witness.png",
    "sha256": "b37bfeba5a114f0c80c6b4cb091ec234a75556b1052c642317fef6a2050a0124",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-22.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-22.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-22-prompt.txt",
+    "prompt_sha256": "22c7e708507a0b407b1ca92a0125006ff27c8b94323e2852a708af43f2efc642"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/59-tideward-witness.png",
@@ -897,8 +1321,16 @@
    "path": "assets/graphics/source/generated-backdrops/high-resolution/60-skyward-revision.png",
    "sha256": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7",
    "used_by": [
-    "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png"
-   ]
+    "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-23.png",
+    "assets/graphics/bitmaps/painted-backdrops/battle-boss-23.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/generated-backdrops/high-resolution/battle-boss-23-prompt.txt",
+    "prompt_sha256": "d510ad19bb756c1eeff5b51c0c434b495752b93cc6a5b55d175106e1d2420126"
+   }
   },
   {
    "path": "assets/graphics/source/generated-backdrops/native/60-skyward-revision.png",
@@ -1296,6 +1728,395 @@
     "generator": "OpenAI image generation",
     "prompt": "assets/graphics/source/painted/crown-crater-prompt.txt",
     "prompt_sha256": "8f5062856984b12e2c4d4b95c93b9af4c5f4009e53f3ab563f6bfee2260cb700"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z01-w1-master.png",
+   "sha256": "ac28901cf3d7a6f3154eb0ee78961444f859b5b060e5cacc1662b91e0ab970f3",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z01-w1.png",
+    "assets/graphics/bitmaps/painted-fields/field-z01-w1.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z01-w1-prompt.txt",
+    "prompt_sha256": "3dd8c69f895dad46301b662f59665f3e20c8529c251f02914d57561d751b430f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z06-w0-master.png",
+   "sha256": "200004ca06c5321d4a636f40c11c22beb7d69acd3b29130056391fdb031002c4",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z06-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z06-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z06-w0-prompt.txt",
+    "prompt_sha256": "9e3b08d1bb1ff3ef6b0ffb7bb13fb7a6c209f01714e1fe4b1d0bcc6b81e2dba6"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z07-w0-master.png",
+   "sha256": "a91bd38fe848f20c2de4f61a62190372a6c9cd600ef9a6db6f459a4e35a1d5ee",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z07-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z07-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z07-w0-prompt.txt",
+    "prompt_sha256": "cdb63942e848882a7ec902b3e13d6c6628f228d6f78b526c8642051bcf057221"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z08-w0-master.png",
+   "sha256": "962d1bd6a9c0a40d1a1038238b996d58d72abeb7a59fa827cf700a5b90d6a59d",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z08-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z08-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z08-w0-prompt.txt",
+    "prompt_sha256": "4749f2637dd27b33aafad277a96f9a8ef50bf914b9438c42b8310f3ca3b8774a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z09-w0-master.png",
+   "sha256": "06058d291247916ff68edd3d31ee244f1aa468ae6e8aceb0246a74940819978a",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z09-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z09-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z09-w0-prompt.txt",
+    "prompt_sha256": "1fc120ceea0ac0af21d0245e41057c09d8fb5dd66c25ca4f2c21d9f6689a1632"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z10-w0-master.png",
+   "sha256": "6f1a2c1fead0450031c270b4ba4723e3fc8d4950d89c2eb855e3350195389d14",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z10-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z10-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z10-w0-prompt.txt",
+    "prompt_sha256": "bc67d0d59894e7c9092e1d4ffaaeaae5eb7d1186c5e4dae950d940afe5827a14"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z11-w0-master.png",
+   "sha256": "f64af3787daa1af332457e28bf3fc8f97b9729a36699f108b941b63ba1d463c8",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z11-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z11-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z11-w0-prompt.txt",
+    "prompt_sha256": "9f77e766b1d6b7edb2a7f07ef5a57cfcd72524a277d6f369c633a73cb0a8c8e7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z12-w0-master.png",
+   "sha256": "c05ca03920b50e3581c30113bdf34d9e217c9863944fae98714e15ff1f9638eb",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z12-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z12-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z12-w0-prompt.txt",
+    "prompt_sha256": "5d843dd0c276937d09b9c7362404f1ecd4c87e39a9b82fdf24f6598a7f0e4354"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z13-w0-master.png",
+   "sha256": "1a0187abe2ae6a2b47a04efa13dd5f6e066945e11a8db506ce5f8d7687b4f4b2",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z13-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z13-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z13-w0-prompt.txt",
+    "prompt_sha256": "e599e389aba717007961e4f65ad8d8328d1c35591fd70689189ef759aeab7ec3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z14-w0-master.png",
+   "sha256": "e23b302845193a55402c50978928ba103a5e2c6e94910412e81e4a4f47dd0ccb",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z14-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z14-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z14-w0-prompt.txt",
+    "prompt_sha256": "4a7f135ee773210ac215614f184e144123e3c4395aebf009dad08164ae826cab"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z15-w0-master.png",
+   "sha256": "4ec89b48857b21283c3226b6bc3984370013dad1df89427aaae82d63e3c67bf1",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z15-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z15-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z15-w0-prompt.txt",
+    "prompt_sha256": "3073602adeb79b70de9d925691ecd44e61412cea2725b97a22d3566ad8762c08"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/field-z16-w0-master.png",
+   "sha256": "d5d771a63b217f039c52e87db70d93737859e16db184e38d174f3532b74ef184",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-fields/field-z16-w0.png",
+    "assets/graphics/bitmaps/painted-fields/field-z16-w0.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/field-z16-w0-prompt.txt",
+    "prompt_sha256": "8e5ad8dfd5c3d03b693582479cc5aa456b85aec5eb19dc31f91f8d47f34418eb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/nyra-battle-sheet.png",
+   "sha256": "9146372689e5603537c9f16654415a5fb4be4968e6111fc7c6f0bbc55738ee1d",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/nyra-battle-prompt.txt",
+    "prompt_sha256": "c2e727d7c00f9d34d112e6a7571ad0f73267546e2db192d8c266096d54237250"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/ilex-battle-sheet.png",
+   "sha256": "a7e7147397974755ea048ff47c9fcf504d05a070aff80994f7fc52652d3b3ac2",
+   "used_by": [
+    "assets/graphics/source/painted/ilex-battle-alpha.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/ilex-battle-prompt.txt",
+    "prompt_sha256": "11f83b78778388066dc86954663204886aa82a5a48f164ac9253aa1c93678199"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/ilex-battle-alpha.png",
+   "sha256": "0d2e54a6736072721c3e40ce5123bbced2423a468d291f8aabe5be33096e9c8e",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/ilex-battle-alpha-prompt.txt",
+    "prompt_sha256": "188b5f586dcc8f86a5f28167f4603db07162c57311656806d368c51a646e0db7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/oru-battle-sheet.png",
+   "sha256": "05bc7d4203de015a30cec97afdf83fc19b4f95f28e1ee80b33b9e78d1c647dbc",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/oru-battle-prompt.txt",
+    "prompt_sha256": "edd38616a14b740e3944039287d963a753b7ebc3adcdc9cf492a2fba31acd864"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/fen-battle-sheet.png",
+   "sha256": "446aa8b5992bed8e746d1ba273e830a19f485c0f3c1549ad22604f1dc3090f0e",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/fen-battle-prompt.txt",
+    "prompt_sha256": "ba73891760c341f89b867fedf50a8e9c4619d75986c54623c7dd9a533774c714"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/kiva-battle-sheet.png",
+   "sha256": "0cf4b22d8c5bedfbd2b921feabba21d571bbcad679c0115e4f675ad4cbd41f20",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/kiva-battle-prompt.txt",
+    "prompt_sha256": "1f060634d64141318dab86eb6ff937c631976baa93c5ae889dbb9f0f0bee797a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/rue-battle-sheet.png",
+   "sha256": "d866e93094332af007c75b5eaa19fd82713672684286c72f879eaeebf2cd4e8f",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/rue-battle-prompt.txt",
+    "prompt_sha256": "c97d183ad00f68c8d6d5923bc40145c84c9eda8b494febae8d41dc86e1e4c2d2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/ione-battle-sheet.png",
+   "sha256": "f09086469b45c35073e36da009ca6b8d523ecd41d4ba63e8b662bbfab2922cf4",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/ione-battle-prompt.txt",
+    "prompt_sha256": "aa4da296e1cae11c3a937c035908e676b7ed443f91e1f6a20981300d0a3df0d7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/edda-battle-sheet.png",
+   "sha256": "4687ce1ba9d0fb8a9567191ff298825479957451a0fabdb9bc215f4fb4b338e5",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/edda-battle-prompt.txt",
+    "prompt_sha256": "e246ea8e8c70281a357ec047fb306f835dd7d043c4016737863500581c6c35bb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/cairn-battle-key.png",
+   "sha256": "101d6e2ca70ef6a38c177e423c8fe09f0d728c3753b1606d15b8da3bcdfaa6ef",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cairn-battle-key-prompt.txt",
+    "prompt_sha256": "68931c3f5b8dce41d6af3b7d3a93aaa236042fdb37f4c6b529c4a541e9af336e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mayor-pell-battle-key.png",
+   "sha256": "b00c8f4300f0d1b15fda1e1fbcf78d637364a2335d559c64689237183db4f7d8",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mayor-pell-battle-key-prompt.txt",
+    "prompt_sha256": "bb7d8e05de9355212f9100c5024662b3922d452f0867998dcfee48a915ff5c44"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/neral-quoin-battle-key.png",
+   "sha256": "bcc900124e88216ee1d0238ee4ae1a6ec828212ef362d22cf9845b72d55f4cad",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/neral-quoin-battle-key-prompt.txt",
+    "prompt_sha256": "68931c3f5b8dce41d6af3b7d3a93aaa236042fdb37f4c6b529c4a541e9af336e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mira-stormwritten-battle-key.png",
+   "sha256": "f7c876cf92b13b22011f27f8141425350103cfd0174d86a9b0b80753267890b9",
+   "used_by": [
+    "assets/graphics/atlases/painted-battle.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mira-stormwritten-battle-key-prompt.txt",
+    "prompt_sha256": "68931c3f5b8dce41d6af3b7d3a93aaa236042fdb37f4c6b529c4a541e9af336e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/cairn-battle-sheet.png",
+   "sha256": "0b55f14185d3854329c27aeadb9ab71339863a9753fe21434410484707b3f28b",
+   "used_by": [
+    "assets/graphics/source/painted/cairn-battle-key.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cairn-battle-prompt.txt",
+    "prompt_sha256": "4a19d1786fbc8528a9fcfdaa7efefb033eeab83050b776ccd15a61cf925cf891"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mayor-pell-battle-sheet.png",
+   "sha256": "10b735cbdfb1d9c3eb3fa92a49a3afd088906a298c27a547c55f8fce42f3f37d",
+   "used_by": [
+    "assets/graphics/source/painted/mayor-pell-battle-key.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mayor-pell-battle-prompt.txt",
+    "prompt_sha256": "d42858a3bb214d53fbb91a399a61d32071b2517534ffbc22239a940a11d16165"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/neral-quoin-battle-sheet.png",
+   "sha256": "af3770f00f76f5f0328f7e03a2b18a5ae2e93228362ff5774990a10c62d2e7d6",
+   "used_by": [
+    "assets/graphics/source/painted/neral-quoin-battle-key.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/neral-quoin-battle-prompt.txt",
+    "prompt_sha256": "82e478d1571dc75d1c522bae44cd784b14abc93aa7021d6b49d54a72e8501b59"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mira-stormwritten-battle-sheet.png",
+   "sha256": "d4dadcdf4494968041b3505c8b436cdea5019f9842b991c9ac90ac5224983209",
+   "used_by": [
+    "assets/graphics/source/painted/mira-stormwritten-battle-key.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mira-stormwritten-battle-prompt.txt",
+    "prompt_sha256": "65dcd8cb9f154ba29effacd99577d64dbc38aa7858577717102c8b9f8feb25aa"
    }
   }
  ]

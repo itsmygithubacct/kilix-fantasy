@@ -9,8 +9,11 @@ sheet. No palette quantization, no outlines, no binary-alpha crush.
 """
 
 import argparse
+from collections import Counter
+import hashlib
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -62,6 +65,24 @@ EXTRA_GRID = {  # 4x2 in manifest order
 
 
 def remove_chroma(src: pathlib.Path, dst: pathlib.Path) -> None:
+    with Image.open(src) as loaded:
+        if loaded.mode == "RGBA" and loaded.getchannel("A").getextrema()[0] == 0:
+            shutil.copyfile(src, dst)
+            return
+        # An opaque checkerboard is a failed transparent export, not a key.
+        # Refuse it before the keyer can erase grey costume details.
+        rgb = loaded.convert("RGB")
+        border = (list(rgb.crop((0, 0, rgb.width, 1)).getdata()) +
+                  list(rgb.crop((0, rgb.height - 1, rgb.width, rgb.height)).getdata()) +
+                  list(rgb.crop((0, 0, 1, rgb.height)).getdata()) +
+                  list(rgb.crop((rgb.width - 1, 0, rgb.width, rgb.height)).getdata()))
+        bucket = Counter(tuple(channel // 16 for channel in pixel)
+                         for pixel in border).most_common(1)[0][0]
+        key = tuple(channel * 16 + 8 for channel in bucket)
+        uniform = sum(max(abs(a - b) for a, b in zip(pixel, key)) <= 48
+                      for pixel in border) / len(border)
+        if max(key) - min(key) < 80 or max(key) < 128 or uniform < 0.8:
+            raise ValueError(f"{src}: expected real alpha or a uniform saturated chroma key")
     cmd = [sys.executable, str(CHROMA_TOOL), "--input", str(src), "--out", str(dst),
            "--auto-key", "border", "--soft-matte", "--transparent-threshold", "18",
            "--opaque-threshold", "210", "--despill", "--edge-contract", "1", "--force"]
@@ -70,18 +91,20 @@ def remove_chroma(src: pathlib.Path, dst: pathlib.Path) -> None:
 
 def alpha_stats(im: Image.Image):
     """Interior-partial fraction: partial-alpha pixels more than 3px from any
-    opaque pixel are key damage inside the body (wrong key color for the
-    palette); a thin partial band hugging the silhouette is normal soft
-    matting for painterly art and is not penalized."""
+    near-opaque pixel are key damage inside the body (wrong key color for
+    the palette). Alpha >= 250 is solid for this measurement; generated
+    transparent masters commonly use 253 throughout an opaque-looking body.
+    Alpha <= 8 is transport noise. This only measures; it never crushes or
+    rewrites the painted alpha channel."""
     import numpy as np
     from scipy import ndimage as ndi
     a = np.asarray(im.convert("RGBA"))
     alpha = a[..., 3]
-    partial = (alpha > 0) & (alpha < 255)
-    opaque = int((alpha == 255).sum())
+    partial = (alpha > 8) & (alpha < 250)
+    opaque = int((alpha >= 250).sum())
     if not opaque:
         return 0.0, 0
-    edge_band = ndi.binary_dilation(alpha == 255, iterations=3)
+    edge_band = ndi.binary_dilation(alpha >= 250, iterations=3)
     interior = int((partial & ~edge_band).sum())
     return 1.0 - interior / opaque, opaque
 
@@ -99,17 +122,17 @@ def load_cells(sheet: Image.Image, grid: dict, rows: int, cols: int):
 
 
 def premultiplied_resize(im: Image.Image, size) -> Image.Image:
-    import numpy as np
-    a = np.asarray(im.convert("RGBA"), dtype=np.float32)
-    alpha = a[..., 3:4] / 255.0
-    pre = np.concatenate([a[..., :3] * alpha, a[..., 3:4]], axis=-1)
-    small = Image.fromarray(pre.astype(np.uint8)).resize(size, Image.LANCZOS)
-    s = np.asarray(small, dtype=np.float32)
-    out_alpha = s[..., 3:4]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        rgb = np.where(out_alpha > 0, s[..., :3] * 255.0 / out_alpha, 0)
-    out = np.concatenate([np.clip(rgb, 0, 255), out_alpha], axis=-1)
-    return Image.fromarray(out.astype(np.uint8))
+    # Pillow premultiplies RGBA internally. Premultiplying again darkens
+    # the painted contour and the deliberately translucent spell edges.
+    return im.convert("RGBA").resize(size, Image.Resampling.LANCZOS)
+
+
+def foot_center(im: Image.Image, box: tuple) -> float:
+    """Anchor on the sole band, so an extended weapon cannot shift a body."""
+    band = max(2, min(80, (box[3] - box[1]) // 4))
+    soles = im.getchannel("A").crop((0, box[3] - band, im.width, box[3]))
+    bounds = soles.point(lambda a: 255 if a > 192 else 0).getbbox()
+    return (bounds[0] + bounds[2]) / 2 if bounds else (box[0] + box[2]) / 2
 
 
 def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
@@ -145,7 +168,13 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
     standing = [n for n in cells
                 if n not in ("kneel-hurt", "sit-rest", "ko")]
     max_h = max(boxes[n][3] - boxes[n][1] for n in standing)
-    scale = BODY_MAX_H / max_h
+    feet = {name: (boxes[name][0] + boxes[name][2]) / 2
+            if name == "ko" else foot_center(im, boxes[name])
+            for name, im in cells.items()}
+    left = max(feet[n] - boxes[n][0] for n in cells)
+    right = max(boxes[n][2] - feet[n] for n in cells)
+    scale = min(BODY_MAX_H / max_h, (FOOT_X - 1) / max(1, left),
+                (CELL - FOOT_X - 1) / max(1, right))
 
     strip = Image.new("RGBA", (CELL * len(ATLAS_COLUMNS), CELL), (0, 0, 0, 0))
     report = {"identity": identity, "scale": round(scale, 4), "cells": {}}
@@ -154,15 +183,14 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
         crop = im.crop(b)
         w = max(1, round((b[2] - b[0]) * scale))
         h = max(1, round((b[3] - b[1]) * scale))
-        if w > CELL:  # wide poses (cloak spread, crate) squeeze to fit
-            h = max(1, round(h * CELL / w))
-            w = CELL
         resized = premultiplied_resize(crop, (w, h))
         col = ATLAS_COLUMNS.index(name)
-        cx = col * CELL + FOOT_X - w // 2
+        cx = col * CELL + FOOT_X - round((feet[name] - b[0]) * scale)
         cy = FOOT_Y - h + 1
-        strip.paste(resized, (max(col * CELL, min(cx, (col + 1) * CELL - w)), max(0, cy)))
-        report["cells"][name] = {"w": w, "h": h}
+        if cx < col * CELL or cx + w > (col + 1) * CELL or cy < 0:
+            raise ValueError(f"{identity}/{name} does not fit at the shared scale")
+        strip.paste(resized, (cx, cy))
+        report["cells"][name] = {"w": w, "h": h, "foot_x": feet[name]}
 
     strip_path = outdir / f"{identity}-painted-strip.png"
     strip.save(strip_path)
@@ -184,6 +212,83 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
     return report
 
 
+def install_row(identity: str, report: dict, sources: list[pathlib.Path],
+                prompt: pathlib.Path | None, battle: bool, check: bool) -> None:
+    """Install one authored row while retaining every other identity's pixels."""
+    from validate_native_graphics import derive_visual_approval
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    manifest_path = root / "assets/graphics/manifest.json"
+    document = json.loads(manifest_path.read_text())
+    identifier = "painted-battle" if battle else "painted-characters"
+    base_id = "party-battle" if battle else "characters"
+    record = next(r for r in document["atlases"] if r["id"] == identifier)
+    base = next(r for r in document["atlases"] if r["id"] == base_id)
+    row = base["row_labels"].index(identity)
+    rows = record["grid"]["rows"]
+    if row > rows:
+        raise ValueError(f"install preceding identities before {identity}")
+    with Image.open(report["strip"]) as loaded:
+        strip = loaded.convert("RGBA")
+    path = root / record["path"]
+    with Image.open(path) as loaded:
+        previous = loaded.convert("RGBA")
+    if check:
+        actual = previous.crop((0, row * CELL, previous.width, (row + 1) * CELL))
+        if row >= rows or actual.tobytes() != strip.tobytes():
+            raise ValueError(f"{identifier}/{identity} differs from its source derivation")
+        print(f"PASS {identifier}/{identity} deterministic-source-row")
+        return
+    # Validate every source and prompt before touching an installed atlas.
+    source_path = root / "assets/graphics/source-manifest.json"
+    source_document = json.loads(source_path.read_text())
+    source_relatives = [p.resolve().relative_to(root).as_posix() for p in sources]
+    lineage = None
+    if prompt:
+        lineage = {
+            "relationship": "original-generated-master", "generator": "OpenAI image generation",
+            "prompt": prompt.resolve().relative_to(root).as_posix(),
+            "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(),
+        }
+    for source, relative in zip(sources, source_relatives):
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        entry = next((r for r in source_document["assets"] if r["path"] == relative), None)
+        if entry is None:
+            entry = {"path": relative, "sha256": digest, "used_by": []}
+            source_document["assets"].append(entry)
+        if entry["sha256"] != digest:
+            raise ValueError(f"source checksum changed: {relative}")
+        if record["path"] not in entry["used_by"]:
+            entry["used_by"].append(record["path"])
+        if lineage:
+            entry["lineage"] = dict(lineage)
+    if strip.size != (record["grid"]["columns"] * CELL, CELL):
+        raise ValueError(f"{identifier}/{identity}: incorrect strip dimensions")
+    for column in range(record["grid"]["columns"]):
+        if bbox_of(strip.crop((column * CELL, 0, (column + 1) * CELL, CELL))) is None:
+            raise ValueError(f"{identifier}/{identity}: cannot install an empty pose {column}")
+    atlas = Image.new("RGBA", (strip.width, CELL * max(rows, row + 1)))
+    atlas.paste(previous, (0, 0))
+    atlas.paste(strip, (0, row * CELL))
+    atlas.save(path, compress_level=9)
+    record["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    record["grid"]["rows"] = atlas.height // CELL
+    record["grid"]["height"] = atlas.height
+    record["row_labels"] = base["row_labels"][:atlas.height // CELL]
+    record["approval"]["review"] = None
+    record["approval"]["state"] = "candidate" if battle else "scaffold"
+    record["approval"]["authoring"] = "authored-painted-master" if battle else "generated-source-reduction"
+    derivations = record.setdefault("row_derivations", {})
+    derivations[identity] = {
+        "tool": "tools/painted_cast_pipeline.py", "shared_scale": report["scale"],
+        "anchor": "measured-sole-band", "sources": source_relatives,
+    }
+    document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
+    manifest_path.write_text(json.dumps(document, indent=1) + "\n")
+    source_path.write_text(json.dumps(source_document, indent=1) + "\n")
+    print(f"INSTALLED {identifier}/{identity} row={row} rows={atlas.height // CELL}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("identity")
@@ -192,6 +297,10 @@ def main() -> None:
     ap.add_argument("--battle", action="store_true",
                     help="movement_sheet is a 4x3 battle pose sheet")
     ap.add_argument("--out", type=pathlib.Path, required=True)
+    action = ap.add_mutually_exclusive_group()
+    action.add_argument("--install", action="store_true", help="install this identity into the runtime atlas")
+    action.add_argument("--check", action="store_true", help="compare this derivation to its installed runtime row")
+    ap.add_argument("--prompt", type=pathlib.Path, help="committed original generation prompt")
     ap.add_argument("--min-coverage", type=float, default=0.985,
                     help="minimum alpha soundness: 1 - interior-partial/opaque")
     args = ap.parse_args()
@@ -204,6 +313,9 @@ def main() -> None:
     else:
         report = process(args.identity, args.movement_sheet,
                          args.extra_sheet, args.out, args.min_coverage)
+    if args.install or args.check:
+        sources = [args.movement_sheet] + ([args.extra_sheet] if args.extra_sheet else [])
+        install_row(args.identity, report, sources, args.prompt, args.battle, args.check)
     print(f"OK {args.identity} scale={report['scale']} strip={report['strip']}")
 
 

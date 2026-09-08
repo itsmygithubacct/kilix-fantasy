@@ -18,10 +18,9 @@ assert SPEC is not None and SPEC.loader is not None
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
-# Sixty accepted generated backdrops retain both their high-resolution
-# source and exact reviewed native candidate.  The inventory CRC covers those
-# 120 media records plus their provenance catalog without weakening policy.
-EXPECTED_SOURCE_CRC = 0x5F6CEDDD
+# Painted backdrops and cast sheets retain their original masters, prompts
+# and runtime derivatives. The CRC covers their declared media provenance.
+EXPECTED_SOURCE_CRC = 0x88208386
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -54,8 +53,8 @@ class ReleaseCleanTests(unittest.TestCase):
         first = VALIDATOR.validate_source(ROOT, self.policy)
         second = VALIDATOR.validate_source(ROOT, self.policy)
         self.assertEqual(first, second)
-        self.assertEqual(first.files, 594)
-        self.assertEqual(first.media, 436)
+        self.assertEqual(first.files, 839)
+        self.assertEqual(first.media, 597)
         self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)
