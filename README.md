@@ -17,7 +17,8 @@ variants. See [PRESENTATION.md](PRESENTATION.md) for the current art and review
 status. The primary campaign is playable; final presentation and production
 qualification remain open.
 `make review-campaign` adds a searchable gallery of all sixty painted battle
-stages, 21 field variants, the story pages and the full painted battle cast.
+stages, 21 field variants, the story pages, the full painted battle cast and
+twelve painted NPCs in their campaign locations.
 
 ## Implemented campaign and RPG systems
 
@@ -492,7 +493,7 @@ The release-blocking
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
 must account for every media hash. `make test-release-clean` scans the source
-tree, all 612 declared media files, two direct submodules, and sixteen source
+tree, all 628 declared media files, two direct submodules, and sixteen source
 licenses. Package verification repeats the policy over the actual archive
 contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
@@ -613,7 +614,7 @@ blind five-reviewer gate does not apply.
 videos with game audio. `make review-campaign` covers the wider rollout.
 Capture checksums describe those candidates; the twelve rows in
 `content/render-goldens.json` remain unfrozen. The sixteen cast identities now
-have all 24 painted field poses. Remaining world art, NPC identities, enemy
+have all 24 painted field poses, as do twelve NPC identities. Remaining world art, NPC identities, enemy
 poses, cinematic staging and production
 qualification are tracked in [PRESENTATION.md](PRESENTATION.md).
 

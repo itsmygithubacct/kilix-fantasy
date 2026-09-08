@@ -1126,7 +1126,7 @@ static int presentation_render_test(const char *directory)
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
         UINT32_C(0xdc25789e), UINT32_C(0x91cd40ca),
         UINT32_C(0xfd607d4f), UINT32_C(0xaf781a15),
-        UINT32_C(0xdc0e4981), UINT32_C(0xf8541476),
+        UINT32_C(0xb2764ee6), UINT32_C(0xf8541476),
         UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
         UINT32_C(0x4cf595bd), UINT32_C(0x11bfa8e0),
@@ -2048,6 +2048,76 @@ static bool campaign_cast_fixture(game_state *game, int group, int pose)
     return true;
 }
 
+static bool campaign_npc_captures(proving_slice_context *context,
+                                  int *scene_count, int *npc_count)
+{
+    bool seen[GAME_FIELD_CHARACTER_ROW_COUNT] = {false};
+    game_state game;
+    ki_td_rgba8 image;
+    int pass;
+    int row;
+    /* Prefer a painted location, then cover any remaining identity in its
+     * actual campaign map. Keep the NPC's authored tile and role binding. */
+    for (pass = 0; pass < 2; ++pass) {
+        int zone;
+        for (zone = 0; zone < game_zone_count(); ++zone) {
+            int world;
+            for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+                int y;
+                if (pass == 0 && !game_graphics_painted_field(
+                        &context->graphics, zone, world, &image))
+                    continue;
+                game_init(&game);
+                game.zone = zone;
+                game.world_state = (fantasy_world_state)world;
+                game.tick = UINT32_C(180);
+                for (y = 0; y < GAME_WORLD_ROWS; ++y) {
+                    int x;
+                    for (x = 0; x < GAME_WORLD_COLUMNS; ++x) {
+                        char id[32];
+                        char slug[32];
+                        int nearest = INT_MAX;
+                        int py;
+                        if (game_zone_tile(&game, x, y) != 'N') continue;
+                        row = game_field_npc_style(&game, x, y);
+                        if (row < GAME_FIELD_NPC_ROW_START ||
+                            row >= GAME_FIELD_CHARACTER_ROW_COUNT || seen[row] ||
+                            !game_graphics_cell(&context->graphics,
+                                GAME_ATLAS_PAINTED_CHARACTERS, 0, row, &image))
+                            continue;
+                        for (py = 0; py < GAME_WORLD_ROWS; ++py) {
+                            int px;
+                            for (px = 0; px < GAME_WORLD_COLUMNS; ++px) {
+                                int distance = abs(px - x) + abs(py - y);
+                                if (game_zone_tile(&game, px, py) == '.' && distance < nearest) {
+                                    nearest = distance;
+                                    game.player_x = px;
+                                    game.player_y = py;
+                                }
+                            }
+                        }
+                        if (nearest == INT_MAX) return false;
+                        (void)snprintf(id, sizeof id, "NPC-%02d", row);
+                        (void)snprintf(slug, sizeof slug, "field-npc-%02d", row);
+                        if (!write_candidate_scene(context, id, slug,
+                                "resident identity, readable silhouette and grounded scale in the campaign",
+                                &game, false, false))
+                            return false;
+                        seen[row] = true;
+                        ++*scene_count;
+                        ++*npc_count;
+                    }
+                }
+            }
+        }
+    }
+    for (row = GAME_FIELD_NPC_ROW_START; row < GAME_FIELD_CHARACTER_ROW_COUNT; ++row)
+        if (game_graphics_cell(&context->graphics,
+                GAME_ATLAS_PAINTED_CHARACTERS, 0, row, &image) && !seen[row])
+            return false;
+    return true;
+}
+
 /* Capture each installed painted field and battle stage plus every story
  * page. These are review fixtures; no save, golden or approval is written. */
 static int campaign_presentation_capture(const char *directory)
@@ -2067,6 +2137,7 @@ static int campaign_presentation_capture(const char *directory)
     int scene_count = 0;
     int field_count = 0;
     int battle_count = 0;
+    int npc_count = 0;
     int length;
     bool complete = false;
     if (!directory ||
@@ -2200,10 +2271,11 @@ static int campaign_presentation_capture(const char *directory)
             ++scene_count;
         }
     }
+    if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
     (void)fprintf(context.manifest,
         "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
-        "  \"painted_battle_stages\": %d\n}\n",
-        scene_count, field_count, battle_count);
+        "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d\n}\n",
+        scene_count, field_count, battle_count, npc_count);
     complete = !ferror(context.manifest);
 done:
     if (context.manifest && fclose(context.manifest) != 0) complete = false;
@@ -2215,9 +2287,9 @@ done:
         (void)fprintf(stderr, "FAIL campaign-presentation capture\n");
         return EXIT_FAILURE;
     }
-    (void)printf("PASS campaign-presentation scenes=%d fields=%d battles=%d "
+    (void)printf("PASS campaign-presentation scenes=%d fields=%d battles=%d npcs=%d "
                  "captures=%d dir=%s\n",
-                 scene_count, field_count, battle_count, context.rows, directory);
+                 scene_count, field_count, battle_count, npc_count, context.rows, directory);
     return EXIT_SUCCESS;
 }
 

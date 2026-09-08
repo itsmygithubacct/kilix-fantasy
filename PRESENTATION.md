@@ -15,8 +15,9 @@ It does not alter
 the golden ledger or record human approval.
 
 `make review-campaign` creates a separate `build/campaign-review/index.html`
-with 141 scenes and 705 captures: 21 painted field variants, all 60 battle
-stages, 44 story pages and sixteen party-group views. It includes search,
+with 153 scenes and 765 captures: 21 painted field variants, all 60 battle
+stages, 44 story pages, sixteen party-group views and twelve NPC placements.
+It includes search,
 an enlarged image viewer and accessibility variants, and links to the original
 scene/video review when both galleries are present. Story and enemy
 placeholders remain visible in these captures.
@@ -34,8 +35,22 @@ previously unused field masters are bound to their matching map variants.
 The same sixteen identities now have all 24 painted field poses. Fifteen new
 eight-gesture sheets replace the previous idle copies while preserving every
 existing movement pixel and Arden's complete row. Gesture packing keeps a
-shared scale, so seated and kneeling bodies remain proportionate. The 52 NPC
-identities in the legacy field atlas still await painted sheets.
+shared scale, so seated and kneeling bodies remain proportionate. Twelve NPC
+identities also have complete painted sheets, bringing the atlas to 28 rows
+and 672 poses. Forty NPC identities still await painted sheets.
+
+Complete NPC masters use a 4×6 layout with at least 222 pixels per source cell.
+The importer separates drawings at empty gutters, retains soft alpha and uses
+one scale per identity. The child and elder keep their smaller body heights.
+Original sheets, walking corrections and their prompts remain in the source
+registry. For example, this rederives and compares all of the child's poses:
+
+```sh
+python3 tools/painted_cast_pipeline.py lumen-child \
+  assets/graphics/source/painted/lumen-child-field-sheet.png \
+  --field-complete --body-height 68 --min-coverage 0.95 \
+  --out build/cast-check --check
+```
 
 Painted scenes stream through one field slot and one battle/story slot.
 Enemy silhouettes are measured at load time. The graphics audit visits and
@@ -45,11 +60,13 @@ party rows, ordinary/boss encounters and display sizes, verifies actor bounds,
 and checks that rendering leaves game state unchanged. Map-edge checks cover
 both canvases, including scripted camera offsets.
 
-The preceding runtime passed the normal, strict Clang and ASan/UBSan suites,
-including 234 Python tests and the headless gameplay/rendering checks. The
-field gesture wave adds a movement-preservation and seated-scale test; its
-normal suite passes all 235 tests. Shared-link and source provenance audits
-also pass. Peak graphics residency is 64,346,112 bytes.
+The first twelve painted NPCs pass the normal and strict Clang suites,
+including 236 Python tests and the headless gameplay/rendering checks.
+The pose importer checks movement preservation, seated scale and complete
+drawings across sheet gutters. Shared-link and source provenance audits
+also pass. Peak graphics residency is 74,096,640 bytes, within 128 MiB.
+The preceding battle-cast runtime passed ASan/UBSan; qualification of this
+NPC checkpoint is still in progress.
 
 The release policy uses owner review (`reviewers_min = 1`), as the painted
 contract specifies. Blind recognition percentages are not applicable to that

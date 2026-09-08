@@ -60,6 +60,8 @@ def build_page(report: dict, output: Path) -> None:
             names = ["Arden, Mira, Sol & Tamsin", "Nyra, Ilex, Oru & Fen",
                      "Kiva, Rue, Ione & Edda", "Cairn, Stormwritten Mira, Quoin & Arden"]
             title = names[int(group) - 1] + " · " + pose.title()
+        elif match := re.fullmatch(r"field-npc-(\d+)", native["slug"]):
+            title = report["field_identities"][int(match[1])].replace("-", " ").title() + " · in the field"
         note = native["must_prove"][:1].upper() + native["must_prove"][1:] + "."
         scenes.append({"title": title, "note": note, "variants": [
             dict(row, label=labels.get(row["variant"], row["variant"])) for row in variants
@@ -404,6 +406,8 @@ def main() -> None:
         "graphics_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
         "graphics_states": counts, "human_approved": False,
         "scenes": groups,
+        "field_identities": next(record["row_labels"] for record in manifest["atlases"]
+                                 if record["id"] == "painted-characters"),
         "scope": "campaign" if args.campaign else "proving-slice",
     }
     if args.motion:

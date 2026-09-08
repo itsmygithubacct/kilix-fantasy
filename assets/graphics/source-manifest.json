@@ -2313,6 +2313,214 @@
     "prompt": "assets/graphics/source/painted/mira-stormwritten-field-extra-prompt.txt",
     "prompt_sha256": "1ef900497f515129fbe8f9a15d969ff40f6fc23507722c152548df84ae082537"
    }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-child-field-sheet.png",
+   "sha256": "e3aa307900f9013ca4b647e22024d8a705e4c12eea6729f106b0532a67512eb3",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-child-field-prompt.txt",
+    "prompt_sha256": "a3c4eebcd854b4ae780888004a6089f7209debff7f0f9b2c9f2f12ded55efe1d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-child-field-original.png",
+   "sha256": "6618a5c1aff076783b25a35dea38f433ebaca6bfab22c8a8b087b73654814ecd",
+   "used_by": [
+    "assets/graphics/source/painted/lumen-child-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-child-field-original-prompt.txt",
+    "prompt_sha256": "190414b56f7ccd6770c82082b6a0e47c6b61f231aba3b83d2bee582e62864d25"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-elder-field-sheet.png",
+   "sha256": "a26e9dd3f46258e9c7972785cccc008b0518cad7cba62b72f235df3d8b9a9af5",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-elder-field-prompt.txt",
+    "prompt_sha256": "be3cece0ca487acdad9f4f733ba8a9c5ecc56f2986a5038317c617f9996648a2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-elder-field-original.png",
+   "sha256": "4543c31d22f04afb760ae2ec63f82f729c4a930647b4d4a242844611816c3701",
+   "used_by": [
+    "assets/graphics/source/painted/lumen-elder-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-elder-field-original-prompt.txt",
+    "prompt_sha256": "58ea6548047de303cc8142ee222f63d32960fabd4ac4597aa6d57a9b907895ef"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-trader-field-sheet.png",
+   "sha256": "8e23da2f44359ce72a6696269d49ad0654167ba5ecdb60c8a376fa7f534b5a1b",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-trader-field-prompt.txt",
+    "prompt_sha256": "b2ecc6a85c8876d717419f71cecca9ad87cdcfde5cc177a2ab3ce7e0f03e69b3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-trader-field-original.png",
+   "sha256": "63f43f5215db35eb79be6368a5d33026b187a178b18c273673e43231e0307111",
+   "used_by": [
+    "assets/graphics/source/painted/lumen-trader-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-trader-field-original-prompt.txt",
+    "prompt_sha256": "1ae313b20da203a84665c8861c443f6a54d077a6e04b62fc2df137e1de9de984"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-glassmender-field-sheet.png",
+   "sha256": "39e609f0ccc17ab69513ed1fc8c17c17a5823482e4ed887afa7d971af1f9c232",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-glassmender-field-prompt.txt",
+    "prompt_sha256": "068183991344e4deb65b33a98a1ed86af17abbe53f5008ca590a6f378358e6cd"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lumen-glassmender-field-original.png",
+   "sha256": "68f888866069d3519832b1cbac883198b934ddbc9f1d8b6470e7e8182687a215",
+   "used_by": [
+    "assets/graphics/source/painted/lumen-glassmender-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lumen-glassmender-field-original-prompt.txt",
+    "prompt_sha256": "34efa8b32a08bf1279c174fbb3eda6ba510637be11a22823405fd3411395af0d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/archive-reader-field-sheet.png",
+   "sha256": "b6477a1b04626c05f219789c1b506a90743fe4755d0f9972cfd4dab558025343",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/archive-reader-field-prompt.txt",
+    "prompt_sha256": "9f3e450464c8e8619f6a1c289931165c0fdad4a0a0652f1e44807a0b55000ffb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/archive-courier-field-sheet.png",
+   "sha256": "02ca4e10b06afad8c2f795d73adb0589f0b60931476346c37c65c69c7ab4a233",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/archive-courier-field-prompt.txt",
+    "prompt_sha256": "2bb6c369487f6f031089361ee0981426d180904f02b8b916747a0bdb89eb1765"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/bracken-ferrier-field-sheet.png",
+   "sha256": "a07549cf93edb4fa52d2e370f3679bfad8dd792434e70e28e2ad05a127855093",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/bracken-ferrier-field-prompt.txt",
+    "prompt_sha256": "2f96abd53c58fa24d050221067375c8ad4a068735fcc485ae21762210cd3a457"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/bracken-reedworker-field-sheet.png",
+   "sha256": "36e3e5b64bd302ef7350a9dc202b377e23eb80965847eb1943f8a8e676b24dde",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/bracken-reedworker-field-prompt.txt",
+    "prompt_sha256": "55b7398a1af7154c7c88d30cbebfcd564f74a4d9653dc71e56e32cf6768847f0"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/sable-sailor-field-sheet.png",
+   "sha256": "5b89a632d3e887c85ea1b65a036cee09a7d6966dab2a5b679a3012a1352ab9fe",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/sable-sailor-field-prompt.txt",
+    "prompt_sha256": "d9e22c4abdde38d3513ca6775302a8014948bd51f8b6216adccd0ef605ee920d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/sable-chandler-field-sheet.png",
+   "sha256": "9369ec80028fec45a94f1479aa5d780433a3831254fe2876fdb37aa86a5e1af2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/sable-chandler-field-prompt.txt",
+    "prompt_sha256": "ceb20ae8d3745223b5f51351a7ddf74914f216b18c9a9937ad3696e1a53bc29c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/meridian-cook-field-sheet.png",
+   "sha256": "ccb258872993eb0b4ea2d59c1a140cff5c7ef75ac8d8b91321c70185555521cd",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/meridian-cook-field-prompt.txt",
+    "prompt_sha256": "d8d4e43d54f7c3cbe543e0964e7d3d2026e249f58043e0377f363684de970dae"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/meridian-petitioner-field-sheet.png",
+   "sha256": "0572044574de88d4a59cc05b531f33f8aedd8ec7989a3a58f5f9529a66ecde53",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/meridian-petitioner-field-prompt.txt",
+    "prompt_sha256": "f9159a8cd00016b22daba72dbc03fcb984f381db2bc1cad3671c50ee7f6e91ce"
+   }
   }
  ]
 }

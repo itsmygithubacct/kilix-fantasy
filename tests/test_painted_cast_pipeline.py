@@ -17,6 +17,36 @@ SPEC.loader.exec_module(PIPELINE)
 
 
 class PaintedCastPipelineTests(unittest.TestCase):
+    def test_complete_field_sheet_keeps_direction_order_and_identity_height(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sheet = Image.new("RGBA", (256 * 4, 256 * 6))
+            draw = ImageDraw.Draw(sheet)
+            colors = {}
+            for (row, column), name in PIPELINE.COMPLETE_FIELD_GRID.items():
+                color = (30 + (row * 4 + column) * 7, 100, 150, 255)
+                colors[name] = color
+                top = 150 if name in ("kneel-hurt", "sit-rest") else 30
+                # The last row crosses the nominal divider but has a clear
+                # gutter above it. Its paint must remain in that row's poses.
+                shift = -50 if row == 5 else 0
+                draw.rectangle((column * 256 + 80, row * 256 + top + shift,
+                                column * 256 + 140, row * 256 + 209 + shift), fill=color)
+            source = root / "complete.png"
+            sheet.save(source)
+            report = PIPELINE.process("child", source, None, root / "out", 0.95,
+                                      field_complete=True, body_max_h=68)
+            with Image.open(report["strip"]) as packed:
+                self.assertEqual(packed.size, (92 * 24, 92))
+                for column, name in enumerate(PIPELINE.ATLAS_COLUMNS):
+                    self.assertEqual(packed.getpixel((column * 92 + 46, 80)),
+                                     colors[name], name)
+            self.assertEqual(report["cells"]["idle-down"]["h"], 68)
+            self.assertEqual(report["cells"]["turn-attention"]["h"], 68)
+            self.assertEqual(report["cells"]["celebrate"]["h"], 68)
+            self.assertLess(report["cells"]["sit-rest"]["h"], 30)
+            self.assertEqual(report["body_max_height"], 68)
+
     def test_field_gestures_preserve_movement_and_seated_body_scale(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

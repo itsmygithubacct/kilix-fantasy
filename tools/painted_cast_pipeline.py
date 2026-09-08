@@ -62,6 +62,9 @@ EXTRA_GRID = {  # 4x2 in manifest order
     (0, 0): "turn-attention", (0, 1): "talk-gesture", (0, 2): "surprise", (0, 3): "kneel-hurt",
     (1, 0): "celebrate", (1, 1): "signature-work", (1, 2): "sit-rest", (1, 3): "carry-haul",
 }
+COMPLETE_FIELD_GRID = dict(MOVEMENT_GRID)
+COMPLETE_FIELD_GRID.update({(row + 4, column): name
+                           for (row, column), name in EXTRA_GRID.items()})
 
 
 def remove_chroma(src: pathlib.Path, dst: pathlib.Path) -> None:
@@ -119,6 +122,39 @@ def load_cells(sheet: Image.Image, grid: dict, rows: int, cols: int):
     for (r, c), name in grid.items():
         cells[name] = sheet.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))
     return cells
+
+
+def load_complete_field_cells(sheet: Image.Image):
+    """Separate a declared 4x6 sheet through empty gutters, never through ink.
+
+    A raised hand can cross the nominal equal-cell line. Moving that line to
+    the nearest empty gutter preserves the drawing and prevents its tip from
+    contaminating the preceding pose's measured body bounds.
+    """
+    import numpy as np
+    ink = np.asarray(sheet.getchannel("A")) > 8
+    cuts = []
+    for dimension, count in ((0, 6), (1, 4)):
+        occupied = ink.any(axis=1 - dimension)
+        size = len(occupied)
+        step = size / count
+        bounds = [0]
+        for index in range(1, count):
+            center, radius = round(step * index), int(step / 4)
+            empty = [pixel for pixel in range(center - radius, center + radius + 1)
+                     if not occupied[pixel]]
+            if not empty:
+                raise ValueError("complete field poses overlap without a separating gutter")
+            bounds.append(min(empty, key=lambda pixel: abs(pixel - center)))
+        bounds.append(size)
+        if min(right - left for left, right in zip(bounds, bounds[1:])) < 222:
+            raise ValueError("complete field gutters leave less than 222 pixels per pose")
+        cuts.append(bounds)
+    vertical, horizontal = cuts
+    cells = {name: sheet.crop((horizontal[column], vertical[row],
+                              horizontal[column + 1], vertical[row + 1]))
+             for (row, column), name in COMPLETE_FIELD_GRID.items()}
+    return cells, {"x": horizontal, "y": vertical}
 
 
 def premultiplied_resize(im: Image.Image, size) -> Image.Image:
@@ -218,19 +254,28 @@ def process_field_extras(identity: str, extra: pathlib.Path,
 
 
 def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
-            outdir: pathlib.Path, min_coverage: float) -> dict:
+            outdir: pathlib.Path, min_coverage: float, *,
+            field_complete: bool = False, body_max_h: int = BODY_MAX_H) -> dict:
+    if field_complete and extra is not None:
+        raise ValueError("a complete field sheet already contains its gestures")
     outdir.mkdir(parents=True, exist_ok=True)
     work = outdir / "work"
     work.mkdir(exist_ok=True)
 
     cells = {}
-    movement_rows = 3 if len(MOVEMENT_GRID) == 12 else 4
+    field_grid_cuts = None
+    movement_rows = 6 if field_complete else (3 if len(MOVEMENT_GRID) == 12 else 4)
+    movement_grid = COMPLETE_FIELD_GRID if field_complete else MOVEMENT_GRID
     for kind, path, grid, rows, cols in (
-        ("movement", movement, MOVEMENT_GRID, movement_rows, 4),
+        ("movement", movement, movement_grid, movement_rows, 4),
         ("extra", extra, EXTRA_GRID, 2, 4),
     ):
         if path is None:
             continue
+        if field_complete:
+            with Image.open(path) as source:
+                if source.width // cols < 222 or source.height // rows < 222:
+                    raise ValueError("complete field masters need at least 222x222 pixels per pose")
         keyed = work / f"{identity}-{kind}-alpha.png"
         remove_chroma(path, keyed)
         sheet = Image.open(keyed).convert("RGBA")
@@ -238,7 +283,11 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
         if ratio < min_coverage:
             raise SystemExit(
                 f"REJECT {identity}/{kind}: opaque ratio {ratio:.3f} < {min_coverage} - regenerate")
-        cells.update(load_cells(sheet, grid, rows, cols))
+        if field_complete:
+            complete, field_grid_cuts = load_complete_field_cells(sheet)
+            cells.update(complete)
+        else:
+            cells.update(load_cells(sheet, grid, rows, cols))
 
     boxes = {n: bbox_of(im) for n, im in cells.items()}
     missing = [n for n, b in boxes.items() if b is None]
@@ -255,11 +304,14 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
             for name, im in cells.items()}
     left = max(feet[n] - boxes[n][0] for n in cells)
     right = max(boxes[n][2] - feet[n] for n in cells)
-    scale = min(BODY_MAX_H / max_h, (FOOT_X - 1) / max(1, left),
+    scale = min(body_max_h / max_h, (FOOT_X - 1) / max(1, left),
                 (CELL - FOOT_X - 1) / max(1, right))
 
     strip = Image.new("RGBA", (CELL * len(ATLAS_COLUMNS), CELL), (0, 0, 0, 0))
     report = {"identity": identity, "scale": round(scale, 4), "cells": {}}
+    if field_complete:
+        report.update(kind="field-complete", body_max_height=body_max_h,
+                      source_grid_cuts=field_grid_cuts)
     for name, im in cells.items():
         b = boxes[name]
         crop = im.crop(b)
@@ -341,8 +393,9 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
     record["grid"]["height"] = atlas.height
     record["row_labels"] = base["row_labels"][:atlas.height // CELL]
     record["approval"]["review"] = None
-    record["approval"]["state"] = "candidate" if battle else "scaffold"
-    record["approval"]["authoring"] = "authored-painted-master" if battle else "generated-source-reduction"
+    authored = battle or report.get("kind") in ("field-extra", "field-complete")
+    record["approval"]["state"] = "candidate" if authored else "scaffold"
+    record["approval"]["authoring"] = "authored-painted-master" if authored else "generated-source-reduction"
     derivations = record.setdefault("row_derivations", {})
     derivations[identity] = {
         "tool": "tools/painted_cast_pipeline.py", "shared_scale": report["scale"],
@@ -351,6 +404,9 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
     if report.get("kind") == "field-extra":
         derivations[identity]["kind"] = "field-extra"
         derivations[identity]["preserved_movement_sha256"] = report["preserved_movement_sha256"]
+    elif report.get("kind") == "field-complete":
+        derivations[identity].update(kind="field-complete", body_max_height=report["body_max_height"],
+                                    source_grid_cuts=report["source_grid_cuts"])
     document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
     manifest_path.write_text(json.dumps(document, indent=1) + "\n")
     source_path.write_text(json.dumps(source_document, indent=1) + "\n")
@@ -367,6 +423,10 @@ def main() -> None:
                     help="movement_sheet is a 4x3 battle pose sheet")
     mode.add_argument("--field-extra", action="store_true",
                       help="movement_sheet is a 4x2 gesture sheet; retain the installed movement poses")
+    mode.add_argument("--field-complete", action="store_true",
+                      help="movement_sheet is a 4x6 sheet of all 24 field poses")
+    ap.add_argument("--body-height", type=int, default=BODY_MAX_H,
+                    help="maximum standing height for a complete field identity (32 through 88 pixels)")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     action = ap.add_mutually_exclusive_group()
     action.add_argument("--install", action="store_true", help="install this identity into the runtime atlas")
@@ -377,6 +437,12 @@ def main() -> None:
     args = ap.parse_args()
     if args.field_extra and args.extra_sheet:
         ap.error("--field-extra uses the positional sheet and cannot take --extra-sheet")
+    if args.field_complete and args.extra_sheet:
+        ap.error("--field-complete contains its own gestures and cannot take --extra-sheet")
+    if not 32 <= args.body_height <= BODY_MAX_H:
+        ap.error("--body-height must be between 32 and 88")
+    if not args.field_complete and args.body_height != BODY_MAX_H:
+        ap.error("--body-height is only available with --field-complete")
     if args.field_extra:
         report = process_field_extras(args.identity, args.movement_sheet, args.out, args.min_coverage)
     elif args.battle:
@@ -387,7 +453,8 @@ def main() -> None:
                          None, args.out, args.min_coverage)
     else:
         report = process(args.identity, args.movement_sheet,
-                         args.extra_sheet, args.out, args.min_coverage)
+                         args.extra_sheet, args.out, args.min_coverage,
+                         field_complete=args.field_complete, body_max_h=args.body_height)
     if args.install or args.check:
         sources = [args.movement_sheet] + ([args.extra_sheet] if args.extra_sheet else [])
         install_row(args.identity, report, sources, args.prompt, args.battle, args.check)

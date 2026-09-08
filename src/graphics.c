@@ -176,7 +176,8 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
     kilix_asset_limits_init(&limits);
     limits.max_file_bytes = 32u * 1024u * 1024u;
     limits.max_image_bytes = 64u * 1024u * 1024u;
-    limits.max_dimension = 4096u;
+    /* The complete painted field roster is 68 rows of 92-pixel cells. */
+    limits.max_dimension = GAME_FIELD_CHARACTER_ROW_COUNT * GAME_PAINTED_FIELD_CELL_SIZE;
 
     if (!kilix_asset_cache_init(&graphics->cache,
                                 (size_t)GAME_GRAPHICS_RESOURCE_COUNT,

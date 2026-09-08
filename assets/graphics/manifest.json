@@ -1012,13 +1012,13 @@
    "id": "painted-characters",
    "path": "assets/graphics/atlases/painted-characters.png",
    "source": "assets/graphics/source/painted/arden-field-sheet.png",
-   "sha256": "facc7d2e31f1d51d864b39c41b836d7d774945de86d00bd736988f678083ef00",
+   "sha256": "6ca908d85d2bd587a7ba4c89e096a54773718acf08b2188c0e4636e531374521",
    "alpha_required": true,
    "grid": {
     "columns": 24,
-    "rows": 16,
+    "rows": 28,
     "width": 2208,
-    "height": 1472,
+    "height": 2576,
     "cell_width": 92,
     "cell_height": 92
    },
@@ -1038,7 +1038,19 @@
     "cairn",
     "mayor-pell",
     "neral-quoin",
-    "mira-stormwritten"
+    "mira-stormwritten",
+    "lumen-child",
+    "lumen-elder",
+    "lumen-trader",
+    "lumen-glassmender",
+    "archive-reader",
+    "archive-courier",
+    "bracken-ferrier",
+    "bracken-reedworker",
+    "sable-sailor",
+    "sable-chandler",
+    "meridian-cook",
+    "meridian-petitioner"
    ],
    "column_labels": [
     "idle-down",
@@ -1073,7 +1085,7 @@
     "anchor_y": 91,
     "binary_alpha": false
    },
-   "prompt_brief": "Painted field actors packed from original generated masters into pre-anchored 92x92 cells. All sixteen permanent, guest and alternate-form identities have sixteen movement poses and eight distinct story gestures. New gesture derivations preserve the preceding movement pixels; the remaining 52 NPC identities still use the separate legacy characters scaffold.",
+   "prompt_brief": "Painted field actors packed from original generated masters into pre-anchored 92x92 cells. Each installed identity has sixteen movement poses and eight distinct story gestures. Complete NPC sheets use empty source gutters and a shared body scale. The row order is a prefix of the legacy characters atlas; remaining identities use that separate scaffold.",
    "approval": {
     "state": "candidate",
     "authoring": "authored-painted-master",
@@ -1231,6 +1243,342 @@
      ],
      "kind": "field-extra",
      "preserved_movement_sha256": "fd3fbd238efc3db8505e1177c58409440846f999e94728ab58c4cf2a97da4efc"
+    },
+    "lumen-child": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.281,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/lumen-child-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 68,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       766,
+       1014,
+       1255,
+       1536
+      ]
+     }
+    },
+    "lumen-elder": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3556,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/lumen-elder-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 80,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "lumen-trader": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3729,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/lumen-trader-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1279,
+       1536
+      ]
+     }
+    },
+    "lumen-glassmender": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3729,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/lumen-glassmender-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1277,
+       1536
+      ]
+     }
+    },
+    "archive-reader": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3607,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/archive-reader-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1270,
+       1536
+      ]
+     }
+    },
+    "archive-courier": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3761,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/archive-courier-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1261,
+       1536
+      ]
+     }
+    },
+    "bracken-ferrier": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3607,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/bracken-ferrier-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1268,
+       1536
+      ]
+     }
+    },
+    "bracken-reedworker": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3682,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/bracken-reedworker-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1276,
+       1536
+      ]
+     }
+    },
+    "sable-sailor": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3607,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/sable-sailor-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1267,
+       1536
+      ]
+     }
+    },
+    "sable-chandler": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3651,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/sable-chandler-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1271,
+       1536
+      ]
+     }
+    },
+    "meridian-cook": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3793,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/meridian-cook-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "meridian-petitioner": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3636,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/meridian-petitioner-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       507,
+       744,
+       984,
+       1236,
+       1536
+      ]
+     }
     }
    }
   },
