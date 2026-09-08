@@ -398,6 +398,38 @@ def compile_manifest(
             or not 1 <= len(layers) <= MAX_LAYERS
         ):
             fail(f"{context}.layers must contain 1..{MAX_LAYERS} records")
+        actor_size = integer(
+            scene.get("actor_size", 0), f"{context}.actor_size", 0, 92
+        )
+        compiled_layers = [
+            compile_layer(
+                layer, f"{context}.layers[{layer_index}]",
+                page_count, loop_frames,
+            )
+            for layer_index, layer in enumerate(layers)
+        ]
+        standing_area = scene.get("standing_area")
+        if standing_area is not None:
+            if not isinstance(standing_area, dict) or set(standing_area) != {
+                "left", "top", "right", "bottom"
+            }:
+                fail(f"{context}.standing_area must contain left/top/right/bottom")
+            left, right = [integer(standing_area[key], f"{context}.{key}", 0, 256)
+                           for key in ("left", "right")]
+            top, bottom = [integer(standing_area[key], f"{context}.{key}", 0, 152)
+                           for key in ("top", "bottom")]
+            if left >= right or top >= bottom:
+                fail(f"{context}.standing_area must have positive extent")
+            for layer_index, layer in enumerate(compiled_layers):
+                if layer["kind"] != KIND_IDS["character"]:
+                    continue
+                # These areas name stable floors in the painted background.
+                # Linear tracks stay inside a rectangle if all endpoints do.
+                xs = [layer["x"]] + [value for _, value in layer["x_track"]]
+                ys = [layer["y"]] + [value for _, value in layer["y_track"]]
+                if (layer["parallax"] != 0 or min(xs) < left or max(xs) > right
+                        or min(ys) < top or max(ys) > bottom):
+                    fail(f"{context}.layers[{layer_index}] feet leave the painted standing area")
         compiled.append(
             {
                 "id": identifier,
@@ -405,17 +437,12 @@ def compile_manifest(
                 "page_count": page_count,
                 "loop_frames": loop_frames,
                 "reduced_frame": reduced_frame,
+                "actor_size": actor_size,
                 "tint_color": tint_color,
                 "camera_x": camera_x,
                 "camera_y": camera_y,
                 "tint_alpha": tint_alpha,
-                "layers": [
-                    compile_layer(
-                        layer, f"{context}.layers[{layer_index}]",
-                        page_count, loop_frames,
-                    )
-                    for layer_index, layer in enumerate(layers)
-                ],
+                "layers": compiled_layers,
             }
         )
     return {"palette_budget": palette_budget, "scenes": compiled}
@@ -495,7 +522,7 @@ def render_header(
             "    {"
             f"{c_string(scene['id'])}, {scene['backdrop']}, "
             f"{scene['page_count']}, {scene['loop_frames']}, "
-            f"{scene['reduced_frame']}, "
+            f"{scene['reduced_frame']}, {scene['actor_size']}, "
             f"UINT32_C(0x{scene['tint_color']:06x}), "
             f"{c_track(scene['camera_x'])}, "
             f"{c_track(scene['camera_y'])}, "

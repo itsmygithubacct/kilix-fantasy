@@ -1138,7 +1138,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
         UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0x867a8e79),
+        UINT32_C(0x6249325e), UINT32_C(0x7d96163a),
         UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
         UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
         UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
@@ -2297,7 +2297,7 @@ done:
  * The review builder encodes these temporary streams; no save or approval
  * record is written. The first 15 seconds show field-to-battle play, followed
  * by eight seconds of the separately staged Crown Unbound scene. */
-static int review_motion_capture(const char *directory)
+static int review_motion_capture(const char *directory, const char *cinematic_id)
 {
     enum { REVIEW_TICKS = 23 * 60, REVIEW_SAMPLES_PER_TICK = 735 };
     static const int action_ticks[3] = {240, 390, 540};
@@ -2317,6 +2317,8 @@ static int review_motion_capture(const char *directory)
     int frames = 0;
     int peak = 0;
     int tick;
+    int review_ticks = REVIEW_TICKS;
+    const fantasy_cinematic_data *cinematic = NULL;
     bool complete = false;
     if (!directory ||
         (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
@@ -2326,6 +2328,16 @@ static int review_motion_capture(const char *directory)
         !game_audio_init(&audio, false) ||
         audio.runtime.mixer.sample_rate != 44100u)
         goto done;
+    if (cinematic_id) {
+        cinematic = game_cinematic_at(game_cinematic_find(cinematic_id));
+        if (!cinematic) goto done;
+        game_init(&game);
+        game.world_flags = cinematic->requires_world_flags;
+        game.zone = cinematic->fallback_zone;
+        if (game_begin_cinematic_id(&game, cinematic->id) !=
+            GAME_EVENT_CINEMATIC_START) goto done;
+        review_ticks = cinematic->page_count * 180;
+    }
 #define OPEN_REVIEW_STREAM(target, filename) do { \
     int length = snprintf(path, sizeof path, "%s/%s", directory, filename); \
     if (length < 0 || (size_t)length >= sizeof path || \
@@ -2335,45 +2347,50 @@ static int review_motion_capture(const char *directory)
     OPEN_REVIEW_STREAM(sound, "motion-s16le.raw");
     OPEN_REVIEW_STREAM(report, "motion.json");
 #undef OPEN_REVIEW_STREAM
-    for (tick = 0; tick < REVIEW_TICKS; ++tick) {
+    for (tick = 0; tick < review_ticks; ++tick) {
         game_event event = GAME_EVENT_NONE;
         int enemy_attack_before;
         int sample;
-        if (tick < 150 && tick % 18 == 0)
-            event = game_move(&game, tick < 72 ? 1 : -1, 0);
-        if (tick == 150) {
-            event = game_begin_encounter_id(&game, 58);
-            if (event == GAME_EVENT_NONE) goto done;
-        }
-        if (tick >= 150 && tick < 900 && issued < 3 &&
-            tick >= action_ticks[issued] && game.mode == GAME_MODE_ENCOUNTER) {
-            int attempt;
-            for (attempt = 0; attempt < FANTASY_PARTY_COUNT; ++attempt) {
-                int member = game.active_member;
-                if (member == actors[issued] &&
-                    game.party_atb[member].phase == FANTASY_ATB_SELECTING) {
-                    if (issued == 0)
-                        event = game_standard_attack(&game);
-                    else {
-                        game.selected_spell = issued == 1 ? FANTASY_SPELL_FIRE : FANTASY_SPELL_CURE;
-                        game.selected_party = 0;
-                        event = game_battle_command(&game, FANTASY_COMMAND_MAGIC);
-                    }
-                    if (event != GAME_EVENT_ATTACK && event != GAME_EVENT_MAGIC)
-                        goto done;
-                    issued_ticks[issued++] = tick;
-                    break;
-                }
-                (void)game_cycle_ready_actor(&game, 1);
+        if (cinematic) {
+            if (tick == 0) event = GAME_EVENT_CINEMATIC_START;
+            else if (tick % 180 == 0) event = game_action(&game);
+        } else {
+            if (tick < 150 && tick % 18 == 0)
+                event = game_move(&game, tick < 72 ? 1 : -1, 0);
+            if (tick == 150) {
+                event = game_begin_encounter_id(&game, 58);
+                if (event == GAME_EVENT_NONE) goto done;
             }
-        }
-        if (tick == 900) {
-            if (issued != 3 || !build_candidate_state(11, &game)) goto done;
-            game_audio_shutdown(&audio);
-            if (!game_audio_init(&audio, false)) goto done;
-            event = GAME_EVENT_CINEMATIC_START;
-        } else if (tick > 900 && (tick - 900) % 120 == 0) {
-            event = game_action(&game);
+            if (tick >= 150 && tick < 900 && issued < 3 &&
+                tick >= action_ticks[issued] && game.mode == GAME_MODE_ENCOUNTER) {
+                int attempt;
+                for (attempt = 0; attempt < FANTASY_PARTY_COUNT; ++attempt) {
+                    int member = game.active_member;
+                    if (member == actors[issued] &&
+                        game.party_atb[member].phase == FANTASY_ATB_SELECTING) {
+                        if (issued == 0)
+                            event = game_standard_attack(&game);
+                        else {
+                            game.selected_spell = issued == 1 ? FANTASY_SPELL_FIRE : FANTASY_SPELL_CURE;
+                            game.selected_party = 0;
+                            event = game_battle_command(&game, FANTASY_COMMAND_MAGIC);
+                        }
+                        if (event != GAME_EVENT_ATTACK && event != GAME_EVENT_MAGIC)
+                            goto done;
+                        issued_ticks[issued++] = tick;
+                        break;
+                    }
+                    (void)game_cycle_ready_actor(&game, 1);
+                }
+            }
+            if (tick == 900) {
+                if (issued != 3 || !build_candidate_state(11, &game)) goto done;
+                game_audio_shutdown(&audio);
+                if (!game_audio_init(&audio, false)) goto done;
+                event = GAME_EVENT_CINEMATIC_START;
+            } else if (tick > 900 && (tick - 900) % 120 == 0) {
+                event = game_action(&game);
+            }
         }
         if (event != GAME_EVENT_NONE) play_event(&audio, &game, event);
         enemy_attack_before = game.enemy_attack_ticks;
@@ -2403,15 +2420,18 @@ static int review_motion_capture(const char *directory)
             ++frames;
         }
     }
-    if (peak == 0 || frames != REVIEW_TICKS / 2 || issued != 3) goto done;
+    if (peak == 0 || frames != review_ticks / 2 ||
+        (!cinematic && issued != 3)) goto done;
     if (fprintf(report,
         "{\"width\":960,\"height\":540,\"fps\":30,\"frames\":%d,"
         "\"simulation_hz\":60,\"ticks\":%d,\"sample_rate\":44100,"
         "\"audio_frames\":%d,\"audio_peak\":%d,"
         "\"audio_source\":\"game offline mixer\","
+        "\"cinematic_id\":\"%s\","
         "\"action_ticks\":{\"attack\":%d,\"fire\":%d,\"cure\":%d},"
         "\"human_approved\":false}\n",
-        frames, REVIEW_TICKS, REVIEW_TICKS * REVIEW_SAMPLES_PER_TICK, peak,
+        frames, review_ticks, review_ticks * REVIEW_SAMPLES_PER_TICK, peak,
+        cinematic ? cinematic->id : "",
         issued_ticks[0], issued_ticks[1], issued_ticks[2]) < 0) goto done;
     complete = true;
 done:
@@ -2425,7 +2445,8 @@ done:
         (void)fprintf(stderr, "FAIL review-motion frames=%d actions=%d\n", frames, issued);
         return EXIT_FAILURE;
     }
-    (void)printf("PASS review-motion seconds=23 frames=%d actions=3 audio=game-mixer approval=pending\n", frames);
+    (void)printf("PASS review-motion seconds=%d frames=%d actions=%d audio=game-mixer approval=pending\n",
+                 review_ticks / 60, frames, issued);
     return EXIT_SUCCESS;
 }
 
@@ -2481,12 +2502,12 @@ static int native_cinematic_render_test(const char *directory)
         UINT32_C(0x5b2c2964), UINT32_C(0x1e3c82b8),
         UINT32_C(0x32dd6b51), UINT32_C(0xcbd76e5c),
         UINT32_C(0xfe5f9cce), UINT32_C(0xca17c8e2),
-        UINT32_C(0x215547f0), UINT32_C(0xf477f8cb),
-        UINT32_C(0x26770f55), UINT32_C(0x68ac6f39),
-        UINT32_C(0x3309a41e), UINT32_C(0xd2f9007a),
-        UINT32_C(0x2874db99), UINT32_C(0x520e2ad9),
-        UINT32_C(0xa591066b), UINT32_C(0x562a9e34),
-        UINT32_C(0x87784a79), UINT32_C(0x2754a26a),
+        UINT32_C(0x4cc20069), UINT32_C(0x44dc0f86),
+        UINT32_C(0x8b2d6090), UINT32_C(0xe8e186d1),
+        UINT32_C(0xc1386bbe), UINT32_C(0x5fb6e7da),
+        UINT32_C(0x6408306d), UINT32_C(0xcdd6d3fd),
+        UINT32_C(0x13f0aebb), UINT32_C(0x287af4b9),
+        UINT32_C(0xb00cb0e0), UINT32_C(0xedbfe2cb),
         UINT32_C(0xca903a6f), UINT32_C(0x30c038ce),
         UINT32_C(0x656ca0cf), UINT32_C(0x2afa2f40),
         UINT32_C(0x3dce4bb1), UINT32_C(0xc6e2d918),
@@ -4627,7 +4648,21 @@ static int run_interactive(const char *telemetry_path,
         game_save_system_refresh(&save_system, &game);
     (void)game_audio_init(&audio, true);
     (void)game_audio_sync_world(&audio, &game);
-    (void)game_graphics_init(&graphics, ".");
+    if (!game_graphics_init(&graphics, ".")) {
+        (void)fprintf(stderr, "%s: could not load required graphics assets\n",
+                      GAME_PROFILE.id);
+        game_audio_shutdown(&audio);
+        game_graphics_shutdown(&graphics);
+        if (save_system_ready) game_save_system_close(&save_system);
+        game_input_shutdown(&input);
+        if (runtime_log_ready) {
+            (void)game_runtime_log_record(
+                &runtime_log, GAME_RUNTIME_LOG_SHUTDOWN,
+                GAME_RUNTIME_LOG_ERROR);
+            game_runtime_log_close(&runtime_log);
+        }
+        return EXIT_FAILURE;
+    }
 
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
@@ -4845,6 +4880,7 @@ static void usage(const char *program)
         "--campaign-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
+        "--cinematic-motion-capture SCENE_ID DIR | "
         "--cinematic-render-test FILE | "
         "--telemetry-test FILE | --telemetry-report FILE | "
         "--save-test DIR | --fixture-test DIR | --audio-test | "
@@ -4954,7 +4990,9 @@ int main(int argc, char **argv)
         strcmp(argv[1], "--proving-slice-capture") == 0)
         return proving_slice_capture(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--review-motion-capture") == 0)
-        return review_motion_capture(argv[2]);
+        return review_motion_capture(argv[2], NULL);
+    if (argc == 4 && strcmp(argv[1], "--cinematic-motion-capture") == 0)
+        return review_motion_capture(argv[3], argv[2]);
     if (argc == 3 && strcmp(argv[1], "--campaign-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2]);
     if (argc == 3 &&

@@ -68,6 +68,7 @@ typedef struct fantasy_native_cinematic_scene {
     int page_count;
     int loop_frames;
     int reduced_motion_frame;
+    int actor_size;
     uint32_t tint_color;
     fantasy_native_cinematic_track camera_x;
     fantasy_native_cinematic_track camera_y;
@@ -1534,17 +1535,12 @@ static void draw_field_event_actor(ki_td_soft_renderer *renderer,
     ki_td_soft_fill_ellipse(
         renderer, view, px, py + 1.0f, 6.0f, 2.0f,
         UINT32_C(0x05070c), 0.58f);
-    if (!game_graphics_cell(
+    if (game_graphics_cell(
             graphics, GAME_ATLAS_CHARACTERS,
             (int)event_actor_pose(actor->pose),
-            event_actor_rows[slot], &actor_image) ||
-        !draw_native_character_foot(
-            renderer, view, &actor_image, px, py, false, 1.0f))
-        ki_td_soft_fill_circle(
-            renderer, view, px, py - 7.0f,
-            3.0f + (float)(actor->pose & 1),
-            present_color(game, UINT32_C(0xd8b76a), UINT32_C(0xffffff)),
-            1.0f);
+            event_actor_rows[slot], &actor_image))
+        (void)draw_native_character_foot(
+            renderer, view, &actor_image, px, py, false, 1.0f);
 }
 
 static void draw_field_player(ki_td_soft_renderer *renderer,
@@ -1553,8 +1549,6 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
                               const game_graphics *graphics,
                               float px, float py)
 {
-    uint32_t body =
-        present_color(game, GAME_PROFILE.player, UINT32_C(0xffffff));
     ki_td_rgba8 player;
     bool player_mirrored = false;
     if (game->vehicle_mode != 0) {
@@ -1589,21 +1583,12 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
     ki_td_soft_fill_ellipse(
         renderer, view, px, py + 8.0f, 7.0f, 2.0f,
         UINT32_C(0x05070c), 0.65f);
-    if (!player_motion_cell(
+    if (player_motion_cell(
             game, graphics, game->active_member,
-            &player, &player_mirrored) ||
-        !draw_native_character_foot(
+            &player, &player_mirrored))
+        (void)draw_native_character_foot(
             renderer, view, &player, px, py + 8.0f,
-            player_mirrored, 1.0f)) {
-        ki_td_soft_fill_circle(
-            renderer, view, px, py - 1.0f, 4.0f, body, 1.0f);
-        ki_td_soft_fill_circle(
-            renderer, view, px - 4.0f, py + 3.0f, 2.5f,
-            GAME_PROFILE.accent, 1.0f);
-        ki_td_soft_fill_circle(
-            renderer, view, px + 4.0f, py + 3.0f, 2.5f,
-            GAME_PROFILE.enemy, 1.0f);
-    }
+            player_mirrored, 1.0f);
 }
 
 static void draw_world(ki_td_soft_renderer *renderer,
@@ -2330,13 +2315,10 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
                        int index)
 {
     const fantasy_enemy *enemy = &game->enemies[index];
-    uint32_t body = present_color(game, GAME_PROFILE.enemy,
-                                  UINT32_C(0xff4f8b));
     float x = enemy_screen_x(game, graphics, index);
     float y = enemy_screen_y(game, graphics, index);
     float scale = (float)presentation_width(game) / (float)GAME_LOGICAL_WIDTH;
     int sprite_row = game_enemy_battle_visual(game, index);
-    float radius = enemy->part != 0 ? 13.0f : 16.0f;
     ki_td_rgba8 sprite;
     int anchor_x;
     int anchor_y;
@@ -2358,27 +2340,18 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
     have_sprite = game_graphics_enemy_cell(
         graphics, sprite_column, sprite_row,
         &sprite, &anchor_x, &anchor_y);
+    if (!have_sprite) return;
     ki_td_soft_fill_ellipse(
         renderer, view, x, y + 2.0f,
-        (have_sprite ? (float)sprite.width * 0.34f : 18.0f) * scale,
+        (float)sprite.width * 0.34f * scale,
         4.0f * scale,
         UINT32_C(0x05070c), enemy->hp > 0 ? 0.62f : 0.22f);
     if (battle_target_cursor(game, false, index))
         draw_snes_cursor(
             renderer, view, x - 3.0f,
-            have_sprite ? y - (float)anchor_y * scale - 9.0f : y - 51.0f,
+            y - (float)anchor_y * scale - 9.0f,
             present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
-    if (!have_sprite) {
-        if (battle_target_cursor(game, false, index))
-            ki_td_soft_fill_circle(renderer, view, x, y - radius, radius + 3.0f,
-                                   GAME_PROFILE.accent, 1.0f);
-        ki_td_soft_fill_circle(renderer, view, x, y - radius, radius,
-                               body, enemy->hp > 0 ? 1.0f : 0.2f);
-        ki_td_soft_fill_circle(renderer, view, x - 3.0f, y - radius - 3.0f, 1.5f,
-                               GAME_PROFILE.background, 1.0f);
-        ki_td_soft_fill_circle(renderer, view, x + 3.0f, y - radius - 3.0f, 1.5f,
-                               GAME_PROFILE.background, 1.0f);
-    } else {
+    {
         bool mirrored = enemy_faces_right(game, index);
         (void)draw_image_fitted(
             renderer, view, &sprite,
@@ -5450,6 +5423,28 @@ native_cinematic_scene_at(int index)
            scene : NULL;
 }
 
+/* Six large-text lines (speaker plus five dialogue lines) leave this much
+ * canvas for the complete scene. Fit its aspect ratio inside that space. */
+#define CINEMATIC_LARGE_TEXT_STAGE_HEIGHT 112
+
+static int cinematic_stage_height(const game_state *game)
+{
+    return uses_large_text_canvas(game) && game->mode == GAME_MODE_CINEMATIC ?
+        CINEMATIC_LARGE_TEXT_STAGE_HEIGHT : battlefield_height(game);
+}
+
+static int cinematic_stage_width(const game_state *game)
+{
+    int width = cinematic_stage_height(game) *
+        GAME_LOGICAL_WIDTH / GAME_BATTLEFIELD_HEIGHT;
+    return width < presentation_width(game) ? width : presentation_width(game);
+}
+
+static int cinematic_stage_left(const game_state *game)
+{
+    return (presentation_width(game) - cinematic_stage_width(game)) / 2;
+}
+
 static void draw_native_cinematic_fallback(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_state *game, int backdrop)
@@ -5464,8 +5459,9 @@ static void draw_native_cinematic_fallback(
     };
     int row;
     int column;
-    int width = presentation_width(game);
-    int stage = battlefield_height(game);
+    int width = cinematic_stage_width(game);
+    int stage = cinematic_stage_height(game);
+    int left = cinematic_stage_left(game);
     int columns = width / 16;
     int rows = 6;
     int first_row_y = stage - rows * 16;
@@ -5474,7 +5470,7 @@ static void draw_native_cinematic_fallback(
         backdrop : 0;
     if (first_row_y < 0) first_row_y = 0;
     ki_td_soft_fill_rect(
-        renderer, view, 0.0f, 0.0f,
+        renderer, view, (float)left, 0.0f,
         (float)width, (float)stage,
         backgrounds[safe_backdrop], 1.0f);
     for (row = 0; row < rows; ++row) {
@@ -5485,7 +5481,7 @@ static void draw_native_cinematic_fallback(
                 present_color(
                     game, GAME_PROFILE.ground, UINT32_C(0x2a9061));
             ki_td_soft_fill_rect(
-                renderer, view, (float)(column * 16),
+                renderer, view, (float)(left + column * 16),
                 (float)(first_row_y + row * 16), 16.0f, 16.0f,
                 color, 1.0f);
         }
@@ -5496,22 +5492,21 @@ static void draw_native_cinematic_fallback(
  * Cinematic layers are authored against the retired 256x152 battle scene, and
  * that authoring is data (generated_native_cinematics.h) rather than code, so
  * the stage maps those coordinates proportionally onto whatever battlefield is
- * fitted instead of parking every scene in the top-left corner of the painted
- * canvas. Sprite CELLS keep their own size -- only positions and the plain
- * rect/line/ellipse extents scale -- so the scenes read correctly in
- * composition while the cast is still the small placeholder atlas.
+ * fitted. Actor size is an independent scene choice, scaled with the canvas;
+ * positions always name the painted sprite's foot contact. Vehicle extents
+ * can be authored explicitly against the same stage coordinates.
  */
 #define CINEMATIC_AUTHORED_WIDTH 256
 #define CINEMATIC_AUTHORED_HEIGHT 152
 
 static int cinematic_stage_x(const game_state *game, int x)
 {
-    return x * presentation_width(game) / CINEMATIC_AUTHORED_WIDTH;
+    return x * cinematic_stage_width(game) / CINEMATIC_AUTHORED_WIDTH;
 }
 
 static int cinematic_stage_y(const game_state *game, int y)
 {
-    return y * battlefield_height(game) / CINEMATIC_AUTHORED_HEIGHT;
+    return y * cinematic_stage_height(game) / CINEMATIC_AUTHORED_HEIGHT;
 }
 
 static void draw_native_cinematic_layer(
@@ -5531,6 +5526,7 @@ static void draw_native_cinematic_layer(
     int alpha;
     float opacity;
     bool drawn = false;
+    float sprite_scale = (float)cinematic_stage_width(game) / GAME_LOGICAL_WIDTH;
     if (!layer || page < 0 || page >= 32 ||
         (layer->page_mask &
          (UINT32_C(1) << (unsigned int)page)) == 0u)
@@ -5545,9 +5541,9 @@ static void draw_native_cinematic_layer(
     offset_y =
         tracked_y - layer->y -
         camera_y * layer->parallax / 3;
-    x = cinematic_stage_x(game, layer->x + offset_x);
+    x = cinematic_stage_left(game) + cinematic_stage_x(game, layer->x + offset_x);
     y = cinematic_stage_y(game, layer->y + offset_y);
-    x2 = cinematic_stage_x(game, layer->x2 + offset_x);
+    x2 = cinematic_stage_left(game) + cinematic_stage_x(game, layer->x2 + offset_x);
     y2 = cinematic_stage_y(game, layer->y2 + offset_y);
     alpha = native_cinematic_track_value(
         &layer->alpha_track, frame, layer->alpha);
@@ -5598,20 +5594,30 @@ static void draw_native_cinematic_layer(
         }
         break;
     case FANTASY_NATIVE_LAYER_ITEM_EFFECT:
+        {
+        int size = (int)(24.0f * sprite_scale);
         drawn = draw_native_atlas_cell(
             renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
             layer->column, layer->row,
-            (float)(x - 12), (float)(y - 12), 24, 24, opacity);
+            (float)(x - size / 2), (float)(y - size / 2), size, size, opacity);
+        }
         break;
     case FANTASY_NATIVE_LAYER_VEHICLE:
+        {
+        int width = layer->width > 0 ?
+            cinematic_stage_x(game, layer->width) : (int)(48.0f * sprite_scale);
+        int height = layer->height > 0 ?
+            cinematic_stage_y(game, layer->height) : (int)(40.0f * sprite_scale);
         ki_td_soft_fill_ellipse(
             renderer, view, (float)x, (float)(y + 1),
-            16.0f, 3.0f, UINT32_C(0x05070c),
+            (float)width / 3.0f, (float)height * 0.075f, UINT32_C(0x05070c),
             0.58f * opacity);
         drawn = draw_native_atlas_cell(
             renderer, view, graphics, GAME_ATLAS_VEHICLES,
             layer->column, layer->row,
-            (float)(x - 24), (float)(y - 39), 48, 40, opacity);
+            (float)(x - width / 2), (float)(y - height + 1),
+            width, height, opacity);
+        }
         break;
     case FANTASY_NATIVE_LAYER_ENEMY:
         {
@@ -5623,20 +5629,16 @@ static void draw_native_cinematic_layer(
                     &image, &anchor_x, &anchor_y)) {
                 ki_td_soft_fill_ellipse(
                     renderer, view, (float)x, (float)(y + 2),
-                    (float)image.width * 0.34f, 4.0f,
+                    (float)image.width * 0.34f * sprite_scale, 4.0f * sprite_scale,
                     UINT32_C(0x05070c), 0.58f * opacity);
-                if (layer->mirror != 0)
-                    drawn = draw_image_mirrored(
-                        renderer, view, &image,
-                        (float)(x - (image.width - 1 - anchor_x)),
-                        (float)(y - anchor_y), opacity);
-                else {
-                    ki_td_soft_rgba(
-                        renderer, view,
-                        (float)(x - anchor_x),
-                        (float)(y - anchor_y), &image, opacity);
-                    drawn = true;
-                }
+                drawn = draw_image_fitted(
+                    renderer, view, &image,
+                    (float)x - (float)(layer->mirror != 0 ?
+                        image.width - 1 - anchor_x : anchor_x) * sprite_scale,
+                    (float)y - (float)anchor_y * sprite_scale,
+                    (int)((float)image.width * sprite_scale),
+                    (int)((float)image.height * sprite_scale),
+                    layer->mirror != 0, opacity);
             }
         }
         break;
@@ -5644,7 +5646,7 @@ static void draw_native_cinematic_layer(
         drawn = draw_battle_pose_foot(
             renderer, view, graphics,
             layer->column, layer->row,
-            (float)x, (float)y, battle_actor_size(game),
+            (float)x, (float)y, (int)((float)GAME_BATTLE_ACTOR_SIZE * sprite_scale),
             layer->mirror != 0, opacity);
         break;
     case FANTASY_NATIVE_LAYER_ENVIRONMENT:
@@ -5667,7 +5669,9 @@ static void draw_native_cinematic_layer(
     default:
         return;
     }
-    if (!drawn) {
+    if (!drawn && layer->kind != FANTASY_NATIVE_LAYER_CHARACTER &&
+        layer->kind != FANTASY_NATIVE_LAYER_ENEMY &&
+        layer->kind != FANTASY_NATIVE_LAYER_PARTY_BATTLE) {
         float radius =
             layer->kind == FANTASY_NATIVE_LAYER_VEHICLE ? 9.0f :
             (layer->kind == FANTASY_NATIVE_LAYER_ENEMY ? 12.0f : 4.0f);
@@ -5694,13 +5698,16 @@ static bool draw_native_cinematic_stage(
     int layer_index;
     int stage_width;
     int stage_height;
+    int stage_left;
+    int actor_size;
     const ki_td_view *stage;
     if (!renderer || !view || !game || !scene ||
         scene->loop_frames <= 0 || scene->page_count <= 0)
         return false;
     stage = view;
-    stage_width = presentation_width(game);
-    stage_height = battlefield_height(game);
+    stage_width = cinematic_stage_width(game);
+    stage_height = cinematic_stage_height(game);
+    stage_left = cinematic_stage_left(game);
     if (page < 0) page = 0;
     if (page >= scene->page_count) page = scene->page_count - 1;
     frame = game->accessibility_mode == 2 ?
@@ -5710,36 +5717,40 @@ static bool draw_native_cinematic_stage(
         &scene->camera_x, frame, 0);
     camera_y = native_cinematic_track_value(
         &scene->camera_y, frame, 0);
-    have_backdrop = game_graphics_painted_backdrop(
-        graphics, scene->backdrop, &backdrop);
+    have_backdrop = game_graphics_painted_cinematic(
+        graphics, cinematic_index, &backdrop);
+    if (!have_backdrop)
+        have_backdrop = game_graphics_painted_backdrop(
+            graphics, scene->backdrop, &backdrop);
     if (have_backdrop)
-        draw_painted_plate(renderer, stage, &backdrop, 0.0f, 0.0f,
-                           (float)stage_width, (float)stage_height);
+        draw_painted_plate(renderer, stage, &backdrop, (float)stage_left, 0.0f,
+                           (float)(stage_left + stage_width), (float)stage_height);
     else if (game_graphics_backdrop(graphics, scene->backdrop, &backdrop))
         ki_td_soft_rgba_resized(
-            renderer, stage, 0.0f, 0.0f, &backdrop,
+            renderer, stage, (float)stage_left, 0.0f, &backdrop,
             stage_width, stage_height, 1.0f);
     else
         draw_native_cinematic_fallback(
             renderer, stage, game, scene->backdrop);
+    actor_size = (scene->actor_size > 0 ? scene->actor_size :
+                  (cinematic_index == 0 ? 64 : PAINTED_FIELD_DRAW_SIZE)) *
+                 stage_width / GAME_LOGICAL_WIDTH;
     for (layer_index = 0; layer_index < scene->layer_count;
          ++layer_index)
         draw_native_cinematic_layer(
             renderer, stage, game, graphics,
             &scene->layers[layer_index], page, frame,
-            camera_x, camera_y,
-            cinematic_index == 0 ? (uses_large_text_canvas(game) ? 51 : 64) :
-                                   PAINTED_FIELD_DRAW_SIZE);
+            camera_x, camera_y, actor_size);
     tint_alpha = native_cinematic_track_value(
         &scene->tint_alpha, frame, 0);
     if (tint_alpha > 0)
         ki_td_soft_fill_rect(
-            renderer, stage, 0.0f, 0.0f,
+            renderer, stage, (float)stage_left, 0.0f,
             (float)stage_width, (float)stage_height,
             scene->tint_color, (float)tint_alpha / 255.0f);
     if (game->accessibility_mode == GAME_ACCESSIBILITY_HIGH_CONTRAST)
         ki_td_soft_fill_rect(
-            renderer, stage, 0.0f, 0.0f,
+            renderer, stage, (float)stage_left, 0.0f,
             (float)stage_width, (float)stage_height,
             UINT32_C(0x02040a), 0.12f);
     return true;
@@ -5786,20 +5797,20 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     }
     if (game->accessibility_mode == GAME_ACCESSIBILITY_LARGE_TEXT) {
         ki_td_soft_fill_rect(
-            renderer, view, 0.0f, 84.0f,
-            (float)GAME_ACCESSIBILITY_LOGICAL_WIDTH, 132.0f,
+            renderer, view, 0.0f, (float)CINEMATIC_LARGE_TEXT_STAGE_HEIGHT,
+            (float)GAME_ACCESSIBILITY_LOGICAL_WIDTH,
+            (float)(GAME_ACCESSIBILITY_LOGICAL_HEIGHT - CINEMATIC_LARGE_TEXT_STAGE_HEIGHT),
             GAME_PROFILE.background, 0.96f);
         draw_snes_window(
-            renderer, view, game, 4, 86,
-            GAME_ACCESSIBILITY_LOGICAL_WIDTH - 8, 126);
-        text_at(
-            canvas, view, 12.0f, 92.0f,
-            cinematic->title, accent, 2);
+            renderer, view, game, 4, CINEMATIC_LARGE_TEXT_STAGE_HEIGHT + 2,
+            GAME_ACCESSIBILITY_LOGICAL_WIDTH - 8,
+            GAME_ACCESSIBILITY_LOGICAL_HEIGHT - CINEMATIC_LARGE_TEXT_STAGE_HEIGHT - 4);
         (void)snprintf(
             header, sizeof header, "%s %d/%d",
             cinematic->pages[game->cinematic_page].speaker,
             game->cinematic_page + 1, cinematic->page_count);
-        text_at(canvas, view, 12.0f, 112.0f, header, accent, 2);
+        text_at(canvas, view, 12.0f,
+                (float)(CINEMATIC_LARGE_TEXT_STAGE_HEIGHT + 6), header, accent, 2);
         (void)memset(lines, 0, sizeof lines);
         line_count = wrap_text(
             cinematic->pages[game->cinematic_page].body,
@@ -5807,7 +5818,7 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
         for (index = 0u; index < line_count; ++index)
             text_at(
                 canvas, view, 12.0f,
-                132.0f + (float)index * 16.0f,
+                (float)(CINEMATIC_LARGE_TEXT_STAGE_HEIGHT + 22) + (float)index * 16.0f,
                 lines[index], text_color, 2);
         return;
     }

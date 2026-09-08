@@ -4531,6 +4531,75 @@
     "runtime_loaded": true,
     "review": null
    }
+  },
+  {
+   "id": "painted.cin.tideward-witness",
+   "png": "assets/graphics/bitmaps/painted-backdrops/cin-tideward-witness.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/cin-tideward-witness.ppm",
+   "width": 1536,
+   "height": 576,
+   "ground_y": 420,
+   "sha256_png": "c37a2a2466dc83a480bae4a22fcf41237e03cf80e4d2c57cc70f19ae1e95e0d4",
+   "sha256_ppm": "935603f0cd52d70ddd21160d68483a4ec9d02486227e30621a79696a10db9119",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "source_crop": [
+    0,
+    224,
+    1536,
+    800
+   ]
+  },
+  {
+   "id": "painted.cin.skyward-revision",
+   "png": "assets/graphics/bitmaps/painted-backdrops/cin-skyward-revision.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/cin-skyward-revision.ppm",
+   "width": 1536,
+   "height": 576,
+   "ground_y": 420,
+   "sha256_png": "f54544bd8e6b61c2a470e37d6d83985291d1c56fe09c79c2dd57a0be6240cb62",
+   "sha256_ppm": "4579d61c9f12c335189a278d45ddaee78b5200d41fc91a657fdf868d213f4503",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "source_crop": [
+    0,
+    224,
+    1536,
+    800
+   ]
+  },
+  {
+   "id": "painted.cin.pale-orchard-reunion",
+   "png": "assets/graphics/bitmaps/painted-backdrops/cin-pale-orchard-reunion.png",
+   "ppm": "assets/graphics/bitmaps/painted-backdrops/cin-pale-orchard-reunion.ppm",
+   "width": 1536,
+   "height": 576,
+   "ground_y": 420,
+   "sha256_png": "6a97f9ae33591c71b169c428a3be7819a76d188c1e6ee7a06cb9294572fb465c",
+   "sha256_ppm": "efed5aa7d3129900af12fe676be0db8c889f0e609ad38764b3bfc21c5bbcaa81",
+   "approval": {
+    "state": "candidate",
+    "authoring": "authored-painted-master",
+    "profile": "default",
+    "runtime_loaded": true,
+    "review": null
+   },
+   "source_crop": [
+    0,
+    224,
+    1536,
+    800
+   ]
   }
  ],
  "visual_approval": {

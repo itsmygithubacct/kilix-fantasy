@@ -22,6 +22,30 @@ an enlarged image viewer and accessibility variants, and links to the original
 scene/video review when both galleries are present. Story and enemy
 placeholders remain visible in these captures.
 
+The corrected Tideward Witness, Skyward Revision and Pale Orchard Reunion
+use original painted scene masters with water, full-sized vehicle decks and
+branching orchard trees. Their distinct cast members stand within declared
+floor areas; the staging compiler rejects feet or movement tracks outside
+those areas. The large-text layout fits the complete scene above its dialogue
+panel. Missing required graphics stop startup, and actor/enemy draw paths no
+longer synthesize geometric figures.
+
+The dedicated review at `build/cinematic-review/index.html` includes all
+153 scenes plus three new videos with game audio. To rebuild it:
+
+```sh
+./kilix-fantasy --campaign-presentation-capture build/cinematic-review-captures
+python3 tools/build_game_review.py --campaign \
+  --captures build/cinematic-review-captures --output build/cinematic-review \
+  --cinematic-motion cin.tideward-witness \
+  --cinematic-motion cin.skyward-revision \
+  --cinematic-motion cin.pale-orchard-reunion
+```
+
+The retained 1536×1024 masters produce 1536×576 runtime plates through the
+recorded crop `[0, 224, 1536, 800]`. PNG and PPM pixels match those crops
+exactly. Source prompts and hashes remain in the source registry.
+
 The candidate integrates twelve painted enemy visual identities with three
 poses each, eight elemental effect families with six authored frames each,
 the Mallow & Steel shop, the Crowned Wyrm's original master backdrop, and a
@@ -60,13 +84,13 @@ party rows, ordinary/boss encounters and display sizes, verifies actor bounds,
 and checks that rendering leaves game state unchanged. Map-edge checks cover
 both canvases, including scripted camera offsets.
 
-The first twelve painted NPCs pass the normal and strict Clang suites,
-including 236 Python tests and the headless gameplay/rendering checks.
+The first twelve painted NPCs and corrected cinematic stages pass the normal,
+strict Clang and ASan/UBSan suites, including 237 Python tests and the
+headless gameplay/rendering checks. Sanitized motion capture also covers
+all five Orchard pages and rejects an invalid cinematic ID.
 The pose importer checks movement preservation, seated scale and complete
 drawings across sheet gutters. Shared-link and source provenance audits
 also pass. Peak graphics residency is 74,096,640 bytes, within 128 MiB.
-The preceding battle-cast runtime passed ASan/UBSan; qualification of this
-NPC checkpoint is still in progress.
 
 The release policy uses owner review (`reviewers_min = 1`), as the painted
 contract specifies. Blind recognition percentages are not applicable to that

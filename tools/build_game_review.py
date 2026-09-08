@@ -92,6 +92,9 @@ def build_page(report: dict, output: Path) -> None:
     descriptions = {
         "gameplay.mp4": ("Field to battle", "Movement, an encounter, and Attack, Fire and Cure in motion.", "lumen-exterior"),
         "crown-unbound.mp4": ("Crown Unbound", "Four story pages: Cairn’s emergence and the two roads.", "crown-unbound"),
+        "tideward-witness.mp4": ("Tideward Witness", "Sol, Edda, Oru and Nyra aboard the lantern barge.", "cinematic-06-page-1"),
+        "skyward-revision.mp4": ("Skyward Revision", "Mira’s group revises the route from the starling kite’s deck.", "cinematic-07-page-1"),
+        "pale-orchard-reunion.mp4": ("Pale Orchard Reunion", "Twelve companions and Cairn gather among the living and silver trees.", "cinematic-08-page-1"),
     }
     for clip in report.get("motion", {}).get("clips", []):
         title, description, poster_slug = descriptions.get(
@@ -296,13 +299,17 @@ if (search) search.addEventListener('input', () => {
     (output / "index.html").write_text(document, encoding="utf-8")
 
 
-def build_motion(output: Path) -> dict:
+def build_motion(output: Path, cinematic: str | None = None) -> dict:
     if shutil.which("ffmpeg") is None:
         raise RuntimeError("motion review requires ffmpeg")
-    with tempfile.TemporaryDirectory(prefix="kilix-review-") as directory:
+    with tempfile.TemporaryDirectory(prefix="kilix-review-", dir=output) as directory:
         root = Path(directory)
-        subprocess.run([str(ROOT / "kilix-fantasy"), "--review-motion-capture", directory],
-                       cwd=ROOT, check=True)
+        command = [str(ROOT / "kilix-fantasy")]
+        if cinematic:
+            command += ["--cinematic-motion-capture", cinematic, directory]
+        else:
+            command += ["--review-motion-capture", directory]
+        subprocess.run(command, cwd=ROOT, check=True)
         report = json.loads((root / "motion.json").read_text())
         expected_video = report["width"] * report["height"] * 4 * report["frames"]
         if (root / "motion-rgba.raw").stat().st_size != expected_video:
@@ -312,8 +319,11 @@ def build_motion(output: Path) -> dict:
         if report["frames"] / report["fps"] != report["audio_frames"] / report["sample_rate"]:
             raise ValueError("motion and sound durations disagree")
         report["clips"] = []
-        for slug, start, seconds in [("gameplay", 0, 15), ("crown-unbound", 15, 8)]:
+        clips = [(cinematic.removeprefix("cin."), 0, report["ticks"] // 60)] if cinematic else [
+            ("gameplay", 0, 15), ("crown-unbound", 15, 8)]
+        for slug, start, seconds in clips:
             destination = output / f"{slug}.mp4"
+            encoded = root / destination.name
             subprocess.run([
                 "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "960x540",
@@ -322,8 +332,9 @@ def build_motion(output: Path) -> dict:
                 "-ss", str(start), "-t", str(seconds),
                 "-c:v", "libx264", "-threads", "2", "-preset", "medium", "-crf", "18",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-                "-movflags", "+faststart", str(destination),
+                "-movflags", "+faststart", str(encoded),
             ], check=True)
+            encoded.replace(destination)
             report["clips"].append({
                 "file": destination.name, "start_seconds": start, "seconds": seconds,
                 "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
@@ -336,11 +347,13 @@ def main() -> None:
     parser.add_argument("--captures", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--motion", action="store_true", help="include gameplay and story videos with game audio")
+    parser.add_argument("--cinematic-motion", action="append", default=[], metavar="SCENE_ID",
+                        help="include every page of this cinematic with game audio; repeat for more scenes")
     parser.add_argument("--page-only", action="store_true", help="refresh the page using the existing review.json and media")
     parser.add_argument("--campaign", action="store_true", help="build the expanded campaign presentation gallery")
     args = parser.parse_args()
     if args.page_only:
-        if args.captures or args.motion or args.campaign:
+        if args.captures or args.motion or args.cinematic_motion or args.campaign:
             parser.error("--page-only uses the existing review report; no capture options are accepted")
         report = json.loads((args.output / "review.json").read_text())
         build_page(report, args.output)
@@ -412,6 +425,13 @@ def main() -> None:
     }
     if args.motion:
         report["motion"] = build_motion(args.output)
+    for cinematic in args.cinematic_motion:
+        if re.fullmatch(r"cin\.[a-z0-9]+(?:-[a-z0-9]+)*", cinematic) is None:
+            raise ValueError("invalid cinematic ID")
+        capture = build_motion(args.output, cinematic)
+        motion = report.setdefault("motion", {"clips": []})
+        motion["clips"].extend(capture["clips"])
+        motion.setdefault("cinematic_captures", []).append(capture)
     (args.output / "review.json").write_text(json.dumps(report, indent=2) + "\n")
     build_page(report, args.output)
     print(f"PASS review-gallery scenes={len(groups)} captures={len(captures)} reused={reused_count} approval=pending")

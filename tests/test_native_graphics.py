@@ -57,8 +57,8 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 164)
-        self.assertEqual(histogram["candidate"], 73)
+        self.assertEqual(len(self.records), 167)
+        self.assertEqual(histogram["candidate"], 76)
         self.assertEqual(histogram["approved"], 0)
         self.assertEqual(histogram["scaffold"], 80)
         self.assertEqual(histogram["concept"], 11)
@@ -102,7 +102,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 153)
+        self.assertEqual(len(runtime), 156)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])
@@ -260,7 +260,7 @@ class ReleaseGateTests(unittest.TestCase):
         result = self.run_validator("--release")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(
-            "RELEASE-BLOCKED native-graphics unapproved-default-profile=164",
+            "RELEASE-BLOCKED native-graphics unapproved-default-profile=167",
             result.stdout,
         )
 

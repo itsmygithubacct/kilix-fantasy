@@ -1456,277 +1456,149 @@
       "camera_x": [
         {
           "frame": 0,
-          "value": -7
-        },
-        {
-          "frame": 60,
-          "value": 7
+          "value": 0
         },
         {
           "frame": 119,
-          "value": -7
+          "value": 0
         }
       ],
       "camera_y": [
         {
           "frame": 0,
-          "value": 1
-        },
-        {
-          "frame": 60,
-          "value": -1
+          "value": 0
         },
         {
           "frame": 119,
-          "value": 1
+          "value": 0
         }
       ],
       "tint_color": "#0a3b63",
       "tint_alpha": [
         {
           "frame": 0,
-          "value": 42
+          "value": 0
         },
         {
           "frame": 60,
-          "value": 28
+          "value": 4
         },
         {
           "frame": 119,
-          "value": 42
+          "value": 0
         }
       ],
       "layers": [
         {
-          "kind": "rect",
-          "x": 0,
-          "y": 82,
-          "width": 256,
-          "height": 67,
-          "color": "#13588a",
-          "alpha": 205,
-          "parallax": 1
-        },
-        {
-          "kind": "line",
-          "x": 0,
-          "y": 93,
-          "x2": 76,
-          "y2": 90,
-          "width": 2,
-          "color": "#64c8df",
-          "alpha": 170,
-          "parallax": 2,
-          "x_track": [
-            {
-              "frame": 0,
-              "value": -14
-            },
-            {
-              "frame": 60,
-              "value": 6
-            },
-            {
-              "frame": 119,
-              "value": -14
-            }
-          ]
-        },
-        {
-          "kind": "line",
-          "x": 90,
-          "y": 108,
-          "x2": 190,
-          "y2": 103,
-          "width": 2,
-          "color": "#87e3ed",
-          "alpha": 155,
-          "parallax": 2,
-          "x_track": [
-            {
-              "frame": 0,
-              "value": 77
-            },
-            {
-              "frame": 60,
-              "value": 99
-            },
-            {
-              "frame": 119,
-              "value": 77
-            }
-          ]
-        },
-        {
-          "kind": "line",
-          "x": 182,
-          "y": 129,
-          "x2": 270,
-          "y2": 125,
-          "width": 2,
-          "color": "#64c8df",
-          "alpha": 170,
-          "parallax": 2,
-          "x_track": [
-            {
-              "frame": 0,
-              "value": 174
-            },
-            {
-              "frame": 60,
-              "value": 195
-            },
-            {
-              "frame": 119,
-              "value": 174
-            }
-          ]
-        },
-        {
-          "kind": "vehicle",
-          "column": 0,
-          "row": 0,
-          "x": 64,
-          "y": 108,
+          "kind": "character",
+          "column": 21,
+          "row": 11,
+          "x": 133,
+          "y": 103,
           "pages": [
             0,
+            1
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 11,
+          "x": 133,
+          "y": 103,
+          "pages": [
+            2
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 4,
+          "x": 191,
+          "y": 106,
+          "pages": [
+            0
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 4,
+          "x": 191,
+          "y": 106,
+          "pages": [
             1,
             2
           ],
-          "x_track": [
-            {
-              "frame": 0,
-              "value": 54
-            },
-            {
-              "frame": 60,
-              "value": 74
-            },
-            {
-              "frame": 119,
-              "value": 54
-            }
-          ]
-        },
-        {
-          "kind": "line",
-          "x": 113,
-          "y": 44,
-          "x2": 113,
-          "y2": 126,
-          "width": 2,
-          "color": "#d5c39a",
-          "alpha": 235,
-          "pages": [
-            0,
-            1
-          ]
-        },
-        {
-          "kind": "ellipse",
-          "x": 113,
-          "y": 126,
-          "width": 5,
-          "height": 3,
-          "color": "#f7ddb0",
-          "alpha": 225,
-          "pages": [
-            0,
-            1
-          ]
-        },
-        {
-          "kind": "item-effect",
-          "column": 0,
-          "row": 3,
-          "x": 113,
-          "y": 60,
-          "alpha": 235,
-          "pages": [
-            0,
-            1
-          ]
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 150,
-          "y": 131,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 1,
-          "x": 171,
-          "y": 136,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
+          "column": 16,
           "row": 2,
-          "x": 193,
-          "y": 131,
-          "mirror": true,
-          "pages": "all"
+          "x": 105,
+          "y": 112,
+          "pages": [
+            0,
+            1
+          ],
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
-          "row": 3,
-          "x": 216,
-          "y": 115,
-          "alpha": 150,
-          "mirror": true,
+          "column": 17,
+          "row": 2,
+          "x": 105,
+          "y": 112,
           "pages": [
-            1,
             2
-          ]
+          ],
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 234,
-          "y": 109,
-          "alpha": 132,
-          "mirror": true,
+          "column": 21,
+          "row": 6,
+          "x": 163,
+          "y": 116,
           "pages": [
-            1,
-            2
-          ]
+            0
+          ],
+          "alpha": 255
         },
         {
-          "kind": "line",
-          "x": 113,
-          "y": 126,
-          "x2": 214,
-          "y2": 133,
-          "width": 4,
-          "color": "#112e49",
-          "alpha": 180,
+          "kind": "character",
+          "column": 17,
+          "row": 6,
+          "x": 163,
+          "y": 116,
           "pages": [
-            2
-          ]
+            1
+          ],
+          "alpha": 255
         },
         {
-          "kind": "line",
-          "x": 113,
-          "y": 126,
-          "x2": 214,
-          "y2": 133,
-          "width": 1,
-          "color": "#9ce7ee",
-          "alpha": 235,
+          "kind": "character",
+          "column": 16,
+          "row": 6,
+          "x": 163,
+          "y": 116,
           "pages": [
             2
-          ]
+          ],
+          "alpha": 255
         }
-      ]
+      ],
+      "actor_size": 44,
+      "standing_area": {
+        "left": 85,
+        "top": 87,
+        "right": 210,
+        "bottom": 118
+      }
     },
     {
       "id": "cin.skyward-revision",
@@ -1738,235 +1610,172 @@
       "camera_x": [
         {
           "frame": 0,
-          "value": -3
-        },
-        {
-          "frame": 60,
-          "value": 3
+          "value": 0
         },
         {
           "frame": 119,
-          "value": -3
+          "value": 0
         }
       ],
       "camera_y": [
         {
           "frame": 0,
-          "value": 6
-        },
-        {
-          "frame": 60,
-          "value": -6
+          "value": 0
         },
         {
           "frame": 119,
-          "value": 6
+          "value": 0
         }
       ],
       "tint_color": "#271f68",
       "tint_alpha": [
         {
           "frame": 0,
-          "value": 25
+          "value": 0
         },
         {
           "frame": 60,
-          "value": 8
+          "value": 4
         },
         {
           "frame": 119,
-          "value": 25
+          "value": 0
         }
       ],
       "layers": [
         {
-          "kind": "line",
-          "x": 19,
-          "y": 52,
-          "x2": 74,
-          "y2": 32,
-          "width": 2,
-          "color": "#f4edb2",
-          "alpha": 200,
-          "parallax": 3
-        },
-        {
-          "kind": "line",
-          "x": 74,
-          "y": 32,
-          "x2": 121,
-          "y2": 61,
-          "width": 2,
-          "color": "#c9ddff",
-          "alpha": 200,
-          "parallax": 3
-        },
-        {
-          "kind": "line",
-          "x": 121,
-          "y": 61,
-          "x2": 180,
-          "y2": 26,
-          "width": 2,
-          "color": "#f4edb2",
-          "alpha": 200,
-          "parallax": 3
-        },
-        {
-          "kind": "line",
-          "x": 180,
-          "y": 26,
-          "x2": 238,
-          "y2": 55,
-          "width": 2,
-          "color": "#c9ddff",
-          "alpha": 200,
-          "parallax": 3
-        },
-        {
-          "kind": "ellipse",
-          "x": 19,
-          "y": 52,
-          "width": 2,
-          "height": 3,
-          "color": "#fff8c8",
-          "alpha": 245
-        },
-        {
-          "kind": "ellipse",
-          "x": 74,
-          "y": 32,
-          "width": 2,
-          "height": 3,
-          "color": "#e8f2ff",
-          "alpha": 245
-        },
-        {
-          "kind": "ellipse",
-          "x": 121,
-          "y": 61,
-          "width": 2,
-          "height": 3,
-          "color": "#fff8c8",
-          "alpha": 245
-        },
-        {
-          "kind": "ellipse",
-          "x": 180,
-          "y": 26,
-          "width": 2,
-          "height": 3,
-          "color": "#e8f2ff",
-          "alpha": 245
-        },
-        {
-          "kind": "ellipse",
-          "x": 238,
-          "y": 55,
-          "width": 2,
-          "height": 3,
-          "color": "#fff8c8",
-          "alpha": 245
-        },
-        {
-          "kind": "vehicle",
-          "column": 3,
-          "row": 0,
-          "x": 186,
-          "y": 91,
-          "pages": [
-            1,
-            2
-          ],
-          "x_track": [
-            {
-              "frame": 0,
-              "value": 174
-            },
-            {
-              "frame": 60,
-              "value": 198
-            },
-            {
-              "frame": 119,
-              "value": 174
-            }
-          ]
-        },
-        {
           "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 94,
-          "y": 133,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 1,
-          "x": 118,
-          "y": 137,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 2,
-          "x": 144,
-          "y": 133,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "item-effect",
-          "column": 7,
-          "row": 2,
-          "x": 121,
-          "y": 82,
+          "column": 21,
+          "row": 15,
+          "x": 196,
+          "y": 98,
           "pages": [
             0,
+            1
+          ],
+          "alpha": 118
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 15,
+          "x": 196,
+          "y": 98,
+          "pages": [
+            2
+          ],
+          "alpha": 118
+        },
+        {
+          "kind": "character",
+          "column": 21,
+          "row": 8,
+          "x": 87,
+          "y": 102,
+          "pages": [
+            0
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 8,
+          "x": 87,
+          "y": 102,
+          "pages": [
             1,
             2
           ],
-          "alpha_track": [
-            {
-              "frame": 0,
-              "value": 105
-            },
-            {
-              "frame": 60,
-              "value": 240
-            },
-            {
-              "frame": 119,
-              "value": 105
-            }
-          ]
+          "alpha": 255
         },
         {
-          "kind": "line",
-          "x": 50,
-          "y": 82,
-          "x2": 78,
-          "y2": 78,
-          "width": 1,
-          "color": "#ffffff",
-          "alpha": 130,
-          "parallax": 3
+          "kind": "character",
+          "column": 21,
+          "row": 1,
+          "x": 118,
+          "y": 106,
+          "pages": [
+            0
+          ],
+          "alpha": 255
         },
         {
-          "kind": "line",
-          "x": 168,
-          "y": 67,
-          "x2": 202,
-          "y2": 62,
-          "width": 1,
-          "color": "#ffffff",
-          "alpha": 130,
-          "parallax": 3
+          "kind": "character",
+          "column": 17,
+          "row": 1,
+          "x": 118,
+          "y": 106,
+          "pages": [
+            1
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 1,
+          "x": 118,
+          "y": 106,
+          "pages": [
+            2
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 10,
+          "x": 180,
+          "y": 108,
+          "pages": [
+            0
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 10,
+          "x": 180,
+          "y": 108,
+          "pages": [
+            1,
+            2
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 21,
+          "row": 9,
+          "x": 149,
+          "y": 113,
+          "pages": [
+            0,
+            1
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 9,
+          "x": 149,
+          "y": 113,
+          "pages": [
+            2
+          ],
+          "alpha": 255
         }
-      ]
+      ],
+      "actor_size": 44,
+      "standing_area": {
+        "left": 82,
+        "top": 94,
+        "right": 198,
+        "bottom": 116
+      }
     },
     {
       "id": "cin.pale-orchard-reunion",
@@ -1978,254 +1787,228 @@
       "camera_x": [
         {
           "frame": 0,
-          "value": -6
-        },
-        {
-          "frame": 60,
-          "value": 6
+          "value": 0
         },
         {
           "frame": 119,
-          "value": -6
+          "value": 0
         }
       ],
       "camera_y": [
         {
           "frame": 0,
-          "value": 1
-        },
-        {
-          "frame": 60,
-          "value": -2
+          "value": 0
         },
         {
           "frame": 119,
-          "value": 1
+          "value": 0
         }
       ],
       "tint_color": "#73375d",
       "tint_alpha": [
         {
           "frame": 0,
-          "value": 30
+          "value": 0
         },
         {
           "frame": 60,
-          "value": 18
+          "value": 4
         },
         {
           "frame": 119,
-          "value": 30
+          "value": 0
         }
       ],
       "layers": [
         {
-          "kind": "rect",
-          "x": 24,
-          "y": 49,
-          "width": 5,
-          "height": 72,
-          "color": "#50362e",
-          "alpha": 235
-        },
-        {
-          "kind": "ellipse",
-          "x": 26,
-          "y": 46,
-          "width": 22,
-          "height": 19,
-          "color": "#d77ba2",
-          "alpha": 215
-        },
-        {
-          "kind": "rect",
-          "x": 69,
-          "y": 41,
-          "width": 5,
-          "height": 71,
-          "color": "#50362e",
-          "alpha": 235
-        },
-        {
-          "kind": "ellipse",
-          "x": 71,
-          "y": 39,
-          "width": 25,
-          "height": 20,
-          "color": "#e190b2",
-          "alpha": 215
-        },
-        {
-          "kind": "rect",
-          "x": 180,
-          "y": 43,
-          "width": 5,
-          "height": 71,
-          "color": "#50362e",
-          "alpha": 235
-        },
-        {
-          "kind": "ellipse",
-          "x": 182,
-          "y": 41,
-          "width": 25,
-          "height": 20,
-          "color": "#d77ba2",
-          "alpha": 215
-        },
-        {
-          "kind": "rect",
-          "x": 226,
-          "y": 51,
-          "width": 5,
-          "height": 71,
-          "color": "#50362e",
-          "alpha": 235
-        },
-        {
-          "kind": "ellipse",
-          "x": 228,
-          "y": 48,
-          "width": 22,
-          "height": 19,
-          "color": "#e190b2",
-          "alpha": 215
-        },
-        {
           "kind": "character",
-          "column": 1,
+          "column": 16,
           "row": 0,
-          "x": 34,
-          "y": 137,
-          "pages": "all"
+          "x": 44,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
+          "column": 16,
           "row": 1,
-          "x": 54,
-          "y": 128,
-          "pages": "all"
+          "x": 72,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
+          "column": 16,
           "row": 2,
-          "x": 75,
-          "y": 138,
-          "pages": "all"
+          "x": 100,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
         },
         {
           "kind": "character",
-          "column": 1,
-          "row": 3,
-          "x": 96,
-          "y": 129,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 116,
-          "y": 139,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 0,
-          "row": 1,
-          "x": 136,
-          "y": 129,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 2,
-          "x": 155,
-          "y": 139,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 3,
-          "x": 174,
-          "y": 129,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 194,
-          "y": 138,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 1,
-          "x": 214,
-          "y": 128,
-          "mirror": true,
-          "pages": "all"
-        },
-        {
-          "kind": "character",
-          "column": 0,
-          "row": 2,
-          "x": 106,
-          "y": 107,
-          "pages": [
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "kind": "character",
-          "column": 0,
-          "row": 3,
-          "x": 150,
-          "y": 107,
-          "mirror": true,
-          "pages": [
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "kind": "item-effect",
-          "column": 3,
-          "row": 1,
+          "column": 16,
+          "row": 12,
           "x": 128,
-          "y": 93,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 4,
+          "x": 156,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 5,
+          "x": 184,
+          "y": 99,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 3,
+          "x": 212,
+          "y": 99,
           "pages": [
+            0,
+            2
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 3,
+          "x": 212,
+          "y": 99,
+          "pages": [
+            1,
             3,
             4
           ],
-          "alpha_track": [
-            {
-              "frame": 0,
-              "value": 95
-            },
-            {
-              "frame": 60,
-              "value": 230
-            },
-            {
-              "frame": 119,
-              "value": 95
-            }
-          ]
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 6,
+          "x": 58,
+          "y": 125,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 7,
+          "x": 86,
+          "y": 125,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 8,
+          "x": 114,
+          "y": 125,
+          "pages": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 8,
+          "x": 114,
+          "y": 125,
+          "pages": [
+            1
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 9,
+          "x": 142,
+          "y": 125,
+          "pages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 9,
+          "x": 142,
+          "y": 125,
+          "pages": [
+            4
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 10,
+          "x": 170,
+          "y": 125,
+          "pages": [
+            0,
+            1,
+            2,
+            4
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 10,
+          "x": 170,
+          "y": 125,
+          "pages": [
+            3
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 11,
+          "x": 198,
+          "y": 125,
+          "pages": "all",
+          "alpha": 255
         }
-      ]
+      ],
+      "actor_size": 36,
+      "standing_area": {
+        "left": 40,
+        "top": 92,
+        "right": 216,
+        "bottom": 128
+      }
     },
     {
       "id": "cin.last-atlas-confrontation",

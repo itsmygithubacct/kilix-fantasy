@@ -81,13 +81,13 @@ GRAPHICS_ATLAS_COUNT = 12
 # The retained art sources under assets/graphics/source/: fifteen atlas inputs
 # plus sixty generated high-resolution backdrops and the sixty
 # exact native candidates selected during visual review.
-GRAPHICS_SOURCE_COUNT = 228
+GRAPHICS_SOURCE_COUNT = 231
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24
 GRAPHICS_CINEMATIC_BITMAPS = 11
 # FF_AUTHENTIC_PRESENTATION.md painted plates ("painted.<id>" records).
-GRAPHICS_PAINTED_BITMAPS = 81
+GRAPHICS_PAINTED_BITMAPS = 84
 GRAPHICS_BITMAP_COUNT = (
     GRAPHICS_CORE_BITMAPS
     + GRAPHICS_REGION_BITMAPS

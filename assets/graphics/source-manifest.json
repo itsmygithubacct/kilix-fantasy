@@ -2521,6 +2521,48 @@
     "prompt": "assets/graphics/source/painted/meridian-petitioner-field-prompt.txt",
     "prompt_sha256": "f9159a8cd00016b22daba72dbc03fcb984f381db2bc1cad3671c50ee7f6e91ce"
    }
+  },
+  {
+   "path": "assets/graphics/source/painted/cin-tideward-witness-master.png",
+   "sha256": "9a6c103dca2769e36590de5ada612702d0b8a7d432260aecb5db1cd553c69e9c",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-backdrops/cin-tideward-witness.png",
+    "assets/graphics/bitmaps/painted-backdrops/cin-tideward-witness.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cin-tideward-witness-prompt.txt",
+    "prompt_sha256": "9b7bd55be1dd1845477951a30a62ece47643c78bf036081c0c465ba1b70f331f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/cin-skyward-revision-master.png",
+   "sha256": "c506b249e55d66c5a7f74c314540c46b567a9c38e9ffdea5516edf8aacc8d6ab",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-backdrops/cin-skyward-revision.png",
+    "assets/graphics/bitmaps/painted-backdrops/cin-skyward-revision.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cin-skyward-revision-prompt.txt",
+    "prompt_sha256": "ba787ea24955c62ad3d8f37b841ced6cb8dd1390614da776d6b2f230e75eb370"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/cin-pale-orchard-reunion-master.png",
+   "sha256": "e7decfa07fe53f0bb1930b08fe470a32e83b46bd6ac7e1747bced5d34dc216b5",
+   "used_by": [
+    "assets/graphics/bitmaps/painted-backdrops/cin-pale-orchard-reunion.png",
+    "assets/graphics/bitmaps/painted-backdrops/cin-pale-orchard-reunion.ppm"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cin-pale-orchard-reunion-prompt.txt",
+    "prompt_sha256": "c0d8a2c35e95e45c7dadfa4882420ef27c8f80571fc8ef4e1e19413dae0c8996"
+   }
   }
  ]
 }

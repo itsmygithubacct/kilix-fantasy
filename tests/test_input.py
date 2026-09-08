@@ -16,7 +16,9 @@ EXPECTED_ACTION_CRC = "4cd07379"
 # BOUNDARY-1: the field pair now renders a compact target-anchored tag.
 # Painted battle placement and field camera bounds change the scene pixels;
 # the semantic action walk retains its independent checksum above.
-EXPECTED_PROMPT_CRC = "63e3931e"
+# These prompt fixtures deliberately render without loaded graphics; missing
+# actor assets now leave no procedurally drawn substitute in the scene.
+EXPECTED_PROMPT_CRC = "57ba8c8e"
 
 
 class InputTests(unittest.TestCase):

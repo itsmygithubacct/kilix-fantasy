@@ -392,8 +392,9 @@ twelve painted NPCs in their campaign locations.
   camera/tint/alpha tracks. World heroes are foot-anchored; downward walking
   preserves the idle upper body byte-for-byte while alternately lifting the
   straight frontal legs, keeping Arden centered and forward-facing. Upward
-  steps likewise keep equipment stable. Programmatic rendering remains the
-  deterministic missing-asset fallback. Cinematics support skip-equivalent
+  steps likewise keep equipment stable. Required graphics are checked at
+  startup, and missing actor artwork no longer creates geometric replacement
+  figures. Cinematics support skip-equivalent
   story completion, stable-node save/resume, high contrast, reduced motion,
   and transcript replay through the Chronicle.
   The critical route triggers and records all eleven scenes, including the
@@ -493,7 +494,7 @@ The release-blocking
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
 must account for every media hash. `make test-release-clean` scans the source
-tree, all 628 declared media files, two direct submodules, and sixteen source
+tree, all 637 declared media files, two direct submodules, and sixteen source
 licenses. Package verification repeats the policy over the actual archive
 contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their

@@ -51,7 +51,7 @@ class NativeCinematicCompilerTests(unittest.TestCase):
         self.assertEqual(len(first["scenes"]), 11)
         self.assertEqual(
             sum(len(scene["layers"]) for scene in first["scenes"]),
-            182,
+            167,
         )
         header = COMPILER.render_header(
             first,
@@ -91,6 +91,24 @@ class NativeCinematicCompilerTests(unittest.TestCase):
         manifest["scenes"][0]["layers"][0]["pages"] = [99]
         with self.assertRaisesRegex(SystemExit, "must be an integer"):
             self.compile(manifest)
+
+    def test_painted_stage_rejects_feet_outside_its_floor(self) -> None:
+        for change in ("position", "track", "parallax"):
+            with self.subTest(change=change):
+                manifest = deepcopy(self.manifest)
+                scene = next(s for s in manifest["scenes"]
+                             if s["id"] == "cin.skyward-revision")
+                actor = next(layer for layer in scene["layers"]
+                             if layer["kind"] == "character")
+                if change == "position":
+                    actor["y"] = scene["standing_area"]["bottom"] + 1
+                elif change == "track":
+                    actor["y_track"] = [{"frame": 0, "value": actor["y"]},
+                                        {"frame": 60, "value": 150}]
+                else:
+                    actor["parallax"] = 1
+                with self.assertRaisesRegex(SystemExit, "feet leave the painted standing area"):
+                    self.compile(manifest)
 
 
 if __name__ == "__main__":

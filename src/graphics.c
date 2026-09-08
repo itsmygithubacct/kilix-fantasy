@@ -545,6 +545,32 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
     return ki_td_rgba8_is_valid(image);
 }
 
+/* Story stages share the streamed backdrop slot. Their semantic IDs and cache
+ * keys are separate from battle locations, so returning from either kind of
+ * scene cannot leave the other one's floor under the cast. */
+bool game_graphics_painted_cinematic(const game_graphics *graphics, int index,
+                                     ki_td_rgba8 *image)
+{
+    const fantasy_cinematic_data *scene = game_cinematic_at(index);
+    const kilix_asset_image *asset;
+    char identifier[112];
+    if (image) *image = (ki_td_rgba8){0};
+    if (!graphics || !graphics->painted || !image || !scene) return false;
+    (void)snprintf(identifier, sizeof identifier, "painted.%s", scene->id);
+    /* Unpainted story stages still use their battle-location backdrop. Avoid
+     * evicting that slot for an absent optional binding on every frame. */
+    if (!kilix_asset_manifest_find_bitmap(&graphics->manifest, identifier))
+        return false;
+    asset = painted_scene_image(
+        graphics, identifier, &graphics->painted->backdrop,
+        &graphics->painted->backdrop_key, GAME_GRAPHICS_BACKDROP_COUNT + index);
+    if (!kilix_asset_image_is_valid(asset)) return false;
+    *image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
+                              (int)asset->height);
+    image->stride = asset->stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
 static bool image_has_visible_pixel(const ki_td_rgba8 *image)
 {
     int y;
@@ -597,6 +623,16 @@ static bool painted_cache_selftest(game_graphics *graphics)
         if (sscanf(record->id, "painted.field.z%d.w%d", &zone, &world) == 2) {
             field = true;
             found = game_graphics_painted_field(graphics, zone, world, &image);
+        } else if (strncmp(record->id, "painted.cin.", 12u) == 0) {
+            int cinematic;
+            for (cinematic = 0; game_cinematic_at(cinematic); ++cinematic) {
+                if (strcmp(game_cinematic_at(cinematic)->id,
+                           record->id + 8) == 0) {
+                    found = game_graphics_painted_cinematic(
+                        graphics, cinematic, &image);
+                    break;
+                }
+            }
         } else if (strncmp(record->id, "painted.", 8u) == 0) {
             int backdrop;
             for (backdrop = 0; backdrop < GAME_GRAPHICS_BACKDROP_COUNT;
@@ -627,7 +663,9 @@ static bool painted_cache_selftest(game_graphics *graphics)
         game_graphics_painted_field(graphics, 0, FANTASY_WORLD_STATE_COUNT,
                                      &image) ||
         game_graphics_painted_backdrop(graphics, GAME_GRAPHICS_BACKDROP_COUNT,
-                                        &image)) return false;
+                                        &image) ||
+        game_graphics_painted_cinematic(graphics, -1, &image) ||
+        game_graphics_painted_cinematic(graphics, INT_MAX, &image)) return false;
     /* An absent semantic ID must clear the previous scene and stay absent
      * on repeated lookup, without affecting the other scene slot. */
     if (painted_scene_image(graphics, "painted.missing-selftest",

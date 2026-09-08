@@ -317,12 +317,12 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x39e38568)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x2e306243)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0xcd22d4c4)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x86e3be5c)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0xf6c85a63)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x792e3403)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x5a2d2896)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -334,7 +334,7 @@
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x63e3931e)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x57ba8c8e)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -379,7 +379,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x4b9b556a)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x5efd2954)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -2701,6 +2701,8 @@ bool game_graphics_enemy_cell(
     ki_td_rgba8 *image, int *anchor_x, int *anchor_y);
 bool game_graphics_painted_backdrop(const game_graphics *graphics, int index,
                                     ki_td_rgba8 *image);
+bool game_graphics_painted_cinematic(const game_graphics *graphics, int index,
+                                     ki_td_rgba8 *image);
 bool game_graphics_painted_field(const game_graphics *graphics, int zone,
                                  int world, ki_td_rgba8 *image);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,
