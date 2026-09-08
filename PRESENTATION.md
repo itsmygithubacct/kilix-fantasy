@@ -31,6 +31,11 @@ Original masters, generation prompts and deterministic row derivations are
 retained; the first four battle rows keep their preceding pixels. The remaining
 battle stages now use their existing full-resolution masters, and twelve
 previously unused field masters are bound to their matching map variants.
+The same sixteen identities now have all 24 painted field poses. Fifteen new
+eight-gesture sheets replace the previous idle copies while preserving every
+existing movement pixel and Arden's complete row. Gesture packing keeps a
+shared scale, so seated and kneeling bodies remain proportionate. The 52 NPC
+identities in the legacy field atlas still await painted sheets.
 
 Painted scenes stream through one field slot and one battle/story slot.
 Enemy silhouettes are measured at load time. The graphics audit visits and
@@ -40,9 +45,11 @@ party rows, ordinary/boss encounters and display sizes, verifies actor bounds,
 and checks that rendering leaves game state unchanged. Map-edge checks cover
 both canvases, including scripted camera offsets.
 
-The normal, strict Clang and ASan/UBSan suites each pass all 234 Python tests
-and the headless gameplay/rendering checks. Shared-link and source provenance
-audits also pass. Peak graphics residency is 64,346,112 bytes.
+The preceding runtime passed the normal, strict Clang and ASan/UBSan suites,
+including 234 Python tests and the headless gameplay/rendering checks. The
+field gesture wave adds a movement-preservation and seated-scale test; its
+normal suite passes all 235 tests. Shared-link and source provenance audits
+also pass. Peak graphics residency is 64,346,112 bytes.
 
 The release policy uses owner review (`reviewers_min = 1`), as the painted
 contract specifies. Blind recognition percentages are not applicable to that

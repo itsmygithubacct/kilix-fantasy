@@ -354,16 +354,40 @@ def main() -> None:
     args.output.mkdir(parents=True, exist_ok=True)
     images = args.output / "images"
     images.mkdir(exist_ok=True)
+    previous_report = args.output / "review.json"
+    previous = json.loads(previous_report.read_text()) if previous_report.is_file() else {}
+    previous_rows = {(row["id"], row["variant"]): row
+                     for rows in previous.get("scenes", {}).values() for row in rows}
+    reused_count = 0
     groups: dict[str, list[dict]] = {}
     for capture in captures:
         source = args.captures / capture["file"]
         filename = source.with_suffix(".png").name
         destination = images / filename
+        source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+        prior = previous_rows.get((capture["id"], capture["variant"]), {})
         with Image.open(source) as loaded:
             if loaded.size != (capture["width"], capture["height"]):
                 raise ValueError(f"capture dimensions differ: {source.name}")
-            loaded.save(destination, format="PNG", compress_level=9)
+            reuse = False
+            if (destination.is_file() and prior.get("png") == "images/" + filename
+                    and hashlib.sha256(destination.read_bytes()).hexdigest() == prior.get("sha256")):
+                if prior.get("source_sha256") == source_sha:
+                    reuse = True
+                elif "source_sha256" not in prior:
+                    # Upgrade an earlier gallery only after an exact pixel
+                    # comparison; an informational render CRC is insufficient.
+                    with Image.open(destination) as saved:
+                        reuse = (saved.size == loaded.size and saved.mode == loaded.mode
+                                 and saved.tobytes() == loaded.tobytes())
+            if reuse:
+                reused_count += 1
+            else:
+                temporary = destination.with_suffix(".tmp")
+                loaded.save(temporary, format="PNG", compress_level=6)
+                temporary.replace(destination)
         row = dict(capture, png="images/" + filename,
+                   source_sha256=source_sha,
                    sha256=hashlib.sha256(destination.read_bytes()).hexdigest())
         groups.setdefault(capture["id"], []).append(row)
     expected_count = capture_report.get("scene_count") if args.campaign else 12
@@ -386,7 +410,7 @@ def main() -> None:
         report["motion"] = build_motion(args.output)
     (args.output / "review.json").write_text(json.dumps(report, indent=2) + "\n")
     build_page(report, args.output)
-    print(f"PASS review-gallery scenes={len(groups)} captures={len(captures)} approval=pending")
+    print(f"PASS review-gallery scenes={len(groups)} captures={len(captures)} reused={reused_count} approval=pending")
 
 
 if __name__ == "__main__":

@@ -351,11 +351,10 @@ stages, 21 field variants, the story pages and the full painted battle cast.
   fixed-step second at 15, 30, 60, and 120 Hz for 225 frames, proves rendering
   leaves canonical saves byte-identical at every rate, and covers a 480x270
   reduced-motion, flash-free, 1x, muted low-resource route. The deterministic
-  128-byte report remains release blocking; its render-dependent golden is
-  intentionally not refreshed while the presentation art remains unapproved.
-  No graphics record has reached `candidate` or `approved` state.
-  Decoded native graphics use
-  32,642,048 of the 52,428,800-byte ceiling, with conservative
+  128-byte report remains release blocking. Its technical checksums track the
+  installed art; owner approval and the presentation golden ledger remain
+  separate. Decoded graphics use
+  64,346,112 of the 134,217,728-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - The production-readiness audit creates both supported fresh user-data
@@ -493,7 +492,7 @@ The release-blocking
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
 must account for every media hash. `make test-release-clean` scans the source
-tree, all 597 declared media files, two direct submodules, and sixteen source
+tree, all 612 declared media files, two direct submodules, and sixteen source
 licenses. Package verification repeats the policy over the actual archive
 contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
@@ -603,7 +602,7 @@ The painted presentation rollout is incomplete. The historical `KF-SNES-*`
 requirement report remains at 0 done, 45 partial and 18 missing;
 `content/rules.json` keeps `presentation.parity_claim` at `not-achieved`.
 
-The graphics registry contains 164 records: 72 painted candidates, 81 scaffolds
+The graphics registry contains 164 records: 73 painted candidates, 80 scaffolds
 and eleven concept references. No record has a formal approval entry, and
 technical validation does not create one. `make package` remains gated by
 `tools/validate_native_graphics.py --release` until the required owner review
@@ -613,8 +612,9 @@ blind five-reviewer gate does not apply.
 `make review` supplies 62 still captures across twelve proving scenes and two
 videos with game audio. `make review-campaign` covers the wider rollout.
 Capture checksums describe those candidates; the twelve rows in
-`content/render-goldens.json` remain unfrozen. Remaining world art, field
-gestures, NPC identities, enemy poses, cinematic staging and production
+`content/render-goldens.json` remain unfrozen. The sixteen cast identities now
+have all 24 painted field poses. Remaining world art, NPC identities, enemy
+poses, cinematic staging and production
 qualification are tracked in [PRESENTATION.md](PRESENTATION.md).
 
 ## Controls

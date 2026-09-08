@@ -1,6 +1,7 @@
 """Painted alpha and actor anchors must survive runtime packing."""
 
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -16,6 +17,38 @@ SPEC.loader.exec_module(PIPELINE)
 
 
 class PaintedCastPipelineTests(unittest.TestCase):
+    def test_field_gestures_preserve_movement_and_seated_body_scale(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            graphics = root / "assets/graphics"
+            graphics.mkdir(parents=True)
+            atlas = Image.new("RGBA", (92 * 24, 92))
+            draw = ImageDraw.Draw(atlas)
+            for column in range(24):
+                draw.rectangle((column * 92 + 30, 12, column * 92 + 60, 91),
+                               fill=(80 + column * 3, 70, 120, 255))
+            atlas.save(graphics / "cast.png")
+            (graphics / "manifest.json").write_text(json.dumps({"atlases": [{
+                "id": "painted-characters", "path": "assets/graphics/cast.png",
+                "row_labels": ["example"],
+            }]}))
+            sheet = Image.new("RGBA", (256, 128))
+            draw = ImageDraw.Draw(sheet)
+            for (row, column), name in PIPELINE.EXTRA_GRID.items():
+                top = 38 if name in ("kneel-hurt", "sit-rest") else 18
+                draw.rectangle((column * 64 + 22, row * 64 + top,
+                                column * 64 + 41, row * 64 + 58),
+                               fill=(150, 95 + column * 20, 60, 255))
+            source = root / "extra.png"
+            sheet.save(source)
+            report = PIPELINE.process_field_extras("example", source, root / "out", 0.95, root=root)
+            with Image.open(report["strip"]) as packed:
+                self.assertEqual(packed.crop((0, 0, 92 * 16, 92)).tobytes(),
+                                 atlas.crop((0, 0, 92 * 16, 92)).tobytes())
+            cells = report["cells"]
+            self.assertEqual(cells["sit-rest"]["w"], cells["turn-attention"]["w"])
+            self.assertLess(cells["sit-rest"]["h"], cells["turn-attention"]["h"] * 0.6)
+
     def test_opaque_checkerboard_is_rejected_before_keying(self):
         image = Image.new("RGB", (40, 40), (250, 250, 250))
         draw = ImageDraw.Draw(image)

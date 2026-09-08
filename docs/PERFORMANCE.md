@@ -21,8 +21,9 @@ Every scheduled render is bracketed by canonical version-12 save encoding.
 The before/after payloads must be byte-identical, and the state after 60
 simulation ticks must match at all four render rates. The 225 scheduled frame
 hashes, fourteen scene hashes, state digests, capacities, and memory totals
-feed a deterministic 128-byte report. Its render-dependent golden remains
-unfrozen while the visual-reset candidate is under human review.
+feed a deterministic 128-byte report. Technical render checksums track the
+installed candidate; they do not record owner approval or freeze the separate
+presentation golden ledger.
 
 ## Budgets
 
@@ -35,9 +36,11 @@ The runtime enforces intentionally conservative ceilings:
 | Any audited effect batch or rendered frame | 2 seconds |
 | Complete performance audit | 60 seconds |
 
-The current decoded graphics footprint is 32,642,048 bytes. The runtime owns
-eight native atlases and sixty native 256x152 backdrops; packaged cinematic
-composition derivatives are not decoded. A low-resource
+The current peak decoded graphics footprint is 64,346,112 bytes. The runtime
+owns twelve actor, effect, environment and interface atlases, the sixty legacy
+backdrops, and bounded streaming slots for one painted field and one painted
+battle or story plate. Packaged cinematic composition derivatives are not
+decoded. A low-resource
 framebuffer uses 518,400 bytes; the standard 960x540 audit framebuffer uses
 2,073,600 bytes. Elapsed measurements decide pass/fail but are omitted from the
 golden report so ordinary host scheduling does not create checksum drift.

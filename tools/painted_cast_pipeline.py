@@ -135,6 +135,88 @@ def foot_center(im: Image.Image, box: tuple) -> float:
     return (bounds[0] + bounds[2]) / 2 if bounds else (box[0] + box[2]) / 2
 
 
+def emit_strip(identity: str, strip: Image.Image, report: dict,
+               outdir: pathlib.Path) -> dict:
+    strip_path = outdir / f"{identity}-painted-strip.png"
+    strip.save(strip_path)
+    contact = Image.new("RGBA", (strip.width * 3, CELL * 3), (44, 46, 60, 255))
+    for y in range(0, contact.height, 12):
+        for x in range(0, contact.width, 12):
+            if (x // 12 + y // 12) % 2:
+                contact.paste((52, 54, 70, 255),
+                              (x, y, min(x + 12, contact.width), min(y + 12, contact.height)))
+    contact.alpha_composite(strip.resize(contact.size, Image.Resampling.NEAREST))
+    contact_path = outdir / f"{identity}-contact.png"
+    contact.save(contact_path)
+    report["strip"] = str(strip_path)
+    report["contact"] = str(contact_path)
+    (outdir / f"{identity}-report.json").write_text(json.dumps(report, indent=1))
+    return report
+
+
+def process_field_extras(identity: str, extra: pathlib.Path,
+                         outdir: pathlib.Path, min_coverage: float,
+                         *, root: pathlib.Path | None = None) -> dict:
+    """Replace idle copies with eight gestures, preserving all movement pixels.
+
+    A new sheet can have a different source resolution. Calibrate one uniform
+    scale for its eight drawings against the installed movement row's height;
+    never resize a kneeling or sitting body separately to fill its cell.
+    """
+    root = root or pathlib.Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "assets/graphics/manifest.json").read_text())
+    record = next(r for r in manifest["atlases"] if r["id"] == "painted-characters")
+    row = record["row_labels"].index(identity)
+    with Image.open(root / record["path"]) as loaded:
+        strip = loaded.convert("RGBA").crop((0, row * CELL, CELL * 24, (row + 1) * CELL))
+    movement = strip.crop((0, 0, CELL * 16, CELL))
+    reference_hash = hashlib.sha256(movement.tobytes()).hexdigest()
+    prior = record.get("row_derivations", {}).get(identity, {})
+    if prior.get("kind") == "field-extra" and prior.get("preserved_movement_sha256") != reference_hash:
+        raise ValueError(f"{identity}: movement reference pixels changed")
+    movement_boxes = [bbox_of(movement.crop((column * CELL, 0, (column + 1) * CELL, CELL)))
+                      for column in range(16)]
+    if any(box is None for box in movement_boxes):
+        raise ValueError(f"{identity}: cannot calibrate gestures against an empty movement pose")
+    target_height = min(BODY_MAX_H, max(box[3] - box[1] for box in movement_boxes))
+    outdir.mkdir(parents=True, exist_ok=True)
+    work = outdir / "work"
+    work.mkdir(exist_ok=True)
+    keyed = work / f"{identity}-extra-alpha.png"
+    remove_chroma(extra, keyed)
+    with Image.open(keyed) as loaded:
+        sheet = loaded.convert("RGBA")
+    soundness, _ = alpha_stats(sheet)
+    if soundness < min_coverage:
+        raise ValueError(f"{identity}/extra: alpha soundness {soundness:.3f} < {min_coverage}")
+    cells = load_cells(sheet, EXTRA_GRID, 2, 4)
+    boxes = {name: bbox_of(cell) for name, cell in cells.items()}
+    if any(box is None for box in boxes.values()):
+        raise ValueError(f"{identity}: empty field gesture")
+    feet = {name: foot_center(cell, boxes[name]) for name, cell in cells.items()}
+    standing = [name for name in cells if name not in ("kneel-hurt", "sit-rest")]
+    maximum_height = max(boxes[name][3] - boxes[name][1] for name in standing)
+    left = max(feet[name] - boxes[name][0] for name in cells)
+    right = max(boxes[name][2] - feet[name] for name in cells)
+    scale = min(target_height / maximum_height, (FOOT_X - 1) / max(1, left),
+                (CELL - FOOT_X - 1) / max(1, right))
+    strip.paste((0, 0, 0, 0), (CELL * 16, 0, strip.width, CELL))
+    report = {"identity": identity, "kind": "field-extra", "scale": round(scale, 4),
+              "preserved_movement_sha256": reference_hash, "cells": {}}
+    for name, cell in cells.items():
+        box = boxes[name]
+        width = max(1, round((box[2] - box[0]) * scale))
+        height = max(1, round((box[3] - box[1]) * scale))
+        column = len(MOVEMENT_COLUMNS) + EXTRA_COLUMNS.index(name)
+        x = column * CELL + FOOT_X - round((feet[name] - box[0]) * scale)
+        y = FOOT_Y - height + 1
+        if x < column * CELL or x + width > (column + 1) * CELL or y < 0:
+            raise ValueError(f"{identity}/{name}: gesture does not fit at the shared scale")
+        strip.paste(premultiplied_resize(cell.crop(box), (width, height)), (x, y))
+        report["cells"][name] = {"w": width, "h": height, "foot_x": feet[name]}
+    return emit_strip(identity, strip, report, outdir)
+
+
 def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
             outdir: pathlib.Path, min_coverage: float) -> dict:
     outdir.mkdir(parents=True, exist_ok=True)
@@ -192,24 +274,7 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
         strip.paste(resized, (cx, cy))
         report["cells"][name] = {"w": w, "h": h, "foot_x": feet[name]}
 
-    strip_path = outdir / f"{identity}-painted-strip.png"
-    strip.save(strip_path)
-
-    # Review contact sheet at 3x with a neutral checker background.
-    scale3 = 3
-    contact = Image.new("RGBA", (strip.width * scale3, CELL * scale3), (44, 46, 60, 255))
-    for y in range(0, contact.height, 12):
-        for x in range(0, contact.width, 12):
-            if (x // 12 + y // 12) % 2:
-                contact.paste((52, 54, 70, 255), (x, y, min(x + 12, contact.width), min(y + 12, contact.height)))
-    contact.alpha_composite(strip.resize((strip.width * scale3, CELL * scale3), Image.NEAREST))
-    contact_path = outdir / f"{identity}-contact.png"
-    contact.save(contact_path)
-
-    report["strip"] = str(strip_path)
-    report["contact"] = str(contact_path)
-    (outdir / f"{identity}-report.json").write_text(json.dumps(report, indent=1))
-    return report
+    return emit_strip(identity, strip, report, outdir)
 
 
 def install_row(identity: str, report: dict, sources: list[pathlib.Path],
@@ -283,6 +348,9 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
         "tool": "tools/painted_cast_pipeline.py", "shared_scale": report["scale"],
         "anchor": "measured-sole-band", "sources": source_relatives,
     }
+    if report.get("kind") == "field-extra":
+        derivations[identity]["kind"] = "field-extra"
+        derivations[identity]["preserved_movement_sha256"] = report["preserved_movement_sha256"]
     document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
     manifest_path.write_text(json.dumps(document, indent=1) + "\n")
     source_path.write_text(json.dumps(source_document, indent=1) + "\n")
@@ -294,8 +362,11 @@ def main() -> None:
     ap.add_argument("identity")
     ap.add_argument("movement_sheet", type=pathlib.Path)
     ap.add_argument("--extra-sheet", type=pathlib.Path)
-    ap.add_argument("--battle", action="store_true",
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--battle", action="store_true",
                     help="movement_sheet is a 4x3 battle pose sheet")
+    mode.add_argument("--field-extra", action="store_true",
+                      help="movement_sheet is a 4x2 gesture sheet; retain the installed movement poses")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     action = ap.add_mutually_exclusive_group()
     action.add_argument("--install", action="store_true", help="install this identity into the runtime atlas")
@@ -304,7 +375,11 @@ def main() -> None:
     ap.add_argument("--min-coverage", type=float, default=0.985,
                     help="minimum alpha soundness: 1 - interior-partial/opaque")
     args = ap.parse_args()
-    if args.battle:
+    if args.field_extra and args.extra_sheet:
+        ap.error("--field-extra uses the positional sheet and cannot take --extra-sheet")
+    if args.field_extra:
+        report = process_field_extras(args.identity, args.movement_sheet, args.out, args.min_coverage)
+    elif args.battle:
         global MOVEMENT_GRID, ATLAS_COLUMNS
         MOVEMENT_GRID = dict(BATTLE_GRID)
         ATLAS_COLUMNS = list(BATTLE_COLUMNS)

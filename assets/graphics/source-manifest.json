@@ -2118,6 +2118,201 @@
     "prompt": "assets/graphics/source/painted/mira-stormwritten-battle-prompt.txt",
     "prompt_sha256": "65dcd8cb9f154ba29effacd99577d64dbc38aa7858577717102c8b9f8feb25aa"
    }
+  },
+  {
+   "path": "assets/graphics/source/painted/mira-field-extra-sheet.png",
+   "sha256": "f9b4a16aabfda359d8d485ef1a7baa07754f4073fe0c61b0d790a0fe4308dee9",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mira-field-extra-prompt.txt",
+    "prompt_sha256": "7f7402522d27582da63a984b5ebc17312766549b29bd50e610e34dba73ca9a66"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/sol-field-extra-sheet.png",
+   "sha256": "b4d68595fff9c6600ec37b8f02645b114ee03367afca67732af7e1af6a70dba2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/sol-field-extra-prompt.txt",
+    "prompt_sha256": "54b8d7352498b7321af9712dfd255d34a86e476692902c952c6c0d1b4de4ea89"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/tamsin-field-extra-sheet.png",
+   "sha256": "5cde9f7cf9ffcbc0576ea6eabeea66b258e033f1349f9cfed972634d3097b78d",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/tamsin-field-extra-prompt.txt",
+    "prompt_sha256": "7c538880c0df3a2e0a7350337045fcbc52d944fd3a2fab9606ce9cc30f428105"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/nyra-field-extra-sheet.png",
+   "sha256": "ec4f29117d1f0d330b7fde3019d27e5a1ba26473526776b2db0934972243064f",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/nyra-field-extra-prompt.txt",
+    "prompt_sha256": "527cbfcd7a8187b4ec75eb6be7e553f0d07babb5176e75442fda2b90e29cfad9"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/ilex-field-extra-sheet.png",
+   "sha256": "beaa04737f01c9b2cf3b3cff514051eabd177425cfe28e84f0892fc81c6fcaa1",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/ilex-field-extra-prompt.txt",
+    "prompt_sha256": "952e92ff9894d0773b6f32df2a88eb408af6cd41d1ac95c4b9e5f628bc24e4bb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/oru-field-extra-sheet.png",
+   "sha256": "5b968a2f0a86f6b18f4f6a8b49ba7a9a0a1876b9286375b82897248e16ba2d12",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/oru-field-extra-prompt.txt",
+    "prompt_sha256": "f2e97b7493d373e8f86f512d9a64c1a7b0a746781ffee126ee8c4eb12d6bc62c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/fen-field-extra-sheet.png",
+   "sha256": "b67e164ea5aa55b8e533bc99238b87dd2a42d1dd88a588c80bef9887e7290edf",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/fen-field-extra-prompt.txt",
+    "prompt_sha256": "8b5e14c23fee33fd0dacf972889eb50529a3483a0ccc659a218222f417986e0d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/kiva-field-extra-sheet.png",
+   "sha256": "cd3983dde4a7c262df7c69d713f1147797f210049aa326c5a48bc16171322d05",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/kiva-field-extra-prompt.txt",
+    "prompt_sha256": "7e1d782c4ce8f25ad801cdbe412fbfb965af7310df292eb349532f89b6187e70"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/rue-field-extra-sheet.png",
+   "sha256": "92817bc4042264713be27dfa2531ce33d4bf03b925f500aa9403131b0e3f7082",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/rue-field-extra-prompt.txt",
+    "prompt_sha256": "a659fcd8917b46e3995d66d58b003250e725d7ffef790a04fc4b5f79cf6c7b42"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/ione-field-extra-sheet.png",
+   "sha256": "d0b049797f19f2a42d6f9f612068318965832abe3feaf4d7a4e42b2480050fce",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/ione-field-extra-prompt.txt",
+    "prompt_sha256": "f033f5cdad271eed41d53c8a8c18a631fd99c5424b396d2f185ce2195d2fceef"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/edda-field-extra-sheet.png",
+   "sha256": "66f17e49adefb2dda92460d60b9de0984a5c67c80db749132b028ce16cca0625",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/edda-field-extra-prompt.txt",
+    "prompt_sha256": "8fa68c1f9dc0be7ad8b5be7c58964a9577ce3935312fa16d54a59b343230d01b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/cairn-field-extra-sheet.png",
+   "sha256": "70b566194844bacd0fa6268a9ca5cf469e5e73807b6a66af2f2e0144b98771d0",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/cairn-field-extra-prompt.txt",
+    "prompt_sha256": "d477d690a322b80d5b7885f2337bdc976f060b1fd55761cae5ac464fcc79ed25"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mayor-pell-field-extra-sheet.png",
+   "sha256": "8a705fb375d4c8e64c071d3f1dc1c640e519a922115f902e70c77c06170fefff",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mayor-pell-field-extra-prompt.txt",
+    "prompt_sha256": "0836998cdae9b3d98a43d97ebb8f0e4e246b1053c7ba83d419a9b978d5e86c03"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/neral-quoin-field-extra-sheet.png",
+   "sha256": "77628c59c89b7ea54bdc6c92f054b2e634ab70da050520534b3f7ceb675e5972",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/neral-quoin-field-extra-prompt.txt",
+    "prompt_sha256": "c26c4970fec207fafd62742679de64b729ac66d074872cc893ebe807616c8759"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mira-stormwritten-field-extra-sheet.png",
+   "sha256": "281f59e5457ac53f428ec27c52c8ea2cdf0ed4d3772daf2ac4b1b8b232f1090e",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mira-stormwritten-field-extra-prompt.txt",
+    "prompt_sha256": "1ef900497f515129fbe8f9a15d969ff40f6fc23507722c152548df84ae082537"
+   }
   }
  ]
 }

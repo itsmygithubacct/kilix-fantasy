@@ -1012,7 +1012,7 @@
    "id": "painted-characters",
    "path": "assets/graphics/atlases/painted-characters.png",
    "source": "assets/graphics/source/painted/arden-field-sheet.png",
-   "sha256": "6aee0151f6a81f9162e886dd1ab5c38a3d2c42d40c70d63d9275fe5f7efea85e",
+   "sha256": "facc7d2e31f1d51d864b39c41b836d7d774945de86d00bd736988f678083ef00",
    "alpha_required": true,
    "grid": {
     "columns": 24,
@@ -1073,13 +1073,165 @@
     "anchor_y": 91,
     "binary_alpha": false
    },
-   "prompt_brief": "FF_AUTHENTIC_PRESENTATION.md painted field actors: codex-generated painted pose sheets reduced to pre-anchored 92x92 cells by tools/painted_cast_pipeline.py. Rows are a strict prefix of the characters row order and land one identity at a time; arden carries all 24 authored poses.",
+   "prompt_brief": "Painted field actors packed from original generated masters into pre-anchored 92x92 cells. All sixteen permanent, guest and alternate-form identities have sixteen movement poses and eight distinct story gestures. New gesture derivations preserve the preceding movement pixels; the remaining 52 NPC identities still use the separate legacy characters scaffold.",
    "approval": {
-    "state": "scaffold",
-    "authoring": "generated-source-reduction",
+    "state": "candidate",
+    "authoring": "authored-painted-master",
     "profile": "default",
     "runtime_loaded": true,
     "review": null
+   },
+   "row_derivations": {
+    "mira": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.211,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mira-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "7204be16dbd264d8bc8bc44c796d82e155e8ad8238d013007d68ea279421d513"
+    },
+    "sol": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2378,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/sol-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "04d1c24c8af5af68768d22b57a9fef6ae5cb5df1cbcb9955180a6c1db9b00723"
+    },
+    "tamsin": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2245,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/tamsin-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "b06f8f3d68d387e6a1077f077877faf1c192a3dd733c332b7d1fcbd7d20372fc"
+    },
+    "nyra": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2347,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/nyra-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "a271fba61e06e4dabac69fdfba7efaf98be194a6f5543182a50c579e9d300718"
+    },
+    "ilex": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.22,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/ilex-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "479b25fd2409918975709ff8d8e8bf0a9e1749207d9c4fe4609d504ea6618e4f"
+    },
+    "oru": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.22,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/oru-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "9c9eb6350d0c6ba66b173ba04e1f357113658c75f4b05de983ee506d995c6e79"
+    },
+    "fen": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2222,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/fen-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "ed95d2d22b230b3df92b3de869e01741e2e2faf8b05220b9ccdda70b4a61eeff"
+    },
+    "kiva": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2173,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/kiva-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "24bde1d9bb65fb2b85d9c4229c3ce5734da4a0d1151defb47522114ccfd00cc5"
+    },
+    "rue": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2286,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/rue-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "79d602418ec3759b24e46b31bb306c34b1d9228cf70707bb0205515d97a00af0"
+    },
+    "ione": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2298,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/ione-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "96c62350b3bc0baa8ebfbfe967df87b6d1c10f1c51db061a7cb277a11069811a"
+    },
+    "edda": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2239,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/edda-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "b791af741c1e7990d52aaf448ce5d0cdb342de04a85e122e9d2462cf01a3b401"
+    },
+    "cairn": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2251,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/cairn-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "dbd9d9506de2db7b7217bacca057b232a241e9401532818b5bef3802a95eb925"
+    },
+    "mayor-pell": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2486,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mayor-pell-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "6dd90f25152b2424f2efb12ed0df835d715b00650258ba3bb667f56fa21cbe83"
+    },
+    "neral-quoin": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.22,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/neral-quoin-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "8721fea9e5ca1c02443e9b0712658c658f965da2efefe20040213716e8a3ca02"
+    },
+    "mira-stormwritten": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.2022,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mira-stormwritten-field-extra-sheet.png"
+     ],
+     "kind": "field-extra",
+     "preserved_movement_sha256": "fd3fbd238efc3db8505e1177c58409440846f999e94728ab58c4cf2a97da4efc"
+    }
    }
   },
   {
