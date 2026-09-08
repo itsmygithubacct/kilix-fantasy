@@ -2563,6 +2563,565 @@
     "prompt": "assets/graphics/source/painted/cin-pale-orchard-reunion-prompt.txt",
     "prompt_sha256": "c0d8a2c35e95e45c7dadfa4882420ef27c8f80571fc8ef4e1e19413dae0c8996"
    }
+  },
+  {
+   "path": "assets/graphics/source/painted/mosswake-farmer-field-sheet.png",
+   "sha256": "a589e6f0701b47efd76af25fc4d2d6e3338e1331ee0b5f8e41094262020f95b2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mosswake-farmer-field-prompt.txt",
+    "prompt_sha256": "49ee77b6348feac56ff6d09bfaab7e5579cc4ca01d2f9ae19b0655baac6d64df"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mosswake-herder-field-sheet.png",
+   "sha256": "94857de46b53069028af80c6ce19e8bbf38d58983aa4a8fc231ea0daee6c1024",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mosswake-herder-field-prompt.txt",
+    "prompt_sha256": "c56598add7e2f029557a3074259e6ed68476440b1692530d1835e432a34a7a5a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/orrery-student-field-sheet.png",
+   "sha256": "0216ce2cf188398a9006a0e25db0b4ac88ac9ef91f0fe82d3a5fa33445f23716",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/orrery-student-field-prompt.txt",
+    "prompt_sha256": "6856528a73acaa6ab4b15a6f55451a1ba80a32de68168012449dd475ff3438a9"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/orrery-kitewright-field-sheet.png",
+   "sha256": "29cf3a73a93e2dc97c739b169228d04326d440739da66d5b165ff9c938895b03",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/orrery-kitewright-field-prompt.txt",
+    "prompt_sha256": "1930c7a67513eaa77fe9ab16d5fb247334b3945798c0167f4035319674d42cee"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/orchard-gardener-field-sheet.png",
+   "sha256": "b58d20cb792011c7fd5902ae492d0f4fc561ce63f96c9a8f98180009369a245a",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/orchard-gardener-field-prompt.txt",
+    "prompt_sha256": "ab26cdc27140bc910ed789c949f76fe512596e1f6486b7436c284c416b9a1f50"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/orchard-patient-field-sheet.png",
+   "sha256": "6981a9e785929f89b3ff40a5eeed602085e205877697a4e21255f30456ea6d0f",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/orchard-patient-field-prompt.txt",
+    "prompt_sha256": "7e0302b35ea735929b3002ade5355a081e13c7fd3ad3186906d516363f5058eb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/bellweather-smith-field-sheet.png",
+   "sha256": "61d5a4326b1e9493a33520e5853aba1669a04ea69b2f45e5c76332a4fc8887a2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/bellweather-smith-field-prompt.txt",
+    "prompt_sha256": "5a6e461a72c53c76d81d91c1e65fa4370d09b05293097d95a0a47cf4176b3110"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/bellweather-ringer-field-sheet.png",
+   "sha256": "a63fcab36c3e5586617ec4122639db89dfcc9af300c6495c082c5275fcc651ed",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/bellweather-ringer-field-prompt.txt",
+    "prompt_sha256": "9029f42bbef12fef6fd4092afbc39a054b0fbe9594c34e678255a33c843b5804"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/emberstep-potter-field-sheet.png",
+   "sha256": "6720d16d7e9a4a081b3b998ddc6c0a7a64549e77dfc5cf5055bb0f89ecb2c81f",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/emberstep-potter-field-prompt.txt",
+    "prompt_sha256": "5deaa652ddd63fcc108ecdbc3f1f054acd01e11f5f979daa7b769b9faf63e592"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/emberstep-carrier-field-sheet.png",
+   "sha256": "f82c2cb88539d17fe49712488bda8563765ac4d46713666d48601d2290ae0947",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/emberstep-carrier-field-prompt.txt",
+    "prompt_sha256": "e412b77d8ccc408c470a2d84bbb855daaca91d92b626c2a15f8299656c01c828"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/march-traveler-field-sheet.png",
+   "sha256": "a21eafe94a94c3ef01b021e7f3456ca957db41b8068d8dcdafd4451257b46d14",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/march-traveler-field-prompt.txt",
+    "prompt_sha256": "5383c04138bfe4792ce8f47b8293409e53ee2320416922e8bc36a196926571c6"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/march-traveler-field-original.png",
+   "sha256": "af6436ba8d0619c36ad205d5044274edf7dda7c638f27a969f948dead14885df",
+   "used_by": [
+    "assets/graphics/source/painted/march-traveler-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/march-traveler-field-original-prompt.txt",
+    "prompt_sha256": "de905a21f46d2a587bf84949940eb8e83ab4393249aa570db5782c80eef2e38c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/roadside-parent-field-sheet.png",
+   "sha256": "dfcf437c63cccbc4e5747f94d1a2372b22acd5da56846c8c7faaa7ceaeedbff0",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/roadside-parent-field-prompt.txt",
+    "prompt_sha256": "d33705fcba821380caa4b2829adf97343d7152ca324f4eb6747fe7983aaa575c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-keeper-field-sheet.png",
+   "sha256": "a96f87d309a92959b118851e1d4f393f1427848de4483023c6d6cd5d92830746",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-keeper-field-prompt.txt",
+    "prompt_sha256": "47d7274119717b05cb2e211adfa8b8bd367de215088f478022a455b69559a374"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-surveyor-field-sheet.png",
+   "sha256": "14d4aff788d386c2a827732e0de67ad6937c81f2f7774e8b1900ab5d749cf7eb",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-surveyor-field-prompt.txt",
+    "prompt_sha256": "60234374a133e15ebca3c3e3afddd325aa4050d01bd0db8f108bec2d98c7f8c3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-clerk-field-sheet.png",
+   "sha256": "b95b3cd5df7c832e199ff3466130c47d3d825551ae28e0820325e00c44361f04",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-clerk-field-prompt.txt",
+    "prompt_sha256": "1a4628b3f93d082408d60a3051740dcab0255deac6a79a029d7edd70712ed93b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-mayoral-aide-field-sheet.png",
+   "sha256": "144226e7dbe44bde176f5561550d706e2cfbcc3aa07e126c25f9c683c15b7f15",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-mayoral-aide-field-prompt.txt",
+    "prompt_sha256": "5f7d02c96f6b225c4f6849f424226dfb4e95d5e7fa56296bf70d09465fd1b783"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-quartermaster-field-sheet.png",
+   "sha256": "43009a4895e0f08ae758021299d483b61d6089f03fe23fb0640674c173c3e719",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-quartermaster-field-prompt.txt",
+    "prompt_sha256": "7949f6797e5f8fad6051be78641f897a43d2504fc95f3e9359d6eb0089a32216"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-lockkeeper-field-sheet.png",
+   "sha256": "54755c719d1dd09effffc84911094940a6e0280eaa050a5d5f73c5cc9e115ee7",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-lockkeeper-field-prompt.txt",
+    "prompt_sha256": "5fd1f0af84bfebe87c6463b6fd1a50914df48dce3e068539f215b3ff201d9201"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-medic-field-sheet.png",
+   "sha256": "cf1dea79243266632d97aac013659cd9cb96f5d23991dadcc4a07385f96d10a2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-medic-field-prompt.txt",
+    "prompt_sha256": "7db03169281d0277a57d6d0f539e1cb892c512bff7c91a207db7a470ff85141a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/civic-route-witness-field-sheet.png",
+   "sha256": "a65b0817c8924739b9a9c6a41e7c3981e0dc8beb64210c48724365a2a69e3a95",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/civic-route-witness-field-prompt.txt",
+    "prompt_sha256": "03a60241ef226d573d76362bb05ae9340bd78ec17e4c594eaa42174f61f76c0d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-survey-enforcer-field-sheet.png",
+   "sha256": "27982a2757dbcc87af745836261d0e085f9d9b4a460f4d13a906e20bd236d7c6",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-survey-enforcer-field-prompt.txt",
+    "prompt_sha256": "969d4dbe9b1e1366c3c20a775f2f666095a65cd73899891e322a8f8d67a72ccb"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-survey-enforcer-field-original.png",
+   "sha256": "1fe448e7645c9f0a4039da2807fb7a3873eb247f1b921450626b9a34929d3131",
+   "used_by": [
+    "assets/graphics/source/painted/hostile-survey-enforcer-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-survey-enforcer-field-original-prompt.txt",
+    "prompt_sha256": "4dd28974941b4dd02fbbdc90b82646b71104ca175f4c1682c9bce9f6c95f5b33"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-controlled-surveyor-field-sheet.png",
+   "sha256": "288b4ab5cda731ce6fb00396d35c1ffcf8dc4e4968c6de01c506d257c0d6339d",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-controlled-surveyor-field-prompt.txt",
+    "prompt_sha256": "cdb76c611a57cd707fdaea4b82d2cf6d5ae6e24493a0a0ea89caa5bb252a41e9"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-atlas-warden-field-sheet.png",
+   "sha256": "fd9d8dc72bd48d373e39091a2b3e0fa18630e1e610de9cf656e1339e1a573206",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-atlas-warden-field-prompt.txt",
+    "prompt_sha256": "9cfed0be6a496c6191f5ccf414c5d6753daeec720f38c282e40ff228374a39f5"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-blank-ink-courier-field-sheet.png",
+   "sha256": "5a20dd397adf90263e9749a427c8b0ac8c59bf5f5376c019ad05d06e9556582f",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-blank-ink-courier-field-prompt.txt",
+    "prompt_sha256": "bc8d130f00275cba9c1a8cf7f49466217536663115e726cfedd952dc7ed65ac7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-route-seizer-field-sheet.png",
+   "sha256": "1f169356260724e016cc83b2b1374ce4a389ae9656d379e2e77c3085fc597a56",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-route-seizer-field-prompt.txt",
+    "prompt_sha256": "acb127ac08d66611185b2644f6e6243c8694884edb0e990c42f1828afb9571f2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-masked-reader-field-sheet.png",
+   "sha256": "9ed42040f243d2878beadca4afd33984bd6b5c0bf503b13679d112d838f20eeb",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-masked-reader-field-prompt.txt",
+    "prompt_sha256": "c46cc9814ef39a2dbeb5eaa5f454c89273603077afe861cd88db341c846874b2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-press-guard-field-sheet.png",
+   "sha256": "532adb7e3d385bae41bcc29644f5d23bf03964e7434776691787084bea97a333",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-press-guard-field-prompt.txt",
+    "prompt_sha256": "13d334eb10a3283ff19fbdeb63fb76a8801b7b03bb7137934e35268164926063"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/hostile-glass-thrall-field-sheet.png",
+   "sha256": "60e191cc6dd3f852799b31edf4bc7e0922a49fd71d65a04e259e451627a9dd8c",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/hostile-glass-thrall-field-prompt.txt",
+    "prompt_sha256": "71619345c19e9abac091916b31631473bc101c2d73a7d175e18a17b46f2a592b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/keeper-sen-field-sheet.png",
+   "sha256": "11711716bb84fc85d18b857a89681557791a419d2155dbe6204c66235b7501db",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/keeper-sen-field-prompt.txt",
+    "prompt_sha256": "6f32f59d188d7ab1570c5d84e6faf280db8f43c53b4ef17625bbd854f61d088b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/mallow-field-sheet.png",
+   "sha256": "10542734be42f38860548728869880b6a042750080c7d56b69c6600e7ccc4782",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/mallow-field-prompt.txt",
+    "prompt_sha256": "11639e4545f3112aaa27b744365646017846a2d899c6d9ceeaf5308785db054d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/steel-field-sheet.png",
+   "sha256": "e39b3d134b9f2f9005551d5c1828a2269bb2a3c4bc464a64f02ae08857680539",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/steel-field-prompt.txt",
+    "prompt_sha256": "c439db4d12d758e2cf5f5dd775789313697d4214a7d8cd36f686816a5109a5b5"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/surveyor-aven-field-sheet.png",
+   "sha256": "ca173c9b0e34b2043399a4ac3fa8fb426e2640d19e3005cf5840e4fea564722c",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/surveyor-aven-field-prompt.txt",
+    "prompt_sha256": "4c0082bc6084375486fed9497b35118dcf7b208677d7457eb9b10c9562889606"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/lockkeeper-brin-field-sheet.png",
+   "sha256": "e331f444aaed8de320a208d8ea42d610dd6075c6d424659845c0e2fb34a6d77d",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/lockkeeper-brin-field-prompt.txt",
+    "prompt_sha256": "2d9b10e5ab8afe9430025c2be03057f79b42aed6cd551dd36a982cd906f416b2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/healer-sio-field-sheet.png",
+   "sha256": "e453db4804ab43d81468d5fafe239e2b133d3eaae6490f33f32e5e738c5167d2",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/healer-sio-field-prompt.txt",
+    "prompt_sha256": "1243fbbf5b7e0c0d1e9b6b5358855a40a04c6eab90301c0565c232c52dd0e063"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/bellkeeper-vey-field-sheet.png",
+   "sha256": "2976b3474293046416fbcafaf50622c48eab8cacfee2b75f7c0395725b2073e6",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/bellkeeper-vey-field-prompt.txt",
+    "prompt_sha256": "10411b5ab120c75e861473c3fbab6f33499e0c8840bca1f4d7001e4a28b29701"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/clerk-aris-field-sheet.png",
+   "sha256": "ccf17d8ccdbf86ced2441ab6f93fa0c292fdeb19930ae4a427964146c41c55d1",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/clerk-aris-field-prompt.txt",
+    "prompt_sha256": "04ef5b96420ead50669b0b46515515a744efa3d8785c4ce8008e7b6bff1c2338"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/rootspeaker-loam-field-sheet.png",
+   "sha256": "4e03becab65469ebdf03c5f828d74fcc09e224a2ffbf12c7fb30dfbb4eb10a39",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/rootspeaker-loam-field-prompt.txt",
+    "prompt_sha256": "8996e9565ba0db810b73e909424626aec16753ccd5ce25dd074897b46f5b9630"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/reader-nemi-field-sheet.png",
+   "sha256": "20dfb0a1d576551aa057bc0268baf9ccd231801ed69af1ecb4afe8c82b86dae9",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/reader-nemi-field-prompt.txt",
+    "prompt_sha256": "5ee6605a5e195549fd8f9410013d0878c576d62b91f957edd88e1087b06eed80"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/graftkeeper-iri-field-sheet.png",
+   "sha256": "eb9013ea22e58da17e8c4f972b0a0414d65be0a60b183d62524ae407a4dd3be8",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/graftkeeper-iri-field-prompt.txt",
+    "prompt_sha256": "3d2bcb0f4a2373dda2f085faaae1b3c424b5b72003794c4db838397fcbed094c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/kilnmaster-hesh-field-sheet.png",
+   "sha256": "d59b3f5814ac55796fda4234c68dd54339e7b958183215d38c4e40f2cf729b8a",
+   "used_by": [
+    "assets/graphics/atlases/painted-characters.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/kilnmaster-hesh-field-prompt.txt",
+    "prompt_sha256": "1f980c2360906d7f023b382eb6ca1449152e179098c3dd0d8883fce6259f000b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/kilnmaster-hesh-field-original.png",
+   "sha256": "41cbc38d31e46c4cec5ca3c0f471a720e14cc05ec1522d015ec9f70d823ba5ff",
+   "used_by": [
+    "assets/graphics/source/painted/kilnmaster-hesh-field-sheet.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/kilnmaster-hesh-field-original-prompt.txt",
+    "prompt_sha256": "957e248ac448d9f2ded6705de86eb9ce0fab5304bad00f00caed4c1c2081fc73"
+   }
   }
  ]
 }

@@ -1012,13 +1012,13 @@
    "id": "painted-characters",
    "path": "assets/graphics/atlases/painted-characters.png",
    "source": "assets/graphics/source/painted/arden-field-sheet.png",
-   "sha256": "6ca908d85d2bd587a7ba4c89e096a54773718acf08b2188c0e4636e531374521",
+   "sha256": "c3b14430cd8919047e9dff3b7ea530f486091b56d03f40a79b3b58b6da23d1ad",
    "alpha_required": true,
    "grid": {
     "columns": 24,
-    "rows": 28,
+    "rows": 68,
     "width": 2208,
-    "height": 2576,
+    "height": 6256,
     "cell_width": 92,
     "cell_height": 92
    },
@@ -1050,7 +1050,47 @@
     "sable-sailor",
     "sable-chandler",
     "meridian-cook",
-    "meridian-petitioner"
+    "meridian-petitioner",
+    "mosswake-farmer",
+    "mosswake-herder",
+    "orrery-student",
+    "orrery-kitewright",
+    "orchard-gardener",
+    "orchard-patient",
+    "bellweather-smith",
+    "bellweather-ringer",
+    "emberstep-potter",
+    "emberstep-carrier",
+    "march-traveler",
+    "roadside-parent",
+    "civic-keeper",
+    "civic-surveyor",
+    "civic-clerk",
+    "civic-mayoral-aide",
+    "civic-quartermaster",
+    "civic-lockkeeper",
+    "civic-medic",
+    "civic-route-witness",
+    "hostile-survey-enforcer",
+    "hostile-controlled-surveyor",
+    "hostile-atlas-warden",
+    "hostile-blank-ink-courier",
+    "hostile-route-seizer",
+    "hostile-masked-reader",
+    "hostile-press-guard",
+    "hostile-glass-thrall",
+    "keeper-sen",
+    "mallow",
+    "steel",
+    "surveyor-aven",
+    "lockkeeper-brin",
+    "healer-sio",
+    "bellkeeper-vey",
+    "clerk-aris",
+    "rootspeaker-loam",
+    "reader-nemi",
+    "graftkeeper-iri",
+    "kilnmaster-hesh"
    ],
    "column_labels": [
     "idle-down",
@@ -1576,6 +1616,1126 @@
        744,
        984,
        1236,
+       1536
+      ]
+     }
+    },
+    "mosswake-farmer": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3333,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mosswake-farmer-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 80,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1273,
+       1536
+      ]
+     }
+    },
+    "mosswake-herder": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3651,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mosswake-herder-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1269,
+       1536
+      ]
+     }
+    },
+    "orrery-student": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3333,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/orrery-student-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 76,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "orrery-kitewright": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3667,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/orrery-kitewright-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1265,
+       1536
+      ]
+     }
+    },
+    "orchard-gardener": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3544,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/orchard-gardener-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1277,
+       1536
+      ]
+     }
+    },
+    "orchard-patient": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.318,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/orchard-patient-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 76,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1276,
+       1536
+      ]
+     }
+    },
+    "bellweather-smith": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3745,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/bellweather-smith-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "bellweather-ringer": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3563,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/bellweather-ringer-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1272,
+       1536
+      ]
+     }
+    },
+    "emberstep-potter": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3471,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/emberstep-potter-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1019,
+       1259,
+       1536
+      ]
+     }
+    },
+    "emberstep-carrier": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3697,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/emberstep-carrier-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1272,
+       1536
+      ]
+     }
+    },
+    "march-traveler": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3843,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/march-traveler-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1271,
+       1536
+      ]
+     }
+    },
+    "roadside-parent": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3485,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/roadside-parent-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1267,
+       1536
+      ]
+     }
+    },
+    "civic-keeper": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3713,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-keeper-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       506,
+       743,
+       974,
+       1224,
+       1536
+      ]
+     }
+    },
+    "civic-surveyor": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3729,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-surveyor-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1020,
+       1269,
+       1536
+      ]
+     }
+    },
+    "civic-clerk": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3485,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-clerk-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       751,
+       982,
+       1219,
+       1536
+      ]
+     }
+    },
+    "civic-mayoral-aide": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.359,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-mayoral-aide-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       511,
+       760,
+       998,
+       1249,
+       1536
+      ]
+     }
+    },
+    "civic-quartermaster": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3506,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-quartermaster-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1269,
+       1536
+      ]
+     }
+    },
+    "civic-lockkeeper": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3361,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-lockkeeper-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 80,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1266,
+       1536
+      ]
+     }
+    },
+    "civic-medic": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3713,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-medic-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1016,
+       1263,
+       1536
+      ]
+     }
+    },
+    "civic-route-witness": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3548,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/civic-route-witness-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       761,
+       998,
+       1244,
+       1536
+      ]
+     }
+    },
+    "hostile-survey-enforcer": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.419,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-survey-enforcer-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "hostile-controlled-surveyor": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3761,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-controlled-surveyor-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "hostile-atlas-warden": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3826,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-atlas-warden-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       759,
+       1000,
+       1241,
+       1536
+      ]
+     }
+    },
+    "hostile-blank-ink-courier": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3574,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-blank-ink-courier-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1278,
+       1536
+      ]
+     }
+    },
+    "hostile-route-seizer": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3651,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-route-seizer-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       508,
+       746,
+       983,
+       1224,
+       1536
+      ]
+     }
+    },
+    "hostile-masked-reader": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3457,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-masked-reader-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       755,
+       993,
+       1240,
+       1536
+      ]
+     }
+    },
+    "hostile-press-guard": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3697,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-press-guard-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       764,
+       1010,
+       1259,
+       1536
+      ]
+     }
+    },
+    "hostile-glass-thrall": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3729,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/hostile-glass-thrall-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1280,
+       1536
+      ]
+     }
+    },
+    "keeper-sen": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3652,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/keeper-sen-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1022,
+       1259,
+       1536
+      ]
+     }
+    },
+    "mallow": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.339,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/mallow-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 80,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       763,
+       1000,
+       1243,
+       1536
+      ]
+     }
+    },
+    "steel": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3607,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/steel-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1275,
+       1536
+      ]
+     }
+    },
+    "surveyor-aven": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3713,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/surveyor-aven-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1021,
+       1266,
+       1536
+      ]
+     }
+    },
+    "lockkeeper-brin": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3252,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/lockkeeper-brin-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 80,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       760,
+       1008,
+       1252,
+       1536
+      ]
+     }
+    },
+    "healer-sio": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3729,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/healer-sio-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       510,
+       749,
+       991,
+       1236,
+       1536
+      ]
+     }
+    },
+    "bellkeeper-vey": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3667,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/bellkeeper-vey-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1272,
+       1536
+      ]
+     }
+    },
+    "clerk-aris": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3621,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/clerk-aris-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       504,
+       742,
+       988,
+       1233,
+       1536
+      ]
+     }
+    },
+    "rootspeaker-loam": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3605,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/rootspeaker-loam-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       509,
+       744,
+       983,
+       1234,
+       1536
+      ]
+     }
+    },
+    "reader-nemi": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3652,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/reader-nemi-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 84,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1270,
+       1536
+      ]
+     }
+    },
+    "graftkeeper-iri": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3651,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/graftkeeper-iri-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       512,
+       768,
+       1024,
+       1277,
+       1536
+      ]
+     }
+    },
+    "kilnmaster-hesh": {
+     "tool": "tools/painted_cast_pipeline.py",
+     "shared_scale": 0.3607,
+     "anchor": "measured-sole-band",
+     "sources": [
+      "assets/graphics/source/painted/kilnmaster-hesh-field-sheet.png"
+     ],
+     "kind": "field-complete",
+     "body_max_height": 88,
+     "source_grid_cuts": {
+      "x": [
+       0,
+       256,
+       512,
+       768,
+       1024
+      ],
+      "y": [
+       0,
+       256,
+       501,
+       743,
+       997,
+       1248,
        1536
       ]
      }

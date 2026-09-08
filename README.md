@@ -355,7 +355,7 @@ twelve painted NPCs in their campaign locations.
   128-byte report remains release blocking. Its technical checksums track the
   installed art; owner approval and the presentation golden ledger remain
   separate. Decoded graphics use
-  64,346,112 of the 134,217,728-byte ceiling, with conservative
+  106,598,400 of the 134,217,728-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - The production-readiness audit creates both supported fresh user-data
@@ -494,7 +494,7 @@ The release-blocking
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
 must account for every media hash. `make test-release-clean` scans the source
-tree, all 637 declared media files, two direct submodules, and sixteen source
+tree, all 680 declared media files, two direct submodules, and sixteen source
 licenses. Package verification repeats the policy over the actual archive
 contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
@@ -615,8 +615,8 @@ blind five-reviewer gate does not apply.
 videos with game audio. `make review-campaign` covers the wider rollout.
 Capture checksums describe those candidates; the twelve rows in
 `content/render-goldens.json` remain unfrozen. The sixteen cast identities now
-have all 24 painted field poses, as do twelve NPC identities. Remaining world art, NPC identities, enemy
-poses, cinematic staging and production
+have all 24 painted field poses, as do all 52 NPC identities. Remaining world
+art, enemy poses, cinematic staging and production
 qualification are tracked in [PRESENTATION.md](PRESENTATION.md).
 
 ## Controls

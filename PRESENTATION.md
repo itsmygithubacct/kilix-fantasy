@@ -15,8 +15,8 @@ It does not alter
 the golden ledger or record human approval.
 
 `make review-campaign` creates a separate `build/campaign-review/index.html`
-with 153 scenes and 765 captures: 21 painted field variants, all 60 battle
-stages, 44 story pages, sixteen party-group views and twelve NPC placements.
+with 193 scenes and 965 captures: 21 painted field variants, all 60 battle
+stages, 44 story pages, sixteen party-group views and 52 NPC placements.
 It includes search,
 an enlarged image viewer and accessibility variants, and links to the original
 scene/video review when both galleries are present. Story and enemy
@@ -30,13 +30,13 @@ those areas. The large-text layout fits the complete scene above its dialogue
 panel. Missing required graphics stop startup, and actor/enemy draw paths no
 longer synthesize geometric figures.
 
-The dedicated review at `build/cinematic-review/index.html` includes all
-153 scenes plus three new videos with game audio. To rebuild it:
+The full NPC review at `build/npc-complete-review/index.html` includes all
+193 scenes plus three cinematic videos with game audio. To rebuild it:
 
 ```sh
-./kilix-fantasy --campaign-presentation-capture build/cinematic-review-captures
+./kilix-fantasy --campaign-presentation-capture build/npc-complete-captures
 python3 tools/build_game_review.py --campaign \
-  --captures build/cinematic-review-captures --output build/cinematic-review \
+  --captures build/npc-complete-captures --output build/npc-complete-review \
   --cinematic-motion cin.tideward-witness \
   --cinematic-motion cin.skyward-revision \
   --cinematic-motion cin.pale-orchard-reunion
@@ -59,9 +59,10 @@ previously unused field masters are bound to their matching map variants.
 The same sixteen identities now have all 24 painted field poses. Fifteen new
 eight-gesture sheets replace the previous idle copies while preserving every
 existing movement pixel and Arden's complete row. Gesture packing keeps a
-shared scale, so seated and kneeling bodies remain proportionate. Twelve NPC
-identities also have complete painted sheets, bringing the atlas to 28 rows
-and 672 poses. Forty NPC identities still await painted sheets.
+shared scale, so seated and kneeling bodies remain proportionate. All 52 NPC
+identities now have complete painted sheets, bringing the atlas to 68 rows
+and 1,632 poses. The final NPC wave preserves the preceding 28 rows byte for
+byte. Startup requires the complete field and battle cast atlases.
 
 Complete NPC masters use a 4×6 layout with at least 222 pixels per source cell.
 The importer separates drawings at empty gutters, retains soft alpha and uses
@@ -84,13 +85,13 @@ party rows, ordinary/boss encounters and display sizes, verifies actor bounds,
 and checks that rendering leaves game state unchanged. Map-edge checks cover
 both canvases, including scripted camera offsets.
 
-The first twelve painted NPCs and corrected cinematic stages pass the normal,
-strict Clang and ASan/UBSan suites, including 237 Python tests and the
-headless gameplay/rendering checks. Sanitized motion capture also covers
-all five Orchard pages and rejects an invalid cinematic ID.
+The complete NPC atlas passes the normal, strict Clang and ASan/UBSan suites,
+including 237 Python tests and the headless gameplay/rendering checks.
+The preceding cinematic checkpoint also passes sanitized capture of all five
+Orchard motion pages and invalid cinematic ID rejection.
 The pose importer checks movement preservation, seated scale and complete
 drawings across sheet gutters. Shared-link and source provenance audits
-also pass. Peak graphics residency is 74,096,640 bytes, within 128 MiB.
+also pass. Peak graphics residency is 106,598,400 bytes, within 128 MiB.
 
 The release policy uses owner review (`reviewers_min = 1`), as the painted
 contract specifies. Blind recognition percentages are not applicable to that

@@ -1124,7 +1124,7 @@ static int presentation_render_test(const char *directory)
      * cinematic fixtures; their other 35 presentation hashes remain fixed.
      */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0xdc25789e), UINT32_C(0x91cd40ca),
+        UINT32_C(0x933e3fad), UINT32_C(0x91cd40ca),
         UINT32_C(0xfd607d4f), UINT32_C(0xaf781a15),
         UINT32_C(0xb2764ee6), UINT32_C(0xf8541476),
         UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
@@ -1132,7 +1132,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0x4cf595bd), UINT32_C(0x11bfa8e0),
         UINT32_C(0xd6646375), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
-        UINT32_C(0xa522fccb), UINT32_C(0x68258c2f),
+        UINT32_C(0xa522fccb), UINT32_C(0x5fcbeca7),
         UINT32_C(0x85bfeae7), UINT32_C(0x8b2bd6ec),
         UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),

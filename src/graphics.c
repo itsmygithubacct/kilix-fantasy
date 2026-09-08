@@ -50,10 +50,11 @@ static const atlas_expectation ATLAS_EXPECTATIONS[
         GAME_BATTLE_POSE_COLUMN_COUNT,
         GAME_FIELD_ROSTER_ROW_COUNT
     },
-    /* Painted rows land one identity at a time, so the row count is the
-     * manifest's to declare: zero here means "any positive prefix". */
-    {"painted-characters", GAME_FIELD_POSE_COLUMN_COUNT, 0u},
-    {"painted-battle", GAME_BATTLE_POSE_COLUMN_COUNT, 0u},
+    /* Every cast member and NPC now requires its complete painted row. */
+    {"painted-characters", GAME_FIELD_POSE_COLUMN_COUNT,
+        GAME_FIELD_CHARACTER_ROW_COUNT},
+    {"painted-battle", GAME_BATTLE_POSE_COLUMN_COUNT,
+        GAME_FIELD_ROSTER_ROW_COUNT},
     {"enemies-painted", GAME_ENEMY_POSE_COUNT, 12u},
     {"painted-effects", 6u, 8u}
 };
