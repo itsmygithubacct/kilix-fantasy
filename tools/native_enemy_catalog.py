@@ -43,14 +43,13 @@ PAINTED_CELL_HEIGHT = 112
 # to, and the larger box a set-piece composite is allowed.
 PAINTED_ORDINARY_BOX = (136, 68)
 PAINTED_SETPIECE_BOX = (204, 102)
-# Which visual identities the painted sheet covers, ascending.  The painted
-# atlas stores them in exactly this order, one row per identity and one column
-# per pose, and src/graphics.c carries the same table so the runtime can map a
-# visual identity onto its painted row.  Nine authored Kilix Land creatures
-# cover twelve identities: the proving-slice ordinary battle, the Crowned Wyrm
-# set piece and its three targets, and the highest-traffic encounter records.
-PAINTED_IDENTITIES = (6, 7, 8, 35, 36, 37, 38, 39, 46, 47, 48, 101)
+# Every ordinary enemy, boss encounter and missing-identity sentinel owns an
+# authored painted sprite triplet. Five identities share each storage row,
+# using the same deterministic slot mapping as the campaign visual catalog.
+PAINTED_IDENTITIES = tuple(range(VISUAL_IDENTITY_COUNT))
 PAINTED_IDENTITY_COUNT = len(PAINTED_IDENTITIES)
+PAINTED_GRID_COLUMNS = GRID_COLUMNS
+PAINTED_GRID_ROWS = GRID_ROWS
 
 
 def slug(value: str) -> str:

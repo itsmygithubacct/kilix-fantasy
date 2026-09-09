@@ -102,7 +102,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 156)
+        self.assertEqual(len(runtime), 153)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])

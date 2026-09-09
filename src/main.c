@@ -2118,6 +2118,88 @@ static bool campaign_npc_captures(proving_slice_context *context,
     return true;
 }
 
+static bool campaign_enemy_captures(proving_slice_context *context,
+                                    int *scene_count, int *enemy_count)
+{
+    int encounters[GAME_ENEMY_VISUAL_IDENTITY_COUNT];
+    int slots[GAME_ENEMY_VISUAL_IDENTITY_COUNT];
+    bool standalone[GAME_ENEMY_VISUAL_IDENTITY_COUNT] = {false};
+    game_state game;
+    int identity;
+    int encounter;
+    for (identity = 0; identity < GAME_ENEMY_VISUAL_IDENTITY_COUNT; ++identity) {
+        encounters[identity] = -1;
+        slots[identity] = 0;
+    }
+    /* Find each creature in the authored encounter roster, including all
+     * twenty-four boss visuals. Prefer its actual runtime placement. */
+    for (encounter = 0; encounter < game_encounter_count(); ++encounter) {
+        int slot;
+        game_init(&game);
+        if (game_begin_encounter_id(&game, encounter) != GAME_EVENT_ENCOUNTER)
+            return false;
+        for (slot = 0; slot < game.enemy_count; ++slot) {
+            int visual = game_enemy_battle_visual(&game, slot);
+            int ordinary = game_enemy_sprite(game.enemies[slot].kind);
+            if (visual < 0 || visual >= GAME_ENEMY_FALLBACK_VISUAL)
+                return false;
+            if (encounters[visual] < 0 || standalone[visual]) {
+                encounters[visual] = encounter;
+                slots[visual] = slot;
+                standalone[visual] = false;
+            }
+            /* Some ordinary catalog forms only lead a boss encounter. Show
+             * those forms separately on their own location's battle stage. */
+            if (ordinary >= 0 && ordinary < GAME_ENEMY_BOSS_VISUAL_START &&
+                encounters[ordinary] < 0) {
+                encounters[ordinary] = encounter;
+                slots[ordinary] = slot;
+                standalone[ordinary] = visual != ordinary;
+            }
+        }
+    }
+    encounters[GAME_ENEMY_FALLBACK_VISUAL] = 0;
+    standalone[GAME_ENEMY_FALLBACK_VISUAL] = true;
+    for (identity = 0; identity < GAME_ENEMY_VISUAL_IDENTITY_COUNT; ++identity) {
+        static const char *const poses[] = {"idle", "attack", "defeated"};
+        int pose;
+        int slot = slots[identity];
+        if (encounters[identity] < 0) return false;
+        for (pose = 0; pose < GAME_ENEMY_POSE_COUNT; ++pose) {
+            char id[32];
+            char slug[64];
+            int other;
+            game_init(&game);
+            if (game_begin_encounter_id(&game, encounters[identity]) !=
+                    GAME_EVENT_ENCOUNTER)
+                return false;
+            if (standalone[identity]) game.encounter_id = -1;
+            if (identity == GAME_ENEMY_FALLBACK_VISUAL)
+                game.enemies[slot].kind = -1;
+            if (game_enemy_battle_visual(&game, slot) != identity)
+                return false;
+            game.encounter_intro_ticks = 0;
+            game.active_member = 0;
+            game.party_atb[0].phase = FANTASY_ATB_SELECTING;
+            game.atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
+            game.tick = (uint32_t)((3 - slot % 3) % 3 * 18);
+            for (other = 0; other < game.enemy_count; ++other)
+                game.enemies[other].phase = 0;
+            if (pose == 1) game.enemies[slot].phase = 1;
+            if (pose == 2) game.enemies[slot].hp = 0;
+            (void)snprintf(id, sizeof id, "ENEMY-%03d-%d", identity, pose);
+            (void)snprintf(slug, sizeof slug, "enemy-%03d-%s", identity, poses[pose]);
+            if (!write_candidate_scene(context, id, slug,
+                    "recognizable creature, complete pose, consistent body scale and grounded battle staging",
+                    &game, false, false))
+                return false;
+            ++*scene_count;
+        }
+        ++*enemy_count;
+    }
+    return true;
+}
+
 /* Capture each installed painted field and battle stage plus every story
  * page. These are review fixtures; no save, golden or approval is written. */
 static int campaign_presentation_capture(const char *directory)
@@ -2138,6 +2220,7 @@ static int campaign_presentation_capture(const char *directory)
     int field_count = 0;
     int battle_count = 0;
     int npc_count = 0;
+    int enemy_count = 0;
     int length;
     bool complete = false;
     if (!directory ||
@@ -2272,10 +2355,12 @@ static int campaign_presentation_capture(const char *directory)
         }
     }
     if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
+    if (!campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
     (void)fprintf(context.manifest,
         "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
-        "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d\n}\n",
-        scene_count, field_count, battle_count, npc_count);
+        "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d,\n"
+        "  \"painted_enemies\": %d\n}\n",
+        scene_count, field_count, battle_count, npc_count, enemy_count);
     complete = !ferror(context.manifest);
 done:
     if (context.manifest && fclose(context.manifest) != 0) complete = false;
@@ -2287,9 +2372,9 @@ done:
         (void)fprintf(stderr, "FAIL campaign-presentation capture\n");
         return EXIT_FAILURE;
     }
-    (void)printf("PASS campaign-presentation scenes=%d fields=%d battles=%d npcs=%d "
+    (void)printf("PASS campaign-presentation scenes=%d fields=%d battles=%d npcs=%d enemies=%d "
                  "captures=%d dir=%s\n",
-                 scene_count, field_count, battle_count, npc_count, context.rows, directory);
+                 scene_count, field_count, battle_count, npc_count, enemy_count, context.rows, directory);
     return EXIT_SUCCESS;
 }
 
@@ -2494,8 +2579,8 @@ static int native_cinematic_render_test(const char *directory)
         UINT32_C(0x76e4f900), UINT32_C(0xeccedabf),
         UINT32_C(0x7c7bbd66), UINT32_C(0x61a3baeb),
         UINT32_C(0xcd0ed6a1), UINT32_C(0xd2fe415b),
-        UINT32_C(0x6a1b1f02), UINT32_C(0xdc4707db),
-        UINT32_C(0x3c506225), UINT32_C(0xeb852042),
+        UINT32_C(0xdf2f3d7e), UINT32_C(0xc15a07ca),
+        UINT32_C(0x89644059), UINT32_C(0xf6982053),
         UINT32_C(0x23759948), UINT32_C(0x8724e786),
         UINT32_C(0x43c7bb08), UINT32_C(0xf8d12f51),
         UINT32_C(0x59e2e28c), UINT32_C(0x9640e41f),
@@ -3984,7 +4069,7 @@ static int graphics_test(void)
                  "enemy-identities=%u enemy-families=%u bosses=%u "
                  "npcs=40 speakers=12 portraits=4 "
                  "fallback-scenes=3 enemy-crc=%08x npc-crc=%08x crc=%08x\n",
-                 GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_ATLAS_COUNT,
+                 GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_RESIDENT_ATLAS_COUNT,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
                  loaded_resources, game_cinematic_count(),
                  game_enemy_catalog_count(),

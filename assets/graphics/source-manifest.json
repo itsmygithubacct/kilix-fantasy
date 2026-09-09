@@ -2045,7 +2045,8 @@
    "path": "assets/graphics/source/painted/neral-quoin-battle-key.png",
    "sha256": "bcc900124e88216ee1d0238ee4ae1a6ec828212ef362d22cf9845b72d55f4cad",
    "used_by": [
-    "assets/graphics/atlases/painted-battle.png"
+    "assets/graphics/atlases/painted-battle.png",
+    "assets/graphics/atlases/enemies-painted.png"
    ],
    "lineage": {
     "relationship": "original-generated-master",
@@ -3121,6 +3122,1195 @@
     "generator": "OpenAI image generation",
     "prompt": "assets/graphics/source/painted/kilnmaster-hesh-field-original-prompt.txt",
     "prompt_sha256": "957e248ac448d9f2ded6705de86eb9ce0fab5304bad00f00caed4c1c2081fc73"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-100-124-master.png",
+   "sha256": "fbdf70c3b894a606c63080ab7468a68a0dcec3edd8a17f32a27e187fb54b133e",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-100-124-prompt.txt",
+    "prompt_sha256": "f2206094063af096e8f9e39ed8860041aac990b2d25afdc17977f4352e65e2d9"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-102-103-master.png",
+   "sha256": "0624a22a05bbd96453b3e052c7fb292351813e8495d6555d9169f09610355b68",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-102-103-prompt.txt",
+    "prompt_sha256": "80d89f243b59933a35519c31b4f9511ee9dfeaddbdf021152fb75dc268729000"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-104-105-final-edit-master.png",
+   "sha256": "32811b384c45041ae2de0f0ac25e89429a68864b7d768f2ad1163b5ffa3efb35",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-104-105-final-edit-prompt.txt",
+    "prompt_sha256": "ae86de6c8ba531579392d242f0016220bba8461ee9c6a843455883a2b13a4b6c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-104-105-master.png",
+   "sha256": "32a278cebea55dc5cf5bafcd82335cb481622aab7fa38b30c5ead88526935351",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/boss-104-105-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-104-105-prompt.txt",
+    "prompt_sha256": "77fd4dca226b8953d905a1420839c30eff596b9197d707279286955444a53b07"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-106-107-final-edit-master.png",
+   "sha256": "f3b75b59c11b4344417cf4e75d9fe0afbb5741eea12fbb2a8d0eb275ca93b29d",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-106-107-final-edit-prompt.txt",
+    "prompt_sha256": "6c62894fbb2dfdc33b69f76576885b4210fc6393891c7dfca284f14d7b500cde"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-106-107-master.png",
+   "sha256": "74464ffd561f95abbc11f396931536d9594beb5d7f322f0568e58c2e444227c4",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/boss-106-107-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-106-107-prompt.txt",
+    "prompt_sha256": "da8ac766a82aae7dc4a5123d3c6637e303b83f4eae180ef4645345d53b775caa"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-108-109-final-edit-master.png",
+   "sha256": "1cda826b1e8bb1b7dab85ad34aa34a13609f36a93961c22ba4d734ed26cc70b7",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-108-109-final-edit-prompt.txt",
+    "prompt_sha256": "6e372a293e7b9c3733667af1a95fd0ae98db795c9a6fdca7f034c7ec2be7d62e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-108-109-master.png",
+   "sha256": "3d2e3e0148d479c9a87bd7dd724da516c2b24da46405fc21509949d80df48381",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/boss-108-109-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-108-109-prompt.txt",
+    "prompt_sha256": "b3a657ca636680db3fd9e76e876c905d693c092a0c625bdf642c8ec45a6e6117"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-110-111-master.png",
+   "sha256": "89680b8a79ca467a8c99ef0ce02ac8a58faa0df8f5c21d90b3e6820a182cf7e1",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-110-111-prompt.txt",
+    "prompt_sha256": "4e1497e771a0c40571c6e90ab010f6eac2320b8c85bce85a509f2daf8fe2e805"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-112-113-final-edit-master.png",
+   "sha256": "847f2c09b0d1774a4c6825ddb07fbb9e16304568ff0199f5f39903ca35cc2860",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-112-113-final-edit-prompt.txt",
+    "prompt_sha256": "ea0c75971bb2176bcf9d3ab5777fd3a116cf756402265a9b8f10829c6cf14e7f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-112-113-master.png",
+   "sha256": "5b4befa4abd38de63571d2a2419ecf7def8bbd6a9c308fec8818a02921e2cc2b",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/boss-112-113-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-112-113-prompt.txt",
+    "prompt_sha256": "4ed136b58606d83b5d28220d53d3d8ae103da123827c5cb61e6bf13b27bb0cd4"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-115-116-final-edit-master.png",
+   "sha256": "f6ea3646ae798ba44e41f752a27f33eab8a9d35d29038aea9a5d47604ef0cd66",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-115-116-final-edit-prompt.txt",
+    "prompt_sha256": "f70ed86efe5569ec03286229f70e9c9e82dad302f094a86d15bf7924ef54bcdf"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-115-116-master.png",
+   "sha256": "321c7bb66bf841d481ad7f385e8fcb9f72ceb60e0fcbb413566b7db7d38baed2",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/boss-115-116-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-115-116-prompt.txt",
+    "prompt_sha256": "32e9247d56e30830f9ea440c18d1b12aec1f36204e7a820fcfa24ce7c23d4387"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-117-118-final-edit-master.png",
+   "sha256": "c484df10cefa8e4aa2bfd57778de08f233a44cfa7ae6a25754be6b93313f68e8",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-117-118-final-edit-prompt.txt",
+    "prompt_sha256": "b72efa27ab574046119209aa2e6584e2f97db7dcd079d1bd2d4debe97b339756"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-117-118-master.png",
+   "sha256": "eb0b5dbcd3e4dc2a3c6de62b35198346b65f757ac5892f5fe6583abc5256cd32",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/boss-117-118-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-117-118-prompt.txt",
+    "prompt_sha256": "1dd5d4d95a5cb2464c77cedb528a2310a9d8b5066d821e75ac8b0e460aabeaf7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-119-120-master.png",
+   "sha256": "b08490df4c831a2fab2c574979e433fb7257019e53e2309af196809f4e862153",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-119-120-prompt.txt",
+    "prompt_sha256": "83c689feab9dfa003fbaa87272005250673e3d78ca727fda9bdee7472a20d02c"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-121-122-final-edit-master.png",
+   "sha256": "d9ddcde45861b41c1073350f2645447607897febce55f4c5b95eca7f482b027c",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-121-122-final-edit-prompt.txt",
+    "prompt_sha256": "39a756ee8953f57f04738b50e5ea6227985afc091a8ef701ecf2a45621517b2d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-121-122-master.png",
+   "sha256": "90f72214c48b43ac7d8b566d84271b7b98a77bc37926fe3c4a782f8e6f5f409f",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/boss-121-122-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-121-122-prompt.txt",
+    "prompt_sha256": "7b044265f77dcdc7674563682570177bd20764cc38fa9a2cd409959a89196846"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/boss-123-study-master.png",
+   "sha256": "d26fdeef01658bf44aaf93930aba1d5648f417a941ae2585176d5321cf2481f3",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/boss-123-study-prompt.txt",
+    "prompt_sha256": "4ab09e79857176fe8a564eecdedf52a6bbceb4610fec418ebbc841e0fbbb0347"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-11-12-master.png",
+   "sha256": "4e07f915f4b26dd549ffe4885faf73806b4c236dd9ab5cf6f07e0f61a486a8dc",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-11-12-prompt.txt",
+    "prompt_sha256": "f59693b179e8d215c2583ac41f0ccbddcaffdf99203c789e37b0196e071761bc"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-13-14-green-edit-master.png",
+   "sha256": "d1e53bf8310a736448beb34664ee1211ad1ddc01e624253851c55bb38c476779",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-13-14-green-edit-prompt.txt",
+    "prompt_sha256": "042a97ee4dce9e1cb3dc9970051ea9072aef4abaea791f99caec814bf280aad5"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-13-14-master.png",
+   "sha256": "59f64a5162c12c5c07e89aaca31cd52071a408c5bb57680153400a719ebb3c55",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-13-14-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-13-14-prompt.txt",
+    "prompt_sha256": "4922efa112d4c4badde9fad3fc5b98a458ad50998769791c6ccef7ad020c4119"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-15-16-green-edit-master.png",
+   "sha256": "68c85a4f245c0a3cb96a9d2860d9183d1a8ff73f5db2e0a244c7cf111ba4b494",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-15-16-green-edit-prompt.txt",
+    "prompt_sha256": "fbecdcdc76b457c2d18df29adac7fb2ffa8a3fcb8f1b6208eb2bfb6ffc76fa33"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-15-16-master.png",
+   "sha256": "27c82f412b1326a5d8f20adb5c1374d906f3cd7af750e15f9469d60b4e5181f2",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-15-16-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-15-16-prompt.txt",
+    "prompt_sha256": "17e25e40a2380adc18d395e41a994c7d6c1de59c6bd052243c730e38f9c6130e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-17-18-green-edit-master.png",
+   "sha256": "e0cf1125a55d50f6f5a155a7c17e8f1575748019d14104dcbeba15730df2422b",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-17-18-green-edit-prompt.txt",
+    "prompt_sha256": "fbecdcdc76b457c2d18df29adac7fb2ffa8a3fcb8f1b6208eb2bfb6ffc76fa33"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-17-18-master.png",
+   "sha256": "a6ef1bee4521ab38f82409b97d1884b8e5546172ee14f6eed82796344159c8d7",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-17-18-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-17-18-prompt.txt",
+    "prompt_sha256": "3adc5fb415590824b971e53b38f5951b418bd0d5f4015cefbf6fcb8afa525cda"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-19-20-master.png",
+   "sha256": "65ae96239d003973a0b90a3b840effedfd88929c525a90fd263f084b8b845b32",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-19-20-prompt.txt",
+    "prompt_sha256": "5f82d1eb2a66b25388cfc6ced58bfa814c24d175c3606151b2b89c32b814fb65"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-21-22-master.png",
+   "sha256": "65598531dfdd7d71651fc50dc63acd666408daf6178f39a541adb8c7bb6ebe2c",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-21-22-prompt.txt",
+    "prompt_sha256": "4e051610a98729739b618b8f54cbcfe246dfe69e6bf95f205a1d0cfd8e3a3c3f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-23-24-master.png",
+   "sha256": "8bfa7768e127e402abd8bac4053e1f8bd55037e63d9148e5972d054187bc679a",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-23-24-prompt.txt",
+    "prompt_sha256": "97e221d74a3e3b6889d057733967302b37a2ec97cef69b0d44c662a8f8c02a4a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-25-26-green-edit-master.png",
+   "sha256": "2c5f5eebd0ef7839621457422fd9e20de7dd5d7d4c4f7258d389b3d87625a1c2",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-25-26-green-edit-prompt.txt",
+    "prompt_sha256": "15ceebe7e55eb916ecee0b7b0a5416bd4e05874d483217f95edc50724e4d7039"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-25-26-master.png",
+   "sha256": "953ca5d61111a9d96c4ef07227b51938706dfb5f459925f1002bc5bb23d6355e",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-25-26-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-25-26-prompt.txt",
+    "prompt_sha256": "2d495a146d843329152bcd4ef6a9ffb1bd77646ed35476a6bd5a7d652b372b13"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-27-28-green-edit-master.png",
+   "sha256": "ecdb0a0e41d0712174631438f8b6ac1066c50599ec0c17c30c2d654bc257bb8b",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-27-28-green-edit-prompt.txt",
+    "prompt_sha256": "15ceebe7e55eb916ecee0b7b0a5416bd4e05874d483217f95edc50724e4d7039"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-27-28-master.png",
+   "sha256": "3c67447f4f6c0e9dcad23b2c8dc659c396ef86081568f405f9811847b2e3b8ea",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-27-28-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-27-28-prompt.txt",
+    "prompt_sha256": "2841f2068ae0f9c689cb9552df70f81846aa2e2b43ae598c72763b8c097ca740"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-29-31-green-edit-master.png",
+   "sha256": "6285c30416bf38269f3c224c969446586d5ae70da7337b56b7841d6a2e11a8c6",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-29-31-green-edit-prompt.txt",
+    "prompt_sha256": "15ceebe7e55eb916ecee0b7b0a5416bd4e05874d483217f95edc50724e4d7039"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-29-31-master.png",
+   "sha256": "7d2782e4fce22cc215c1a452a0ae356fc00de1b472f76d37a0c64939f317569d",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-29-31-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-29-31-prompt.txt",
+    "prompt_sha256": "64b86af9b42b9f7c9c849058937c2195ad61ffe769515754c2776b5b66b4bc13"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-32-33-master.png",
+   "sha256": "28a34549524be4fff1b803d089b83b31c396abb37d5a658762ccbdc4f3480bc9",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-32-33-prompt.txt",
+    "prompt_sha256": "4e17378f85a311f279701b40a199beb4fa7dc110210159d6bf73c87648924dc3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-34-35-master.png",
+   "sha256": "0ba85da48d67fa68d9a8fd4b3d344aa6c5a0f881e8122dd97ea6711ee1016bd2",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-34-35-prompt.txt",
+    "prompt_sha256": "b2d077a0afda6e940e8e5b0e7c347ac4549cf2443e69575c3c92b4de89e2866d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-36-37-final-edit-master.png",
+   "sha256": "fc6cb23fd9fc1d4b3861e9e6306a24b38e7b57ee081c946ac27d7c2adf2c6dfd",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-36-37-final-edit-prompt.txt",
+    "prompt_sha256": "846ceb2f8ec6f10a2261ff2eb7cb824e7848a345a912d1808bc455b41a524898"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-36-37-master.png",
+   "sha256": "91f52261db7ac076ef2ce4dab88cbe570bdf4f8dd5202bef9d2960e054c75812",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-36-37-red-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-36-37-prompt.txt",
+    "prompt_sha256": "44623cd0501ac6b56fc8918a644190afd827aabbecb43e10bdea05e49431cb13"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-36-37-red-edit-master.png",
+   "sha256": "0635b67a248d7788287ff66da0e01699e395a5d8c1c913db425c94cdfbc5d4d5",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-36-37-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-36-37-red-edit-prompt.txt",
+    "prompt_sha256": "796bf5fd30ed1313edc6f320283266d6e58b07d8c31778374e03b27cdbfc3b91"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-38-39-master.png",
+   "sha256": "05873f0236eccbfb897f4b3d5a4f060dd4397a21d4516b47aea3fc3a251c772c",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-38-39-prompt.txt",
+    "prompt_sha256": "7b78f9c6a8af185b14953e0235d69d0b7f943d8489fd64c8b40ba20e0f0e0632"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-40-41-green-edit-master.png",
+   "sha256": "221a27d58a9dc972d900f5392c8c5edad0023d1190cf3f11d9422528501ba5fe",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-40-41-green-edit-prompt.txt",
+    "prompt_sha256": "e0af7acca6e3c9eb29eae54a5e9d2934c65092db388e6aa1308282a2f5944453"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-40-41-master.png",
+   "sha256": "14987094653056049a4f63215ac13d13c91a77e86cf85bf8c2b1e7b559a6bc2e",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-40-41-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-40-41-prompt.txt",
+    "prompt_sha256": "ede2e46247e869e460027564b381fd17cc9f82d968350cbce8d37ad1d6202e2b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-42-43-master.png",
+   "sha256": "f45aa0131b357d5d2aace3fd73901c864bd4a9cb3a40211eaa18240ffeb2ed65",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-42-43-prompt.txt",
+    "prompt_sha256": "76e69cd3733eea16fe256e072503ae885999dde4dd0f465ea6dd47ea7644be94"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-44-45-green-edit-master.png",
+   "sha256": "5d27b3f478145c398e43affbcb407f51dd1aec719b55763ebdea72cfdfc40a0c",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-44-45-green-edit-prompt.txt",
+    "prompt_sha256": "1a0b577fcb06260b2da03ee4f9595f63717059e1ba9d4cc455ef5856af5a6d6d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-44-45-master.png",
+   "sha256": "11f649a6b74d258660f9957ccb15feb58581fbb655438a3ff0bd9fbcbe35ae51",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-44-45-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-44-45-prompt.txt",
+    "prompt_sha256": "9ab3fdae9d38efd14ed374fd64035a3b46eb18303b6960ed32aafc89897a623e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-46-47-green-edit-master.png",
+   "sha256": "5b0f5763c09f9ebb3c424d7b7406a2c6a728a31f76fc7eebd9d77fe2556c8a09",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-46-47-green-edit-prompt.txt",
+    "prompt_sha256": "e0af7acca6e3c9eb29eae54a5e9d2934c65092db388e6aa1308282a2f5944453"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-46-47-master.png",
+   "sha256": "39b585a5bd942d80bf5b4cfacba81997862cabcbce7807c1e9e76448063bbfb5",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-46-47-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-46-47-prompt.txt",
+    "prompt_sha256": "3d63798638cc571bb55489efc625bf3e71671bd2141aa47824a3ef2e0c7fa777"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-48-49-master.png",
+   "sha256": "5b741fb34d8e7de292b1bd2989ca6cc7522b7f8e6c37d9bb793793ee09ac0329",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-48-49-prompt.txt",
+    "prompt_sha256": "a78800c361ed1d48f1da1d39f734cd59ddd6b695a493a60fa22d5158c315c6ca"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-50-51-gutter-edit-master.png",
+   "sha256": "aa75338ab4d7f5b470fa766ff1156fe53d1416c005254c8b06720e075b4ce0d5",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-50-51-gutter-edit-prompt.txt",
+    "prompt_sha256": "2b4b24952d64dbbf8ba26cd1abc6f43f71b04374e713981f98c77be2f2bdcefa"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-50-51-master.png",
+   "sha256": "31bff645913e2d01d4c3dbefe29250507aae8ac397c39da7617af28d656c9a0f",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-50-51-gutter-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-50-51-prompt.txt",
+    "prompt_sha256": "e38ea42de02edd2bff6a43ca46b8f5464c344cf835d5e70c49a3f7aa3b2eb118"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-52-53-master.png",
+   "sha256": "4bdf86f55a90b38868d49f5aa7db7167503a343dfd04597c231bfbc73a0001ff",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-52-53-prompt.txt",
+    "prompt_sha256": "1c7ac6916491b032b8d9ed44cd5cdc9e1ce9db647fb6a7291c35ede05c79dea6"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-54-55-effect-edit-master.png",
+   "sha256": "96e21bae76fa0f6788efe961ba7b21a0376cacef095f2d32c9427690958f99f2",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-54-55-effect-edit-prompt.txt",
+    "prompt_sha256": "a53a3ffafbd3e5752a847c8c9566480e59afedf3a18684a6bcfaf0cffdc1e6e3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-54-55-master.png",
+   "sha256": "1749d5dee06b4a612529a9d669e18bb2d82360bc7a4fadd1954084ca43ab760b",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-54-55-effect-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-54-55-prompt.txt",
+    "prompt_sha256": "b42922256c2277ac573a0e78f2929aeefcb28dd4472b0dd798921ecd53dcd198"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-56-57-master.png",
+   "sha256": "76ae59daecebe4296533976c81ead2552ce43ba07019e83e7cf32005bc4af669",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-56-57-prompt.txt",
+    "prompt_sha256": "489a9dcf5e26304455c1e2ca73b50446e4ed3dce4976ed787e36655b26094da2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-58-59-magenta-edit-master.png",
+   "sha256": "c8d40df152173f72bffc3e5dbc2ff56c625d224ae0c8284b52c45366e44cebba",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-58-59-magenta-edit-prompt.txt",
+    "prompt_sha256": "4eb40edc1da215104b2b9cff605be083df4d4c38c441b9be241b3464968e2b11"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-58-59-master.png",
+   "sha256": "07ae24e80ca7531bfbae54783a69205ae822ae38a3bcebe07c7707f9f81458fd",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-58-59-magenta-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-58-59-prompt.txt",
+    "prompt_sha256": "6b3f707969d6f02290e54a9d310b54d22de59ac9182cdb824cf79a4e4b02bc56"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-60-61-master.png",
+   "sha256": "75aa9a5fd7e580ea682bf83a39a1554831e27ad1a08d0911538f471b88d4832f",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-60-61-prompt.txt",
+    "prompt_sha256": "b1be928d54d4b00256470755695b09331d2b3ad0fab6c1d93470d7fa6b5ac8a1"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-62-63-magenta-edit-master.png",
+   "sha256": "da821067d5e18e499b8fa9974489e607af73a5fc26e8611a06c3e5416e9220e6",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-62-63-magenta-edit-prompt.txt",
+    "prompt_sha256": "4eb40edc1da215104b2b9cff605be083df4d4c38c441b9be241b3464968e2b11"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-62-63-master.png",
+   "sha256": "4a81536f9c404ee2bee7d89b8ddd572d4201a99de1408b202f5043a2ae734e96",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-62-63-magenta-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-62-63-prompt.txt",
+    "prompt_sha256": "e7407b169846f20c46fe39af08bb86726b20500224f245642314e08e50a7b7a1"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-64-65-magenta-edit-master.png",
+   "sha256": "50c7124488dbd97b82e6c1cf832f2515422e49d356759866172463e383d07c30",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-64-65-magenta-edit-prompt.txt",
+    "prompt_sha256": "4eb40edc1da215104b2b9cff605be083df4d4c38c441b9be241b3464968e2b11"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-64-65-master.png",
+   "sha256": "e2fd80ecda09570944415ba2489770f180db1fc82e04f44b0326da0e7f76d592",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-64-65-magenta-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-64-65-prompt.txt",
+    "prompt_sha256": "3b793dd06516896d539607147ba20da86ec3c1e0b6968ab428ffc8d2e9096e3d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-66-67-master.png",
+   "sha256": "63d2e3bd37d7c5878b2843ee97a10107c45bdb07651cdcb20ced3abbfdad2ae6",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-66-67-prompt.txt",
+    "prompt_sha256": "8815875012f21e4ed0c329833f115817942e417507234f19a319ad14b77b64ac"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-68-69-master.png",
+   "sha256": "e5554fc260b3e576bdb0643873bda166c1ef5757f51859c37daba3ffb0a03714",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-68-69-prompt.txt",
+    "prompt_sha256": "503169e515557c7b8949933e54e1ab012313e19ae9d56f1be7f9c31ed86cc2b6"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-70-71-master.png",
+   "sha256": "0774f7d7fc4f297ec537c25821c39173be9416d04f701c925c39f047fc67eb8f",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-70-71-prompt.txt",
+    "prompt_sha256": "70b93ae4e433c65aad76e6b2adf107b6a8999fd729ced387a2e7f08942845728"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-72-73-master.png",
+   "sha256": "aecaab7d5ac45b5ddafa8e25f79379adc8e2fd1b542c4a9152b2381bfb78e6cd",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-72-73-prompt.txt",
+    "prompt_sha256": "1af663cbc0769ea5df51fc68ae04cfc20131987dd849b88ff6b35298759ff28f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-74-75-master.png",
+   "sha256": "1166c111bc808dbceee7cb222b1218bea100bb03a3e52436cc06cc16059c79d4",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-74-75-prompt.txt",
+    "prompt_sha256": "437efe4e0420bf55ab1b5c9a6de998911ea66ee24b7a20cdcb46efa7561de2cf"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-76-77-gutter-edit-master.png",
+   "sha256": "e6f1d6c35d3f673ed52952ef7b9d97bca2aeca87a9cb17e88c6e8664b9fcda8c",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-76-77-gutter-edit-prompt.txt",
+    "prompt_sha256": "41f9f7dbfe349fd379da1aee99a13ffc5fcbd6f8f269112e556f371607995a51"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-76-77-master.png",
+   "sha256": "60350a6e858862b4974dd3096cd3de233b154573f7d1f32c46c423a61e00c077",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-76-77-gutter-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-76-77-prompt.txt",
+    "prompt_sha256": "453246043e8145c215cb539b22dcf50fa8bcaacc05fcf547f939d00302ea4a95"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-78-79-master.png",
+   "sha256": "261181ba7071cc04941055fde2466869886b5632ce7ababf57d1ba9a247d8160",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-78-79-prompt.txt",
+    "prompt_sha256": "a5674a832f02f276131586c431babe48d86f65056ce174798ff8ffd125ff11bc"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-80-81-gutter-edit-master.png",
+   "sha256": "bea6ec3cfec4e169071aa54ddbab2816b04219e9d399a6c18658a6436cac6eb8",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-80-81-gutter-edit-prompt.txt",
+    "prompt_sha256": "c06a3904e4c6f7c26bd9aa6070fe54e3c46ea8277e9ed46e4fd900f9c72d4f3e"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-80-81-master.png",
+   "sha256": "cdc0c2545fd794df071cb40de71385cc2353d74abb75c0b84339ac271c21eca0",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-80-81-gutter-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-80-81-prompt.txt",
+    "prompt_sha256": "0bff26930dbbd5bca6cb82186016a63627d683cbc925899ff03e15a3681b33a2"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-82-83-master.png",
+   "sha256": "0c93465670d64515b87464a407cafb16c6306d0c01373c16e6f21f8b2c5e2f60",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-82-83-prompt.txt",
+    "prompt_sha256": "8af531afdbbae55f69288c688eb372e9ccfadac994d97da68f3c68b2d7edb644"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-84-85-master.png",
+   "sha256": "9046b792d1835cf4ef78c77c6e723c65ee338cfa3524c44d3e0b7a2f66af603b",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-84-85-prompt.txt",
+    "prompt_sha256": "54bea13a28e96473742b7c4569ecc3c31175023d0d63fb9f609dbdf5c52e4031"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-86-87-master.png",
+   "sha256": "cdd0b7c4ddd308a6d8e58cb12092f0a213feb90dd9335ce51e2a3b78a7c6fc88",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-86-87-prompt.txt",
+    "prompt_sha256": "9656e9b02c19a019cb8436891324c9dea2002d97be062f5b32af7367d0b78db3"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-88-89-master.png",
+   "sha256": "27e30c6f0bb4f94c5f049b80a3b59d26ff982d94be1b4cba5184871679053a89",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-88-89-prompt.txt",
+    "prompt_sha256": "4ba1ef2f3cda81e017300d5d173d08468877629fc806a138fbfc49f0f079f29f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-90-91-master.png",
+   "sha256": "12b16f1ed48a0f28061fa05ad42d10a38df43dc22a754b60004555b6f26b139a",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-90-91-prompt.txt",
+    "prompt_sha256": "7f63bbb479bd6c122ceb2c685c025c4cb4d1d587ef9b9854b7aa8f5c3199c1a6"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-92-93-master.png",
+   "sha256": "703315321e12425d942eab6321e6dec9d0d4fde8dc2565e68d8ba994906ad119",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-92-93-prompt.txt",
+    "prompt_sha256": "cefbe2d4a3b26c9e59f1697a7211aface3bace904a824d3d152def1f04b2c65d"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-94-95-master.png",
+   "sha256": "6570f32c6f0bfa558463f2b76664f5b2a68c7b267afe149787ec010145629724",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-94-95-prompt.txt",
+    "prompt_sha256": "ed42ec993172c803507ec4110b773f5596371de06bd3f56fb7657cab53656ed9"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-96-97-master.png",
+   "sha256": "477c137a22e4d11921942d64d82fcd503dd9314781bca1ef3b2bfe436a539920",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-96-97-prompt.txt",
+    "prompt_sha256": "0eaa8ec89ae9d4e9122d2d56fa1c3c38dd44d75901fded1d8d8871f5c11f2318"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-98-99-final-edit-master.png",
+   "sha256": "f417cca488ad2b3af1b05f7fcf93f9f7e1b7716f1a91340417ff83d86fef071d",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-98-99-final-edit-prompt.txt",
+    "prompt_sha256": "3b60056558794c177a66ca0dca60a4e2b49fbf36bc5dc790b43159850684c17b"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-98-99-magenta-edit-master.png",
+   "sha256": "cea5aab3c30213ca56233912d8ed218b8a14510ace53d93f8a4215004fc9b2d7",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/campaign-98-99-final-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-98-99-magenta-edit-prompt.txt",
+    "prompt_sha256": "4eb40edc1da215104b2b9cff605be083df4d4c38c441b9be241b3464968e2b11"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/campaign-98-99-master.png",
+   "sha256": "cedf3aaa8f872e254b9cca2988dda19e7147ebf8d394e0d1c884cd7b04c3fe92",
+   "used_by": [
+    "assets/graphics/source/painted/enemies/campaign-98-99-magenta-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/campaign-98-99-prompt.txt",
+    "prompt_sha256": "c6587711b66879bfe7411ebc53120b705ae8f7b5ceb972b52c4337ae78eeab0f"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-00-01-green-edit-master.png",
+   "sha256": "3c1f405715b01410bc162484b9ebbed138465f311089abd323a73e812dd8ccb7",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-00-01-green-edit-prompt.txt",
+    "prompt_sha256": "dba7b83e7118da70aa4155abce9c4e769d8fa4888e4b7b94ae0f2f484aa3e4f7"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-00-01-master.png",
+   "sha256": "1ff4ba3f20ff15f219aefd990c14bb935e9ae9f71ce155e260f029323afaa27b",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/early-00-01-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-00-01-prompt.txt",
+    "prompt_sha256": "f77e9c412d4e5bfe758481feec3a44814ab2b095482efa246c3f9bc8cf962f6a"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-02-03-green-edit-master.png",
+   "sha256": "41d0773f803fead57163b9fb702e4c3a18fb4699548813a430955ffab0130c8a",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-02-03-green-edit-prompt.txt",
+    "prompt_sha256": "b372753eabfb1b8b0b15feb7dd89b8760af1315e2acf89523d2dcb34ab693bdc"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-02-03-master.png",
+   "sha256": "8e82473aec54c27236f3dfed55641cb1bba649e2a2c240156f03084e45f03485",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/early-02-03-green-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-02-03-prompt.txt",
+    "prompt_sha256": "1cd26e78a26d7099a71856bef2a182f2fb26b44bd835c8c53e5559549ce65818"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-04-05-master.png",
+   "sha256": "4fff4c605a7f060b952021c5d553e83efcb4138aabedc4eaee0109e6ac96f69a",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-04-05-prompt.txt",
+    "prompt_sha256": "a8b0f17a782b5a6af2f6dcb5c893ec0b8e373bb2d5c97fdd15360619c6b02c87"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-09-10-key-edit-master.png",
+   "sha256": "13f728bab3229773abcabb6a52292f6868322fc252c8a5cf7167a7e842a193a5",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-09-10-key-edit-prompt.txt",
+    "prompt_sha256": "0e826dc2e71e3158c2781cc11d9f246b4c996fc481b9cc3082a9ab2d51c11525"
+   }
+  },
+  {
+   "path": "assets/graphics/source/painted/enemies/early-09-10-master.png",
+   "sha256": "19f238cf7fb8a5a2f0b8260f3aceb5821cd4ef9b504fd63488dfca096406b53a",
+   "used_by": [
+    "assets/graphics/atlases/enemies-painted.png",
+    "assets/graphics/source/painted/enemies/early-09-10-key-edit-master.png"
+   ],
+   "lineage": {
+    "relationship": "original-generated-master",
+    "generator": "OpenAI image generation",
+    "prompt": "assets/graphics/source/painted/enemies/early-09-10-prompt.txt",
+    "prompt_sha256": "45c930c73e99ec0cb7165eba80547c484101f3880721c55a32ef7f1f8a257815"
    }
   }
  ]

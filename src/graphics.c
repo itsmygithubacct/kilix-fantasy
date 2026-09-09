@@ -55,15 +55,18 @@ static const atlas_expectation ATLAS_EXPECTATIONS[
         GAME_FIELD_CHARACTER_ROW_COUNT},
     {"painted-battle", GAME_BATTLE_POSE_COLUMN_COUNT,
         GAME_FIELD_ROSTER_ROW_COUNT},
-    {"enemies-painted", GAME_ENEMY_POSE_COUNT, 12u},
+    {"enemies-painted", GAME_ENEMY_ATLAS_COLUMNS, GAME_ENEMY_ATLAS_ROWS},
     {"painted-effects", 6u, 8u}
 };
 
-/* Mirrors native_enemy_catalog.PAINTED_IDENTITIES. Each row contains the
- * authored idle, attack and defeated poses of this combat visual identity. */
-static const int PAINTED_ENEMY_IDENTITIES[] = {
-    6, 7, 8, 35, 36, 37, 38, 39, 46, 47, 48, 101
-};
+/* Retain legacy source records and enum values without loading their pixels.
+ * All runtime characters and enemies require complete painted sprite banks. */
+static bool atlas_is_resident(int index)
+{
+    return index != GAME_ATLAS_CHARACTERS &&
+           index != GAME_ATLAS_ENEMIES &&
+           index != GAME_ATLAS_PARTY_BATTLE;
+}
 
 static bool read_enemy_cell(
     const game_graphics *graphics, int pose, int identity,
@@ -230,6 +233,7 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
             kilix_asset_manifest_find_atlas(&graphics->manifest,
                                             expected->id);
         const kilix_asset_image *image = NULL;
+        if (!atlas_is_resident(index)) continue;
         if (!record || record->columns != expected->columns ||
             (expected->rows != 0u && record->rows != expected->rows) ||
             record->rows == 0u ||
@@ -277,7 +281,8 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
         }
     }
     for (index = 0; index < GAME_GRAPHICS_ATLAS_COUNT; ++index)
-        if (!kilix_asset_image_is_valid(graphics->atlas_images[index]))
+        if (atlas_is_resident(index) &&
+            !kilix_asset_image_is_valid(graphics->atlas_images[index]))
             return false;
     for (index = 0; index < GAME_GRAPHICS_BACKDROP_COUNT; ++index)
         if (!kilix_asset_image_is_valid(graphics->backdrops[index]))
@@ -411,8 +416,6 @@ static bool read_enemy_cell(
     int top;
     int bottom = -1;
     int y;
-    size_t painted_row;
-    bool painted = false;
     if (image) *image = (ki_td_rgba8){0};
     if (anchor_x) *anchor_x = 0;
     if (anchor_y) *anchor_y = 0;
@@ -424,18 +427,9 @@ static bool read_enemy_cell(
         (identity % GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW) *
         GAME_ENEMY_POSE_COUNT + pose;
     row = identity / GAME_ENEMY_IDENTITIES_PER_ATLAS_ROW;
-    for (painted_row = 0u; painted_row < sizeof PAINTED_ENEMY_IDENTITIES /
-                                       sizeof PAINTED_ENEMY_IDENTITIES[0];
-         ++painted_row) {
-        if (PAINTED_ENEMY_IDENTITIES[painted_row] == identity) {
-            painted = game_graphics_cell(
-                graphics, GAME_ATLAS_PAINTED_ENEMIES,
-                pose, (int)painted_row, &cell);
-            break;
-        }
-    }
-    if (!painted && !game_graphics_cell(
-            graphics, GAME_ATLAS_ENEMIES, column, row, &cell))
+    if (!game_graphics_cell(
+            graphics, GAME_ATLAS_PAINTED_ENEMIES, column, row, &cell) ||
+        cell.width != 204 || cell.height != GAME_ENEMY_CELL_HEIGHT)
         return false;
     left = cell.width;
     top = cell.height;
@@ -701,6 +695,15 @@ bool game_graphics_selftest(size_t *loaded_resources)
         /* Variable-row atlases guarantee only their first row. */
         int probe_row =
             expected->rows != 0u ? (int)expected->rows - 1 : 0;
+        if (!atlas_is_resident(index)) {
+            if (graphics.atlas_images[index] != NULL ||
+                game_graphics_cell(&graphics, (game_graphics_atlas)index,
+                                     0, 0, &image)) {
+                game_graphics_shutdown(&graphics);
+                return false;
+            }
+            continue;
+        }
         if (!game_graphics_cell(
                 &graphics, (game_graphics_atlas)index,
                 (int)expected->columns - 1, probe_row,

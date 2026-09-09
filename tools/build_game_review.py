@@ -62,6 +62,9 @@ def build_page(report: dict, output: Path) -> None:
             title = names[int(group) - 1] + " · " + pose.title()
         elif match := re.fullmatch(r"field-npc-(\d+)", native["slug"]):
             title = report["field_identities"][int(match[1])].replace("-", " ").title() + " · in the field"
+        elif match := re.fullmatch(r"enemy-(\d+)-(idle|attack|defeated)", native["slug"]):
+            identity, pose = match.groups()
+            title = report["enemy_identities"][int(identity)] + " · " + pose.title()
         note = native["must_prove"][:1].upper() + native["must_prove"][1:] + "."
         scenes.append({"title": title, "note": note, "variants": [
             dict(row, label=labels.get(row["variant"], row["variant"])) for row in variants
@@ -272,7 +275,7 @@ if (search) search.addEventListener('input', () => {
 '''
     navigation_html = '<nav class="scene-nav" aria-label="Jump to a scene">' + "\n".join(navigation) + '</nav>'
     if scene_count > 20:
-        navigation_html = ('<input type="search" id="scene-search" aria-label="Find scenes" placeholder="Find a place, battle, or story…">'
+        navigation_html = ('<input type="search" id="scene-search" aria-label="Find scenes" placeholder="Find a place, character, enemy, or story…">'
                            '<details><summary>Jump to a scene</summary>' + navigation_html + '</details>')
     if not motion_cards:
         document = re.sub(r'  <section id="motion".*?</section>', '', document, flags=re.S)
@@ -285,7 +288,7 @@ if (search) search.addEventListener('input', () => {
         document = document.replace('Presentation candidate', 'Campaign work in progress')
         document = document.replace(
             'Explore the world, battles, menus, and story. Open any scene for a closer look or switch between its capture variants.',
-            'Browse the painted locations, battle stages, cast, and story scenes. Some enemy and story artwork is still in progress. Open any scene for a closer look or switch between its capture variants.')
+            'Browse the painted locations, battle stages, cast, and story scenes. Some environment and story artwork is still in progress. Open any scene for a closer look or switch between its capture variants.')
         if (output.parent / "review/index.html").is_file():
             document = document.replace('<a href="#scenes">Scenes</a>',
                 '<a href="../review/index.html">Original scenes &amp; videos</a><a href="#scenes">Campaign scenes</a>')
@@ -413,6 +416,11 @@ def main() -> None:
     records = manifest["atlases"] + manifest["bitmaps"]
     counts = {state: sum(record["approval"]["state"] == state for record in records)
               for state in ["concept", "scaffold", "candidate", "approved"]}
+    from native_enemy_catalog import boss_encounter_ids, load_documents
+    campaign, _ = load_documents()
+    enemy_names = [enemy["name"] for enemy in campaign["enemies"]]
+    boss_names = [enemy_names[campaign["encounters"][encounter]["enemies"][0]] + " · boss"
+                  for encounter in boss_encounter_ids(campaign)]
     report = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "binary_sha256": hashlib.sha256((ROOT / "kilix-fantasy").read_bytes()).hexdigest(),
@@ -421,6 +429,7 @@ def main() -> None:
         "scenes": groups,
         "field_identities": next(record["row_labels"] for record in manifest["atlases"]
                                  if record["id"] == "painted-characters"),
+        "enemy_identities": enemy_names + boss_names + ["Missing creature sprite"],
         "scope": "campaign" if args.campaign else "proving-slice",
     }
     if args.motion:

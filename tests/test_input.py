@@ -18,7 +18,7 @@ EXPECTED_ACTION_CRC = "4cd07379"
 # the semantic action walk retains its independent checksum above.
 # These prompt fixtures deliberately render without loaded graphics; missing
 # actor assets now leave no procedurally drawn substitute in the scene.
-EXPECTED_PROMPT_CRC = "57ba8c8e"
+EXPECTED_PROMPT_CRC = "b25b038d"
 
 
 class InputTests(unittest.TestCase):

@@ -26,6 +26,8 @@ from native_enemy_catalog import (
     GRID_ROWS as ENEMY_GRID_ROWS,
     POSE_COUNT as ENEMY_POSE_COUNT,
     PAINTED_IDENTITIES as PAINTED_ENEMY_IDENTITIES,
+    PAINTED_GRID_COLUMNS as PAINTED_ENEMY_GRID_COLUMNS,
+    PAINTED_GRID_ROWS as PAINTED_ENEMY_GRID_ROWS,
     PAINTED_CELL_WIDTH as PAINTED_ENEMY_CELL_WIDTH,
     PAINTED_CELL_HEIGHT as PAINTED_ENEMY_CELL_HEIGHT,
     VISUAL_IDENTITY_COUNT as ENEMY_VISUAL_IDENTITY_COUNT,
@@ -124,10 +126,12 @@ ROSTER_LABELS = [
 PAINTED_ATLASES = {
     "painted-characters": (len(FIELD_POSE_LABELS), 92, 92, "characters"),
     "painted-battle": (len(BATTLE_POSE_LABELS), 92, 92, "party-battle"),
-    "enemies-painted": (ENEMY_POSE_COUNT, PAINTED_ENEMY_CELL_WIDTH,
+    "enemies-painted": (PAINTED_ENEMY_GRID_COLUMNS, PAINTED_ENEMY_CELL_WIDTH,
                         PAINTED_ENEMY_CELL_HEIGHT, "enemies"),
     "painted-effects": (6, 64, 64, "effects"),
 }
+
+RETIRED_ATLASES = {"characters", "party-battle", "enemies"}
 
 EXPECTED_IDENTITY_LABELS = {
     "characters": {
@@ -565,11 +569,13 @@ def validate_painted_atlas(record: dict) -> int:
             fail(f"{identifier} rows do not match the painted effect families")
         pose_labels = POSES
     elif base == "enemies":
-        base_rows = [f"identity-{identity:03d}"
-                     for identity in PAINTED_ENEMY_IDENTITIES]
-        if row_labels != base_rows:
+        base_rows = [f"identities-{row * 5:03d}-{row * 5 + 4:03d}"
+                     for row in range(PAINTED_ENEMY_GRID_ROWS)]
+        if row_labels != base_rows or record.get("identity_labels") != list(
+                enemy_visual_labels(*load_enemy_documents())):
             fail(f"{identifier} rows do not match the painted identity table")
-        pose_labels = ["idle", "attack", "defeated"]
+        pose_labels = [f"slot-{slot}-{pose}" for slot in range(5)
+                       for pose in ("idle", "attack", "defeated")]
     else:
         base_rows = EXPECTED_IDENTITY_LABELS[base]["row_labels"]
         if row_labels != base_rows[: len(row_labels)]:
@@ -618,6 +624,24 @@ def validate_painted_atlas(record: dict) -> int:
         alphas = {color[3] for color in set(strip.getdata())}
         if not any(a == 0 for a in alphas) or not any(a > 0 for a in alphas):
             fail(f"{identifier} row {row} lacks painted content over alpha")
+    if base == "enemies":
+        silhouettes = []
+        for identity in PAINTED_ENEMY_IDENTITIES:
+            poses = []
+            for pose in range(ENEMY_POSE_COUNT):
+                column, row = enemy_pose_cell(identity, pose)
+                cell = image.crop((column * cell_width, row * cell_height,
+                                   (column + 1) * cell_width, (row + 1) * cell_height))
+                if not cell.getchannel("A").getbbox():
+                    fail(f"{identifier} identity {identity} pose {pose} is empty")
+                poses.append(cell.tobytes())
+                if pose == 0:
+                    silhouettes.append(cell.getchannel("A").point(
+                        lambda value: 255 if value > 8 else 0).tobytes())
+            if len(set(poses)) != ENEMY_POSE_COUNT:
+                fail(f"{identifier} identity {identity} lacks three authored poses")
+        if len(set(silhouettes[:ENEMY_RECORD_COUNT])) != ENEMY_RECORD_COUNT:
+            fail(f"{identifier} ordinary identities reuse a silhouette")
     return columns * rows
 
 
@@ -630,7 +654,7 @@ def validate_atlas(record: dict) -> int:
     encoded = path.read_bytes()
     if hashlib.sha256(encoded).hexdigest() != record.get("sha256"):
         fail(f"{identifier} checksum does not match its manifest record")
-    validate_approval(identifier, record, True)
+    validate_approval(identifier, record, identifier not in RETIRED_ATLASES)
     with Image.open(path) as loaded:
         if loaded.size != (columns * cell_width, rows * cell_height):
             fail(f"{identifier} image dimensions do not match its grid")

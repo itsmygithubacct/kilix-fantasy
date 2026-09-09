@@ -17,8 +17,8 @@ variants. See [PRESENTATION.md](PRESENTATION.md) for the current art and review
 status. The primary campaign is playable; final presentation and production
 qualification remain open.
 `make review-campaign` adds a searchable gallery of all sixty painted battle
-stages, 21 field variants, the story pages, the full painted battle cast and
-twelve painted NPCs in their campaign locations.
+stages, 21 field variants, the story pages, the full painted cast, all 52 NPCs
+in their campaign locations, and all 125 enemy identities in three poses.
 
 ## Implemented campaign and RPG systems
 
@@ -355,7 +355,7 @@ twelve painted NPCs in their campaign locations.
   128-byte report remains release blocking. Its technical checksums track the
   installed art; owner approval and the presentation golden ledger remain
   separate. Decoded graphics use
-  106,598,400 of the 134,217,728-byte ceiling, with conservative
+  118,355,712 of the 134,217,728-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - The production-readiness audit creates both supported fresh user-data
@@ -369,17 +369,19 @@ twelve painted NPCs in their campaign locations.
   passes at CRC `aae6635d`. Literal wall-clock and physical-device
   qualification remain explicit in
   [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
-- An original native graphics pack with identity-specific field and battle
+- A graphics pack with complete painted field and battle
   rows for all fifteen permanent/guest cast members plus Mira's alternate
   form, 40 reusable civilian/civic/hostile field identities, 12 named
   supporting characters, four-expression portraits for all 27 speaking
   identities, 50 coherent enemy families explicitly mapped across all 100
-  catalog enemies, 24 boss/set-piece identities, a deterministic
-  missing-asset fallback, 38 environment kits with 128 cells each,
+  catalog enemies, 24 boss identities, an authored
+  missing-identity sprite, 38 environment kits with 128 cells each,
   items/spells/statuses, portraits, interface components, 60 native encounter
   backdrops, and eleven native story-scene programs.
-  Eight grid-exact PNG atlases and sixty 256x152 backdrops live under
-  `assets/graphics/`; P6-PPM and 640x360/320x180 cinematic
+  Nine resident PNG atlases and sixty 256x152 backdrops live under
+  `assets/graphics/`, alongside streamed painted scene plates. The three
+  retired character/enemy atlases remain as historical source derivatives
+  and are never loaded. P6-PPM and 640x360/320x180 cinematic
   derivatives are retained for review, tooling, and source lineage but are
   never decoded by the runtime. A semantic cinematic index binds each scene
   to a stable trigger, transcript, localized English text, replay key,
@@ -393,8 +395,8 @@ twelve painted NPCs in their campaign locations.
   preserves the idle upper body byte-for-byte while alternately lifting the
   straight frontal legs, keeping Arden centered and forward-facing. Upward
   steps likewise keep equipment stable. Required graphics are checked at
-  startup, and missing actor artwork no longer creates geometric replacement
-  figures. Cinematics support skip-equivalent
+  startup; every character and enemy uses a painted sprite, with no
+  procedural body or legacy atlas fallback. Cinematics support skip-equivalent
   story completion, stable-node save/resume, high contrast, reduced motion,
   and transcript replay through the Chronicle.
   The critical route triggers and records all eleven scenes, including the
@@ -494,7 +496,7 @@ The release-blocking
 allowed media roots, disallowed opaque formats and path classes, pinned
 submodules, source and package licenses, and the provenance manifests that
 must account for every media hash. `make test-release-clean` scans the source
-tree, all 680 declared media files, two direct submodules, and sixteen source
+tree, all 770 declared media files, two direct submodules, and sixteen source
 licenses. Package verification repeats the policy over the actual archive
 contents and shipped licenses.
 The game-local campaign, cinematic, and localization compilers validate their
@@ -566,8 +568,9 @@ packaging, and 38 extracted-package simulations. The clean-release rejection mat
 internally consistent packages for nine forbidden path, signature, undeclared
 media, provenance, license, policy, and runtime-option mutations; each must be
 rejected after ordinary checksums pass.
-`make authoring-gate` additionally audits the external sound provider when its
-workspace checkout is available at
+`make authoring-gate` additionally reconstructs every painted enemy pose from
+its retained master (see [PRESENTATION.md](PRESENTATION.md)) and audits the
+external sound provider when its workspace checkout is available at
 `../../kilix-apps/python-sound-generator`.
 `make test-graphics` independently verifies native atlas/backdrop dimensions,
 alpha and palette contracts, semantic grids, cinematic programs, integer
@@ -575,7 +578,7 @@ tracks, source-ledger bindings, provenance, safe paths, and SHA-256 checksums.
 The graphics source inventory separately records all fifteen retained
 original project inputs and their lineage into eight runtime atlases plus 60
 native backdrops; source images remain outside portable packages.
-The headless runtime test additionally decodes all 68 runtime PNG resources,
+The headless runtime test additionally decodes all 69 resident PNG resources,
 renders 28 screen states including named-NPC field/dialogue coverage and all
 six party-information pages,
 formation, cinematic, Chronicle, Protected Ledger, Field Guide, save previews,
@@ -596,7 +599,8 @@ only beneath a fresh user-data root. The separate qualification command runs
 and release-device checklist remain candidate-specific evidence.
 Packages include the native cinematic program, the concept-state 640x360 and
 320x180 review/lineage derivatives, and the validated scale dashboard while
-omitting the larger source masters. The game loads only native assets.
+omitting the larger source masters. The game loads the declared resident
+atlases and backdrops and streams painted field, battle and story plates.
 
 ### Presentation qualification
 

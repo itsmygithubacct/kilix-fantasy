@@ -290,8 +290,6 @@ test-graphics:
 	$(PYTHON) $(ENVIRONMENT_ATLAS_TOOL)
 	$(PYTHON) $(ENEMY_ATLAS_TOOL)
 	$(PYTHON) $(VEHICLE_ATLAS_TOOL)
-	$(PYTHON) tools/import_kilix_land_cast.py --check-painted \
-		--painted-atlas enemies-painted
 	$(PYTHON) tools/repack_painted_effects.py
 	$(PYTHON) $(NATIVE_GRAPHICS_VALIDATOR)
 	$(PYTHON) $(NATIVE_CINEMATIC_COMPILER) \
@@ -301,6 +299,12 @@ test-graphics:
 		$(CINEMATIC_LOCALE) $(CINEMATIC_DERIVATIVES) --check-only
 	PYTHONPATH="$(KILIX_GAME_TOOLS_PYTHONPATH)" $(PYTHON) \
 		-m kilix_game_tools validate-graphics $(GRAPHICS_MANIFEST)
+
+# Raw chroma-key masters need the image-authoring toolchain. Keep this full
+# derivation audit explicit; the portable suite validates the installed bank
+# and pinned source inventory without requiring a local authoring setup.
+test-painted-enemy-sources:
+	$(PYTHON) tools/painted_enemy_pipeline.py --check-atlas
 
 test-graphics-approval:
 	$(PYTHON) $(NATIVE_GRAPHICS_VALIDATOR) --release
@@ -403,7 +407,7 @@ release-gate:
 	$(MAKE) all
 	$(MAKE) test-package
 
-authoring-gate: release-gate audio-check
+authoring-gate: release-gate audio-check test-painted-enemy-sources
 
 package: all test-graphics test-graphics-approval test-profiles test-scale \
 		test-release-clean
@@ -443,7 +447,7 @@ clean:
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package test-graphics-approval
-.PHONY: review review-campaign
+.PHONY: review review-campaign test-painted-enemy-sources
 
 review-campaign: $(BIN)
 	./$(BIN) --campaign-presentation-capture build/campaign-presentation-captures

@@ -36,12 +36,12 @@ The runtime enforces intentionally conservative ceilings:
 | Any audited effect batch or rendered frame | 2 seconds |
 | Complete performance audit | 60 seconds |
 
-The current peak decoded graphics footprint is 64,346,112 bytes. The runtime
-owns twelve actor, effect, environment and interface atlases, the sixty legacy
+The current peak decoded graphics footprint is 118,355,712 bytes. The runtime
+owns nine actor, effect, environment and interface atlases, the sixty legacy
 backdrops, and bounded streaming slots for one painted field and one painted
-battle or story plate. Packaged cinematic composition derivatives are not
-decoded. A low-resource
-framebuffer uses 518,400 bytes; the standard 960x540 audit framebuffer uses
+battle or story plate. The three retired character/enemy banks and packaged
+cinematic composition derivatives are not decoded. A low-resource framebuffer
+uses 518,400 bytes; the standard 960x540 audit framebuffer uses
 2,073,600 bytes. Elapsed measurements decide pass/fail but are omitted from the
 golden report so ordinary host scheduling does not create checksum drift.
 

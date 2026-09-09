@@ -23,6 +23,7 @@ int main(int argc, char **argv)
     int access = 0;
     int encounter;
     unsigned int cases = 0u;
+    unsigned int catalog_cases = 0u;
     CHECK(game_graphics_init(&graphics, "."), "load graphics");
     CHECK(ki_td_soft_renderer_init(&renderer, 960, 540), "create renderer");
     for (encounter = 0; encounter < 2; ++encounter) {
@@ -101,6 +102,67 @@ int main(int argc, char **argv)
             }
         }
     }
+    /* Every authored encounter now uses painted silhouettes. Check their
+     * complete pose extents in all formations, beyond the two rendered
+     * fixtures above, so a newly installed body cannot cross the party line
+     * or push a cursor outside either canvas. */
+    for (encounter = 0; encounter < game_encounter_count(); ++encounter) {
+        game_init(&game);
+        CHECK(game_begin_encounter_id(&game, encounter) == GAME_EVENT_ENCOUNTER,
+              "begin catalog encounter");
+        game.encounter_intro_ticks = 0;
+        for (access = 0; access < 2; ++access) {
+            game.accessibility_mode = access ? GAME_ACCESSIBILITY_LARGE_TEXT :
+                                              GAME_ACCESSIBILITY_STANDARD;
+            for (formation = 0; formation < FANTASY_FORMATION_COUNT; ++formation) {
+                int member;
+                float width = (float)presentation_width(&game);
+                float height = (float)battlefield_height(&game);
+                game.formation = (fantasy_formation)formation;
+                for (member = 0; member < game.enemy_count; ++member) {
+                    float left, right, top;
+                    float x = enemy_screen_x(&game, &graphics, member);
+                    float y = enemy_screen_y(&game, &graphics, member);
+                    CHECK(enemy_stage_extent(&graphics, &game, member, &left, &right, &top),
+                          "catalog enemy has no visual extent");
+                    if (enemy_faces_right(&game, member)) {
+                        float swap = left;
+                        left = right;
+                        right = swap;
+                    }
+                    CHECK(x - left >= 0.0f && x + right <= width,
+                          "catalog enemy silhouette clipped horizontally");
+                    CHECK(y - top >= 9.0f && y + 5.0f <= height,
+                          "catalog enemy cursor or contact clipped vertically");
+                    if (formation == FANTASY_FORMATION_PINCER) {
+                        ki_td_rgba8 idle;
+                        int anchor_x, anchor_y;
+                        float scale = width / (float)GAME_LOGICAL_WIDTH;
+                        float half = (float)battle_actor_size(&game) * 0.5f;
+                        CHECK(game_graphics_enemy_cell(&graphics, 0,
+                              game_enemy_battle_visual(&game, member),
+                              &idle, &anchor_x, &anchor_y), "catalog pincer idle sprite");
+                        left = (float)(enemy_faces_right(&game, member) ?
+                               idle.width - 1 - anchor_x : anchor_x) * scale;
+                        right = (float)(idle.width - 1) * scale - left;
+                        CHECK(x - left >= party_draw_x(&game, 0) + half + 4.0f * scale &&
+                              x + right <= party_draw_x(&game, 2) - half - 4.0f * scale,
+                              "pincer enemy overlaps the party flanks");
+                    }
+                    if (formation == FANTASY_FORMATION_NORMAL ||
+                        formation == FANTASY_FORMATION_BACK)
+                        CHECK((x < width * 0.5f) ==
+                              (formation == FANTASY_FORMATION_NORMAL),
+                              "catalog enemy staged on the wrong side");
+                }
+                ++catalog_cases;
+            }
+        }
+    }
+    game_init(&game);
+    CHECK(game_begin_encounter_id(&game, 7) == GAME_EVENT_ENCOUNTER,
+          "restore target cursor fixture");
+    game.encounter_intro_ticks = 0;
     game.active_member = 0;
     game.party_atb[0].phase = FANTASY_ATB_SELECTING;
     game.atb_context = FANTASY_ATB_CONTEXT_COMMAND_ROOT;
@@ -164,7 +226,7 @@ int main(int argc, char **argv)
         }
     }
     result = EXIT_SUCCESS;
-    (void)printf("PASS render-layout cases=%u formations=5 row-masks=16 canvases=2 enemies=ordinary,boss state=unchanged\n", cases);
+    (void)printf("PASS render-layout cases=%u catalog-formations=%u formations=5 row-masks=16 canvases=2 enemies=ordinary,boss state=unchanged\n", cases, catalog_cases);
 done:
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);

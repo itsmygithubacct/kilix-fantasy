@@ -682,49 +682,6 @@ static bool draw_image_fitted(
     return true;
 }
 
-static bool draw_image_mirrored(
-    ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const ki_td_rgba8 *image, float x, float y, float alpha)
-{
-    if (!image) return false;
-    return draw_image_fitted(
-        renderer, view, image, x, y,
-        image->width, image->height, true, alpha);
-}
-
-static bool draw_native_atlas_cell_mirrored(
-    ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const game_graphics *graphics, game_graphics_atlas atlas,
-    int column, int row, float x, float y,
-    int expected_width, int expected_height, float alpha)
-{
-    ki_td_rgba8 image;
-    if (!game_graphics_cell(graphics, atlas, column, row, &image) ||
-        image.width != expected_width || image.height != expected_height)
-        return false;
-    return draw_image_mirrored(
-        renderer, view, &image, x, y, alpha);
-}
-
-static bool draw_native_character_foot(
-    ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const ki_td_rgba8 *image, float foot_x, float foot_y,
-    bool mirrored, float alpha)
-{
-    const int width = GAME_FIELD_CELL_WIDTH;
-    const int height = GAME_FIELD_CELL_HEIGHT;
-    const float x = foot_x - (float)GAME_FIELD_FOOT_ANCHOR_X;
-    const float y = foot_y - (float)GAME_FIELD_FOOT_ANCHOR_Y;
-    if (!ki_td_rgba8_is_valid(image) ||
-        image->width != width || image->height != height)
-        return false;
-    if (mirrored)
-        return draw_image_mirrored(
-            renderer, view, image, x, y, alpha);
-    ki_td_soft_rgba(renderer, view, x, y, image, alpha);
-    return true;
-}
-
 /*
  * FF_AUTHENTIC_PRESENTATION.md: painted plates sample the source once per
  * FRAMEBUFFER pixel across a logical rect, so a 1280-wide plate keeps its
@@ -837,16 +794,9 @@ static void mosaic_battlefield(ki_td_soft_renderer *renderer,
     }
 }
 
-/*
- * FF_AUTHENTIC_PRESENTATION.md: painted field actors draw from the
- * painted-characters atlas when the identity's row has been imported, with
- * the kilix-land ground shadow under the cell. The authored cell is 92x92
- * (the kilix-land ROOM scale), but this field is a 16px-tile board where a
- * door is one tile wide, so the field draw sizes the person against the
- * door: two tiles tall. The classic 16x24 path below stays as the
- * deterministic fallback, so this helper returns false rather than drawing
- * anything when no painted row exists.
- */
+/* The complete cast and NPC bank uses authored 92x92 painted cells.
+ * Field actors draw at 24 logical pixels on the unchanged 16px tile lattice;
+ * cinematic stages choose their own size and share the same foot anchor. */
 #define PAINTED_FIELD_DRAW_SIZE 24
 static bool draw_painted_character_at_size(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -883,7 +833,7 @@ static bool draw_painted_character_foot(
         foot_x, foot_y, PAINTED_FIELD_DRAW_SIZE, mirrored, alpha);
 }
 
-/* Spec 8.6 field pose columns, in characters.png column_labels order. Every
+/* Field pose columns, in painted-characters.png column_labels order. Every
  * field draw names its pose so no call site re-derives the sheet layout. */
 typedef enum field_pose {
     FIELD_POSE_IDLE_DOWN = 0,
@@ -1078,36 +1028,6 @@ static void player_motion_pose(const game_state *game,
     if (row_out) *row_out = game_active_sprite(game, party_index);
 }
 
-static bool player_motion_cell(const game_state *game,
-                               const game_graphics *graphics,
-                               int party_index,
-                               ki_td_rgba8 *image,
-                               bool *mirrored)
-{
-    int pose;
-    int row;
-    if (mirrored) *mirrored = false;
-    player_motion_pose(game, party_index, &pose, &row);
-    return game_graphics_cell(graphics, GAME_ATLAS_CHARACTERS,
-                              pose, row, image);
-}
-
-static bool draw_battle_pose_cell(
-    ki_td_soft_renderer *renderer, const ki_td_view *view,
-    const game_graphics *graphics, int column, int row,
-    float x, float y, bool mirrored, float alpha)
-{
-    if (mirrored)
-        return draw_native_atlas_cell_mirrored(
-            renderer, view, graphics, GAME_ATLAS_PARTY_BATTLE,
-            column, row, x, y,
-            GAME_BATTLE_CELL_WIDTH, GAME_BATTLE_CELL_HEIGHT, alpha);
-    return draw_native_atlas_cell(
-        renderer, view, graphics, GAME_ATLAS_PARTY_BATTLE,
-        column, row, x, y,
-        GAME_BATTLE_CELL_WIDTH, GAME_BATTLE_CELL_HEIGHT, alpha);
-}
-
 /*
  * A roster thumbnail. The menu and formation lists show a battler at a size
  * the list row owns, not at whatever size the atlas cell happens to be, so
@@ -1120,7 +1040,6 @@ static bool draw_battle_pose_boxed(
     float x, float y, int box, float alpha)
 {
     ki_td_rgba8 image;
-    int width;
     if (box < 4) return false;
     if (game_graphics_cell(
             graphics, GAME_ATLAS_PAINTED_BATTLE, column, row, &image) &&
@@ -1130,16 +1049,7 @@ static bool draw_battle_pose_boxed(
             renderer, view, x, y, &image, box, box, alpha);
         return true;
     }
-    if (!game_graphics_cell(
-            graphics, GAME_ATLAS_PARTY_BATTLE, column, row, &image) ||
-        image.width != GAME_BATTLE_CELL_WIDTH ||
-        image.height != GAME_BATTLE_CELL_HEIGHT)
-        return false;
-    width = box * GAME_BATTLE_CELL_WIDTH / GAME_BATTLE_CELL_HEIGHT;
-    if (width < 1) width = 1;
-    ki_td_soft_rgba_resized(
-        renderer, view, x, y, &image, width, box, alpha);
-    return true;
+    return false;
 }
 
 /*
@@ -1191,11 +1101,7 @@ static bool draw_battle_pose_foot(
             renderer, view, &painted, painted_x, painted_y,
             size, size, !mirrored, alpha);
     }
-    return draw_battle_pose_cell(
-        renderer, view, graphics, column, row,
-        foot_x - (float)GAME_BATTLE_FOOT_ANCHOR_X,
-        foot_y - (float)GAME_BATTLE_FOOT_ANCHOR_Y,
-        mirrored, alpha);
+    return false;
 }
 
 /* Spec 6.3: the ATB gauge lives inside the blue Battle-UI window, so its
@@ -1473,19 +1379,9 @@ static void draw_field_npc(ki_td_soft_renderer *renderer,
     float foot_x = MAP_X + (float)x * TILE_W + 8.0f;
     float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
     int style = game_field_npc_style(game, x, y);
-    ki_td_rgba8 npc;
-    if (draw_painted_character_foot(
-            renderer, view, graphics, FIELD_POSE_IDLE_DOWN, style,
-            foot_x, foot_y, false, 1.0f))
-        return;
-    ki_td_soft_fill_ellipse(
-        renderer, view, foot_x, foot_y, 5.0f, 1.5f,
-        UINT32_C(0x05070c), 0.58f);
-    if (game_graphics_cell(
-            graphics, GAME_ATLAS_CHARACTERS, FIELD_POSE_IDLE_DOWN,
-            style, &npc))
-        (void)draw_native_character_foot(
-            renderer, view, &npc, foot_x, foot_y, false, 1.0f);
+    (void)draw_painted_character_foot(
+        renderer, view, graphics, FIELD_POSE_IDLE_DOWN, style,
+        foot_x, foot_y, false, 1.0f);
 }
 
 static void draw_field_vehicle(ki_td_soft_renderer *renderer,
@@ -1524,23 +1420,11 @@ static void draw_field_event_actor(ki_td_soft_renderer *renderer,
         12, 14, 13, 11
     };
     const fantasy_event_actor *actor = &game->event_actors[slot];
-    ki_td_rgba8 actor_image;
     float px = MAP_X + (float)actor->x * TILE_W + TILE_W * 0.5f;
     float py = MAP_Y + (float)actor->y * TILE_H + TILE_H;
-    if (draw_painted_character_foot(
-            renderer, view, graphics,
-            (int)event_actor_pose(actor->pose),
-            event_actor_rows[slot], px, py, false, 1.0f))
-        return;
-    ki_td_soft_fill_ellipse(
-        renderer, view, px, py + 1.0f, 6.0f, 2.0f,
-        UINT32_C(0x05070c), 0.58f);
-    if (game_graphics_cell(
-            graphics, GAME_ATLAS_CHARACTERS,
-            (int)event_actor_pose(actor->pose),
-            event_actor_rows[slot], &actor_image))
-        (void)draw_native_character_foot(
-            renderer, view, &actor_image, px, py, false, 1.0f);
+    (void)draw_painted_character_foot(
+        renderer, view, graphics, (int)event_actor_pose(actor->pose),
+        event_actor_rows[slot], px, py, false, 1.0f);
 }
 
 static void draw_field_player(ki_td_soft_renderer *renderer,
@@ -1549,8 +1433,6 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
                               const game_graphics *graphics,
                               float px, float py)
 {
-    ki_td_rgba8 player;
-    bool player_mirrored = false;
     if (game->vehicle_mode != 0) {
         int vehicle = game->vehicle_mode - 1;
         int animation_row =
@@ -1575,20 +1457,10 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
         int pose;
         int row;
         player_motion_pose(game, game->active_member, &pose, &row);
-        if (draw_painted_character_foot(
-                renderer, view, graphics, pose, row,
-                px, py + 8.0f, false, 1.0f))
-            return;
+        (void)draw_painted_character_foot(
+            renderer, view, graphics, pose, row,
+            px, py + 8.0f, false, 1.0f);
     }
-    ki_td_soft_fill_ellipse(
-        renderer, view, px, py + 8.0f, 7.0f, 2.0f,
-        UINT32_C(0x05070c), 0.65f);
-    if (player_motion_cell(
-            game, graphics, game->active_member,
-            &player, &player_mirrored))
-        (void)draw_native_character_foot(
-            renderer, view, &player, px, py + 8.0f,
-            player_mirrored, 1.0f);
 }
 
 static void draw_world(ki_td_soft_renderer *renderer,
@@ -1975,8 +1847,10 @@ static float party_screen_x(const game_state *game, int index)
     float back = game->party[index].row == 0 ? 0.0f : PARTY_ROW_DELTA;
     float diagonal = (float)index * PARTY_DIAGONAL_STEP;
     float x;
-    if (game->formation == FANTASY_FORMATION_PINCER)
-        diagonal = (float)(index % 2 + 1) * PARTY_DIAGONAL_STEP;
+    if (game->formation == FANTASY_FORMATION_PINCER) {
+        float edge = (82.0f - (float)(index % 2) * 32.0f - back) * scale;
+        return party_stages_left(game, index) ? edge : width - edge;
+    }
     if (game->formation == FANTASY_FORMATION_SIDE)
         diagonal = (float)index * 26.0f;
     x = width - (PARTY_FRONT_INSET - diagonal - back) * scale;
@@ -2137,9 +2011,11 @@ static float enemy_stage_base_x(const game_state *game, int index)
     float front =
         game->enemies[index].row == 0 ? ENEMY_ROW_DELTA : 0.0f;
     float spread = (float)index * ENEMY_STAGE_STEP;
-    bool mirrored =
-        game->formation == FANTASY_FORMATION_BACK ||
-        (game->formation == FANTASY_FORMATION_PINCER && index % 2 != 0);
+    bool mirrored = game->formation == FANTASY_FORMATION_BACK;
+    if (game->formation == FANTASY_FORMATION_PINCER)
+        return (float)presentation_width(game) * 0.5f +
+               ((float)index - (float)(game->enemy_count - 1) * 0.5f) *
+               ENEMY_STAGE_STEP * scale;
     if (mirrored)
         return (float)presentation_width(game) -
                (ENEMY_STAGE_BASE + spread + front) * scale;
@@ -2206,12 +2082,19 @@ static float enemy_screen_x(const game_state *game,
         uses_large_text_canvas(game) ? BATTLE_WIDE_STAGE_SCALE : 1.0f;
     float left_bound = (ENEMY_BAND_LEFT + ENEMY_ATTACK_NUDGE) * scale;
     float right_bound = enemy_band_right(game) - ENEMY_ATTACK_NUDGE * scale;
-    bool stages_right = game->formation == FANTASY_FORMATION_BACK ||
-        (game->formation == FANTASY_FORMATION_PINCER && index % 2 != 0);
+    bool pincer = game->formation == FANTASY_FORMATION_PINCER;
+    bool stages_right = game->formation == FANTASY_FORMATION_BACK;
+    bool faces_right = pincer ? index % 2 != 0 : !stages_right;
     float left;
     float right;
     if (index < 0 || index >= game->enemy_count) return x;
-    /* Distribute the resting silhouettes inside their formation half. An
+    if (pincer) {
+        /* The party flanks the enemy group. Reserve both outer columns for
+         * the heroes instead of putting an enemy on each occupied edge. */
+        left_bound = 134.0f * scale;
+        right_bound = (float)presentation_width(game) - left_bound;
+    }
+    /* Distribute the resting silhouettes inside their formation band. An
      * index-only pitch put the moth's wings over the wolf's entire face. */
     if (graphics) {
         float widths[FANTASY_ENEMY_COUNT] = {0};
@@ -2222,17 +2105,15 @@ static float enemy_screen_x(const game_state *game,
         int count = 0;
         int member;
         for (member = 0; member < game->enemy_count; ++member) {
-            bool right_half = game->formation == FANTASY_FORMATION_BACK ||
-                (game->formation == FANTASY_FORMATION_PINCER && member % 2 != 0);
             ki_td_rgba8 sprite;
             int anchor_x;
             int anchor_y;
-            if (right_half != stages_right) continue;
             if (!game_graphics_enemy_cell(graphics, 0,
                     game_enemy_battle_visual(game, member),
                     &sprite, &anchor_x, &anchor_y)) break;
             widths[member] = (float)sprite.width * scale;
-            anchors[member] = (float)(sprite.width - 1 - anchor_x) * scale;
+            anchors[member] = (float)(pincer && member % 2 == 0 ?
+                anchor_x : sprite.width - 1 - anchor_x) * scale;
             total += widths[member];
             ++count;
         }
@@ -2247,19 +2128,33 @@ static float enemy_screen_x(const game_state *game,
             if (stages_right) x = (float)presentation_width(game) - x;
         }
     }
+    if (pincer) {
+        /* Attack effects may reach toward either party flank. Their complete
+         * extents stay on screen without recentering the resting bodies. */
+        left_bound = (ENEMY_BAND_LEFT + ENEMY_ATTACK_NUDGE) * scale;
+        right_bound = (float)presentation_width(game) - left_bound;
+    }
     if (stages_right) {
         float bound = (float)presentation_width(game) - right_bound;
         right_bound = (float)presentation_width(game) - left_bound;
         left_bound = bound;
     }
     if (enemy_stage_extent(graphics, game, index, &left, &right, NULL)) {
-        if (!stages_right) {
+        if (faces_right) {
             float extent = left;
             left = right;
             right = extent;
         }
         if (x + right > right_bound) x = right_bound - right;
         if (x - left < left_bound) x = left_bound + left;
+    }
+    /* Wide resting silhouettes may reach across the center, but their feet
+     * stay on their formation's side of the opposing party line. */
+    if (game->formation == FANTASY_FORMATION_NORMAL ||
+        game->formation == FANTASY_FORMATION_BACK) {
+        float center = (float)presentation_width(game) * 0.5f;
+        if (!stages_right && x >= center) x = center - scale;
+        if (stages_right && x <= center) x = center + scale;
     }
     return x;
 }
@@ -2304,7 +2199,7 @@ static bool enemy_faces_right(const game_state *game, int index)
 {
     if (game->formation == FANTASY_FORMATION_BACK) return false;
     if (game->formation == FANTASY_FORMATION_PINCER)
-        return index % 2 == 0;
+        return index % 2 != 0;
     return true;
 }
 
@@ -5572,26 +5467,9 @@ static void draw_native_cinematic_layer(
             layer->color, opacity);
         return;
     case FANTASY_NATIVE_LAYER_CHARACTER:
-        {
-            ki_td_rgba8 image;
-            if (draw_painted_character_at_size(
-                    renderer, view, graphics, layer->column,
-                    layer->row, (float)x, (float)y, actor_size,
-                    layer->mirror != 0, opacity)) {
-                drawn = true;
-                break;
-            }
-            ki_td_soft_fill_ellipse(
-                renderer, view, (float)x, (float)(y + 1),
-                6.0f, 2.0f, UINT32_C(0x05070c),
-                0.58f * opacity);
-            if (game_graphics_cell(
-                    graphics, GAME_ATLAS_CHARACTERS,
-                    layer->column, layer->row, &image))
-                drawn = draw_native_character_foot(
-                    renderer, view, &image, (float)x, (float)y,
-                    layer->mirror != 0, opacity);
-        }
+        drawn = draw_painted_character_at_size(
+            renderer, view, graphics, layer->column, layer->row,
+            (float)x, (float)y, actor_size, layer->mirror != 0, opacity);
         break;
     case FANTASY_NATIVE_LAYER_ITEM_EFFECT:
         {

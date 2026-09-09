@@ -57,10 +57,8 @@
  * Authored actor size. Kilix Land draws this same cast at 92x92 on this same
  * 480x270 canvas, so 92 is the authored intent rather than a number chosen
  * here. Battle staging bands, clamps and the ground line are all sized from
- * it. NOTE: GAME_BATTLE_CELL_WIDTH/HEIGHT below still describe the 24x32
- * atlas the abandoned small-sprite import left behind -- the atlases are a
- * later item -- so battlers currently DRAW small inside correctly sized
- * staging.
+ * it. Legacy cell constants remain for retained source metadata; the runtime
+ * requires the complete painted battle and field atlases.
  */
 #define GAME_BATTLE_ACTOR_SIZE 92
 #define GAME_WORLD_COLUMNS 20
@@ -72,6 +70,7 @@
 #define GAME_AUDIO_BANK_COUNT \
     (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
 #define GAME_GRAPHICS_ATLAS_COUNT 12
+#define GAME_GRAPHICS_RESIDENT_ATLAS_COUNT 9
 #define GAME_GRAPHICS_CORE_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_REGION_BACKDROP_START 4
 #define GAME_GRAPHICS_REGION_BACKDROP_COUNT 32
@@ -79,7 +78,7 @@
 #define GAME_GRAPHICS_BOSS_BACKDROP_COUNT 24
 #define GAME_GRAPHICS_BACKDROP_COUNT 60
 #define GAME_GRAPHICS_RESOURCE_COUNT \
-    (GAME_GRAPHICS_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
+    (GAME_GRAPHICS_RESIDENT_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
 /*
  * Backdrop source size. Every shipped backdrop is still the 256x152 raster the
  * retired contract authored, so the loader validates against these rather than
@@ -321,8 +320,8 @@
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x792e3403)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x326595be)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x761b0e82)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x323c9d7e)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
@@ -334,7 +333,7 @@
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x57ba8c8e)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xb25b038d)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -379,7 +378,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x563ba663)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x73cc1c2c)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
