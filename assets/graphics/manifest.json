@@ -318,7 +318,7 @@
       },
       "prompt_brief": "One hundred record-specific native enemy identities organized into 50 coherent families, 24 boss/set-piece composites, and one explicit missing-asset fallback, each with idle, action, and defeat poses.",
       "identity_labels": [
-        "enemy-000-slime-knight",
+        "enemy-000-bogjelly-knight",
         "enemy-001-cave-moth",
         "enemy-002-march-wolf",
         "enemy-003-archive-wisp",
@@ -3499,7 +3499,7 @@
         "authored_identities": [
           {
             "identity": 0,
-            "name": "Slime Knight",
+            "name": "Bogjelly Knight",
             "source": "assets/graphics/source/painted/enemies/early-00-01-master.png",
             "source_sha256": "1ff4ba3f20ff15f219aefd990c14bb935e9ae9f71ce155e260f029323afaa27b",
             "source_grid_cuts": {
@@ -3575,7 +3575,7 @@
                 ]
               }
             ],
-            "label": "enemy-000-slime-knight",
+            "label": "enemy-000-bogjelly-knight",
             "atlas_row": 0,
             "atlas_first_column": 0,
             "tool": "tools/painted_enemy_pipeline.py"
@@ -13484,7 +13484,7 @@
         "note": "Candidate artwork awaiting owner visual review. Original Wyrm art and recurring Neral Quoin cast identity are preserved; no procedural bodies."
       },
       "identity_labels": [
-        "enemy-000-slime-knight",
+        "enemy-000-bogjelly-knight",
         "enemy-001-cave-moth",
         "enemy-002-march-wolf",
         "enemy-003-archive-wisp",
@@ -18117,6 +18117,40 @@
         1536,
         800
       ]
+    },
+    {
+      "id": "painted.title.keyart",
+      "png": "assets/graphics/bitmaps/painted-backdrops/title-keyart.png",
+      "ppm": "assets/graphics/bitmaps/painted-backdrops/title-keyart.ppm",
+      "width": 1920,
+      "height": 1080,
+      "ground_y": 0,
+      "sha256_png": "16e40d5a8836c8353d8f246784841f151c88133c7e8bb5a77202e9c8d521a8bc",
+      "sha256_ppm": "781204b9fa996d2156a10c5b40b528bb8e86525c23358eebd30f2deb1932db28",
+      "approval": {
+        "state": "candidate",
+        "authoring": "authored-painted-master",
+        "profile": "default",
+        "runtime_loaded": true,
+        "review": null
+      }
+    },
+    {
+      "id": "painted.title.crest",
+      "png": "assets/graphics/bitmaps/painted-backdrops/title-crest.png",
+      "ppm": "assets/graphics/bitmaps/painted-backdrops/title-crest.ppm",
+      "width": 256,
+      "height": 256,
+      "ground_y": 0,
+      "sha256_png": "96d4a284d80e27bdc9bf9f0c33b7f7ad457ed6d026cd09b8b22fc2cea461b51a",
+      "sha256_ppm": "b286ce53859aace0c2d1d28cec04920de3e9af10b196dc1fd9fefa48611435f2",
+      "approval": {
+        "state": "candidate",
+        "authoring": "authored-painted-master",
+        "profile": "default",
+        "runtime_loaded": true,
+        "review": null
+      }
     }
   ],
   "visual_approval": {
@@ -18124,7 +18158,7 @@
     "state": "concept",
     "default_profile_state": "scaffold",
     "release_scope": "runtime-default-profile",
-    "release_required_count": 94,
+    "release_required_count": 96,
     "visually_approved": false,
     "human_approved": false,
     "approved_scene_ids": [

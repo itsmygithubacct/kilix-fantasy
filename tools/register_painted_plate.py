@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Register a painted plate (battle backdrop or field board) in the manifests.
 
-FF_AUTHENTIC_PRESENTATION.md: copies the generated master into the source
+PRESENTATION.md: copies the generated master into the source
 tree, installs the runtime PNG plus the PPM companion the shared tooling
 requires, and writes the manifest bitmap record and source lineage. Count
 constants in the validators/tests are updated separately and deliberately.
@@ -93,7 +93,7 @@ def main() -> None:
     manifest["bitmaps"].append(bitmap)
     manifest["visual_approval"] = derive_visual_approval(
         manifest["atlases"] + manifest["bitmaps"])
-    MANIFEST.write_text(json.dumps(manifest, indent=1) + "\n")
+    MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
 
     sources = json.loads(SOURCES.read_text())
     src_rel = str(source.relative_to(ROOT))
@@ -117,7 +117,7 @@ def main() -> None:
             "prompt": prompt.relative_to(ROOT).as_posix(),
             "prompt_sha256": sha256(prompt),
         }
-    SOURCES.write_text(json.dumps(sources, indent=1) + "\n")
+    SOURCES.write_text(json.dumps(sources, indent=2) + "\n")
     print(f"registered {args.record_id} {width}x{height} -> {png.name}")
 
 

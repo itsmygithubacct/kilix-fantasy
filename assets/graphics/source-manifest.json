@@ -5572,6 +5572,34 @@
       "used_by": [
         "assets/graphics/source/painted/field-z01-w1-v4-master.png"
       ]
+    },
+    {
+      "path": "assets/graphics/source/painted/title/title-keyart-master.png",
+      "sha256": "16e40d5a8836c8353d8f246784841f151c88133c7e8bb5a77202e9c8d521a8bc",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/title-keyart.png",
+        "assets/graphics/bitmaps/painted-backdrops/title-keyart.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/title/title-keyart-prompt.txt",
+        "prompt_sha256": "a0a4915c2a2cff01a15b6b0dae3d9962ce01d05c100f192e39b1abb56731a398"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/title/title-crest.png",
+      "sha256": "96d4a284d80e27bdc9bf9f0c33b7f7ad457ed6d026cd09b8b22fc2cea461b51a",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/title-crest.png",
+        "assets/graphics/bitmaps/painted-backdrops/title-crest.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/title/title-crest-prompt.txt",
+        "prompt_sha256": "310bf743de8aab123b1fe7bc509872a2ce1421d6cdd0354fe22d7896c3bc51cd"
+      }
     }
   ]
 }
