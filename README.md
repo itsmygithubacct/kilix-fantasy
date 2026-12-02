@@ -57,7 +57,7 @@ make
 ```
 
 In an existing checkout, run `git submodule update --init --recursive`
-first. Inside the Kilix launcher the game also starts with
+first. Inside the [Kilix](https://github.com/itsmygithubacct/kilix) launcher the game also starts with
 `kilix games play kilix-fantasy`.
 
 Useful flags:
