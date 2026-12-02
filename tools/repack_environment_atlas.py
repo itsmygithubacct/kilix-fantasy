@@ -35,7 +35,7 @@ SOURCE = ROOT / "assets/graphics/source/environment.png"
 OUTPUT = ROOT / "assets/graphics/atlases/environment.png"
 SOURCE_SIZE = (1774, 887)
 SOURCE_SHA256 = (
-    "91b082477a2933086d111c12a4e2d489fcae7d5089295bf5bb7002915491bc6e"
+    "6e364e1be9130cd02dbf94f6a76eb7e94d9d66d1c3573585205f63d43984dd9a"
 )
 PALETTE_COLORS = 8
 

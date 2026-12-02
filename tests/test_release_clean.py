@@ -20,7 +20,7 @@ sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
 # Painted backdrops and cast sheets retain their original masters, prompts
 # and runtime derivatives. The CRC covers their declared media provenance.
-EXPECTED_SOURCE_CRC = 0x69510cab
+EXPECTED_SOURCE_CRC = 0x5dac23bb
 
 
 class ReleaseCleanTests(unittest.TestCase):

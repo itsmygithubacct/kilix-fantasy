@@ -113,7 +113,7 @@
     },
     {
       "id": "painted.cin.pale-orchard-reunion",
-      "approved_sha256": "6a97f9ae33591c71b169c428a3be7819a76d188c1e6ee7a06cb9294572fb465c",
+      "approved_sha256": "f310a56ce2d4eecb26f5975ec82658094169c27c3982c440bc3572e231cf85f0",
       "scene_ids": [
         "STORY-08-0",
         "STORY-08-4"
@@ -165,7 +165,7 @@
     },
     {
       "id": "painted.cin.lantern-cut-rescue",
-      "approved_sha256": "c6a9c4772bdbc6b9a974ad9f28b061d2ed0d4827d64af5a51bb5a001c1751261",
+      "approved_sha256": "b6ffb5b32cffa258f9bbbf07132c7d6a485fed9451437062526e0da15afb5e01",
       "scene_ids": [
         "STORY-01-0",
         "STORY-01-1",
@@ -559,7 +559,7 @@
     },
     {
       "id": "painted.battle-region.rootglass-overprint",
-      "approved_sha256": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497",
+      "approved_sha256": "9440b581fb64ff0ee2a313619d091f5fec4273629e654a41adaee37746c5c6c1",
       "scene_ids": [
         "BATTLE-08"
       ],
@@ -621,7 +621,7 @@
     },
     {
       "id": "painted.battle-region.archive-overprint",
-      "approved_sha256": "d5c9a9697b87fd3a931effb88f65c031a1e7936d700945b71d5dfdc8997ea857",
+      "approved_sha256": "276d89aac52629046a76aab1d341ac66e15a1935fde7e64dbe4d66b6a74cb392",
       "scene_ids": [
         "BATTLE-10"
       ],
@@ -683,7 +683,7 @@
     },
     {
       "id": "painted.battle-region.crater-overprint",
-      "approved_sha256": "4e1471bd6805824ec6a2b99bd85f9a137bd8cfd5e660a84ce1f12efee9f2dad3",
+      "approved_sha256": "e6532a69346a228de605174837d85efde738d452f732a2e326c30edaab27c383",
       "scene_ids": [
         "BATTLE-12"
       ],
@@ -807,7 +807,7 @@
     },
     {
       "id": "painted.battle-region.lantern-manyroad",
-      "approved_sha256": "f5537cf809189936e107ea822bca43a66489f7d4f8989d0f16f9bdfcdd6943a9",
+      "approved_sha256": "81fd187bdb3c2137c56a2ce741c944cb249efa1eed3f82ec5c90942c9f729abd",
       "scene_ids": [
         "BATTLE-16"
       ],
@@ -931,7 +931,7 @@
     },
     {
       "id": "painted.battle-region.registry-crowned",
-      "approved_sha256": "ef629e81ea46bebdf5558b2715f9f90e799ac2730af372975d5932712e012f7f",
+      "approved_sha256": "70c8f322fb470cc62637ee31c0e68dbd438bb5d837b2730c95f04c2528d34729",
       "scene_ids": [
         "BATTLE-20"
       ],
@@ -1117,7 +1117,7 @@
     },
     {
       "id": "painted.battle-region.meridian-crowned",
-      "approved_sha256": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09",
+      "approved_sha256": "fe62e162d64d8533fcf3848feda1450ead91de46711ef01fe068fcdaa483805f",
       "scene_ids": [
         "BATTLE-26"
       ],
@@ -1148,7 +1148,7 @@
     },
     {
       "id": "painted.battle-region.meridian-overprint",
-      "approved_sha256": "2b2792bd9601bdfbdcdc898aa7111dc534e69993d4e385938a1c5b695bfc03aa",
+      "approved_sha256": "1f4b19e3bc269d1140cb23197c6abd47c5f03881c6052d1fad087214281cdc48",
       "scene_ids": [
         "BATTLE-27"
       ],
@@ -1334,7 +1334,7 @@
     },
     {
       "id": "painted.battle-region.last-atlas",
-      "approved_sha256": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc",
+      "approved_sha256": "0626c1c01b993d3136129f1934e32dc79f7d57b2a8833d61ef505d9ea87c78d8",
       "scene_ids": [
         "BATTLE-33"
       ],
@@ -1365,7 +1365,7 @@
     },
     {
       "id": "painted.battle-region.bellweather-routes",
-      "approved_sha256": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45",
+      "approved_sha256": "360041d99ace8828e7dc01418d36a9ee1a93c7b5c0209b22d484c778deb7aa3a",
       "scene_ids": [
         "BATTLE-34"
       ],
@@ -1396,7 +1396,7 @@
     },
     {
       "id": "painted.battle-region.emberstep-routes",
-      "approved_sha256": "e16fc4ad2ec66def7cfe74b82f0ee10f351016a3fa4dfe74e8e4bb029e8bf503",
+      "approved_sha256": "58c00e2c03dd4816627710250bb200e5e9adcd071613c9dee3e13349a847b87f",
       "scene_ids": [
         "BATTLE-35"
       ],
@@ -1706,7 +1706,7 @@
     },
     {
       "id": "painted.battle-boss-09",
-      "approved_sha256": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114",
+      "approved_sha256": "b194129585eb64870384af5b3bf9de4044ee520855ce02f1e8383e0b43ae2d47",
       "scene_ids": [
         "BATTLE-45"
       ],
@@ -1737,7 +1737,7 @@
     },
     {
       "id": "painted.battle-boss-10",
-      "approved_sha256": "23de248a1838f4e33180c4998a64ec0d25f50dad5383ca1250c3f9de934afe28",
+      "approved_sha256": "996c5de80cf6f73123c03fe3d8376a20e086037d4648db7ad1175034925f289b",
       "scene_ids": [
         "BATTLE-46"
       ],
@@ -1830,7 +1830,7 @@
     },
     {
       "id": "painted.battle-boss-13",
-      "approved_sha256": "20f7bbd5d94d8e0f73aaf64747cb55771610a64e8a13c6cfcb29e7523494d890",
+      "approved_sha256": "c54ef2056965d349a03654b2398d489a79df018f32cb87a5195882128cad5ea2",
       "scene_ids": [
         "BATTLE-49"
       ],
@@ -1923,7 +1923,7 @@
     },
     {
       "id": "painted.battle-boss-16",
-      "approved_sha256": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583",
+      "approved_sha256": "a3aa2cdbf20a04586b45d704f5ab0cc018fd60e08bc6184313e8db64e4492058",
       "scene_ids": [
         "BATTLE-52"
       ],
@@ -1954,7 +1954,7 @@
     },
     {
       "id": "painted.battle-boss-17",
-      "approved_sha256": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1",
+      "approved_sha256": "d21d85c09c8c65e76cdad1d0a0c27070ceb457b9625ad91c55b814b141cf61f8",
       "scene_ids": [
         "BATTLE-53"
       ],
@@ -1985,7 +1985,7 @@
     },
     {
       "id": "painted.battle-boss-18",
-      "approved_sha256": "623abb70c2b4399bb1ab31744fa4b560c9478a50403d545ddabeb20bfd9b014f",
+      "approved_sha256": "c859affc3bd8039eb804e9971228e96ded358898b673e3e776d8f908199bf5e0",
       "scene_ids": [
         "BATTLE-54"
       ],
@@ -2047,7 +2047,7 @@
     },
     {
       "id": "painted.battle-boss-20",
-      "approved_sha256": "c45d2a2402f30683d035ccf68c4247f251e6b87d83705f80ebb50b5891bf8e4e",
+      "approved_sha256": "78de54c596730574149bc6bd03242667cba7d7ebb88d5afd80ac6d2495affba3",
       "scene_ids": [
         "BATTLE-56"
       ],
@@ -2109,7 +2109,7 @@
     },
     {
       "id": "painted.battle-boss-22",
-      "approved_sha256": "f5769b0cf897a255bdeb743da763cd2ecd1857977ffff82e1191c1f23a52c306",
+      "approved_sha256": "675b22c9142c7928e27d7f072aa2ef0d179ee080d029f185e9cd3263cf1eb1c2",
       "scene_ids": [
         "BATTLE-58"
       ],
@@ -2140,7 +2140,7 @@
     },
     {
       "id": "painted.battle-boss-23",
-      "approved_sha256": "739a37dc2a0fb644a08f0b20ccc62dabd79ae1f028dd45bea0e432609d231722",
+      "approved_sha256": "74038479931278541244f45f12c047819fae395e4106c0e08b772b351fa3be61",
       "scene_ids": [
         "BATTLE-59"
       ],
@@ -2693,7 +2693,7 @@
     },
     {
       "id": "painted.field.z09.w0",
-      "approved_sha256": "06058d291247916ff68edd3d31ee244f1aa468ae6e8aceb0246a74940819978a",
+      "approved_sha256": "8fa2b175fac6eb0ec1853d6b3179f9c586a3a11a69c2a372738f8b1e0497e1d0",
       "scene_ids": [
         "FIELD-09-0"
       ],
@@ -4578,7 +4578,7 @@
     },
     {
       "id": "painted.battle-boss-10",
-      "reviewed_sha256": "f914b30a7009a19bdc9f2ea3939c41781e2e53e97cdfeb8f08e8da99b8489be3",
+      "reviewed_sha256": "75de9dbc57517d98ceee763cea7fb60d8af5b54fff6f0481011af1ccea3c2f71",
       "scene_ids": [
         "BATTLE-46"
       ],
@@ -4706,7 +4706,7 @@
     },
     {
       "id": "painted.battle-region.rootglass-crowned",
-      "reviewed_sha256": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c",
+      "reviewed_sha256": "07a98b4901d4a8adcec20656f15b54c428966f5960b32e7b9edd97a27e7d67fd",
       "scene_ids": [
         "BATTLE-07"
       ],
@@ -4866,7 +4866,7 @@
     },
     {
       "id": "painted.battle-region.bracken-overprint",
-      "reviewed_sha256": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb",
+      "reviewed_sha256": "c10a08ca52361cee786adbdffccf73617ddeee22e18096d876858d9663f7f933",
       "scene_ids": [
         "BATTLE-18"
       ],
@@ -4898,7 +4898,7 @@
     },
     {
       "id": "painted.battle-region.registry-crowned",
-      "reviewed_sha256": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9",
+      "reviewed_sha256": "889d2ddd897475f0cb23afc13edf3ca76a4804cd01f70f88d9390bd5d32cff5b",
       "scene_ids": [
         "BATTLE-20"
       ],
@@ -4994,7 +4994,7 @@
     },
     {
       "id": "painted.battle-region.blackwake-overprint",
-      "reviewed_sha256": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952",
+      "reviewed_sha256": "8a07edb752e137b902ecf5a07f7db4ebf560083b360ec9cef45d02f0022e2a1b",
       "scene_ids": [
         "BATTLE-24"
       ],
@@ -5090,7 +5090,7 @@
     },
     {
       "id": "painted.battle-boss-01",
-      "reviewed_sha256": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11",
+      "reviewed_sha256": "b14c5566ae6110e3fafbd8bc317afef615d98c987e3788dda910a2bf94ef71f3",
       "scene_ids": [
         "BATTLE-37"
       ],
@@ -5122,7 +5122,7 @@
     },
     {
       "id": "painted.battle-boss-04",
-      "reviewed_sha256": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b",
+      "reviewed_sha256": "4f8cc30cd305043b5d214d2b80b2402ff8b22accd0c8d28be6efafdf6cc636e8",
       "scene_ids": [
         "BATTLE-40"
       ],
@@ -5154,7 +5154,7 @@
     },
     {
       "id": "painted.battle-boss-05",
-      "reviewed_sha256": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664",
+      "reviewed_sha256": "9189bc041bff76b2ce33ffa43ad85538e68f627362b6f995f57e70a60ae0681e",
       "scene_ids": [
         "BATTLE-41"
       ],
@@ -5410,7 +5410,7 @@
     },
     {
       "id": "painted.battle-boss-23",
-      "reviewed_sha256": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7",
+      "reviewed_sha256": "4982ffe9e781174117e95e62dd911bcfd745d1fca0fd2741e187e1892a44b262",
       "scene_ids": [
         "BATTLE-59"
       ],
@@ -5442,7 +5442,7 @@
     },
     {
       "id": "painted.battle-region.registry-manyroad",
-      "reviewed_sha256": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb",
+      "reviewed_sha256": "36072dce68a802ff0ed08574544671575411e5683cf376e83ad2a724795629a8",
       "scene_ids": [
         "BATTLE-22"
       ],
@@ -5607,7 +5607,7 @@
     {
       "previous_approval": {
         "id": "painted.battle-region.rootglass-crowned",
-        "approved_sha256": "90e1f09972bdd685d2d4bed1f8c073dbefa234b31889c3cd15f07b181db1471c",
+        "approved_sha256": "07a98b4901d4a8adcec20656f15b54c428966f5960b32e7b9edd97a27e7d67fd",
         "scene_ids": [
           "BATTLE-07"
         ],
@@ -5803,7 +5803,7 @@
             "sha256": "9c94f4964daa1a2de5a54f79832321f46b14d6b5a55af0881a83cf2c3bb9304d"
           }
         ],
-        "approved_sha256": "d656856fcb81631d0b678e4e41a8aed155b571fc52e4e4acb2f4b7f8eec8cdfb"
+        "approved_sha256": "c10a08ca52361cee786adbdffccf73617ddeee22e18096d876858d9663f7f933"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The near-right party footprint leaves the narrow boardwalk and overlaps water and reeds."
     },
@@ -5837,7 +5837,7 @@
             "sha256": "0116f930f549757a1ebbe5f4e260242f0f248a90a0149b7541a339dc39ad5ecb"
           }
         ],
-        "approved_sha256": "562dd2c4af8c93de7927dcb3cdedeb188450680079236437d346686a4c26d2d9"
+        "approved_sha256": "889d2ddd897475f0cb23afc13edf3ca76a4804cd01f70f88d9390bd5d32cff5b"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The front party members overlap the forecourt edge and vertical retaining wall."
     },
@@ -5939,7 +5939,7 @@
             "sha256": "872d1a81099a26d67deefedf7207f2753ac0a4772dbdef4fdb4c9ca12b475535"
           }
         ],
-        "approved_sha256": "65fe5b86d2428b76fc364196f89f8bc51c985f1f97e44536c937fe96159fe952"
+        "approved_sha256": "8a07edb752e137b902ecf5a07f7db4ebf560083b360ec9cef45d02f0022e2a1b"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The near-right party footprint reaches the quay edge and its dark vertical face."
     },
@@ -6014,7 +6014,7 @@
     {
       "previous_approval": {
         "id": "painted.battle-boss-01",
-        "approved_sha256": "67b7e7c8c357b6671dde3b4610b9e02fb0859ecc821c9cb1c19d5e72c8ce9b11",
+        "approved_sha256": "b14c5566ae6110e3fafbd8bc317afef615d98c987e3788dda910a2bf94ef71f3",
         "scene_ids": [
           "BATTLE-37"
         ],
@@ -6074,7 +6074,7 @@
             "sha256": "9198d0a391bb6b5a51d378a9d7fa2aaaba905fd59b3f157f3668aa904f5d7a00"
           }
         ],
-        "approved_sha256": "7168bf7c79a989cdc06a0e6ec636d826678e67ca0c7bb6763148c0be542c570b"
+        "approved_sha256": "4f8cc30cd305043b5d214d2b80b2402ff8b22accd0c8d28be6efafdf6cc636e8"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The near-right party footprint extends beyond the circular stone landing into the surrounding water."
     },
@@ -6108,7 +6108,7 @@
             "sha256": "a6ac74dae26d15e8d2e0b45d55339ab16fb8c99171658deb78182522c68bc0fd"
           }
         ],
-        "approved_sha256": "d2f4e59b755600520f2ffc0211ae2bcce0fb357b68db499fba4bb5cc7e714664"
+        "approved_sha256": "9189bc041bff76b2ce33ffa43ad85538e68f627362b6f995f57e70a60ae0681e"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The front party members overlap the mechanical platform fascia and its arched openings."
     },
@@ -6380,7 +6380,7 @@
             "sha256": "2da1e363cff26a852af3d48137e79902bb1994ce1167359045651734419acf73"
           }
         ],
-        "approved_sha256": "4f34194895325a4dad9893a1178280bd7644bf1659c4c612802629985e9dbcb7"
+        "approved_sha256": "4982ffe9e781174117e95e62dd911bcfd745d1fca0fd2741e187e1892a44b262"
       },
       "reason": "The enlarged footing audit supersedes the initial full-scene decision. The near-right flank of the pincer formation crosses the circular deck edge and its curved rim."
     },
@@ -6414,7 +6414,7 @@
             "sha256": "cfaf06aa6ed4ad0bfe0821412d871be1792a415782aa1845a0c7b21924fbc832"
           }
         ],
-        "approved_sha256": "4ed10a3b0dea8ca5eb82df0ca5f86d097d7f3c4b71084560ef9f7eec7cbe68fb"
+        "approved_sha256": "36072dce68a802ff0ed08574544671575411e5683cf376e83ad2a724795629a8"
       },
       "reason": "The final enlarged footing review after party spacing changes supersedes the initial decision. The near-right party foot overlaps the base of the foreground planter."
     },
@@ -6654,7 +6654,7 @@
     },
     {
       "id": "painted.battle-region.rootglass-overprint",
-      "approved_sha256": "570340030898348fb394121d6c3a4070179d773e42b2fe741086fb1554ca1497",
+      "approved_sha256": "9440b581fb64ff0ee2a313619d091f5fec4273629e654a41adaee37746c5c6c1",
       "scene_ids": [
         "BATTLE-08"
       ],
@@ -6866,7 +6866,7 @@
           "sha256": "a464a1fc5d952619b22becbfc3da1777d188ebcbc668bdf9f37747df3d3a1f63"
         }
       ],
-      "approved_sha256": "f5fc00cbd1cfc44fd9840a72266dbcf18b9a9bba5e9370c53ccb14c908e59c09"
+      "approved_sha256": "fe62e162d64d8533fcf3848feda1450ead91de46711ef01fe068fcdaa483805f"
     },
     {
       "id": "painted.battle-region.parliament-root",
@@ -6990,7 +6990,7 @@
           "sha256": "3036d15cdea6a6dce6f2a5943cb1df4d0120f5396f1397c6c913c4c9f59f7c4a"
         }
       ],
-      "approved_sha256": "9562a4b78b55e96f38273e6b9b7202f7e6270573a73a9f2e6b20dceef1da48cc"
+      "approved_sha256": "0626c1c01b993d3136129f1934e32dc79f7d57b2a8833d61ef505d9ea87c78d8"
     },
     {
       "id": "painted.battle-region.bellweather-routes",
@@ -7021,7 +7021,7 @@
           "sha256": "f0ed7b763da02d748e8f9ebc496b7b9687c07fe4c89a9be1e618937e7d068a58"
         }
       ],
-      "approved_sha256": "aeb24624b55899aef993d0d1d52e0de1a8efa29fd32423efc861cdaa96054d45"
+      "approved_sha256": "360041d99ace8828e7dc01418d36a9ee1a93c7b5c0209b22d484c778deb7aa3a"
     },
     {
       "id": "painted.battle-boss-00",
@@ -7176,7 +7176,7 @@
           "sha256": "70a69e85087420927e6baf54c8072da1a88ad794ad7c36a1429b49fdabcc7ddc"
         }
       ],
-      "approved_sha256": "57d25c37fe94475c78f6f296cb030a258eb1a15a42e2985300d42ef0d1b73114"
+      "approved_sha256": "b194129585eb64870384af5b3bf9de4044ee520855ce02f1e8383e0b43ae2d47"
     },
     {
       "id": "painted.battle-boss-11",
@@ -7269,7 +7269,7 @@
           "sha256": "a7bb6d511d17afad07d7f096056c5ce2c76274e27da7b2fe4821890826eb0a5f"
         }
       ],
-      "approved_sha256": "a48476dfc9bd1a4e0e96482cbf54b885db964876a3a60b02bad8910995c96583"
+      "approved_sha256": "a3aa2cdbf20a04586b45d704f5ab0cc018fd60e08bc6184313e8db64e4492058"
     },
     {
       "id": "painted.battle-boss-17",
@@ -7300,7 +7300,7 @@
           "sha256": "3e14ab5acbfab72b7ad0f87033d789cc2da32271ab90235a9a8959106ed824be"
         }
       ],
-      "approved_sha256": "45aa5b9268198e214a667f2436fb53a7f742338fbb07066babb4700bf366f2c1"
+      "approved_sha256": "d21d85c09c8c65e76cdad1d0a0c27070ceb457b9625ad91c55b814b141cf61f8"
     },
     {
       "id": "painted.battle-boss-19",
@@ -7459,7 +7459,7 @@
     },
     {
       "id": "painted.battle-region.lantern-manyroad",
-      "approved_sha256": "f5537cf809189936e107ea822bca43a66489f7d4f8989d0f16f9bdfcdd6943a9",
+      "approved_sha256": "81fd187bdb3c2137c56a2ce741c944cb249efa1eed3f82ec5c90942c9f729abd",
       "scene_ids": [
         "BATTLE-16"
       ],
@@ -7490,7 +7490,7 @@
     },
     {
       "id": "painted.battle-region.meridian-overprint",
-      "approved_sha256": "2b2792bd9601bdfbdcdc898aa7111dc534e69993d4e385938a1c5b695bfc03aa",
+      "approved_sha256": "1f4b19e3bc269d1140cb23197c6abd47c5f03881c6052d1fad087214281cdc48",
       "scene_ids": [
         "BATTLE-27"
       ],
@@ -7552,7 +7552,7 @@
     },
     {
       "id": "painted.battle-boss-10",
-      "approved_sha256": "23de248a1838f4e33180c4998a64ec0d25f50dad5383ca1250c3f9de934afe28",
+      "approved_sha256": "996c5de80cf6f73123c03fe3d8376a20e086037d4648db7ad1175034925f289b",
       "scene_ids": [
         "BATTLE-46"
       ],
@@ -7803,7 +7803,7 @@
     },
     {
       "asset": "painted.field.z09.w0",
-      "approved_sha256": "06058d291247916ff68edd3d31ee244f1aa468ae6e8aceb0246a74940819978a",
+      "approved_sha256": "8fa2b175fac6eb0ec1853d6b3179f9c586a3a11a69c2a372738f8b1e0497e1d0",
       "overlay": {
         "file": "field-static-review/FIELD-09-0-contacts.png",
         "sha256": "25e71166492d311384d6f4131a4356dfa490cfe2ceba26ae25a09567f415fe9e"
