@@ -41,11 +41,11 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 	-fsanitize=address,undefined -fno-omit-frame-pointer
 
 BIN := kilix-fantasy
-RELEASE_VERSION := 0.8.0
+RELEASE_VERSION := 0.9.0
 SRC := src/main.c src/input.c src/game.c src/story_state.c src/field_guide.c \
 	src/save_system.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c src/telemetry.c src/localization.c \
-	src/performance.c src/production.c
+	src/performance.c src/production.c src/title.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 DEP := $(OBJ:.o=.d)
 CAMPAIGN_SOURCE := content/campaign.json
@@ -196,6 +196,10 @@ test-headless: $(BIN) build/render-layout-test | build
 	./$(BIN) --battle-speed-test
 	./$(BIN) --battle-settings-test
 	./$(BIN) --settings-test
+	./$(BIN) --difficulty-test
+	./$(BIN) --title-test
+	mkdir -p build/title
+	./$(BIN) --title-capture build/title
 	./$(BIN) --save-boundary-test
 	mkdir -p build/save-system-test
 	./$(BIN) --save-system-test \

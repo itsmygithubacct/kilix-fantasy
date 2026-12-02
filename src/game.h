@@ -16,12 +16,12 @@
 /*
  * Painted presentation canvas.
  *
- * The retired SNES parity contract fixed a 256x224 hardware canvas so the
+ * The retired 16-bit parity contract fixed a 256x224 hardware canvas so the
  * shipped art could be a 16-bit sprite reduction. The owner's painted target
  * replaces that premise: the art is high-resolution painted work, drawn at the
  * scale the sibling Kilix Land project already authored this cast for --
  * a 480x270 (16:9) logical canvas with 92x92 actors. Only the RESOLUTION
- * changes; the Final Fantasy grammar (side-view battle, compact blue windows,
+ * changes; the classic party-RPG grammar (side-view battle, compact blue windows,
  * ATB gauges, text-led dialogue, tile field maps) is unchanged.
  *
  * 480x270 is one sixteenth of 1920x1080, so every common display lands on an
@@ -86,7 +86,7 @@
 #define GAME_TELEMETRY_REPORT_CAPACITY 16384u
 #define GAME_SYSTEM_MENU_COUNT 9
 #define GAME_BATTLE_SETTING_COUNT 5
-#define GAME_SETTING_COUNT 10
+#define GAME_SETTING_COUNT 11
 #define GAME_MANUAL_SAVE_SLOT_COUNT 3
 #define GAME_SAVE_ENTRY_COUNT 5
 #define GAME_SAVE_PREVIEW_LOCATION_CAPACITY 40
@@ -254,24 +254,24 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0x78f57618)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x83c29da6)
-#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
-#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0xca1a5167)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x6d98c3d4)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x36ace271)
+#define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x617e331e)
+#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x1c984154)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x8f4ab3f6)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x515cb673)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x073714b4)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0xec347d6f)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
-#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
+#define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x432b9329)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x80a0543f)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
-#define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xad0eaf4e)
+#define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xcd9a2316)
 #define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
 /* 12 keyboard/controller scene pairs. Re-pinned when the spec 15.4 confirm
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xf3126975)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x01885ec3)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -281,7 +281,7 @@
 #define GAME_EXPECTED_CADENCE_CRC UINT32_C(0x41376810)
 #define GAME_EXPECTED_BATTLE_SPEED_CRC UINT32_C(0xd0c86d0d)
 #define GAME_EXPECTED_BATTLE_SETTINGS_CRC UINT32_C(0x8d210e7c)
-#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xeb28ed95)
+#define GAME_EXPECTED_SETTINGS_CRC UINT32_C(0xc227e932)
 #define GAME_EXPECTED_SAVE_BOUNDARY_CRC UINT32_C(0xdf7e689a)
 #define GAME_EXPECTED_EVENT_BOUNDARY_CRC UINT32_C(0x038159f8)
 #define GAME_EXPECTED_SAVE_SYSTEM_CRC UINT32_C(0x3eeace86)
@@ -291,7 +291,7 @@
 #define GAME_EXPECTED_WORLD_TRANSFORM_CRC UINT32_C(0x35696beb)
 #define GAME_EXPECTED_INTERIOR_CRC UINT32_C(0x74d6176b)
 #define GAME_EXPECTED_DUNGEON_KIT_CRC UINT32_C(0x80af7015)
-#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xef67b625)
+#define GAME_EXPECTED_TOWN_SERVICE_CRC UINT32_C(0xf4c88772)
 /*
  * Re-derived when the enemy atlas moved from nine shared sprite rows to one
  * native row per catalog record (FANTASY_ENEMY_SPRITE_ROW_COUNT 9 -> 100).
@@ -305,7 +305,7 @@
 /* Folds GAME_EXPECTED_ENCOUNTER_KIT_CRC; re-derived alongside it. */
 #define GAME_EXPECTED_OPTIONAL_WORLD_CRC UINT32_C(0x83d39c5e)
 #define GAME_EXPECTED_AIR_TRAVEL_CRC UINT32_C(0xc4ea9074)
-#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x2e5595fb)
+#define GAME_EXPECTED_PARTY_INFORMATION_CRC UINT32_C(0x8acb25ed)
 #define GAME_EXPECTED_LOADOUT_SAFETY_CRC UINT32_C(0x2ed167bd)
 #define GAME_EXPECTED_AUDIO_STATE_CRC UINT32_C(0x4df74201)
 #define GAME_EXPECTED_CAMPAIGN_ROUTE_CRC UINT32_C(0x835da8b9)
@@ -316,7 +316,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0xe60f51af)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x300454d5)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -406,7 +406,8 @@ typedef enum game_setting {
     GAME_SETTING_MESSAGE_SPEED = 6,
     GAME_SETTING_MUSIC_VOLUME = 7,
     GAME_SETTING_EFFECTS_VOLUME = 8,
-    GAME_SETTING_AMBIENCE_VOLUME = 9
+    GAME_SETTING_AMBIENCE_VOLUME = 9,
+    GAME_SETTING_DIFFICULTY = 10
 } game_setting;
 
 typedef enum game_flash_mode {
@@ -449,6 +450,15 @@ typedef enum game_accessibility_mode {
 #define GAME_SETTING_EFFECTS_VOLUME_SHIFT 10u
 #define GAME_SETTING_AMBIENCE_VOLUME_SHIFT 13u
 #define GAME_SETTING_AUDIO_LEVEL_MAX 4
+
+#define GAME_VERSION_STRING "0.9.0"
+
+typedef enum game_difficulty {
+    GAME_DIFFICULTY_STANDARD = 0,
+    GAME_DIFFICULTY_STORY = 1,
+    GAME_DIFFICULTY_VETERAN = 2,
+    GAME_DIFFICULTY_COUNT = 3
+} game_difficulty;
 
 typedef enum game_player_facing {
     GAME_PLAYER_DOWN = 0,
@@ -540,9 +550,9 @@ typedef enum game_graphics_atlas {
 } game_graphics_atlas;
 
 typedef enum fantasy_job {
-    FANTASY_JOB_KNIGHT = 0,
-    FANTASY_JOB_BLACK_MAGE = 1,
-    FANTASY_JOB_WHITE_MAGE = 2,
+    FANTASY_JOB_ROAD_WARDEN = 0,
+    FANTASY_JOB_STORM_READER = 1,
+    FANTASY_JOB_NAMEKEEPER = 2,
     FANTASY_JOB_RIGGER = 3
 } fantasy_job;
 
@@ -944,9 +954,9 @@ typedef enum fantasy_battle_log_kind {
 typedef enum fantasy_spell {
     FANTASY_SPELL_CRESCENT = 0,
     FANTASY_SPELL_FIRE = 1,
-    FANTASY_SPELL_BLIZZARD = 2,
+    FANTASY_SPELL_FROST = 2,
     FANTASY_SPELL_CURE = 3,
-    FANTASY_SPELL_ESUNA = 4,
+    FANTASY_SPELL_PURIFY = 4,
     FANTASY_SPELL_THUNDER = 5,
     FANTASY_SPELL_TIDE = 6,
     FANTASY_SPELL_STONEWAKE = 7,
@@ -1109,7 +1119,7 @@ typedef enum fantasy_ability_filter {
 
 typedef enum fantasy_inventory_item {
     FANTASY_ITEM_POTION = 0,
-    FANTASY_ITEM_ETHER = 1,
+    FANTASY_ITEM_MANA_DRAUGHT = 1,
     FANTASY_ITEM_ANTIDOTE = 2,
     FANTASY_ITEM_PHOENIX = 3
 } fantasy_inventory_item;
@@ -1576,7 +1586,7 @@ typedef struct fantasy_enemy_data {
     uint32_t traits;
     int ai_pattern;
     int xp;
-    int gil;
+    int marks;
     int magic_points;
 } fantasy_enemy_data;
 
@@ -1946,9 +1956,9 @@ typedef struct fantasy_telemetry {
     uint64_t xp_awarded;
     uint64_t learning_points_awarded;
     uint64_t spell_progress_gained;
-    uint64_t gil_earned;
-    uint64_t gil_spent;
-    uint64_t defeat_gil_lost;
+    uint64_t marks_earned;
+    uint64_t marks_spent;
+    uint64_t defeat_marks_lost;
     uint32_t encounters_started;
     uint32_t party_commands[FANTASY_COMMAND_COUNT];
     uint32_t enemy_actions;
@@ -1996,7 +2006,7 @@ typedef struct game_state {
     int checkpoint_y;
     int checkpoint_zone;
     fantasy_world_state checkpoint_world;
-    int gil;
+    int marks;
     int quest_stage;
     uint32_t world_flags;
     uint32_t event_flags;
@@ -2094,6 +2104,9 @@ typedef struct game_state {
     int accessibility_page;
     uint32_t battle_settings;
     uint16_t presentation_settings;
+    /* game_difficulty; stored in bits 4-5 of the version-12 settings word,
+     * whose accessibility byte only ever used its low two bits. */
+    int difficulty;
     int flash_ticks;
     uint32_t cinematic_seen;
     int cinematic_id;
@@ -2643,8 +2656,14 @@ bool game_graphics_painted_cinematic(const game_graphics *graphics, int index,
                                      int default_backdrop, ki_td_rgba8 *image);
 bool game_graphics_painted_field(const game_graphics *graphics, int zone,
                                  int world, ki_td_rgba8 *image);
-bool game_graphics_backdrop(const game_graphics *graphics, int index,
-                            ki_td_rgba8 *image);
+/* Title key art (streamed through the field slot) and its emblem. */
+int game_get_difficulty(const game_state *game);
+void game_set_difficulty(game_state *game, int difficulty);
+bool game_difficulty_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_graphics_title_plate(const game_graphics *graphics,
+                               ki_td_rgba8 *image);
+bool game_graphics_title_crest(const game_graphics *graphics,
+                               ki_td_rgba8 *image);
 bool game_graphics_selftest(size_t *loaded_resources);
 size_t game_graphics_runtime_bytes(const game_graphics *graphics);
 size_t game_graphics_peak_bytes(const game_graphics *graphics);

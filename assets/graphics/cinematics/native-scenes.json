@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "profile": "snes-native",
+  "profile": "classic-native",
   "canvas": {
     "width": 256,
     "height": 224,

@@ -24,14 +24,14 @@ REQUIREMENT_GROUPS = (
     ("KF-CAMP", 9),
     ("KF-PROD", 13),
     ("KF1", 12),
-    ("KF-SNES-FRAME", 8),
-    ("KF-SNES-FIELD", 10),
-    ("KF-SNES-BATTLE", 12),
-    ("KF-SNES-UI", 10),
-    ("KF-SNES-CIN", 6),
-    ("KF-SNES-AUDIO", 4),
-    ("KF-SNES-FEEL", 3),
-    ("KF-SNES-PROD", 10),
+    ("KF-CLASSIC-FRAME", 8),
+    ("KF-CLASSIC-FIELD", 10),
+    ("KF-CLASSIC-BATTLE", 12),
+    ("KF-CLASSIC-UI", 10),
+    ("KF-CLASSIC-CIN", 6),
+    ("KF-CLASSIC-AUDIO", 4),
+    ("KF-CLASSIC-FEEL", 3),
+    ("KF-CLASSIC-PROD", 10),
 )
 SUITES = {
     "atb-clock",
@@ -130,7 +130,7 @@ BATTLE_SETTING_CONTROLLER_NAVIGATION = [
 SETTING_MENU_ORDER = [
     "presentation", "flash", "encounters", "display-scale", "color-cues",
     "battle-speed", "message-speed", "music-volume", "effects-volume",
-    "ambience-volume",
+    "ambience-volume", "difficulty",
 ]
 SETTING_PRESENTATION_MODES = [
     "standard", "high-contrast", "reduced-motion", "large-text",
@@ -187,7 +187,7 @@ SPECIAL_SEQUENCE_KINDS = [
     "multi-party-switch", "scripted-outcome",
 ]
 BATTLE_REWARD_DOMAINS = [
-    "xp", "gil", "item", "magic-points", "event-result",
+    "xp", "marks", "item", "magic-points", "event-result",
 ]
 BATTLE_EXPLANATION_CATEGORIES = [
     "invalid-target", "row", "element", "absorb", "reflect", "condition",
@@ -715,7 +715,7 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
         identifier = entry["id"]
         require(isinstance(identifier, str), "requirement id must be a string")
         actual_ids.append(identifier)
-        if identifier.startswith("KF-SNES-"):
+        if identifier.startswith("KF-CLASSIC-"):
             expected_profile = "presentation"
         elif identifier.startswith("KF1-"):
             expected_profile = "secondary"
@@ -1993,7 +1993,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(
         battle_rewards["defeat_policy"] ==
-        "checkpoint-recall-minus-12-gil",
+        "checkpoint-recall-minus-12-marks",
         "battle defeat policy differs",
     )
 

@@ -709,7 +709,7 @@
         }
       ],
     "enemy_families": [
-      {"id": "family.slime-knight", "members": ["Slime Knight"], "role": "durable opening physical"},
+      {"id": "family.bogjelly-knight", "members": ["Bogjelly Knight"], "role": "durable opening physical"},
       {"id": "family.cave-moth", "members": ["Cave Moth"], "role": "aerial elemental caster"},
       {"id": "family.march-wolf", "members": ["March Wolf"], "role": "countering pursuit predator"},
       {"id": "family.archive-wisp", "members": ["Archive Wisp"], "role": "absorbing archive caster"},

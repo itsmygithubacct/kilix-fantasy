@@ -218,17 +218,17 @@ static void telemetry_reset(game_state *game)
             game->extended_flags[index - 1];
 }
 
-static void telemetry_record_gil_change(game_state *game, int before)
+static void telemetry_record_marks_change(game_state *game, int before)
 {
     if (!game) return;
-    if (game->gil > before)
+    if (game->marks > before)
         telemetry_add_u64(
-            &game->telemetry.gil_earned,
-            (uint64_t)(game->gil - before));
-    else if (game->gil < before)
+            &game->telemetry.marks_earned,
+            (uint64_t)(game->marks - before));
+    else if (game->marks < before)
         telemetry_add_u64(
-            &game->telemetry.gil_spent,
-            (uint64_t)(before - game->gil));
+            &game->telemetry.marks_spent,
+            (uint64_t)(before - game->marks));
 }
 
 static void telemetry_capture_knockouts(game_state *game)
@@ -456,6 +456,10 @@ int game_setting_value(const game_state *game, game_setting setting)
     case GAME_SETTING_AMBIENCE_VOLUME:
         return packed_presentation_value(
             game, GAME_SETTING_AMBIENCE_VOLUME_SHIFT, UINT32_C(7));
+    case GAME_SETTING_DIFFICULTY:
+        return game->difficulty > 0 &&
+               game->difficulty < GAME_DIFFICULTY_COUNT ?
+               game->difficulty : GAME_DIFFICULTY_STANDARD;
     default:
         return 0;
     }
@@ -773,6 +777,42 @@ static int scale_clamped_int(int value, int numerator, int denominator)
 {
     if (denominator == 0) return 0;
     return clamp_int64((int64_t)value * numerator / denominator);
+}
+
+/* Difficulty is the identity at Standard, so every frozen audit that runs
+ * on a default state is unchanged. Story softens and Veteran sharpens both
+ * enemy endurance and enemy damage; rewards and party growth never change. */
+static int difficulty_enemy_hp(const game_state *game, int hp)
+{
+    if (!game) return hp;
+    if (game->difficulty == GAME_DIFFICULTY_STORY)
+        return maximum_int(1, scale_clamped_int(hp, 3, 4));
+    if (game->difficulty == GAME_DIFFICULTY_VETERAN)
+        return scale_clamped_int(hp, 4, 3);
+    return hp;
+}
+
+static int difficulty_enemy_damage(const game_state *game, int damage)
+{
+    if (!game || damage <= 0) return damage;
+    if (game->difficulty == GAME_DIFFICULTY_STORY)
+        return maximum_int(1, scale_clamped_int(damage, 3, 5));
+    if (game->difficulty == GAME_DIFFICULTY_VETERAN)
+        return scale_clamped_int(damage, 5, 4);
+    return damage;
+}
+
+int game_get_difficulty(const game_state *game)
+{
+    return game && game->difficulty > 0 &&
+           game->difficulty < GAME_DIFFICULTY_COUNT ?
+           game->difficulty : GAME_DIFFICULTY_STANDARD;
+}
+
+void game_set_difficulty(game_state *game, int difficulty)
+{
+    if (game && difficulty >= 0 && difficulty < GAME_DIFFICULTY_COUNT)
+        game->difficulty = difficulty;
 }
 
 static uint32_t next_random(game_state *game)
@@ -3652,7 +3692,7 @@ bool game_shop_listing_available(const game_state *game, int slot)
     item = game_shop_listing_item(game, slot);
     gear = game_shop_listing_gear(game, slot);
     price = game_shop_listing_price(game, slot);
-    return game->gil >= price &&
+    return game->marks >= price &&
            (item < 0 || game->inventory[item] < 99) &&
            (gear < 0 || game->gear_inventory[gear] < 99u);
 }
@@ -4720,9 +4760,9 @@ static void select_default_item(game_state *game)
 
 static void recover_party(game_state *game)
 {
-    int gil_before;
+    int marks_before;
     if (!game) return;
-    gil_before = game->gil;
+    marks_before = game->marks;
     telemetry_capture_knockouts(game);
     restore_party(game, false);
     game->world_state = game->checkpoint_world;
@@ -4745,11 +4785,11 @@ static void recover_party(game_state *game)
     clear_battle_runtime(game);
     clear_standard_attack(game);
     clear_event_runtime(game);
-    game->gil = game->gil > 12 ? game->gil - 12 : 0;
-    telemetry_record_gil_change(game, gil_before);
+    game->marks = game->marks > 12 ? game->marks - 12 : 0;
+    telemetry_record_marks_change(game, marks_before);
     telemetry_add_u64(
-        &game->telemetry.defeat_gil_lost,
-        (uint64_t)(gil_before - game->gil));
+        &game->telemetry.defeat_marks_lost,
+        (uint64_t)(marks_before - game->marks));
     telemetry_increment(&game->telemetry.defeats);
     game->pending_event = GAME_EVENT_DEFEAT;
     game_set_message(game, "The checkpoint crystal recalls the defeated party.");
@@ -4771,7 +4811,7 @@ static void complete_battle(game_state *game)
     int first_learned_roster = -1;
     int first_learned_spell = -1;
     int index;
-    int gil_before;
+    int marks_before;
     if (!game) return;
     encounter =
         game->encounter_id >= 0 &&
@@ -4780,7 +4820,7 @@ static void complete_battle(game_state *game)
     on_complete_cinematic =
         encounter ? encounter->on_complete_cinematic : NULL;
     rewards_allowed = !encounter || encounter->rewards_allowed != 0;
-    gil_before = game->gil;
+    marks_before = game->marks;
     telemetry_capture_knockouts(game);
     if (rewards_allowed) {
         for (index = 0; index < game->enemy_count; ++index) {
@@ -4788,7 +4828,7 @@ static void complete_battle(game_state *game)
             if (game->enemies[index].hp <= 0 &&
                 kind >= 0 && kind < FANTASY_ENEMY_CATALOG_COUNT) {
                 xp += FANTASY_ENEMY_CATALOG[kind].xp;
-                reward += FANTASY_ENEMY_CATALOG[kind].gil;
+                reward += FANTASY_ENEMY_CATALOG[kind].marks;
                 magic_points +=
                     FANTASY_ENEMY_CATALOG[kind].magic_points;
             }
@@ -4885,8 +4925,8 @@ static void complete_battle(game_state *game)
                 &game->telemetry.spell_progress_gained,
                 (uint64_t)(new_progress - old_progress));
     }
-    game->gil = saturating_add_int(game->gil, reward);
-    telemetry_record_gil_change(game, gil_before);
+    game->marks = saturating_add_int(game->marks, reward);
+    telemetry_record_marks_change(game, marks_before);
     if (item_reward >= 0 &&
         item_reward < FANTASY_INVENTORY_COUNT &&
         item_reward_quantity > 0) {
@@ -4925,7 +4965,7 @@ static void complete_battle(game_state *game)
     if (!rewards_allowed)
         game_set_message(
             game,
-            "Victory: encounter policy suppresses XP, gil, items, and learning.");
+            "Victory: encounter policy suppresses XP, marks, items, and learning.");
     else {
         char item_text[36] = "";
         char learning_text[64] = "";
@@ -4955,7 +4995,7 @@ static void complete_battle(game_state *game)
                 "; learning +%d LP", magic_points);
         (void)snprintf(
             game->message, sizeof game->message,
-            "Victory: defeated foes -> %d XP, %d gil%s; "
+            "Victory: defeated foes -> %d XP, %d marks%s; "
             "active/reserve/KO-guest 100/50/0%%%s.",
             xp, reward, item_text, learning_text);
     }
@@ -5695,6 +5735,9 @@ static int calculate_damage(game_state *game, fantasy_actor_ref source,
         if ((roll & UINT32_C(15)) == 0u)
             damage = scale_clamped_int(damage, 3, 2);
     }
+    if (!percentage && source.side == FANTASY_ACTOR_ENEMY &&
+        target.side == FANTASY_ACTOR_PARTY)
+        damage = difficulty_enemy_damage(game, damage);
     if (damage == 0 &&
         (!outcome ||
          (*outcome != FANTASY_ELEMENT_IMMUNE &&
@@ -6909,9 +6952,9 @@ void game_init(game_state *game)
     game->checkpoint_y = game->player_y;
     game->checkpoint_zone = game->zone;
     game->checkpoint_world = game->world_state;
-    game->gil = 80;
+    game->marks = 80;
     game->inventory[FANTASY_ITEM_POTION] = 3;
-    game->inventory[FANTASY_ITEM_ETHER] = 1;
+    game->inventory[FANTASY_ITEM_MANA_DRAUGHT] = 1;
     game->inventory[FANTASY_ITEM_ANTIDOTE] = 1;
     game->rng = UINT32_C(0x0fa17a5e);
     game->mode = GAME_MODE_WORLD;
@@ -7204,7 +7247,8 @@ game_event game_begin_encounter_id(game_state *game, int encounter_id)
                 return GAME_EVENT_ERROR;
             }
             enemy->kind = kind;
-            enemy->max_hp = FANTASY_ENEMY_CATALOG[kind].hp + rank_bonus;
+            enemy->max_hp = difficulty_enemy_hp(
+                game, FANTASY_ENEMY_CATALOG[kind].hp + rank_bonus);
             enemy->hp = enemy->max_hp;
             enemy->phase = 0;
             clear_statuses(&enemy->statuses, enemy->status_ticks);
@@ -8516,6 +8560,12 @@ void game_setting_label(
             text, text_size, "AMBIENCE: %d%%",
             (GAME_SETTING_AUDIO_LEVEL_MAX - value) * 25);
         break;
+    case GAME_SETTING_DIFFICULTY:
+        (void)snprintf(
+            text, text_size, "DIFFICULTY: %s",
+            value == GAME_DIFFICULTY_STORY ? "STORY" :
+            value == GAME_DIFFICULTY_VETERAN ? "VETERAN" : "STANDARD");
+        break;
     default:
         (void)snprintf(text, text_size, "GAME SETTING");
         break;
@@ -8668,6 +8718,19 @@ game_event game_adjust_setting(game_state *game, int direction)
         set_packed_presentation_value(
             game, shift, mask, value);
         break;
+    case GAME_SETTING_DIFFICULTY: {
+        /* Cycle in the order the player reads it: Story, Standard, Veteran. */
+        static const int order[GAME_DIFFICULTY_COUNT] = {
+            GAME_DIFFICULTY_STORY, GAME_DIFFICULTY_STANDARD,
+            GAME_DIFFICULTY_VETERAN
+        };
+        int position = value == GAME_DIFFICULTY_STORY ? 0 :
+                       value == GAME_DIFFICULTY_VETERAN ? 2 : 1;
+        position = (position + (direction < 0 ? 2 : 1)) %
+                   GAME_DIFFICULTY_COUNT;
+        game_set_difficulty(game, order[position]);
+        break;
+    }
     default:
         return GAME_EVENT_ERROR;
     }
@@ -10874,13 +10937,13 @@ static void grant_gear(game_state *game, int gear)
 
 static void apply_event_reward(game_state *game, const fantasy_event_data *event)
 {
-    int gil_before;
+    int marks_before;
     if (!game || !event || event->flag < 0 ||
         game_story_flag_index_is_set(game, event->flag) ||
         !game_story_flag_assign(game, event->flag, true))
         return;
     telemetry_increment(&game->telemetry.events_completed);
-    gil_before = game->gil;
+    marks_before = game->marks;
     if (event->flag == 0)
         game->quest_stage = maximum_int(game->quest_stage, 1);
     if (event->flag == 2) {
@@ -10890,10 +10953,10 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
             game_roster_member_mut(game, FANTASY_ROSTER_SOL);
         if (mira)
             mira->learned_spells |=
-                UINT32_C(1) << FANTASY_SPELL_BLIZZARD;
+                UINT32_C(1) << FANTASY_SPELL_FROST;
         if (sol)
             sol->learned_spells |=
-                UINT32_C(1) << FANTASY_SPELL_ESUNA;
+                UINT32_C(1) << FANTASY_SPELL_PURIFY;
         game->quest_stage = maximum_int(game->quest_stage, 3);
     }
     if (event->flag == 3) grant_gear(game, 3);
@@ -10914,8 +10977,8 @@ static void apply_event_reward(game_state *game, const fantasy_event_data *event
         game->quest_stage = maximum_int(game->quest_stage, 7);
     if (event->kind == FANTASY_EVENT_DIALOGUE ||
         event->kind == FANTASY_EVENT_CUTSCENE)
-        game->gil = saturating_add_int(game->gil, 12);
-    telemetry_record_gil_change(game, gil_before);
+        game->marks = saturating_add_int(game->marks, 12);
+    telemetry_record_marks_change(game, marks_before);
 }
 
 static game_event finish_dialogue(game_state *game)
@@ -10979,13 +11042,13 @@ static game_event use_service(game_state *game, int service_index)
         return GAME_EVENT_CONFIRM;
     }
     if (service->kind == FANTASY_SERVICE_INN) {
-        int gil_before = game->gil;
-        if (game->gil < service->cost) {
+        int marks_before = game->marks;
+        if (game->marks < service->cost) {
             game_set_message(game, "The party cannot afford this inn.");
             return GAME_EVENT_ERROR;
         }
-        game->gil -= service->cost;
-        telemetry_record_gil_change(game, gil_before);
+        game->marks -= service->cost;
+        telemetry_record_marks_change(game, marks_before);
         telemetry_increment(&game->telemetry.inn_visits);
         restore_party(game, true);
         game->checkpoint_world = game->world_state;
@@ -11298,21 +11361,21 @@ static bool apply_event_operation(
         }
         return true;
     case FANTASY_EVENT_OP_MONEY:
-        index = game->gil;
-        game->gil = saturating_add_int(game->gil, instruction->a);
-        if (game->gil < 0) game->gil = 0;
-        telemetry_record_gil_change(game, index);
+        index = game->marks;
+        game->marks = saturating_add_int(game->marks, instruction->a);
+        if (game->marks < 0) game->marks = 0;
+        telemetry_record_marks_change(game, index);
         return true;
     case FANTASY_EVENT_OP_WAGER:
-        if (game->gil < instruction->b) {
+        if (game->marks < instruction->b) {
             game->event_variables[instruction->a] = 0;
             game_set_message(game, "The party cannot cover the posted stake.");
             return true;
         }
-        index = game->gil;
-        game->gil -= instruction->b;
+        index = game->marks;
+        game->marks -= instruction->b;
         game->event_variables[instruction->a] = 1;
-        telemetry_record_gil_change(game, index);
+        telemetry_record_marks_change(game, index);
         game_set_message(game, "The witness ledger holds the posted stake.");
         return true;
     case FANTASY_EVENT_OP_TRANSITION:
@@ -11836,7 +11899,7 @@ game_event game_shop_buy(game_state *game, int slot)
 {
     const fantasy_shop_data *entry;
     int entry_index;
-    int gil_before;
+    int marks_before;
     int price;
     if (!game || game->mode != GAME_MODE_SHOP)
         return GAME_EVENT_NONE;
@@ -11849,8 +11912,8 @@ game_event game_shop_buy(game_state *game, int slot)
         return GAME_EVENT_NONE;
     entry = &FANTASY_SHOP[entry_index];
     price = game_service_shop_price(game, slot);
-    if (game->gil < price) {
-        game_set_message(game, "The party does not have enough gil.");
+    if (game->marks < price) {
+        game_set_message(game, "The party does not have enough marks.");
         return GAME_EVENT_ERROR;
     }
     if (entry->item >= 0 && game->inventory[entry->item] >= 99) {
@@ -11862,9 +11925,9 @@ game_event game_shop_buy(game_state *game, int slot)
         game_set_message(game, "That equipment stack is full.");
         return GAME_EVENT_ERROR;
     }
-    gil_before = game->gil;
-    game->gil -= price;
-    telemetry_record_gil_change(game, gil_before);
+    marks_before = game->marks;
+    game->marks -= price;
+    telemetry_record_marks_change(game, marks_before);
     telemetry_increment(&game->telemetry.purchases);
     if (entry->item >= 0) {
         game->inventory[entry->item]++;
@@ -11876,7 +11939,7 @@ game_event game_shop_buy(game_state *game, int slot)
         telemetry_increment(&game->telemetry.gear_acquired);
     }
     (void)snprintf(game->message, sizeof game->message,
-                   "Purchased %s for %d gil.", entry->name, price);
+                   "Purchased %s for %d marks.", entry->name, price);
     return GAME_EVENT_PURCHASE;
 }
 
@@ -11884,7 +11947,7 @@ game_event game_shop_sell(game_state *game, int slot)
 {
     game_shop_listing_data listing;
     int price;
-    int gil_before;
+    int marks_before;
     int count;
     if (!game || game->mode != GAME_MODE_SHOP)
         return GAME_EVENT_NONE;
@@ -11895,8 +11958,8 @@ game_event game_shop_sell(game_state *game, int slot)
     if (!shop_sell_listing(game, slot, &listing))
         return GAME_EVENT_NONE;
     price = game_shop_listing_price(game, slot);
-    if (price < 1 || game->gil > INT_MAX - price) {
-        game_set_message(game, "The party cannot carry any more gil.");
+    if (price < 1 || game->marks > INT_MAX - price) {
+        game_set_message(game, "The party cannot carry any more marks.");
         return GAME_EVENT_ERROR;
     }
     if (listing.item >= 0) {
@@ -11911,9 +11974,9 @@ game_event game_shop_sell(game_state *game, int slot)
     } else {
         return GAME_EVENT_ERROR;
     }
-    gil_before = game->gil;
-    game->gil += price;
-    telemetry_record_gil_change(game, gil_before);
+    marks_before = game->marks;
+    game->marks += price;
+    telemetry_record_marks_change(game, marks_before);
     if (listing.item >= 0) {
         game->inventory[listing.item]--;
     } else {
@@ -11926,7 +11989,7 @@ game_event game_shop_sell(game_state *game, int slot)
         game->menu_index = maximum_int(0, count - 1);
     (void)snprintf(
         game->message, sizeof game->message,
-        "Sold %s for %d gil.", listing.name, price);
+        "Sold %s for %d marks.", listing.name, price);
     return GAME_EVENT_PURCHASE;
 }
 
@@ -11975,7 +12038,7 @@ game_event game_shop_move(game_state *game, int direction)
     game->menu_index %= count;
     (void)snprintf(
         game->message, sizeof game->message,
-        "%s focus: %s for %d gil.",
+        "%s focus: %s for %d marks.",
         game_shop_is_selling(game) ? "Sell" : "Buy",
         game_shop_listing_name(game, game->menu_index),
         game_shop_listing_price(game, game->menu_index));
@@ -14585,7 +14648,7 @@ game_event game_back(game_state *game)
     }
     if (game->mode == GAME_MODE_ENCOUNTER) {
         int required_attempts = required_escape_attempts(game);
-        int gil_before;
+        int marks_before;
         game->input_turn_armed = 0;
         if (game->escape_allowed == 0) {
             game_set_message(game, "This encounter's objective locks the escape route.");
@@ -14620,12 +14683,12 @@ game_event game_back(game_state *game)
         game->boss_phase = 0;
         clear_battle_runtime(game);
         clear_standard_attack(game);
-        gil_before = game->gil;
-        game->gil = game->gil > 8 ? game->gil - 8 : 0;
-        telemetry_record_gil_change(game, gil_before);
+        marks_before = game->marks;
+        game->marks = game->marks > 8 ? game->marks - 8 : 0;
+        telemetry_record_marks_change(game, marks_before);
         telemetry_increment(&game->telemetry.escapes);
         game->steps += 3u;
-        game_set_message(game, "The party escapes, losing gil and route time.");
+        game_set_message(game, "The party escapes, losing marks and route time.");
         return GAME_EVENT_CONFIRM;
     }
     if (game->mode != GAME_MODE_WORLD) {
@@ -14955,7 +15018,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
             game->encounter_target > (uint16_t)region->step_max)
             message = "encounter cadence is invalid";
     }
-    if (!message && (game->gil < 0 || game->quest_stage < 0 ||
+    if (!message && (game->marks < 0 || game->quest_stage < 0 ||
                      game->quest_stage > 99))
         message = "campaign counters are invalid";
     for (index =
@@ -15118,7 +15181,7 @@ bool game_validate(const game_state *game, char *error, size_t error_size)
           (game->standard_attack_actor < 0 ||
            game->standard_attack_actor >= FANTASY_PARTY_COUNT ||
            !((game->mode == GAME_MODE_WORLD &&
-              game->standard_attack_actor == FANTASY_JOB_KNIGHT &&
+              game->standard_attack_actor == FANTASY_JOB_ROAD_WARDEN &&
               game->standard_attack_target == -1) ||
              (game->mode == GAME_MODE_ENCOUNTER &&
               game->standard_attack_target >= 0 &&
@@ -16204,7 +16267,7 @@ static size_t encode_save_version(
     write_field(payload, &offset, (uint32_t)game->checkpoint_x);
     write_field(payload, &offset, (uint32_t)game->checkpoint_y);
     write_field(payload, &offset, (uint32_t)game->checkpoint_zone);
-    write_field(payload, &offset, (uint32_t)game->gil);
+    write_field(payload, &offset, (uint32_t)game->marks);
     write_field(payload, &offset, (uint32_t)game->quest_stage);
     write_field(payload, &offset, game->world_flags);
     write_field(payload, &offset, game->event_flags);
@@ -16352,6 +16415,9 @@ static size_t encode_save_version(
     write_field(
         payload, &offset,
         (uint32_t)game->accessibility_mode |
+        (version >= UINT32_C(12) &&
+         game->difficulty > 0 && game->difficulty < GAME_DIFFICULTY_COUNT ?
+         (uint32_t)game->difficulty << 4u : 0u) |
         (version >= UINT32_C(11) ?
          game->battle_settings << 8u |
          (uint32_t)game->input_turn_armed << 12u |
@@ -16598,7 +16664,7 @@ static bool decode_v1(game_state *game, const uint8_t *payload, size_t size)
     mp = (int)get_u32(payload + 20u);
     restored.party[0].hp = minimum_int(hp, restored.party[0].max_hp);
     restored.party[0].mp = minimum_int(mp, restored.party[0].max_mp);
-    restored.gil = (int)get_u32(payload + 24u);
+    restored.marks = (int)get_u32(payload + 24u);
     restored.quest_stage = (int)get_u32(payload + 28u);
     restored.steps = get_u32(payload + 32u);
     restored.rng = get_u32(payload + 36u);
@@ -16678,7 +16744,7 @@ static bool decode_v2(game_state *game, const uint8_t *payload, size_t size)
     game_init(&restored);
     if (!read_int_field(payload, &offset, &restored.player_x) ||
         !read_int_field(payload, &offset, &restored.player_y) ||
-        !read_int_field(payload, &offset, &restored.gil) ||
+        !read_int_field(payload, &offset, &restored.marks) ||
         !read_int_field(payload, &offset, &restored.quest_stage))
         return false;
     restored.event_flags = get_u32(payload + offset); offset += 4u;
@@ -16768,7 +16834,7 @@ static bool decode_v3_to_v5(game_state *game, const uint8_t *payload,
         !read_int_field(payload, &offset, &restored.checkpoint_x) ||
         !read_int_field(payload, &offset, &restored.checkpoint_y) ||
         !read_int_field(payload, &offset, &restored.checkpoint_zone) ||
-        !read_int_field(payload, &offset, &restored.gil) ||
+        !read_int_field(payload, &offset, &restored.marks) ||
         !read_int_field(payload, &offset, &restored.quest_stage))
         return false;
     restored.world_flags = get_u32(payload + offset); offset += 4u;
@@ -16899,8 +16965,8 @@ static void upgrade_legacy_item_action(game_state *game)
                  game->inventory[FANTASY_ITEM_POTION] > 0)
             game->selected_item = FANTASY_ITEM_POTION;
         else if (member->mp < member->max_mp &&
-                 game->inventory[FANTASY_ITEM_ETHER] > 0)
-            game->selected_item = FANTASY_ITEM_ETHER;
+                 game->inventory[FANTASY_ITEM_MANA_DRAUGHT] > 0)
+            game->selected_item = FANTASY_ITEM_MANA_DRAUGHT;
         else if (member->statuses != 0u &&
                  game->inventory[FANTASY_ITEM_ANTIDOTE] > 0)
             game->selected_item = FANTASY_ITEM_ANTIDOTE;
@@ -16966,7 +17032,7 @@ static bool decode_v6(game_state *game, const uint8_t *payload, size_t size)
         !read_int_field(payload, &offset, &restored.checkpoint_x) ||
         !read_int_field(payload, &offset, &restored.checkpoint_y) ||
         !read_int_field(payload, &offset, &restored.checkpoint_zone) ||
-        !read_int_field(payload, &offset, &restored.gil) ||
+        !read_int_field(payload, &offset, &restored.marks) ||
         !read_int_field(payload, &offset, &restored.quest_stage))
         return false;
     restored.world_flags = get_u32(payload + offset); offset += 4u;
@@ -17204,7 +17270,7 @@ static bool decode_v7(game_state *game, const uint8_t *payload, size_t size)
         !read_int_field(payload, &offset, &restored.checkpoint_x) ||
         !read_int_field(payload, &offset, &restored.checkpoint_y) ||
         !read_int_field(payload, &offset, &restored.checkpoint_zone) ||
-        !read_int_field(payload, &offset, &restored.gil) ||
+        !read_int_field(payload, &offset, &restored.marks) ||
         !read_int_field(payload, &offset, &restored.quest_stage))
         return false;
     restored.world_flags = get_u32(payload + offset); offset += 4u;
@@ -17536,7 +17602,7 @@ static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
         !read_int_field(payload, &offset, &restored.checkpoint_x) ||
         !read_int_field(payload, &offset, &restored.checkpoint_y) ||
         !read_int_field(payload, &offset, &restored.checkpoint_zone) ||
-        !read_int_field(payload, &offset, &restored.gil) ||
+        !read_int_field(payload, &offset, &restored.marks) ||
         !read_int_field(payload, &offset, &restored.quest_stage))
         return false;
     restored.world_flags = get_u32(payload + offset); offset += 4u;
@@ -17758,7 +17824,14 @@ static bool decode_v8_to_v12(game_state *game, const uint8_t *payload,
                  ((settings_word >> 12u) & UINT32_C(1)) == 0u))
                 return false;
             restored.accessibility_mode =
-                (int)(settings_word & UINT32_C(0xff));
+                (int)(settings_word &
+                      (version >= UINT32_C(12) ?
+                       UINT32_C(0x0f) : UINT32_C(0xff)));
+            restored.difficulty =
+                version >= UINT32_C(12) ?
+                (int)((settings_word >> 4u) & UINT32_C(3)) : 0;
+            if (restored.difficulty >= GAME_DIFFICULTY_COUNT)
+                return false;
             restored.battle_settings =
                 (settings_word >> 8u) &
                 FANTASY_BATTLE_SETTING_MASK_ALL;
@@ -18297,7 +18370,7 @@ static bool make_v5_fixture(const game_state *game,
     write_field(payload, &offset, (uint32_t)game->checkpoint_x);
     write_field(payload, &offset, (uint32_t)game->checkpoint_y);
     write_field(payload, &offset, (uint32_t)game->checkpoint_zone);
-    write_field(payload, &offset, (uint32_t)game->gil);
+    write_field(payload, &offset, (uint32_t)game->marks);
     write_field(payload, &offset, (uint32_t)game->quest_stage);
     write_field(payload, &offset, game->world_flags);
     write_field(payload, &offset, game->event_flags);
@@ -18373,7 +18446,7 @@ static bool make_v6_fixture(const game_state *game,
     write_field(payload, &offset, (uint32_t)game->checkpoint_x);
     write_field(payload, &offset, (uint32_t)game->checkpoint_y);
     write_field(payload, &offset, (uint32_t)game->checkpoint_zone);
-    write_field(payload, &offset, (uint32_t)game->gil);
+    write_field(payload, &offset, (uint32_t)game->marks);
     write_field(payload, &offset, (uint32_t)game->quest_stage);
     write_field(payload, &offset, game->world_flags);
     write_field(payload, &offset, game->event_flags);
@@ -18486,7 +18559,7 @@ static bool make_v7_fixture(const game_state *game,
     write_field(payload, &offset, (uint32_t)game->checkpoint_x);
     write_field(payload, &offset, (uint32_t)game->checkpoint_y);
     write_field(payload, &offset, (uint32_t)game->checkpoint_zone);
-    write_field(payload, &offset, (uint32_t)game->gil);
+    write_field(payload, &offset, (uint32_t)game->marks);
     write_field(payload, &offset, (uint32_t)game->quest_stage);
     write_field(payload, &offset, game->world_flags);
     write_field(payload, &offset, game->event_flags);
@@ -18705,7 +18778,7 @@ static bool test_phase2_target_matrix(char *error, size_t error_size)
     if (game_begin_encounter_id(&game, 2) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "target matrix encounter setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
 
     request = test_target_request(FANTASY_TARGET_SELF);
     request.selection = FANTASY_SELECTION_AUTOMATIC;
@@ -18718,7 +18791,7 @@ static bool test_phase2_target_matrix(char *error, size_t error_size)
     request = test_target_request(FANTASY_TARGET_SINGLE_ALLY);
     request.side = FANTASY_TARGET_SIDE_ALLIED;
     request.selected_actor_id =
-        game.party[FANTASY_JOB_WHITE_MAGE].actor_id;
+        game.party[FANTASY_JOB_NAMEKEEPER].actor_id;
     if (!game_resolve_targets(&game, source, &request, &targets) ||
         targets.count != 1 ||
         targets.actors[0].actor_id != request.selected_actor_id)
@@ -18800,13 +18873,13 @@ static bool test_phase2_target_matrix(char *error, size_t error_size)
                          "lowest-HP target selection failed");
 
     apply_hp_change(
-        &game, test_party_actor(&game, FANTASY_JOB_BLACK_MAGE),
-        -game.party[FANTASY_JOB_BLACK_MAGE].hp);
+        &game, test_party_actor(&game, FANTASY_JOB_STORM_READER),
+        -game.party[FANTASY_JOB_STORM_READER].hp);
     request = test_target_request(FANTASY_TARGET_DEAD_ALLY);
     request.side = FANTASY_TARGET_SIDE_ALLIED;
     request.include_ko = true;
     request.selected_actor_id =
-        game.party[FANTASY_JOB_BLACK_MAGE].actor_id;
+        game.party[FANTASY_JOB_STORM_READER].actor_id;
     if (!game_resolve_targets(&game, source, &request, &targets) ||
         targets.count != 1 ||
         targets.actors[0].actor_id != request.selected_actor_id)
@@ -18815,10 +18888,10 @@ static bool test_phase2_target_matrix(char *error, size_t error_size)
     request = test_target_request(FANTASY_TARGET_SINGLE_ALLY);
     request.side = FANTASY_TARGET_SIDE_ALLIED;
     request.selected_actor_id =
-        game.party[FANTASY_JOB_BLACK_MAGE].actor_id;
+        game.party[FANTASY_JOB_STORM_READER].actor_id;
     if (!game_resolve_targets(&game, source, &request, &targets) ||
         targets.actors[0].actor_id !=
-            game.party[FANTASY_JOB_WHITE_MAGE].actor_id)
+            game.party[FANTASY_JOB_NAMEKEEPER].actor_id)
         return fail_test(error, error_size,
                          "stable ally retarget policy failed");
 
@@ -18851,7 +18924,7 @@ static bool test_phase2_target_matrix(char *error, size_t error_size)
     if (game_begin_encounter_id(&game, 7) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "threat target setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     request = test_target_request(FANTASY_TARGET_SINGLE_ENEMY);
     request.selection = FANTASY_SELECTION_HIGHEST_THREAT;
     if (!game_resolve_targets(&game, source, &request, &targets) ||
@@ -18976,14 +19049,14 @@ static bool test_phase2_formation_matrix(char *error, size_t error_size)
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 1) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_back(&game) != GAME_EVENT_CONFIRM ||
         game.mode != GAME_MODE_WORLD)
         return fail_test(error, error_size,
                          "preemptive escape advantage failed");
     game_init(&game);
     if (game_begin_encounter_id(&game, 7) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_back(&game) != GAME_EVENT_ERROR ||
         game.mode != GAME_MODE_ENCOUNTER)
         return fail_test(error, error_size,
@@ -19020,7 +19093,7 @@ bool game_prepare_performance_battle(
         return fail_test(
             error, error_size,
             "performance battle did not load maximum actors");
-    source = test_party_actor(game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(game, FANTASY_JOB_ROAD_WARDEN);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_SCAN,
         .target = {
@@ -19098,7 +19171,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 3) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "element matrix setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     game.rng = UINT32_C(0x10203040);
     variant = game;
@@ -19167,7 +19240,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 4) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "absorb matrix setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     game.rng = UINT32_C(0x55667788);
     variant = game;
@@ -19222,7 +19295,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "damage pipeline setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     game.rng = UINT32_C(0x31415926);
     variant = game;
@@ -19249,7 +19322,7 @@ static bool test_phase2_damage_and_reactions(char *error,
                          "source row incorrectly changed magic");
 
     source = test_enemy_actor(&game, 0);
-    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    target = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     variant = game;
     variant.rng = UINT32_C(0x27182818);
     variant.party[0].row = 0;
@@ -19286,7 +19359,7 @@ static bool test_phase2_damage_and_reactions(char *error,
         return fail_test(error, error_size,
                          "guard did not reduce damage");
 
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     variant = game;
     variant.rng = UINT32_C(0xabcdef01);
@@ -19324,17 +19397,17 @@ static bool test_phase2_damage_and_reactions(char *error,
         return fail_test(error, error_size,
                          "damage cap or integer saturation failed");
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(1);
     normal = calculate_damage(&variant, source, target, 40, 0u,
                               physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(98);
     weak = calculate_damage(&variant, source, target, 40, 0u,
                             physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(17);
     resist = calculate_damage(&variant, source, target, 40, 0u,
                               physical, &outcome);
@@ -19347,10 +19420,10 @@ static bool test_phase2_damage_and_reactions(char *error,
         return fail_test(error, error_size,
                          "equipment affinity setup failed");
     source = test_enemy_actor(&game, 0);
-    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    target = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     variant = game;
     variant.rng = UINT32_C(0x44556677);
-    variant.party[FANTASY_JOB_KNIGHT].armor = 6;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].armor = 6;
     normal = calculate_damage(
         &variant, source, target, 50,
         FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_FIRE),
@@ -19361,7 +19434,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     variant = game;
     variant.rng = UINT32_C(0x44556677);
     set_gear_owned(&variant, 7, true);
-    variant.party[FANTASY_JOB_KNIGHT].armor = 7;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].armor = 7;
     resist = calculate_damage(
         &variant, source, target, 50,
         FANTASY_ELEMENT_BIT(FANTASY_ELEMENT_FIRE),
@@ -19369,7 +19442,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (outcome != FANTASY_ELEMENT_RESIST || resist >= normal)
         return fail_test(error, error_size,
                          "Prism Mail affinity did not reduce damage");
-    target = test_party_actor(&game, FANTASY_JOB_WHITE_MAGE);
+    target = test_party_actor(&game, FANTASY_JOB_NAMEKEEPER);
     variant = game;
     variant.rng = UINT32_C(0x44556677);
     immune = calculate_damage(
@@ -19379,7 +19452,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (outcome != FANTASY_ELEMENT_IMMUNE || immune != 0)
         return fail_test(error, error_size,
                          "Ward Charm affinity did not prevent damage");
-    start_enemy_attack(&game, 0, FANTASY_JOB_WHITE_MAGE, immune);
+    start_enemy_attack(&game, 0, FANTASY_JOB_NAMEKEEPER, immune);
     if (game.enemy_attack_damage != 0 ||
         !game_validate(&game, NULL, 0u))
         return fail_test(error, error_size,
@@ -19390,7 +19463,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 2) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "split-power setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_DAMAGE,
         .target = {
@@ -19441,7 +19514,7 @@ static bool test_phase2_damage_and_reactions(char *error,
                          "intercept/cover setup failed");
     source = test_enemy_actor(&game, 0);
     game.party[FANTASY_JOB_RIGGER].hp = 1;
-    hp_before = game.party[FANTASY_JOB_KNIGHT].hp;
+    hp_before = game.party[FANTASY_JOB_ROAD_WARDEN].hp;
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_DAMAGE,
         .target = {
@@ -19451,7 +19524,7 @@ static bool test_phase2_damage_and_reactions(char *error,
             .row = FANTASY_TARGET_ROW_EITHER,
             .count = 1,
             .selected_actor_id =
-                game.party[FANTASY_JOB_BLACK_MAGE].actor_id
+                game.party[FANTASY_JOB_STORM_READER].actor_id
         },
         .power = 20,
         .chance = UINT16_MAX,
@@ -19459,9 +19532,9 @@ static bool test_phase2_damage_and_reactions(char *error,
     };
     resolution = (fantasy_resolution){0};
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_KNIGHT].hp >= hp_before ||
-        game.party[FANTASY_JOB_BLACK_MAGE].hp !=
-            game.party[FANTASY_JOB_BLACK_MAGE].max_hp ||
+    if (game.party[FANTASY_JOB_ROAD_WARDEN].hp >= hp_before ||
+        game.party[FANTASY_JOB_STORM_READER].hp !=
+            game.party[FANTASY_JOB_STORM_READER].max_hp ||
         game.party[FANTASY_JOB_RIGGER].hp != 1 ||
         !test_log_has_reaction(&game, FANTASY_TRAIT_INTERCEPT) ||
         !test_log_has_reaction(&game, FANTASY_TRAIT_COVER))
@@ -19474,19 +19547,19 @@ static bool test_phase2_damage_and_reactions(char *error,
                          "reflection setup failed");
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         game.party[index].traits = 0u;
-    set_status(&game.party[FANTASY_JOB_BLACK_MAGE].statuses,
-               game.party[FANTASY_JOB_BLACK_MAGE].status_ticks,
+    set_status(&game.party[FANTASY_JOB_STORM_READER].statuses,
+               game.party[FANTASY_JOB_STORM_READER].status_ticks,
                FANTASY_STATUS_REFLECT, 0u);
     source = test_enemy_actor(&game, 0);
     hp_before = game.enemies[0].hp;
-    normal = game.party[FANTASY_JOB_BLACK_MAGE].hp;
+    normal = game.party[FANTASY_JOB_STORM_READER].hp;
     effect.target.selected_actor_id =
-        game.party[FANTASY_JOB_BLACK_MAGE].actor_id;
+        game.party[FANTASY_JOB_STORM_READER].actor_id;
     effect.flags = FANTASY_EFFECT_FLAG_MAGICAL;
     resolution = (fantasy_resolution){0};
     apply_effect(&game, source, &effect, &resolution);
     if (game.enemies[0].hp >= hp_before ||
-        game.party[FANTASY_JOB_BLACK_MAGE].hp != normal ||
+        game.party[FANTASY_JOB_STORM_READER].hp != normal ||
         !test_log_has_reaction(
             &game, FANTASY_STATUS_BIT(FANTASY_STATUS_REFLECT)))
         return fail_test(error, error_size,
@@ -19496,7 +19569,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 3) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "attack replacement setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_BLACK_MAGE);
+    source = test_party_actor(&game, FANTASY_JOB_STORM_READER);
     target = test_enemy_actor(&game, 0);
     effect.target = test_target_request(FANTASY_TARGET_SINGLE_ENEMY);
     effect.target.selected_actor_id = target.actor_id;
@@ -19518,9 +19591,9 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 1) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "counter setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
-    hp_before = game.party[FANTASY_JOB_KNIGHT].hp;
+    hp_before = game.party[FANTASY_JOB_ROAD_WARDEN].hp;
     effect.target = test_target_request(FANTASY_TARGET_SINGLE_ENEMY);
     effect.target.selected_actor_id = target.actor_id;
     effect.power = 1;
@@ -19528,7 +19601,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     effect.flags = FANTASY_EFFECT_FLAG_PHYSICAL;
     resolution = (fantasy_resolution){0};
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_KNIGHT].hp >= hp_before ||
+    if (game.party[FANTASY_JOB_ROAD_WARDEN].hp >= hp_before ||
         resolution.maximum_depth != 1 ||
         !test_log_has_reaction(&game, FANTASY_TRAIT_COUNTER))
         return fail_test(error, error_size,
@@ -19538,7 +19611,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     if (game_begin_encounter_id(&game, 7) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "final-action setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     party_hp_before = 0;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
@@ -19569,7 +19642,7 @@ static bool test_phase2_damage_and_reactions(char *error,
     apply_hp_change(&game, test_enemy_actor(&game, 0),
                     -game.enemies[0].hp);
     game.enemies[1].hp = game.enemies[1].max_hp / 2 + 1;
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     effect.target = test_target_request(FANTASY_TARGET_SINGLE_ENEMY);
     effect.target.selected_actor_id = core_actor_id;
     effect.power = 20;
@@ -19633,8 +19706,8 @@ static bool test_phase2_effect_status_objective_matrix(
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "condition persistence setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
-    target = test_party_actor(&game, FANTASY_JOB_BLACK_MAGE);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
+    target = test_party_actor(&game, FANTASY_JOB_STORM_READER);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_ADD_STATUS,
         .target = {
@@ -19653,9 +19726,9 @@ static bool test_phase2_effect_status_objective_matrix(
         effect.status = (fantasy_status)status;
         effect.duration_ticks = (uint16_t)(status + 2);
         apply_effect(&game, source, &effect, &resolution);
-        if (!has_status(game.party[FANTASY_JOB_BLACK_MAGE].statuses,
+        if (!has_status(game.party[FANTASY_JOB_STORM_READER].statuses,
                         (fantasy_status)status) ||
-            game.party[FANTASY_JOB_BLACK_MAGE].status_ticks[status] !=
+            game.party[FANTASY_JOB_STORM_READER].status_ticks[status] !=
                 (uint16_t)(status + 2) ||
             strcmp(game_status_name((fantasy_status)status), "OK") == 0)
             return fail_test(error, error_size,
@@ -19664,18 +19737,18 @@ static bool test_phase2_effect_status_objective_matrix(
     if (!game_validate(&game, NULL, 0u) ||
         game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
-        restored.party[FANTASY_JOB_BLACK_MAGE].statuses !=
-            game.party[FANTASY_JOB_BLACK_MAGE].statuses ||
-        memcmp(restored.party[FANTASY_JOB_BLACK_MAGE].status_ticks,
-               game.party[FANTASY_JOB_BLACK_MAGE].status_ticks,
-               sizeof game.party[FANTASY_JOB_BLACK_MAGE].status_ticks) != 0)
+        restored.party[FANTASY_JOB_STORM_READER].statuses !=
+            game.party[FANTASY_JOB_STORM_READER].statuses ||
+        memcmp(restored.party[FANTASY_JOB_STORM_READER].status_ticks,
+               game.party[FANTASY_JOB_STORM_READER].status_ticks,
+               sizeof game.party[FANTASY_JOB_STORM_READER].status_ticks) != 0)
         return fail_test(error, error_size,
                          "condition persistence matrix failed");
     effect.kind = FANTASY_EFFECT_REMOVE_STATUS;
     effect.status = FANTASY_STATUS_NONE;
     effect.duration_ticks = 0u;
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_BLACK_MAGE].statuses != 0u)
+    if (game.party[FANTASY_JOB_STORM_READER].statuses != 0u)
         return fail_test(error, error_size,
                          "condition clear effect failed");
 
@@ -19683,7 +19756,7 @@ static bool test_phase2_effect_status_objective_matrix(
     if (game_begin_encounter_id(&game, 4) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "condition immunity setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_ADD_STATUS,
@@ -19714,10 +19787,10 @@ static bool test_phase2_effect_status_objective_matrix(
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "revival effect setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_WHITE_MAGE);
-    target = test_party_actor(&game, FANTASY_JOB_BLACK_MAGE);
+    source = test_party_actor(&game, FANTASY_JOB_NAMEKEEPER);
+    target = test_party_actor(&game, FANTASY_JOB_STORM_READER);
     apply_hp_change(&game, target,
-                    -game.party[FANTASY_JOB_BLACK_MAGE].hp);
+                    -game.party[FANTASY_JOB_STORM_READER].hp);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_REVIVE,
         .target = {
@@ -19734,24 +19807,24 @@ static bool test_phase2_effect_status_objective_matrix(
     };
     resolution = (fantasy_resolution){0};
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_BLACK_MAGE].hp <= 0 ||
-        has_status(game.party[FANTASY_JOB_BLACK_MAGE].statuses,
+    if (game.party[FANTASY_JOB_STORM_READER].hp <= 0 ||
+        has_status(game.party[FANTASY_JOB_STORM_READER].statuses,
                    FANTASY_STATUS_KO) ||
-        game.party_atb[FANTASY_JOB_BLACK_MAGE].phase !=
+        game.party_atb[FANTASY_JOB_STORM_READER].phase !=
             FANTASY_ATB_FILLING)
         return fail_test(error, error_size, "revival effect failed");
     apply_hp_change(&game, target, -5);
-    before = game.party[FANTASY_JOB_BLACK_MAGE].hp;
+    before = game.party[FANTASY_JOB_STORM_READER].hp;
     effect.kind = FANTASY_EFFECT_HEAL;
     effect.target.mode = FANTASY_TARGET_SINGLE_ALLY;
     effect.target.include_ko = false;
     effect.power = 12;
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_BLACK_MAGE].hp - before != 12)
+    if (game.party[FANTASY_JOB_STORM_READER].hp - before != 12)
         return fail_test(error, error_size, "healing effect failed");
 
-    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
-    game.party_atb[FANTASY_JOB_KNIGHT].gauge = 100u;
+    target = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
+    game.party_atb[FANTASY_JOB_ROAD_WARDEN].gauge = 100u;
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_MODIFY_GAUGE,
         .target = {
@@ -19767,38 +19840,38 @@ static bool test_phase2_effect_status_objective_matrix(
     source = target;
     resolution = (fantasy_resolution){0};
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party_atb[FANTASY_JOB_KNIGHT].gauge !=
+    if (game.party_atb[FANTASY_JOB_ROAD_WARDEN].gauge !=
         FANTASY_ATB_GAUGE_MAX)
         return fail_test(error, error_size,
                          "positive gauge clamp failed");
     effect.amount = INT_MIN;
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party_atb[FANTASY_JOB_KNIGHT].gauge != 0u)
+    if (game.party_atb[FANTASY_JOB_ROAD_WARDEN].gauge != 0u)
         return fail_test(error, error_size,
                          "negative gauge clamp failed");
 
-    game.party[FANTASY_JOB_KNIGHT].mp = 0;
+    game.party[FANTASY_JOB_ROAD_WARDEN].mp = 0;
     effect.kind = FANTASY_EFFECT_MODIFY_RESOURCE;
     effect.resource = 1;
     effect.amount = 5;
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_KNIGHT].mp != 5)
+    if (game.party[FANTASY_JOB_ROAD_WARDEN].mp != 5)
         return fail_test(error, error_size,
                          "resource modification effect failed");
     effect.kind = FANTASY_EFFECT_MOVE_ROW;
     effect.resource = 0;
     effect.amount = 1;
     apply_effect(&game, source, &effect, &resolution);
-    if (game.party[FANTASY_JOB_KNIGHT].row != 1)
+    if (game.party[FANTASY_JOB_ROAD_WARDEN].row != 1)
         return fail_test(error, error_size, "row movement effect failed");
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "periodic condition setup failed");
-    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
-    game.party[FANTASY_JOB_KNIGHT].hp =
-        game.party[FANTASY_JOB_KNIGHT].max_hp / 2;
+    target = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
+    game.party[FANTASY_JOB_ROAD_WARDEN].hp =
+        game.party[FANTASY_JOB_ROAD_WARDEN].max_hp / 2;
     set_status(&game.party[0].statuses, game.party[0].status_ticks,
                FANTASY_STATUS_REGEN, 2u);
     set_status(&game.party[0].statuses, game.party[0].status_ticks,
@@ -19816,23 +19889,23 @@ static bool test_phase2_effect_status_objective_matrix(
         game.party[0].status_ticks[FANTASY_STATUS_REGEN] != 1u)
         return fail_test(error, error_size,
                          "periodic condition ordering failed");
-    set_status(&game.party[FANTASY_JOB_BLACK_MAGE].statuses,
-               game.party[FANTASY_JOB_BLACK_MAGE].status_ticks,
+    set_status(&game.party[FANTASY_JOB_STORM_READER].statuses,
+               game.party[FANTASY_JOB_STORM_READER].status_ticks,
                FANTASY_STATUS_DOOM, 1u);
     resolution = (fantasy_resolution){0};
     finish_resolution(&game, &resolution);
-    if (game.party[FANTASY_JOB_BLACK_MAGE].hp != 0 ||
-        !has_status(game.party[FANTASY_JOB_BLACK_MAGE].statuses,
+    if (game.party[FANTASY_JOB_STORM_READER].hp != 0 ||
+        !has_status(game.party[FANTASY_JOB_STORM_READER].statuses,
                     FANTASY_STATUS_KO) ||
-        has_status(game.party[FANTASY_JOB_BLACK_MAGE].statuses,
+        has_status(game.party[FANTASY_JOB_STORM_READER].statuses,
                    FANTASY_STATUS_DOOM))
         return fail_test(error, error_size,
                          "doom condition expiration failed");
 
     source = test_enemy_actor(&game, 0);
-    target = test_party_actor(&game, FANTASY_JOB_WHITE_MAGE);
-    set_status(&game.party[FANTASY_JOB_WHITE_MAGE].statuses,
-               game.party[FANTASY_JOB_WHITE_MAGE].status_ticks,
+    target = test_party_actor(&game, FANTASY_JOB_NAMEKEEPER);
+    set_status(&game.party[FANTASY_JOB_NAMEKEEPER].statuses,
+               game.party[FANTASY_JOB_NAMEKEEPER].status_ticks,
                FANTASY_STATUS_VANISH, 0u);
     variant = game;
     before = calculate_damage(
@@ -19847,11 +19920,11 @@ static bool test_phase2_effect_status_objective_matrix(
     if (before != 0 || after <= 0)
         return fail_test(error, error_size,
                          "vanish condition interaction failed");
-    remove_status(&game.party[FANTASY_JOB_WHITE_MAGE].statuses,
-                  game.party[FANTASY_JOB_WHITE_MAGE].status_ticks,
+    remove_status(&game.party[FANTASY_JOB_NAMEKEEPER].statuses,
+                  game.party[FANTASY_JOB_NAMEKEEPER].status_ticks,
                   FANTASY_STATUS_VANISH);
-    set_status(&game.party[FANTASY_JOB_WHITE_MAGE].statuses,
-               game.party[FANTASY_JOB_WHITE_MAGE].status_ticks,
+    set_status(&game.party[FANTASY_JOB_NAMEKEEPER].statuses,
+               game.party[FANTASY_JOB_NAMEKEEPER].status_ticks,
                FANTASY_STATUS_FLOAT, 0u);
     variant = game;
     before = calculate_damage(
@@ -19870,7 +19943,7 @@ static bool test_phase2_effect_status_objective_matrix(
     action = (fantasy_battle_action){
         .active = true,
         .side = FANTASY_ACTOR_PARTY,
-        .actor = FANTASY_JOB_KNIGHT,
+        .actor = FANTASY_JOB_ROAD_WARDEN,
         .command = FANTASY_COMMAND_DEFEND,
         .target_enemy = 0,
         .target_party = 0,
@@ -19954,7 +20027,7 @@ static bool test_phase2_effect_status_objective_matrix(
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 3) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_scan_target(&game) != GAME_EVENT_MAGIC ||
         !test_finish_battle_action(&game, 64) ||
         !game_enemy_scanned(&game, 4) ||
@@ -19968,7 +20041,7 @@ static bool test_phase2_effect_status_objective_matrix(
         return fail_test(error, error_size,
                          "scan/bestiary/log persistence failed");
 
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     actor_id = target.actor_id;
     effect = (fantasy_effect){
@@ -20068,7 +20141,7 @@ static bool test_phase2_effect_status_objective_matrix(
         game.objective != FANTASY_OBJECTIVE_SCRIPTED)
         return fail_test(error, error_size,
                          "scripted objective setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_SET_BATTLE_FLAG,
         .target = {
@@ -20091,7 +20164,7 @@ static bool test_phase2_effect_status_objective_matrix(
                          "scripted objective flag completion failed");
     game_init(&game);
     if (game_begin_encounter_id(&game, 6) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_scan_target(&game) != GAME_EVENT_MAGIC ||
         !test_finish_battle_action(&game, 64) ||
         game.mode != GAME_MODE_WORLD ||
@@ -20103,7 +20176,7 @@ static bool test_phase2_effect_status_objective_matrix(
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "escape effect setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     effect = (fantasy_effect){
         .kind = FANTASY_EFFECT_ESCAPE,
         .target = {
@@ -20414,10 +20487,10 @@ static bool test_phase3_progression(char *error, size_t error_size)
             return fail_test(error, error_size,
                              "authored active growth curve failed");
     }
-    if (game.party[FANTASY_JOB_BLACK_MAGE].learned_spells !=
+    if (game.party[FANTASY_JOB_STORM_READER].learned_spells !=
         innate_spells_for_level(
             FANTASY_ROSTER_MIRA,
-            game.party[FANTASY_JOB_BLACK_MAGE].level) ||
+            game.party[FANTASY_JOB_STORM_READER].level) ||
         game.party[0].max_hp !=
             expected_member_max_hp(&game.party[0]) ||
         game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
@@ -20940,7 +21013,7 @@ static bool test_phase4_equipment_magic_summons(
             error, error_size, "equipment shop coverage is absent");
     game.mode = GAME_MODE_SHOP;
     game.shop_id = 0;
-    game.gil = 100000;
+    game.marks = 100000;
     set_gear_owned(&game, FANTASY_SHOP[index].gear, true);
     game.gear_inventory[FANTASY_SHOP[index].gear] = 99u;
     if (game_shop_buy(&game, index) != GAME_EVENT_ERROR ||
@@ -21654,7 +21727,7 @@ bool game_magic_contract_selftest(
     field_results |= UINT32_C(1);
 
     actor = test_prepare_field_spell(
-        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_ESUNA);
+        &game, FANTASY_ROSTER_SOL, FANTASY_SPELL_PURIFY);
     if (actor < 0)
         return fail_test(
             error, error_size, "field status fixture setup failed");
@@ -22316,7 +22389,7 @@ static bool test_run_script_event_id(
         game, id, skip, choose_second, -1, NULL);
 }
 
-static bool test_prepare_special_sequence(game_state *game, int gil)
+static bool test_prepare_special_sequence(game_state *game, int marks)
 {
     int prerequisite;
     if (!game) return false;
@@ -22326,7 +22399,7 @@ static bool test_prepare_special_sequence(game_state *game, int gil)
            game_story_flag_assign(game, prerequisite, true) &&
            game_set_world_state(
                game, FANTASY_WORLD_MANYROAD, 13, 11, 9) &&
-           (game->gil = gil) == gil &&
+           (game->marks = marks) == marks &&
            game_validate(game, NULL, 0u);
 }
 
@@ -22407,7 +22480,7 @@ static bool test_special_sequence_fixture(
     if (!test_prepare_special_sequence(&game, 79) ||
         !test_run_script_event_id(
             &game, "event.open-ledger-wager", false, false) ||
-        game.gil != 79 ||
+        game.marks != 79 ||
         game_story_flag(&game, "challenge.open-ledger-wager"))
         return fail_test(
             error, error_size,
@@ -22416,7 +22489,7 @@ static bool test_special_sequence_fixture(
     if (!test_prepare_special_sequence(&game, 1000) ||
         !test_run_script_event_id(
             &game, "event.open-ledger-wager", true, false) ||
-        game.gil != 1160 ||
+        game.marks != 1160 ||
         !game_story_flag(&game, "challenge.open-ledger-wager"))
         return fail_test(
             error, error_size,
@@ -22425,7 +22498,7 @@ static bool test_special_sequence_fixture(
     if (!test_prepare_special_sequence(&game, 1000) ||
         !test_start_special_battle(
             &game, "event.open-ledger-wager", 40) ||
-        game.gil != 920 ||
+        game.marks != 920 ||
         game.escape_allowed != 0 ||
         FANTASY_ENCOUNTERS[40].rewards_allowed != 0 ||
         FANTASY_ENCOUNTERS[40].party_limit != 1)
@@ -22447,15 +22520,15 @@ static bool test_special_sequence_fixture(
         return fail_test(
             error, error_size,
             "Open Ledger solo participant contract diverged");
-    wager_after_stake = game.gil;
+    wager_after_stake = game.marks;
     if (game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         restored.mode != GAME_MODE_ENCOUNTER ||
         restored.encounter_id != 40 ||
         restored.event_script != game.event_script ||
-        restored.gil != wager_after_stake ||
+        restored.marks != wager_after_stake ||
         !test_finish_encounter_immediately(&restored, 128) ||
-        restored.gil != 1160 ||
+        restored.marks != 1160 ||
         !test_finish_special_script(&restored) ||
         !game_story_flag(
             &restored, "challenge.open-ledger-wager"))
@@ -22464,22 +22537,22 @@ static bool test_special_sequence_fixture(
             "Open Ledger victory did not resume and settle exactly once");
     sequence_mask |= UINT32_C(1) << 0;
     save_mask |= UINT32_C(1) << 0;
-    wager_after_prize = restored.gil;
+    wager_after_prize = restored.marks;
     game = restored;
     {
         int xp_before = game.party[0].xp;
         if (!test_start_special_battle(
                 &game, "event.open-ledger-wager", 40) ||
-            game.gil != wager_after_prize ||
+            game.marks != wager_after_prize ||
             !test_finish_encounter_immediately(&game, 128) ||
             !test_finish_special_script(&game) ||
-            game.gil != wager_after_prize ||
+            game.marks != wager_after_prize ||
             game.party[0].xp != xp_before)
             return fail_test(
                 error, error_size,
                 "Open Ledger exhibition granted a repeatable prize");
     }
-    wager_after_repeat = game.gil;
+    wager_after_repeat = game.marks;
 
     if (!test_prepare_special_sequence(&game, 1000) ||
         !test_start_special_battle(
@@ -22616,7 +22689,7 @@ static bool test_special_sequence_fixture(
         game_save_encode(&game, payload) != GAME_SAVE_BYTES ||
         !game_save_decode(&restored, payload, sizeof payload) ||
         !test_ready_party_actor(
-            &restored, FANTASY_JOB_KNIGHT) ||
+            &restored, FANTASY_JOB_ROAD_WARDEN) ||
         game_scan_target(&restored) != GAME_EVENT_MAGIC ||
         !test_finish_battle_action(&restored, 64) ||
         restored.mode != GAME_MODE_WORLD ||
@@ -22641,7 +22714,7 @@ static bool test_special_sequence_fixture(
     }
     if (game.mode != GAME_MODE_WORLD ||
         game_take_pending_event(&game) != GAME_EVENT_DEFEAT ||
-        game.gil != 68 ||
+        game.marks != 68 ||
         game.zone != game.checkpoint_zone ||
         game.player_x != game.checkpoint_x ||
         game.player_y != game.checkpoint_y)
@@ -22732,8 +22805,8 @@ bool game_battle_reward_selftest(
     int guest_award;
     int form_before;
     int form_award;
-    int gil_before;
-    int gil_award;
+    int marks_before;
+    int marks_award;
     int item_before;
     int item_award;
     int defeated_only_award;
@@ -22761,7 +22834,7 @@ bool game_battle_reward_selftest(
         game_roster_member(&game, FANTASY_ROSTER_CAIRN)->xp;
     form_before =
         game_roster_member(&game, FANTASY_ROSTER_MIRA)->xp;
-    gil_before = game.gil;
+    marks_before = game.marks;
     item_before = game.inventory[FANTASY_ITEM_POTION];
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(
@@ -22797,7 +22870,7 @@ bool game_battle_reward_selftest(
     guest_award = member ? member->xp - guest_before : -1;
     member = game_roster_member(&game, FANTASY_ROSTER_MIRA);
     form_award = member ? member->xp - form_before : -1;
-    gil_award = game.gil - gil_before;
+    marks_award = game.marks - marks_before;
     item_award =
         game.inventory[FANTASY_ITEM_POTION] - item_before;
     if (active_award != 21 ||
@@ -22806,7 +22879,7 @@ bool game_battle_reward_selftest(
         guest_award != 0 ||
         form_award != 21 ||
         !member || member->form != 0 ||
-        gil_award != 22 ||
+        marks_award != 22 ||
         item_award != 1 ||
         game.telemetry.xp_awarded != UINT64_C(73) ||
         game.telemetry.learning_points_awarded != UINT64_C(14) ||
@@ -22823,7 +22896,7 @@ bool game_battle_reward_selftest(
 
     game_init(&game);
     active_before = game.party[0].xp;
-    gil_before = game.gil;
+    marks_before = game.marks;
     item_before = game.inventory[FANTASY_ITEM_POTION];
     if (game_begin_encounter_id(&game, 1) != GAME_EVENT_ENCOUNTER)
         return fail_test(
@@ -22840,8 +22913,8 @@ bool game_battle_reward_selftest(
     if (game.mode != GAME_MODE_WORLD ||
         defeated_only_award !=
             FANTASY_ENEMY_CATALOG[2].xp ||
-        game.gil - gil_before !=
-            FANTASY_ENEMY_CATALOG[2].gil ||
+        game.marks - marks_before !=
+            FANTASY_ENEMY_CATALOG[2].marks ||
         game.inventory[FANTASY_ITEM_POTION] != item_before ||
         game_take_pending_event(&game) != GAME_EVENT_VICTORY)
         return fail_test(
@@ -22860,7 +22933,7 @@ bool game_battle_reward_selftest(
         !test_finish_special_script(&game) ||
         game.party[0].xp != active_before ||
         game.inventory[FANTASY_ITEM_POTION] != item_before ||
-        game.gil != 1160 ||
+        game.marks != 1160 ||
         !game_story_flag(
             &game, "challenge.open-ledger-wager"))
         return fail_test(
@@ -22869,7 +22942,7 @@ bool game_battle_reward_selftest(
     domain_mask |= UINT32_C(16);
 
     game_init(&game);
-    game.gil = 100;
+    game.marks = 100;
     game.checkpoint_zone = 0;
     game.checkpoint_x = 3;
     game.checkpoint_y = 4;
@@ -22887,8 +22960,8 @@ bool game_battle_reward_selftest(
     finish_resolution(&game, &resolution);
     recovery_hp = game.party[0].hp;
     if (game.mode != GAME_MODE_WORLD ||
-        game.gil != 88 ||
-        game.telemetry.defeat_gil_lost != UINT64_C(12) ||
+        game.marks != 88 ||
+        game.telemetry.defeat_marks_lost != UINT64_C(12) ||
         game.telemetry.defeats != 1u ||
         game.party[0].xp != active_before ||
         game.inventory[FANTASY_ITEM_POTION] != item_before ||
@@ -22941,7 +23014,7 @@ bool game_battle_reward_selftest(
     test_special_report_field(
         report, &report_offset, (uint32_t)form_award);
     test_special_report_field(
-        report, &report_offset, (uint32_t)gil_award);
+        report, &report_offset, (uint32_t)marks_award);
     test_special_report_field(
         report, &report_offset, (uint32_t)item_award);
     test_special_report_field(report, &report_offset, 14u);
@@ -22974,7 +23047,7 @@ bool game_protected_goods_selftest(
     int kind_index;
 
     game_init(&game);
-    game.gil = 777;
+    game.marks = 777;
     for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
         game.inventory[index] = 99;
     if (game_protected_record_count(FANTASY_PROTECTED_KEY_GOOD) !=
@@ -23042,7 +23115,7 @@ bool game_protected_goods_selftest(
                     error, error_size,
                     "protected record disposition changed ownership");
     }
-    if (game.gil != 777 ||
+    if (game.marks != 777 ||
         game.world_flags != protected_flags[0] ||
         game.extended_flags[0] != protected_flags[1] ||
         game.extended_flags[1] != protected_flags[2])
@@ -23093,7 +23166,7 @@ bool game_protected_goods_selftest(
             report, &report_offset,
             (uint32_t)restored.inventory[index]);
     test_special_report_field(
-        report, &report_offset, (uint32_t)restored.gil);
+        report, &report_offset, (uint32_t)restored.marks);
     test_special_report_field(
         report, &report_offset, restored.world_flags);
     test_special_report_field(
@@ -23155,25 +23228,25 @@ bool game_row_rules_selftest(
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(
             error, error_size, "row matrix melee setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     target = test_enemy_actor(&game, 0);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(0x31415926);
     melee_front = calculate_damage(
         &variant, source, target, 40, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 1;
     variant.rng = UINT32_C(0x31415926);
     melee_back = calculate_damage(
         &variant, source, target, 40, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(0x31415926);
     magic_front = calculate_damage(
         &variant, source, target, 40, 0u, magical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 1;
     variant.rng = UINT32_C(0x31415926);
     magic_back = calculate_damage(
         &variant, source, target, 40, 0u, magical, &outcome);
@@ -23199,28 +23272,28 @@ bool game_row_rules_selftest(
         game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(
             error, error_size, "ranged row setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_WHITE_MAGE);
+    source = test_party_actor(&game, FANTASY_JOB_NAMEKEEPER);
     target = test_enemy_actor(&game, 0);
     variant = game;
-    variant.party[FANTASY_JOB_WHITE_MAGE].row = 0;
+    variant.party[FANTASY_JOB_NAMEKEEPER].row = 0;
     variant.rng = UINT32_C(0x27182818);
     ranged_front = calculate_damage(
         &variant, source, target, 40, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_WHITE_MAGE].row = 1;
+    variant.party[FANTASY_JOB_NAMEKEEPER].row = 1;
     variant.rng = UINT32_C(0x27182818);
     ranged_back = calculate_damage(
         &variant, source, target, 40, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_WHITE_MAGE].row = 0;
+    variant.party[FANTASY_JOB_NAMEKEEPER].row = 0;
     variant.rng = UINT32_C(0xabcdef01);
     ranged_standard_front =
-        game_standard_attack_damage(&variant, FANTASY_JOB_WHITE_MAGE);
+        game_standard_attack_damage(&variant, FANTASY_JOB_NAMEKEEPER);
     variant = game;
-    variant.party[FANTASY_JOB_WHITE_MAGE].row = 1;
+    variant.party[FANTASY_JOB_NAMEKEEPER].row = 1;
     variant.rng = UINT32_C(0xabcdef01);
     ranged_standard_back =
-        game_standard_attack_damage(&variant, FANTASY_JOB_WHITE_MAGE);
+        game_standard_attack_damage(&variant, FANTASY_JOB_NAMEKEEPER);
     if (ranged_front != ranged_back ||
         ranged_standard_front != ranged_standard_back)
         return fail_test(
@@ -23232,24 +23305,24 @@ bool game_row_rules_selftest(
         return fail_test(
             error, error_size, "incoming row setup failed");
     source = test_enemy_actor(&game, 0);
-    target = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    target = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(0x44556677);
     incoming_front = calculate_damage(
         &variant, source, target, 50, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 1;
     variant.rng = UINT32_C(0x44556677);
     incoming_back = calculate_damage(
         &variant, source, target, 50, 0u, physical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 0;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 0;
     variant.rng = UINT32_C(0x44556677);
     incoming_magic_front = calculate_damage(
         &variant, source, target, 50, 0u, magical, &outcome);
     variant = game;
-    variant.party[FANTASY_JOB_KNIGHT].row = 1;
+    variant.party[FANTASY_JOB_ROAD_WARDEN].row = 1;
     variant.rng = UINT32_C(0x44556677);
     incoming_magic_back = calculate_damage(
         &variant, source, target, 50, 0u, magical, &outcome);
@@ -23263,7 +23336,7 @@ bool game_row_rules_selftest(
     if (game_begin_encounter_id(&game, 2) != GAME_EVENT_ENCOUNTER)
         return fail_test(
             error, error_size, "row targeting setup failed");
-    source = test_party_actor(&game, FANTASY_JOB_KNIGHT);
+    source = test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN);
     request = test_target_request(FANTASY_TARGET_ROW);
     request.side = FANTASY_TARGET_SIDE_OPPOSING;
     request.row = FANTASY_TARGET_ROW_FRONT;
@@ -23286,13 +23359,13 @@ bool game_row_rules_selftest(
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(
             error, error_size, "cover row setup failed");
-    game.party[FANTASY_JOB_BLACK_MAGE].hp = 1;
-    target = test_party_actor(&game, FANTASY_JOB_BLACK_MAGE);
+    game.party[FANTASY_JOB_STORM_READER].hp = 1;
+    target = test_party_actor(&game, FANTASY_JOB_STORM_READER);
     covered = cover_target(&game, target);
     if (covered.actor_id ==
-        game.party[FANTASY_JOB_KNIGHT].actor_id)
+        game.party[FANTASY_JOB_ROAD_WARDEN].actor_id)
         transitions |= UINT32_C(1);
-    game.party[FANTASY_JOB_KNIGHT].row = 1;
+    game.party[FANTASY_JOB_ROAD_WARDEN].row = 1;
     covered = cover_target(&game, target);
     if (covered.actor_id == target.actor_id)
         transitions |= UINT32_C(2);
@@ -23300,14 +23373,14 @@ bool game_row_rules_selftest(
     game_init(&game);
     game.world_flags |= GAME_WORLD_FLAG_FORMATION;
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT))
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(
             error, error_size, "battle row command setup failed");
-    row_before = game.party[FANTASY_JOB_KNIGHT].row;
+    row_before = game.party[FANTASY_JOB_ROAD_WARDEN].row;
     if (game_battle_command(&game, FANTASY_COMMAND_ROW) !=
             GAME_EVENT_ROW ||
         !test_finish_battle_action(&game, 64) ||
-        game.party[FANTASY_JOB_KNIGHT].row == row_before)
+        game.party[FANTASY_JOB_ROAD_WARDEN].row == row_before)
         return fail_test(
             error, error_size, "battle row command failed");
     transitions |= UINT32_C(4);
@@ -23614,7 +23687,7 @@ bool game_action_lifecycle_selftest(
             &game.enemies[enemy].statuses,
             game.enemies[enemy].status_ticks,
             FANTASY_STATUS_STOP, 0u);
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_DEFEND) !=
             GAME_EVENT_DEFEND ||
         game.battle_action.phase != FANTASY_ACTION_SELECTED ||
@@ -23705,19 +23778,19 @@ bool game_action_lifecycle_selftest(
             &game.enemies[enemy].statuses,
             game.enemies[enemy].status_ticks,
             FANTASY_STATUS_STOP, 0u);
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_DEFEND) !=
             GAME_EVENT_DEFEND)
         return fail_test(
             error, error_size, "interrupted action did not queue");
     game_update(&game);
     apply_hp_change(
-        &game, test_party_actor(&game, FANTASY_JOB_KNIGHT),
-        -game.party[FANTASY_JOB_KNIGHT].hp);
+        &game, test_party_actor(&game, FANTASY_JOB_ROAD_WARDEN),
+        -game.party[FANTASY_JOB_ROAD_WARDEN].hp);
     game_update(&game);
     if (game.battle_action.active ||
         game.battle_action.phase != FANTASY_ACTION_CANCELLED ||
-        game.party_atb[FANTASY_JOB_KNIGHT].phase !=
+        game.party_atb[FANTASY_JOB_ROAD_WARDEN].phase !=
             FANTASY_ATB_REMOVED ||
         (game.defend_mask & UINT32_C(1)) != 0u ||
         game.battle_round != 1 ||
@@ -23768,7 +23841,7 @@ bool game_action_lifecycle_selftest(
     old_target_id = game.enemies[0].actor_id;
     new_target_id = game.enemies[1].actor_id;
     before = game.enemies[1].hp;
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
             GAME_EVENT_ATTACK)
         return fail_test(
@@ -24601,8 +24674,8 @@ bool game_resolution_priority_selftest(
     int counter_damage;
     int periodic_damage;
     int final_effect_count;
-    int final_gil_loss;
-    int periodic_gil_loss;
+    int final_marks_loss;
+    int periodic_marks_loss;
     int index;
 
     game_init(&game);
@@ -24884,14 +24957,14 @@ bool game_resolution_priority_selftest(
         return fail_test(
             error, error_size,
             "death did not suppress counter and permit final action");
-    index = game.gil;
+    index = game.marks;
     finish_resolution(&game, &resolution);
-    final_gil_loss = index - game.gil;
+    final_marks_loss = index - game.marks;
     if (game.mode != GAME_MODE_WORLD ||
         game.pending_event != GAME_EVENT_DEFEAT ||
         game.telemetry.defeats != 1u ||
         game.telemetry.victories != 0u ||
-        final_gil_loss != minimum_int(index, 12) ||
+        final_marks_loss != minimum_int(index, 12) ||
         !game_validate(&game, NULL, 0u))
         return fail_test(
             error, error_size,
@@ -24933,14 +25006,14 @@ bool game_resolution_priority_selftest(
         return fail_test(
             error, error_size,
             "periodic-terminal primary effect setup failed");
-    index = game.gil;
+    index = game.marks;
     finish_resolution(&game, &resolution);
-    periodic_gil_loss = index - game.gil;
+    periodic_marks_loss = index - game.marks;
     if (game.mode != GAME_MODE_WORLD ||
         game.pending_event != GAME_EVENT_DEFEAT ||
         game.telemetry.defeats != 1u ||
         game.telemetry.victories != 0u ||
-        periodic_gil_loss != minimum_int(index, 12) ||
+        periodic_marks_loss != minimum_int(index, 12) ||
         !game_validate(&game, NULL, 0u))
         return fail_test(
             error, error_size,
@@ -24973,9 +25046,9 @@ bool game_resolution_priority_selftest(
     test_special_report_field(
         report, &report_offset, (uint32_t)final_effect_count);
     test_special_report_field(
-        report, &report_offset, (uint32_t)final_gil_loss);
+        report, &report_offset, (uint32_t)final_marks_loss);
     test_special_report_field(
-        report, &report_offset, (uint32_t)periodic_gil_loss);
+        report, &report_offset, (uint32_t)periodic_marks_loss);
     test_special_report_field(
         report, &report_offset, (uint32_t)FANTASY_REACTION_DEPTH_LIMIT);
     test_special_report_field(
@@ -25360,16 +25433,16 @@ static bool test_cadence_hard_pause_freeze(
     int index;
     int pause_kind;
     if (!test_prepare_cadence_battle(&game, 2, 0) ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_cycle_spell(&game, 1) != GAME_EVENT_CONFIRM ||
         game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST ||
         !game_apply_form(&game, FANTASY_ROSTER_MIRA, 0))
         return false;
     game.flash_ticks = 5;
     game.standard_attack_ticks = FANTASY_STANDARD_ATTACK_TICKS;
-    game.standard_attack_actor = FANTASY_JOB_KNIGHT;
+    game.standard_attack_actor = FANTASY_JOB_ROAD_WARDEN;
     game.standard_attack_target = 0;
-    start_enemy_attack(&game, 0, FANTASY_JOB_KNIGHT, 7);
+    start_enemy_attack(&game, 0, FANTASY_JOB_ROAD_WARDEN, 7);
     saved_context = game.atb_context;
 
     for (pause_kind = 0;
@@ -25682,7 +25755,7 @@ bool game_battle_speed_selftest(
                 FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
         hp_before = game.enemies[0].hp;
         game.selected_enemy = 0;
-        if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
             game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
                 GAME_EVENT_ATTACK)
             return fail_test(
@@ -25737,7 +25810,7 @@ bool game_battle_speed_selftest(
         uint32_t reserve_progress_before;
         int active_xp_before;
         int reserve_xp_before;
-        int gil_before;
+        int marks_before;
         int potion_before;
         int index;
 
@@ -25754,7 +25827,7 @@ bool game_battle_speed_selftest(
             return fail_test(
                 error, error_size,
                 "battle-speed reserve is absent");
-        gil_before = game.gil;
+        marks_before = game.marks;
         active_xp_before = game.party[0].xp;
         reserve_xp_before = reserve->xp;
         active_progress_before =
@@ -25775,7 +25848,7 @@ bool game_battle_speed_selftest(
             return fail_test(
                 error, error_size,
                 "battle-speed reserve was lost");
-        current[0] = (uint32_t)(game.gil - gil_before);
+        current[0] = (uint32_t)(game.marks - marks_before);
         current[1] =
             (uint32_t)(game.party[0].xp - active_xp_before);
         current[2] =
@@ -25886,7 +25959,7 @@ bool game_battle_speed_selftest(
                 error, error_size,
                 "manual pressure resume lost a tick");
         if (!test_ready_party_actor(
-                &game, FANTASY_JOB_KNIGHT))
+                &game, FANTASY_JOB_ROAD_WARDEN))
             return fail_test(
                 error, error_size,
                 "Wait pressure fixture did not ready");
@@ -26207,9 +26280,9 @@ static bool test_prepare_save_world(
     if (failed_stage) *failed_stage = 5;
     nyra->spell_progress[lesson] = UINT8_C(37);
     nyra->learned_actions = UINT32_C(5);
-    game->gil = 777;
+    game->marks = 777;
     game->inventory[FANTASY_ITEM_POTION] = 17;
-    game->inventory[FANTASY_ITEM_ETHER] = 9;
+    game->inventory[FANTASY_ITEM_MANA_DRAUGHT] = 9;
     game->quest_stage = 19;
     game->steps = UINT32_C(321);
     game->tick = UINT32_C(1234);
@@ -26313,7 +26386,7 @@ static bool test_save_world_domains_equal(
     *domain_mask |=
         test_save_bit(TEST_SAVE_DOMAIN_ALTERNATE_FORMS);
 
-    if (source->gil != 777 || source->gil != restored->gil ||
+    if (source->marks != 777 || source->marks != restored->marks ||
         memcmp(
             source->inventory, restored->inventory,
             sizeof source->inventory) != 0)
@@ -27478,7 +27551,7 @@ bool game_telemetry_selftest(game_state *game, char *error,
         return fail_test(error, error_size,
                          "telemetry fixture state is absent");
     game_init(game);
-    game->gil = 600;
+    game->marks = 600;
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         game->party[index].xp = 240;
         if (!level_member(&game->party[index]) ||
@@ -27487,8 +27560,8 @@ bool game_telemetry_selftest(game_state *game, char *error,
                 error, error_size,
                 "telemetry fixture could not establish active levels");
     }
-    game->party[FANTASY_JOB_KNIGHT].xp =
-        game->party[FANTASY_JOB_KNIGHT].level *
+    game->party[FANTASY_JOB_ROAD_WARDEN].xp =
+        game->party[FANTASY_JOB_ROAD_WARDEN].level *
         FANTASY_XP_FACTOR - 1;
     if (!game_roster_set_condition(
             game, FANTASY_ROSTER_NYRA, FANTASY_ROSTER_READY))
@@ -27536,7 +27609,7 @@ bool game_telemetry_selftest(game_state *game, char *error,
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index)
         game->party[index].hp =
             maximum_int(1, game->party[index].max_hp / 4);
-    if (!test_ready_party_actor(game, FANTASY_JOB_KNIGHT))
+    if (!test_ready_party_actor(game, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(
             error, error_size,
             "telemetry fixture could not open a command window");
@@ -27545,9 +27618,9 @@ bool game_telemetry_selftest(game_state *game, char *error,
             GAME_EVENT_MAGIC ||
         !test_finish_battle_action(game, 64) ||
         !telemetry_test_command(
-            game, FANTASY_JOB_BLACK_MAGE, FANTASY_COMMAND_SKILL) ||
+            game, FANTASY_JOB_STORM_READER, FANTASY_COMMAND_SKILL) ||
         !telemetry_test_command(
-            game, FANTASY_JOB_WHITE_MAGE, FANTASY_COMMAND_DEFEND) ||
+            game, FANTASY_JOB_NAMEKEEPER, FANTASY_COMMAND_DEFEND) ||
         !telemetry_test_command(
             game, FANTASY_JOB_RIGGER, FANTASY_COMMAND_ATTACK))
         return fail_test(
@@ -27589,7 +27662,7 @@ bool game_telemetry_selftest(game_state *game, char *error,
          attempts < FANTASY_ESCAPE_ATTEMPT_LIMIT;
          ++attempts) {
         game_event escaped;
-        if (!test_ready_party_actor(game, FANTASY_JOB_KNIGHT))
+        if (!test_ready_party_actor(game, FANTASY_JOB_ROAD_WARDEN))
             return fail_test(
                 error, error_size,
                 "telemetry fixture escape actor was not ready");
@@ -27662,9 +27735,9 @@ bool game_telemetry_selftest(game_state *game, char *error,
         return fail_test(
             error, error_size,
             "telemetry fixture learning counters are empty");
-    if (game->telemetry.gil_earned == 0u ||
-        game->telemetry.gil_spent == 0u ||
-        game->telemetry.defeat_gil_lost == 0u ||
+    if (game->telemetry.marks_earned == 0u ||
+        game->telemetry.marks_spent == 0u ||
+        game->telemetry.defeat_marks_lost == 0u ||
         game->telemetry.purchases == 0u ||
         game->telemetry.inn_visits == 0u ||
         game->telemetry.items_acquired == 0u ||
@@ -29011,7 +29084,7 @@ static bool test_phase5_world_events(char *error, size_t error_size)
     game_state skipped;
     game_state restored;
     uint8_t payload[GAME_SAVE_BYTES];
-    int initial_gil;
+    int initial_marks;
     int index;
     int cinematic_guard;
 
@@ -29042,7 +29115,7 @@ static bool test_phase5_world_events(char *error, size_t error_size)
         return fail_test(
             error, error_size,
             "world-transform event fixture could not be positioned");
-    initial_gil = advanced.gil;
+    initial_marks = advanced.marks;
     if (game_action(&advanced) != GAME_EVENT_CONFIRM ||
         game_action(&skipped) != GAME_EVENT_CONFIRM ||
         advanced.mode != GAME_MODE_EVENT ||
@@ -29097,8 +29170,8 @@ static bool test_phase5_world_events(char *error, size_t error_size)
         advanced.quest_stage != skipped.quest_stage ||
         advanced.vehicle_unlocked != skipped.vehicle_unlocked ||
         advanced.inventory[0] != skipped.inventory[0] ||
-        advanced.gil != initial_gil ||
-        skipped.gil != advanced.gil ||
+        advanced.marks != initial_marks ||
+        skipped.marks != advanced.marks ||
         advanced.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
         skipped.checkpoint_world != advanced.checkpoint_world ||
         game_roster_state(&advanced, FANTASY_ROSTER_NYRA) !=
@@ -29452,7 +29525,7 @@ static bool test_item_catalog_runtime(char *error, size_t error_size)
             "reusable battle item encounter did not start");
     test_stop_all_enemies(&recorded);
     if (!test_ready_party_actor(
-            &recorded, FANTASY_JOB_KNIGHT))
+            &recorded, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(
             error, error_size,
             "reusable battle item actor did not ready");
@@ -29505,7 +29578,7 @@ static bool test_item_catalog_runtime(char *error, size_t error_size)
             "consumable battle item encounter did not start");
     test_stop_all_enemies(&game);
     enemy_hp = game.enemies[game.selected_enemy].hp;
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ITEM) !=
             GAME_EVENT_ITEM ||
         game.battle_action.item != consumable_attack)
@@ -29534,7 +29607,7 @@ static bool test_item_catalog_runtime(char *error, size_t error_size)
             "escape item encounter did not start");
     test_stop_all_enemies(&game);
     if (game.escape_allowed == 0 ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ITEM) !=
             GAME_EVENT_ITEM ||
         !test_finish_battle_action(&game, 64) ||
@@ -29656,7 +29729,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     uint8_t v2[GAME_V2_BYTES];
     uint8_t legacy[GAME_LEGACY_BYTES] = {0};
     int hp;
-    int gil;
+    int marks;
     int old_target;
     int animation_ticks;
     int party_hp;
@@ -29694,7 +29767,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_init(&game);
     for (index = 0; index < 8; ++index) {
         int damage = game_standard_attack_damage(
-            &game, FANTASY_JOB_KNIGHT);
+            &game, FANTASY_JOB_ROAD_WARDEN);
         if (damage < 19 || damage > 21)
             return fail_test(error, error_size,
                              "Bronze Blade standard-attack range drifted");
@@ -29702,7 +29775,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_standard_attack(&game) != GAME_EVENT_ATTACK ||
         game.mode != GAME_MODE_WORLD ||
         game.standard_attack_ticks != FANTASY_STANDARD_ATTACK_TICKS ||
-        game.standard_attack_actor != FANTASY_JOB_KNIGHT ||
+        game.standard_attack_actor != FANTASY_JOB_ROAD_WARDEN ||
         game.standard_attack_target != -1 ||
         !game_validate(&game, NULL, 0u))
         return fail_test(error, error_size,
@@ -29714,7 +29787,7 @@ bool game_genre_selftest(char *error, size_t error_size)
                          "world Bronze Blade swing did not animate");
 
     game_init(&game);
-    game.party[FANTASY_JOB_KNIGHT].learned_spells |=
+    game.party[FANTASY_JOB_ROAD_WARDEN].learned_spells |=
         UINT32_C(1) << FANTASY_SPELL_FIRE;
     if (game_validate(&game, NULL, 0u))
         return fail_test(error, error_size, "cross-job spell loadout accepted");
@@ -29756,8 +29829,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.player_x = 5;
     game.player_y = 4;
     (void)game_action(&game);
-    gil = game.gil;
-    if (game_shop_buy(&game, 0) != GAME_EVENT_PURCHASE || game.gil >= gil)
+    marks = game.marks;
+    if (game_shop_buy(&game, 0) != GAME_EVENT_PURCHASE || game.marks >= marks)
         return fail_test(error, error_size, "shop purchase failed");
     (void)game_back(&game);
     set_gear_owned(&game, 3, true);
@@ -29771,8 +29844,8 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.zone = 0;
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size, "formation did not start");
-    if (!test_ready_party_actor(&game, FANTASY_JOB_BLACK_MAGE))
-        return fail_test(error, error_size, "black mage gauge did not ready");
+    if (!test_ready_party_actor(&game, FANTASY_JOB_STORM_READER))
+        return fail_test(error, error_size, "storm reader gauge did not ready");
     old_target = game.selected_enemy;
     (void)game_cycle_target(&game, 1);
     if (game.selected_enemy == old_target)
@@ -29786,7 +29859,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         game.enemies[1].hp >= hp)
         return fail_test(error, error_size, "elemental spell failed");
     game.world_flags |= GAME_WORLD_FLAG_FORMATION;
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ROW) != GAME_EVENT_ROW ||
         !test_finish_battle_action(&game, 64))
         return fail_test(error, error_size, "formation row failed");
@@ -29795,7 +29868,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER)
         return fail_test(error, error_size,
                          "standard-attack pose setup failed");
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT))
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(error, error_size,
                          "standard-attack actor did not ready");
     hp = game.enemies[game.selected_enemy].hp;
@@ -29804,7 +29877,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         !test_finish_battle_action(&game, 64) ||
         game.enemies[0].hp >= hp ||
         game.standard_attack_ticks <= 0 ||
-        game.standard_attack_actor != FANTASY_JOB_KNIGHT)
+        game.standard_attack_actor != FANTASY_JOB_ROAD_WARDEN)
         return fail_test(error, error_size,
                          "standard-attack pose did not start");
     animation_ticks = game.standard_attack_ticks;
@@ -29845,7 +29918,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game.enemies[0].hp = 1;
     game.enemies[1].hp = 0;
     game.selected_enemy = 0;
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT))
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(error, error_size, "victory actor did not ready");
     if (game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
             GAME_EVENT_ATTACK)
@@ -29957,18 +30030,18 @@ bool game_genre_selftest(char *error, size_t error_size)
         for (index = 0; index < game.enemy_count; ++index)
             game.enemies[index].statuses |=
                 FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
-        if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
-            !test_ready_party_actor(&game, FANTASY_JOB_BLACK_MAGE) ||
+        if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
+            !test_ready_party_actor(&game, FANTASY_JOB_STORM_READER) ||
             game.ready_count != 2 ||
-            game.active_member != FANTASY_JOB_BLACK_MAGE)
+            game.active_member != FANTASY_JOB_STORM_READER)
             return fail_test(error, error_size,
                              "multi-ready actor switching failed");
         if (game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
                 GAME_EVENT_ATTACK ||
-            game.battle_action.actor != FANTASY_JOB_BLACK_MAGE ||
+            game.battle_action.actor != FANTASY_JOB_STORM_READER ||
             game.ready_count != 1 ||
-            game.ready_queue[0] != FANTASY_JOB_KNIGHT ||
-            game.party_atb[FANTASY_JOB_KNIGHT].phase !=
+            game.ready_queue[0] != FANTASY_JOB_ROAD_WARDEN ||
+            game.party_atb[FANTASY_JOB_ROAD_WARDEN].phase !=
                 FANTASY_ATB_READY ||
             game_save_encode(&game, recorded_payload) != GAME_SAVE_BYTES ||
             !game_save_decode(&replayed, recorded_payload,
@@ -29982,7 +30055,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         if (!test_finish_battle_action(&game, 64) ||
             game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
                 GAME_EVENT_ATTACK ||
-            game.battle_action.actor != FANTASY_JOB_KNIGHT ||
+            game.battle_action.actor != FANTASY_JOB_ROAD_WARDEN ||
             !test_finish_battle_action(&game, 64))
             return fail_test(error, error_size,
                              "multi-ready reverse-order actions failed");
@@ -29994,15 +30067,15 @@ bool game_genre_selftest(char *error, size_t error_size)
         for (index = 0; index < game.enemy_count; ++index)
             game.enemies[index].statuses |=
                 FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
-        game.party[FANTASY_JOB_BLACK_MAGE].statuses |=
+        game.party[FANTASY_JOB_STORM_READER].statuses |=
             FANTASY_STATUS_BIT(FANTASY_STATUS_SILENCE);
         if (!test_ready_party_actor(
-                &game, FANTASY_JOB_BLACK_MAGE))
+                &game, FANTASY_JOB_STORM_READER))
             return fail_test(error, error_size,
                              "silenced autopilot actor did not ready");
         game_autopilot(&game);
         if (!game.battle_action.active ||
-            game.battle_action.actor != FANTASY_JOB_BLACK_MAGE ||
+            game.battle_action.actor != FANTASY_JOB_STORM_READER ||
             game.battle_action.command != FANTASY_COMMAND_ATTACK)
             return fail_test(error, error_size,
                              "silenced autopilot did not fall back to attack");
@@ -30016,14 +30089,14 @@ bool game_genre_selftest(char *error, size_t error_size)
         for (index = 0; index < game.enemy_count; ++index)
             game.enemies[index].statuses |=
                 FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
-        game.party[FANTASY_JOB_KNIGHT].hp = 3;
-        game.party[FANTASY_JOB_KNIGHT].statuses |=
+        game.party[FANTASY_JOB_ROAD_WARDEN].hp = 3;
+        game.party[FANTASY_JOB_ROAD_WARDEN].statuses |=
             FANTASY_STATUS_BIT(FANTASY_STATUS_POISON);
-        if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
             game_battle_command(&game, FANTASY_COMMAND_DEFEND) !=
                 GAME_EVENT_DEFEND ||
             !test_finish_battle_action(&game, 64) ||
-            game.party_atb[FANTASY_JOB_KNIGHT].phase !=
+            game.party_atb[FANTASY_JOB_ROAD_WARDEN].phase !=
                 FANTASY_ATB_REMOVED ||
             game_save_encode(&game, recorded_payload) != GAME_SAVE_BYTES)
             return fail_test(error, error_size,
@@ -30117,7 +30190,7 @@ bool game_genre_selftest(char *error, size_t error_size)
                 FANTASY_STATUS_BIT(FANTASY_STATUS_STOP);
         escape_attempts = required_escape_attempts(&game);
         for (attempt = 0; attempt < escape_attempts; ++attempt) {
-            if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+            if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
                 game_back(&game) != GAME_EVENT_CONFIRM)
                 return fail_test(error, error_size,
                                  "repeated escape attempt failed");
@@ -30127,7 +30200,7 @@ bool game_genre_selftest(char *error, size_t error_size)
                              "repeated escape did not leave battle");
         game_init(&game);
         if (game_begin_encounter_id(&game, 7) != GAME_EVENT_ENCOUNTER ||
-            !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+            !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
             game_back(&game) != GAME_EVENT_ERROR ||
             game.mode != GAME_MODE_ENCOUNTER)
             return fail_test(error, error_size,
@@ -30136,7 +30209,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         game_init(&before_save);
         if (game_begin_encounter_id(&before_save, 0) !=
                 GAME_EVENT_ENCOUNTER ||
-            !test_ready_party_actor(&before_save, FANTASY_JOB_KNIGHT) ||
+            !test_ready_party_actor(&before_save, FANTASY_JOB_ROAD_WARDEN) ||
             game_battle_command(&before_save, FANTASY_COMMAND_ATTACK) !=
                 GAME_EVENT_ATTACK)
             return fail_test(error, error_size,
@@ -30253,7 +30326,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     game_init(&game);
     game.world_flags = UINT32_C(0x255);
     game.event_flags = UINT32_C(0x255);
-    game.inventory[FANTASY_ITEM_ETHER] = 7;
+    game.inventory[FANTASY_ITEM_MANA_DRAUGHT] = 7;
     game.party[1].learned_spells |= UINT32_C(1) << FANTASY_SPELL_THUNDER;
     game.accessibility_mode = 2;
     if (!game_story_flag_assign(
@@ -30264,7 +30337,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.extended_flags[0] != game.extended_flags[0] ||
         restored.extended_flags[1] != game.extended_flags[1] ||
         !game_story_flag(&restored, "principle.witness") ||
-        restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
+        restored.inventory[FANTASY_ITEM_MANA_DRAUGHT] != 7 ||
         restored.accessibility_mode != 2)
         return fail_test(error, error_size, "version-12 save round-trip failed");
     if (encode_save_version(&game, v10, UINT32_C(10)) !=
@@ -30273,7 +30346,7 @@ bool game_genre_selftest(char *error, size_t error_size)
         restored.world_flags != game.world_flags ||
         restored.extended_flags[0] != 0u ||
         restored.extended_flags[1] != 0u ||
-        restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
+        restored.inventory[FANTASY_ITEM_MANA_DRAUGHT] != 7 ||
         !game_validate(&restored, NULL, 0u))
         return fail_test(error, error_size,
                          "version-10 story migration failed");
@@ -30283,7 +30356,7 @@ bool game_genre_selftest(char *error, size_t error_size)
             GAME_LEGACY_SAVE_BYTES ||
         !game_save_decode(&restored, v9, sizeof v9) ||
         restored.world_flags != game.world_flags ||
-        restored.inventory[FANTASY_ITEM_ETHER] != 7 ||
+        restored.inventory[FANTASY_ITEM_MANA_DRAUGHT] != 7 ||
         (restored.party[1].learned_spells &
          (UINT32_C(1) << FANTASY_SPELL_THUNDER)) == 0u ||
         restored.accessibility_mode != 2 ||
@@ -30366,7 +30439,7 @@ bool game_genre_selftest(char *error, size_t error_size)
                          "scanned-but-unseen bestiary entry accepted");
     game_init(&game);
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
             GAME_EVENT_ATTACK ||
         game_save_encode(&game, payload) != GAME_SAVE_BYTES)
@@ -30456,7 +30529,7 @@ bool game_genre_selftest(char *error, size_t error_size)
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 0) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
             GAME_EVENT_ATTACK ||
         !make_v7_fixture(&game, v7) ||
@@ -30472,10 +30545,10 @@ bool game_genre_selftest(char *error, size_t error_size)
 
     game_init(&game);
     if (game_begin_encounter_id(&game, 1) != GAME_EVENT_ENCOUNTER ||
-        !test_ready_party_actor(&game, FANTASY_JOB_KNIGHT))
+        !test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN))
         return fail_test(error, error_size,
                          "version-6 migration setup failed");
-    game.party[FANTASY_JOB_KNIGHT].statuses |=
+    game.party[FANTASY_JOB_ROAD_WARDEN].statuses |=
         FANTASY_STATUS_BIT(FANTASY_STATUS_POISON) |
         FANTASY_STATUS_BIT(FANTASY_STATUS_HASTE);
     if (game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
@@ -30483,9 +30556,9 @@ bool game_genre_selftest(char *error, size_t error_size)
         !make_v6_fixture(&game, v6) ||
         !game_save_decode(&restored, v6, sizeof v6) ||
         restored.formation != FANTASY_FORMATION_PREEMPTIVE ||
-        !has_status(restored.party[FANTASY_JOB_KNIGHT].statuses,
+        !has_status(restored.party[FANTASY_JOB_ROAD_WARDEN].statuses,
                     FANTASY_STATUS_POISON) ||
-        !has_status(restored.party[FANTASY_JOB_KNIGHT].statuses,
+        !has_status(restored.party[FANTASY_JOB_ROAD_WARDEN].statuses,
                     FANTASY_STATUS_HASTE) ||
         restored.battle_action.target_enemy_id == 0u)
         return fail_test(error, error_size,
@@ -30519,7 +30592,7 @@ bool game_genre_selftest(char *error, size_t error_size)
 
     make_v2_fixture(v2);
     if (!game_save_decode(&restored, v2, sizeof v2) ||
-        restored.gil != 314 || restored.inventory[FANTASY_ITEM_POTION] != 6)
+        restored.marks != 314 || restored.inventory[FANTASY_ITEM_POTION] != 6)
         return fail_test(error, error_size, "version-2 migration failed");
     v2[GAME_V2_BYTES - 1u] = UINT8_C(1);
     if (game_save_decode(&restored, v2, sizeof v2))
@@ -30535,7 +30608,7 @@ bool game_genre_selftest(char *error, size_t error_size)
     put_u32(legacy + 32u, UINT32_C(18));
     put_u32(legacy + 36u, UINT32_C(9));
     if (!game_save_decode(&restored, legacy, sizeof legacy) ||
-        restored.gil != 120 || restored.quest_stage != 3)
+        restored.marks != 120 || restored.quest_stage != 3)
         return fail_test(error, error_size, "version-1 migration failed");
     if (error && error_size > 0u) error[0] = '\0';
     return true;
@@ -30706,7 +30779,7 @@ static bool test_transform_prior_state_equal(
              before->party_vehicle[party_group] !=
                  after->party_vehicle[party_group]))
             return false;
-    return before->gil == after->gil &&
+    return before->marks == after->marks &&
            before->quest_stage == after->quest_stage &&
            before->world_flags == after->world_flags &&
            before->event_flags == after->event_flags &&
@@ -30958,7 +31031,7 @@ bool game_world_transform_selftest(
         !game_save_decode(&restored, v10, sizeof v10) ||
         restored.world_state != FANTASY_WORLD_MANYROAD ||
         restored.checkpoint_world != FANTASY_WORLD_OVERPRINT ||
-        restored.gil != legacy_source.gil ||
+        restored.marks != legacy_source.marks ||
         restored.quest_stage != legacy_source.quest_stage ||
         restored.world_flags != legacy_source.world_flags ||
         memcmp(
@@ -30983,7 +31056,7 @@ bool game_world_transform_selftest(
         !game_save_decode(&restored, v9, sizeof v9) ||
         restored.world_state != FANTASY_WORLD_CROWNED ||
         restored.checkpoint_world != FANTASY_WORLD_CROWNED ||
-        restored.gil != legacy_source.gil ||
+        restored.marks != legacy_source.marks ||
         restored.quest_stage != legacy_source.quest_stage ||
         restored.world_flags != legacy_source.world_flags ||
         memcmp(
@@ -31414,7 +31487,7 @@ bool game_interior_selftest(
             int world = test_first_world_in_mask(event->world_mask);
             game_event result;
             game_init(&game);
-            game.gil = 9999;
+            game.marks = 9999;
             if (
                 world < 0 ||
                 !game_set_world_state(
@@ -31593,7 +31666,7 @@ bool game_campaign_selftest(uint32_t *hash, char *error, size_t error_size)
         if (tick != 0)
             game.enemy_atb[tick].phase = FANTASY_ATB_REMOVED;
     }
-    if (!test_ready_party_actor(&game, FANTASY_JOB_KNIGHT) ||
+    if (!test_ready_party_actor(&game, FANTASY_JOB_ROAD_WARDEN) ||
         game_battle_command(&game, FANTASY_COMMAND_ATTACK) !=
             GAME_EVENT_ATTACK)
         return fail_test(error, error_size,
@@ -31827,7 +31900,7 @@ static bool test_battle_explanation_fixture(
             "battle explanation catalog fixtures are incomplete");
 
     game_init(&game);
-    actor = FANTASY_JOB_WHITE_MAGE;
+    actor = FANTASY_JOB_NAMEKEEPER;
     game.party[actor].learned_spells |=
         UINT32_C(1) << FANTASY_SPELL_RETURN;
     game.party[actor].mp = game.party[actor].max_mp;
@@ -32972,7 +33045,7 @@ static bool test_town_service_fixture(
     int clear_gear = -1;
     int roster_id = -1;
     int loadout_slot = -1;
-    int gil_before;
+    int marks_before;
     int item_before;
     int price;
     int equipped_before;
@@ -33067,7 +33140,7 @@ static bool test_town_service_fixture(
         ((uint32_t)services.world_flags << 8u);
 
     game_init(&shop);
-    shop.gil = 1000;
+    shop.marks = 1000;
     if (
         use_service(
             &shop, town->services[FANTASY_TOWN_SERVICE_SHOP]
@@ -33080,29 +33153,29 @@ static bool test_town_service_fixture(
         return fail_test(
             error, error_size, "town shop buy tab is invalid");
     item_before = shop.inventory[FANTASY_ITEM_POTION];
-    gil_before = shop.gil;
+    marks_before = shop.marks;
     if (
         game_shop_buy(&shop, 0) != GAME_EVENT_PURCHASE ||
         shop.inventory[FANTASY_ITEM_POTION] != item_before + 1 ||
-        shop.gil != gil_before - 18
+        shop.marks != marks_before - 18
     )
         return fail_test(
             error, error_size, "town shop purchase is not transactional");
     buy_vector =
         (uint32_t)shop.inventory[FANTASY_ITEM_POTION] |
-        ((uint32_t)(gil_before - shop.gil) << 8u) |
+        ((uint32_t)(marks_before - shop.marks) << 8u) |
         ((uint32_t)shop.telemetry.purchases << 24u);
-    gil_before = shop.gil;
-    shop.inventory[FANTASY_ITEM_ETHER] = 99;
+    marks_before = shop.marks;
+    shop.inventory[FANTASY_ITEM_MANA_DRAUGHT] = 99;
     if (
         game_shop_buy(&shop, 1) != GAME_EVENT_ERROR ||
-        shop.gil != gil_before ||
-        shop.inventory[FANTASY_ITEM_ETHER] != 99
+        shop.marks != marks_before ||
+        shop.inventory[FANTASY_ITEM_MANA_DRAUGHT] != 99
     )
         return fail_test(
             error, error_size, "shop stack capacity is not transactional");
-    shop.inventory[FANTASY_ITEM_ETHER] = 0;
-    shop.gil = 0;
+    shop.inventory[FANTASY_ITEM_MANA_DRAUGHT] = 0;
+    shop.marks = 0;
     if (
         game_shop_buy(&shop, 0) != GAME_EVENT_ERROR ||
         shop.inventory[FANTASY_ITEM_POTION] !=
@@ -33110,7 +33183,7 @@ static bool test_town_service_fixture(
     )
         return fail_test(
             error, error_size, "shop affordability is not transactional");
-    shop.gil = gil_before;
+    shop.marks = marks_before;
     if (
         !game_shop_listing_preview(
             &shop, 2, &roster_id, &loadout_slot, &preview
@@ -33187,12 +33260,12 @@ static bool test_town_service_fixture(
     price = item_slot >= 0 ?
             game_shop_listing_price(&shop, item_slot) : 0;
     item_before = shop.inventory[FANTASY_ITEM_POTION];
-    gil_before = shop.gil;
+    marks_before = shop.marks;
     if (
         item_slot < 0 || price != 9 ||
         game_shop_sell(&shop, item_slot) != GAME_EVENT_PURCHASE ||
         shop.inventory[FANTASY_ITEM_POTION] != item_before - 1 ||
-        shop.gil != gil_before + price
+        shop.marks != marks_before + price
     )
         return fail_test(
             error, error_size, "town shop item sale is not transactional");
@@ -33205,7 +33278,7 @@ static bool test_town_service_fixture(
             &shop, FANTASY_PROTECTED_COVENANT) << 24u);
 
     game_init(&regional);
-    regional.gil = 1000;
+    regional.marks = 1000;
     regional_item = FANTASY_SHOP[
         FANTASY_SERVICES[2].shop_start].item;
     if (
@@ -33228,7 +33301,7 @@ static bool test_town_service_fixture(
         UINT32_C(64) | (UINT32_C(31) << 16u);
 
     game_init(&gear_shop);
-    gear_shop.gil = 1000;
+    gear_shop.marks = 1000;
     if (
         use_service(&gear_shop, 0) != GAME_EVENT_CONFIRM ||
         !game_shop_listing_preview(
@@ -33322,7 +33395,7 @@ static bool test_town_service_fixture(
         ((uint32_t)(clear_gear & 0xff) << 24u);
 
     game_init(&services);
-    services.gil = 100;
+    services.marks = 100;
     services.party[0].hp = 1;
     services.party[0].mp = 0;
     services.player_x = 7;
@@ -33331,7 +33404,7 @@ static bool test_town_service_fixture(
         use_service(
             &services, town->services[FANTASY_TOWN_SERVICE_INN]
         ) != GAME_EVENT_REST ||
-        services.gil != 76 ||
+        services.marks != 76 ||
         services.party[0].hp != services.party[0].max_hp ||
         services.party[0].mp != services.party[0].max_mp ||
         services.checkpoint_x != 7 ||
@@ -33355,20 +33428,20 @@ static bool test_town_service_fixture(
         services.party[0].hp != services.party[0].max_hp ||
         services.checkpoint_x != 9 ||
         services.checkpoint_y != 8 ||
-        services.gil != 76
+        services.marks != 76
     )
         return fail_test(
             error, error_size, "checkpoint service is invalid");
     service_vector =
-        (uint32_t)services.gil |
+        (uint32_t)services.marks |
         ((uint32_t)services.checkpoint_x << 8u) |
         ((uint32_t)services.checkpoint_y << 16u) |
         ((uint32_t)services.telemetry.inn_visits << 24u);
 
     game_init(&shop);
-    shop.gil = 1000;
+    shop.marks = 1000;
     shop.inventory[FANTASY_ITEM_POTION] = 2;
-    shop.inventory[FANTASY_ITEM_ETHER] = 1;
+    shop.inventory[FANTASY_ITEM_MANA_DRAUGHT] = 1;
     if (
         use_service(&shop, 0) != GAME_EVENT_CONFIRM ||
         game_shop_toggle_mode(&shop) != GAME_EVENT_CONFIRM ||
@@ -33460,7 +33533,7 @@ static bool test_town_service_fixture(
         (uint32_t)regional.telemetry.purchases);
     test_town_service_report_field(
         report, &report_offset,
-        (uint32_t)gear_shop.gil);
+        (uint32_t)gear_shop.marks);
     test_town_service_report_field(
         report, &report_offset,
         (uint32_t)game_protected_record_count(
@@ -33486,7 +33559,7 @@ static bool test_town_service_fixture(
             (const uint8_t *)town->id, strlen(town->id)));
     test_town_service_report_field(
         report, &report_offset,
-        (uint32_t)shop.gil);
+        (uint32_t)shop.marks);
     test_town_service_report_field(
         report, &report_offset,
         (uint32_t)services.checkpoint_zone |
@@ -36474,7 +36547,7 @@ static bool test_party_information_fixture(
     memset(
         game.party[0].spell_progress, 0,
         sizeof game.party[0].spell_progress);
-    game.party[0].spell_progress[FANTASY_SPELL_BLIZZARD] = 35u;
+    game.party[0].spell_progress[FANTASY_SPELL_FROST] = 35u;
     game.party[0].spell_progress[FANTASY_SPELL_SLOW] = 70u;
     for (filter = 0; filter < FANTASY_ABILITY_FILTER_COUNT; ++filter) {
         for (sort = 0; sort < FANTASY_ABILITY_SORT_COUNT; ++sort) {
@@ -36883,7 +36956,7 @@ static uint32_t loadout_inventory_hash(const game_state *game)
     if (!game) return 0u;
     for (index = 0; index < FANTASY_GEAR_WORD_COUNT; ++index)
         hash = loadout_mix_u32(hash, game->gear_owned[index]);
-    hash = loadout_mix_u32(hash, (uint32_t)game->gil);
+    hash = loadout_mix_u32(hash, (uint32_t)game->marks);
     for (index = 0; index < FANTASY_INVENTORY_COUNT; ++index)
         hash = loadout_mix_u32(
             hash, (uint32_t)game->inventory[index]);
@@ -36945,7 +37018,7 @@ static bool loadout_conservation_equal(
         memcmp(
             before->gear_owned, after->gear_owned,
             sizeof before->gear_owned) != 0 ||
-        before->gil != after->gil ||
+        before->marks != after->marks ||
         before->world_flags != after->world_flags ||
         before->event_flags != after->event_flags ||
         memcmp(
@@ -38099,5 +38172,86 @@ bool game_npc_presentation_selftest(
             "NPC presentation deterministic audits diverged");
     if (hash) *hash = kilixstate_crc32(first, sizeof first);
     if (error && error_size > 0u) error[0] = '\0';
+    return true;
+}
+
+/* Difficulty audit: Standard is the identity, Story and Veteran scale enemy
+ * endurance and enemy-to-party damage in opposite directions, party damage
+ * is untouched, and the choice survives a version-12 save round trip. */
+bool game_difficulty_selftest(uint32_t *hash, char *error, size_t error_size)
+{
+    static const int order[GAME_DIFFICULTY_COUNT] = {
+        GAME_DIFFICULTY_STORY, GAME_DIFFICULTY_STANDARD,
+        GAME_DIFFICULTY_VETERAN
+    };
+    static game_state game;
+    static game_state restored;
+    static uint8_t payload[GAME_SAVE_BYTES];
+    int enemy_hp[GAME_DIFFICULTY_COUNT];
+    int enemy_damage[GAME_DIFFICULTY_COUNT];
+    int party_damage[GAME_DIFFICULTY_COUNT];
+    uint32_t value = UINT32_C(2166136261);
+    int index;
+    size_t size;
+    if (hash) *hash = 0u;
+    for (index = 0; index < GAME_DIFFICULTY_COUNT; ++index) {
+        fantasy_actor_ref enemy;
+        fantasy_actor_ref member;
+        uint32_t rng;
+        game_init(&game);
+        game_set_difficulty(&game, order[index]);
+        if (game_begin_encounter_id(&game, 58) == GAME_EVENT_NONE ||
+            game.mode != GAME_MODE_ENCOUNTER || game.enemy_count < 1) {
+            if (error && error_size)
+                (void)snprintf(error, error_size, "encounter setup failed");
+            return false;
+        }
+        enemy.side = FANTASY_ACTOR_ENEMY;
+        enemy.actor_id = game.enemies[0].actor_id;
+        member.side = FANTASY_ACTOR_PARTY;
+        member.actor_id = game.party[0].actor_id;
+        enemy_hp[index] = game.enemies[0].max_hp;
+        rng = game.rng;
+        enemy_damage[index] = calculate_damage(
+            &game, enemy, member, 60, 0u, FANTASY_EFFECT_FLAG_PHYSICAL, NULL);
+        game.rng = rng;
+        party_damage[index] = calculate_damage(
+            &game, member, enemy, 30, 0u, FANTASY_EFFECT_FLAG_PHYSICAL, NULL);
+        value ^= (uint32_t)enemy_hp[index];
+        value *= UINT32_C(16777619);
+        value ^= (uint32_t)enemy_damage[index];
+        value *= UINT32_C(16777619);
+    }
+    if (!(enemy_hp[0] < enemy_hp[1] && enemy_hp[1] < enemy_hp[2]) ||
+        !(enemy_damage[0] < enemy_damage[1] &&
+          enemy_damage[1] < enemy_damage[2]) ||
+        party_damage[0] != party_damage[1] ||
+        party_damage[1] != party_damage[2]) {
+        if (error && error_size)
+            (void)snprintf(error, error_size,
+                           "scaling hp=%d/%d/%d enemy=%d/%d/%d party=%d/%d/%d",
+                           enemy_hp[0], enemy_hp[1], enemy_hp[2],
+                           enemy_damage[0], enemy_damage[1], enemy_damage[2],
+                           party_damage[0], party_damage[1], party_damage[2]);
+        return false;
+    }
+    for (index = 0; index < GAME_DIFFICULTY_COUNT; ++index) {
+        game_init(&game);
+        game.accessibility_mode = GAME_ACCESSIBILITY_LARGE_TEXT;
+        game_set_difficulty(&game, order[index]);
+        size = game_save_encode(&game, payload);
+        game_init(&restored);
+        if (size == 0u || !game_save_decode(&restored, payload, size) ||
+            game_get_difficulty(&restored) != order[index] ||
+            restored.accessibility_mode != GAME_ACCESSIBILITY_LARGE_TEXT) {
+            if (error && error_size)
+                (void)snprintf(error, error_size,
+                               "difficulty %d did not round trip", order[index]);
+            return false;
+        }
+        value ^= (uint32_t)size;
+        value *= UINT32_C(16777619);
+    }
+    if (hash) *hash = value;
     return true;
 }

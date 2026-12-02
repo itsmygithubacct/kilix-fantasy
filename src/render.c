@@ -1,8 +1,10 @@
 #include "game.h"
 #include "font5x7.h"
 #include "localization.h"
+#include "title.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,18 +16,18 @@
 #define FIELD_PAD_X 4
 #define FIELD_PAD_Y 4
 /*
- * Field camera magnification. Final Fantasy VI frames 16x14 tiles, which puts
+ * Field camera magnification. Classic console role-playing games frame 16x14 tiles, which puts
  * a 24px character at 11% of the canvas; against this project's painted
  * environment art the party reads as shrunken. Halving the framed tile count
  * doubles every world pixel without touching a single source raster: sprites
  * and tiles stay 1:1 square pixels and the interface keeps drawing at the
  * unzoomed canvas scale. On the 480x270 painted canvas the zoomed frame is
  * 15x8 tiles, which is the closest the wider canvas gets to the 16-wide
- * Final Fantasy framing. Battle is excluded: its layout is composed for the
+ * classic console framing. Battle is excluded: its layout is composed for the
  * full 480x180 battlefield.
  */
 #define FIELD_CAMERA_ZOOM 2
-#define SNES_FONT_HEIGHT 8
+#define KFUI_FONT_HEIGHT 8
 #define LARGE_TEXT_COLUMNS 26u
 #define LARGE_TEXT_CARD_LINES 8u
 #define LARGE_TEXT_DIALOGUE_LINES 4u
@@ -212,7 +214,7 @@ static uint32_t vehicle_color(int vehicle)
            colors[vehicle] : UINT32_C(0x79c7a5);
 }
 
-static uint8_t snes_glyph_row(unsigned char character, int row)
+static uint8_t kfui_glyph_row(unsigned char character, int row)
 {
     if (character < 32u || character > 126u)
         character = (unsigned char)'?';
@@ -222,7 +224,7 @@ static uint8_t snes_glyph_row(unsigned char character, int row)
     );
 }
 
-static int snes_glyph_bounds(unsigned char character, int *left, int *right)
+static int kfui_glyph_bounds(unsigned char character, int *left, int *right)
 {
     int first = SR_FONT_W;
     int last = -1;
@@ -232,8 +234,8 @@ static int snes_glyph_bounds(unsigned char character, int *left, int *right)
         if (right) *right = 2;
         return 3;
     }
-    for (row = 0; row < SNES_FONT_HEIGHT; ++row) {
-        uint8_t bits = snes_glyph_row(character, row);
+    for (row = 0; row < KFUI_FONT_HEIGHT; ++row) {
+        uint8_t bits = kfui_glyph_row(character, row);
         int column;
         for (column = 0; column < SR_FONT_W; ++column) {
             if ((bits & (uint8_t)(UINT8_C(0x80) >> column)) == 0u)
@@ -251,18 +253,18 @@ static int snes_glyph_bounds(unsigned char character, int *left, int *right)
     return last - first + 2;
 }
 
-static int snes_text_width(const char *text)
+static int kfui_text_width(const char *text)
 {
     int width = 0;
     if (!text) return 0;
     while (*text != '\0') {
-        width += snes_glyph_bounds((unsigned char)*text, NULL, NULL);
+        width += kfui_glyph_bounds((unsigned char)*text, NULL, NULL);
         ++text;
     }
     return width > 0 ? width - 1 : 0;
 }
 
-static void draw_canvas_snes_text_pass(
+static void draw_canvas_kfui_text_pass(
     sr_canvas *canvas, const ki_td_view *view,
     float x, float y, const char *text,
     uint32_t color, int scale)
@@ -276,10 +278,10 @@ static void draw_canvas_snes_text_pass(
         int left;
         int right;
         int advance =
-            snes_glyph_bounds(character, &left, &right);
+            kfui_glyph_bounds(character, &left, &right);
         int row;
-        for (row = 0; row < SNES_FONT_HEIGHT; ++row) {
-            uint8_t bits = snes_glyph_row(character, row);
+        for (row = 0; row < KFUI_FONT_HEIGHT; ++row) {
+            uint8_t bits = kfui_glyph_row(character, row);
             int column;
             for (column = left; column <= right; ++column) {
                 float logical_x;
@@ -306,14 +308,14 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
                     float x, float y, const char *text,
                     uint32_t color, int scale)
 {
-    draw_canvas_snes_text_pass(
+    draw_canvas_kfui_text_pass(
         canvas, view, x + (float)scale, y + (float)scale,
         text, UINT32_C(0x080810), scale);
-    draw_canvas_snes_text_pass(
+    draw_canvas_kfui_text_pass(
         canvas, view, x, y, text, color, scale);
 }
 
-static void draw_snes_text_pass(ki_td_soft_renderer *renderer,
+static void draw_kfui_text_pass(ki_td_soft_renderer *renderer,
                                 const ki_td_view *view, int x, int y,
                                 const char *text, uint32_t color)
 {
@@ -324,17 +326,17 @@ static void draw_snes_text_pass(ki_td_soft_renderer *renderer,
         int left;
         int right;
         int advance =
-            snes_glyph_bounds(character, &left, &right);
+            kfui_glyph_bounds(character, &left, &right);
         int row;
-        /* FF_AUTHENTIC_PRESENTATION.md: descenders sit below the baseline
+        /* PRESENTATION.md: descenders sit below the baseline
          * like the reference font, so 'g' stops reading as '9' and 'p' as
          * 'P'. The glyph shapes already carry their tails; this drops them
          * out of the x-height box. */
         int drop =
             character == 'g' || character == 'j' || character == 'p' ||
             character == 'q' || character == 'y' ? 2 : 0;
-        for (row = 0; row < SNES_FONT_HEIGHT; ++row) {
-            uint8_t bits = snes_glyph_row(character, row);
+        for (row = 0; row < KFUI_FONT_HEIGHT; ++row) {
+            uint8_t bits = kfui_glyph_row(character, row);
             int column;
             for (column = left; column <= right; ++column) {
                 if ((bits &
@@ -351,21 +353,21 @@ static void draw_snes_text_pass(ki_td_soft_renderer *renderer,
     }
 }
 
-static void snes_text_at(ki_td_soft_renderer *renderer,
+static void kfui_text_at(ki_td_soft_renderer *renderer,
                          const ki_td_view *view, int x, int y,
                          const char *text, uint32_t color)
 {
-    draw_snes_text_pass(
+    draw_kfui_text_pass(
         renderer, view, x + 1, y + 1, text, UINT32_C(0x080810));
-    draw_snes_text_pass(renderer, view, x, y, text, color);
+    draw_kfui_text_pass(renderer, view, x, y, text, color);
 }
 
-static void snes_text_right(ki_td_soft_renderer *renderer,
+static void kfui_text_right(ki_td_soft_renderer *renderer,
                             const ki_td_view *view, int right, int y,
                             const char *text, uint32_t color)
 {
-    snes_text_at(
-        renderer, view, right - snes_text_width(text), y, text, color);
+    kfui_text_at(
+        renderer, view, right - kfui_text_width(text), y, text, color);
 }
 
 /* Spec 10.1 window skin.
@@ -379,7 +381,7 @@ static void snes_text_right(ki_td_soft_renderer *renderer,
  * budget, or a stable checksum as visual approval; only a deliberate
  * native-grid redraw reviewed by a human raises the state.
  */
-typedef struct snes_skin {
+typedef struct kfui_skin {
     uint32_t outer;         /* 1px darker outer shadow ring        */
     uint32_t border;        /* 2px pale gray-blue border           */
     uint32_t inner;         /* 1px pale inner edge                 */
@@ -398,67 +400,67 @@ typedef struct snes_skin {
     uint32_t dim_text;      /* de-emphasised label on the body     */
     uint32_t gauge_frame;   /* thin-gauge frame and trough         */
     uint32_t gauge_well;
-} snes_skin;
+} kfui_skin;
 
-static snes_skin snes_window_skin(const game_state *game)
+static kfui_skin kfui_window_skin(const game_state *game)
 {
-    snes_skin skin;
+    kfui_skin skin;
     skin.outer = present_color(
-        game, UINT32_C(0x050b1a), UINT32_C(0x000000));
+        game, UINT32_C(0x0b0d0c), UINT32_C(0x000000));
     skin.border = present_color(
-        game, UINT32_C(0x7e9ab8), UINT32_C(0xb4b4b4));
+        game, UINT32_C(0xb08a4a), UINT32_C(0xb4b4b4));
     skin.inner = present_color(
-        game, UINT32_C(0xaec6dc), UINT32_C(0xffffff));
+        game, UINT32_C(0xe6cf98), UINT32_C(0xffffff));
     skin.body_top = present_color(
-        game, UINT32_C(0x14396f), UINT32_C(0x0a1a30));
+        game, UINT32_C(0x1b4044), UINT32_C(0x0a1a30));
     skin.body_middle = present_color(
-        game, UINT32_C(0x0f2d5c), UINT32_C(0x07121f));
+        game, UINT32_C(0x143438), UINT32_C(0x07121f));
     skin.body_bottom = present_color(
-        game, UINT32_C(0x0a2149), UINT32_C(0x04090f));
+        game, UINT32_C(0x0e282c), UINT32_C(0x04090f));
     skin.select_fill = present_color(
-        game, UINT32_C(0x24559b), UINT32_C(0x1d3c66));
+        game, UINT32_C(0x2c5f5c), UINT32_C(0x1d3c66));
     skin.select_edge = present_color(
-        game, UINT32_C(0x3f7ac2), UINT32_C(0x8fd6ff));
+        game, UINT32_C(0x5fa39b), UINT32_C(0x8fd6ff));
     skin.divider_dark = present_color(
-        game, UINT32_C(0x061225), UINT32_C(0x000000));
+        game, UINT32_C(0x071719), UINT32_C(0x000000));
     skin.divider_light = present_color(
-        game, UINT32_C(0x4c78a8), UINT32_C(0xb4b4b4));
+        game, UINT32_C(0x3f716c), UINT32_C(0xb4b4b4));
     skin.tab_face = present_color(
-        game, UINT32_C(0x11305e), UINT32_C(0x07121f));
+        game, UINT32_C(0x15373a), UINT32_C(0x07121f));
     skin.tab_active = present_color(
-        game, UINT32_C(0x2b5f9f), UINT32_C(0x1d3c66));
+        game, UINT32_C(0x2c5f5c), UINT32_C(0x1d3c66));
     skin.track = present_color(
-        game, UINT32_C(0x0a1c38), UINT32_C(0x000000));
+        game, UINT32_C(0x0a1f21), UINT32_C(0x000000));
     skin.thumb = present_color(
-        game, UINT32_C(0x7e9ab8), UINT32_C(0xb4b4b4));
+        game, UINT32_C(0xb08a4a), UINT32_C(0xb4b4b4));
     skin.disabled = present_color(
-        game, UINT32_C(0x0a1830), UINT32_C(0x000000));
+        game, UINT32_C(0x0d2427), UINT32_C(0x000000));
     skin.dim_text = present_color(
-        game, UINT32_C(0x7790ad), UINT32_C(0xb4b4b4));
+        game, UINT32_C(0x8aa8a2), UINT32_C(0xb4b4b4));
     skin.gauge_frame = present_color(
-        game, UINT32_C(0x7e9ab8), UINT32_C(0xb4b4b4));
+        game, UINT32_C(0xa38457), UINT32_C(0xb4b4b4));
     skin.gauge_well = present_color(
-        game, UINT32_C(0x080d18), UINT32_C(0x000000));
+        game, UINT32_C(0x06100f), UINT32_C(0x000000));
     return skin;
 }
 
 /* Spec 6.3 keeps the Battle-UI row on one family: a de-emphasised label is
- * a desaturated step of the window blue, never the warm masonry brown of
+ * a desaturated step of the window teal, never the warm masonry brown of
  * GAME_PROFILE.wall. Routed through the skin so high contrast overrides it. */
-static uint32_t snes_dim_text(const game_state *game)
+static uint32_t kfui_dim_text(const game_state *game)
 {
-    return snes_window_skin(game).dim_text;
+    return kfui_window_skin(game).dim_text;
 }
 
 /* sr_fill_rect resolves coverage with antialiasing, so every skin rect is
  * snapped to an integer logical coordinate: a half-pixel ring would blend
  * its edges and violate spec 5.4. */
-static int snes_snap(float value)
+static int kfui_snap(float value)
 {
     return value >= 0.0f ? (int)(value + 0.5f) : -(int)(0.5f - value);
 }
 
-static void snes_fill(ki_td_soft_renderer *renderer, const ki_td_view *view,
+static void kfui_fill(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       int x, int y, int width, int height, uint32_t color)
 {
     if (width < 1 || height < 1) return;
@@ -467,12 +469,12 @@ static void snes_fill(ki_td_soft_renderer *renderer, const ki_td_view *view,
         (float)width, (float)height, color, 1.0f);
 }
 
-static void draw_snes_window(ki_td_soft_renderer *renderer,
+static void draw_kfui_window(ki_td_soft_renderer *renderer,
                              const ki_td_view *view,
                              const game_state *game,
                              int x, int y, int width, int height)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     int body_height;
     int split_top;
     int split_bottom;
@@ -483,33 +485,33 @@ static void draw_snes_window(ki_td_soft_renderer *renderer,
     split_top = body_height / 3;
     split_bottom = body_height * 2 / 3;
     /* Darkest value outermost: a 1px outer shadow ring, no offset card. */
-    snes_fill(renderer, view, x, y, width, height, skin.outer);
+    kfui_fill(renderer, view, x, y, width, height, skin.outer);
     /* 2px pale gray-blue border (spec 6.3 Battle UI structure colour). */
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 1, y + 1, width - 2, height - 2, skin.border);
     /* 1px pale inner edge: the brightest value sits inside the frame. */
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 3, y + 3, width - 6, height - 6, skin.inner);
     /* Restrained three-band vertical body ramp, lit from above. */
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 4, y + 4, width - 8, split_top, skin.body_top);
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 4, y + 4 + split_top, width - 8,
         split_bottom - split_top, skin.body_middle);
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 4, y + 4 + split_bottom, width - 8,
         body_height - split_bottom, skin.body_bottom);
     /* Restamp the ring corners so they read compact rather than as square
      * jewels (spec 10.1: corners do not resemble ornate jewelry). */
-    snes_fill(renderer, view, x + 1, y + 1, 1, 1, skin.outer);
-    snes_fill(renderer, view, x + width - 2, y + 1, 1, 1, skin.outer);
-    snes_fill(renderer, view, x + 1, y + height - 2, 1, 1, skin.outer);
-    snes_fill(
+    kfui_fill(renderer, view, x + 1, y + 1, 1, 1, skin.outer);
+    kfui_fill(renderer, view, x + width - 2, y + 1, 1, 1, skin.outer);
+    kfui_fill(renderer, view, x + 1, y + height - 2, 1, 1, skin.outer);
+    kfui_fill(
         renderer, view, x + width - 2, y + height - 2, 1, 1, skin.outer);
-    snes_fill(renderer, view, x + 3, y + 3, 1, 1, skin.border);
-    snes_fill(renderer, view, x + width - 4, y + 3, 1, 1, skin.border);
-    snes_fill(renderer, view, x + 3, y + height - 4, 1, 1, skin.border);
-    snes_fill(
+    kfui_fill(renderer, view, x + 3, y + 3, 1, 1, skin.border);
+    kfui_fill(renderer, view, x + width - 4, y + 3, 1, 1, skin.border);
+    kfui_fill(renderer, view, x + 3, y + height - 4, 1, 1, skin.border);
+    kfui_fill(
         renderer, view, x + width - 4, y + height - 4, 1, 1, skin.border);
 }
 
@@ -517,62 +519,62 @@ static void draw_snes_window(ki_td_soft_renderer *renderer,
  * alpha for fades, weather, shadows, overlays, and accessibility dimming.
  * Takes float coordinates so the existing call sites stay mechanical; the
  * helper itself snaps them onto the integer logical grid. */
-static void draw_snes_select_row(ki_td_soft_renderer *renderer,
+static void draw_kfui_select_row(ki_td_soft_renderer *renderer,
                                  const ki_td_view *view,
                                  const game_state *game,
                                  float x, float y,
                                  float width, float height)
 {
-    snes_skin skin = snes_window_skin(game);
-    int ix = snes_snap(x);
-    int iy = snes_snap(y);
-    int iw = snes_snap(width);
-    int ih = snes_snap(height);
+    kfui_skin skin = kfui_window_skin(game);
+    int ix = kfui_snap(x);
+    int iy = kfui_snap(y);
+    int iw = kfui_snap(width);
+    int ih = kfui_snap(height);
     if (iw < 4 || ih < 3) return;
-    snes_fill(renderer, view, ix, iy, iw, ih, skin.select_fill);
-    snes_fill(renderer, view, ix, iy, iw, 1, skin.select_edge);
-    snes_fill(renderer, view, ix, iy + ih - 1, iw, 1, skin.divider_dark);
+    kfui_fill(renderer, view, ix, iy, iw, ih, skin.select_fill);
+    kfui_fill(renderer, view, ix, iy, iw, 1, skin.select_edge);
+    kfui_fill(renderer, view, ix, iy + ih - 1, iw, 1, skin.divider_dark);
 }
 
 /* Spec 10.1 divider: a dark rule with a single pale lift beneath it. */
-static void draw_snes_divider(ki_td_soft_renderer *renderer,
+static void draw_kfui_divider(ki_td_soft_renderer *renderer,
                               const ki_td_view *view,
                               const game_state *game,
                               int x, int y, int width)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     if (width < 4) return;
-    snes_fill(renderer, view, x, y, width, 1, skin.divider_dark);
-    snes_fill(renderer, view, x, y + 1, width, 1, skin.divider_light);
+    kfui_fill(renderer, view, x, y, width, 1, skin.divider_dark);
+    kfui_fill(renderer, view, x, y + 1, width, 1, skin.divider_light);
 }
 
 /* Spec 10.1 small tab. Compact corners, never an ornate frame. */
-static void draw_snes_tab(ki_td_soft_renderer *renderer,
+static void draw_kfui_tab(ki_td_soft_renderer *renderer,
                           const ki_td_view *view,
                           const game_state *game,
                           int x, int y, int width, int height, bool active)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     if (width < 6 || height < 5) return;
-    snes_fill(renderer, view, x, y, width, height, skin.outer);
-    snes_fill(
+    kfui_fill(renderer, view, x, y, width, height, skin.outer);
+    kfui_fill(
         renderer, view, x + 1, y + 1, width - 2, height - 1,
         active ? skin.tab_active : skin.tab_face);
-    snes_fill(
+    kfui_fill(
         renderer, view, x + 1, y + 1, width - 2, 1,
         active ? skin.inner : skin.border);
-    snes_fill(renderer, view, x + 1, y + 1, 1, 1, skin.outer);
-    snes_fill(renderer, view, x + width - 2, y + 1, 1, 1, skin.outer);
+    kfui_fill(renderer, view, x + 1, y + 1, 1, 1, skin.outer);
+    kfui_fill(renderer, view, x + width - 2, y + 1, 1, 1, skin.outer);
 }
 
 /* Spec 10.1 scrollbar. Draws nothing when the list already fits. */
-static void draw_snes_scrollbar(ki_td_soft_renderer *renderer,
+static void draw_kfui_scrollbar(ki_td_soft_renderer *renderer,
                                 const ki_td_view *view,
                                 const game_state *game,
                                 int x, int y, int height,
                                 int total, int visible, int first)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     int track = height - 2;
     int thumb;
     int offset;
@@ -583,19 +585,19 @@ static void draw_snes_scrollbar(ki_td_soft_renderer *renderer,
     if (thumb < 4) thumb = 4;
     if (thumb > track) thumb = track;
     offset = (track - thumb) * first / (total - visible);
-    snes_fill(renderer, view, x, y, 4, height, skin.outer);
-    snes_fill(renderer, view, x + 1, y + 1, 2, track, skin.track);
-    snes_fill(renderer, view, x + 1, y + 1 + offset, 2, thumb, skin.thumb);
+    kfui_fill(renderer, view, x, y, 4, height, skin.outer);
+    kfui_fill(renderer, view, x + 1, y + 1, 2, track, skin.track);
+    kfui_fill(renderer, view, x + 1, y + 1 + offset, 2, thumb, skin.thumb);
 }
 
 /* Spec 10.1 disabled pattern: a 2x2 checker at alpha 1.0, drawn under the
  * label so the row reads unavailable without becoming unreadable. */
-static void draw_snes_disabled_fill(ki_td_soft_renderer *renderer,
+static void draw_kfui_disabled_fill(ki_td_soft_renderer *renderer,
                                     const ki_td_view *view,
                                     const game_state *game,
                                     int x, int y, int width, int height)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     int row;
     int column;
     if (width < 2 || height < 2) return;
@@ -603,7 +605,7 @@ static void draw_snes_disabled_fill(ki_td_soft_renderer *renderer,
         int cell_height = height - row < 2 ? height - row : 2;
         for (column = ((row / 2) & 1) * 2; column < width; column += 4) {
             int cell_width = width - column < 2 ? width - column : 2;
-            snes_fill(
+            kfui_fill(
                 renderer, view, x + column, y + row,
                 cell_width, cell_height, skin.disabled);
         }
@@ -684,7 +686,7 @@ static bool draw_image_fitted(
 }
 
 /*
- * FF_AUTHENTIC_PRESENTATION.md: painted plates sample the source once per
+ * PRESENTATION.md: painted plates sample the source once per
  * FRAMEBUFFER pixel across a logical rect, so a 1280-wide plate keeps its
  * full detail at any window scale -- the kilix-land backdrop rule. This SDK
  * checkout predates ki_td_soft_rgba_backdrop, so the mapping uses the
@@ -736,7 +738,7 @@ static void draw_painted_plate(ki_td_soft_renderer *renderer,
 }
 
 /*
- * FF_AUTHENTIC_PRESENTATION.md battle materialize-in: the reference battle
+ * PRESENTATION.md battle materialize-in: the reference battle
  * transition is a pulsing MOSAIC, not a swirl -- two short ramps and one
  * long one over 32 frames, applied to the background layers while sprites
  * stay crisp. Ridden on the first 32 encounter_intro_ticks and played
@@ -1060,7 +1062,7 @@ static bool draw_battle_pose_boxed(
 }
 
 /*
- * FF_AUTHENTIC_PRESENTATION.md: the damage-numeral bounce is the reference
+ * PRESENTATION.md: the damage-numeral bounce is the reference
  * curve exactly -- a 16px arc then an 8px rebound over 41 frames -- sampled
  * across whatever display window the action grants, so short windows play
  * the same shape faster. Positive values lift the numeral.
@@ -1093,7 +1095,7 @@ static bool draw_battle_pose_foot(
     const game_graphics *graphics, int column, int row,
     float foot_x, float foot_y, int size, bool mirrored, float alpha)
 {
-    /* FF_AUTHENTIC_PRESENTATION.md: painted 92x92 battlers draw at the
+    /* PRESENTATION.md: painted 92x92 battlers draw at the
      * staging the canvas was already sized for. The sheets are AUTHORED
      * facing left (toward the enemy side), so the "mirrored/faces-left"
      * flag draws them as-is and the unflagged case mirrors them. */
@@ -1119,7 +1121,7 @@ static void draw_thin_bar(ki_td_soft_renderer *renderer,
                           float width, int value, int maximum,
                           uint32_t color)
 {
-    snes_skin skin = snes_window_skin(game);
+    kfui_skin skin = kfui_window_skin(game);
     float fill = maximum > 0 ?
         width * (float)value / (float)maximum : 0.0f;
     if (fill < 0.0f) fill = 0.0f;
@@ -1508,7 +1510,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
     int x;
     int y;
     ki_td_rgba8 field_plate;
-    /* FF_AUTHENTIC_PRESENTATION.md: a painted zone plate repaints the whole
+    /* PRESENTATION.md: a painted zone plate repaints the whole
      * authored board; the tile passes stay as the deterministic fallback.
      * Props, NPCs, actors, and markers keep drawing above the plate. */
     bool have_plate = game_graphics_painted_field(
@@ -1706,10 +1708,10 @@ static void draw_world(ki_td_soft_renderer *renderer,
 }
 
 /* The cursor outline is derived from the passed colour rather than a bare
- * literal: draw_snes_cursor has no game_state and eighteen call sites that
+ * literal: draw_kfui_cursor has no game_state and eighteen call sites that
  * must not change, and every one of those colours already arrives through
  * present_color, so the outline follows the accessibility mode for free. */
-static uint32_t snes_outline_color(uint32_t color)
+static uint32_t kfui_outline_color(uint32_t color)
 {
     uint32_t r = (color >> 16) & 0xffu;
     uint32_t g = (color >> 8) & 0xffu;
@@ -1726,11 +1728,11 @@ static uint32_t snes_outline_color(uint32_t color)
  * dialogue chevron use, so every sparse interface symbol reads against both
  * the window fill and a sprite.
  */
-static void draw_snes_mask8(
+static void draw_kfui_mask8(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const uint8_t mask[8], int x, int y, uint32_t color)
 {
-    uint32_t outline = snes_outline_color(color);
+    uint32_t outline = kfui_outline_color(color);
     int pass;
     for (pass = 0; pass < 2; ++pass) {
         int row;
@@ -1763,7 +1765,7 @@ static void draw_snes_mask8(
                 } else if (!lit) {
                     continue;
                 }
-                snes_fill(
+                kfui_fill(
                     renderer, view, x + column, y + row, 1, 1,
                     pass == 0 ? outline : color);
             }
@@ -1782,11 +1784,11 @@ static void draw_snes_mask8(
  * The two silhouettes differ at every scale, so the pair stays legible in
  * high contrast and in the large-text profile.
  */
-static const uint8_t SNES_CONFIRM_MARK_KEYBOARD[8] = {
+static const uint8_t KFUI_CONFIRM_MARK_KEYBOARD[8] = {
     UINT8_C(0x7e), UINT8_C(0x85), UINT8_C(0x85), UINT8_C(0xa5),
     UINT8_C(0xfd), UINT8_C(0xa1), UINT8_C(0x81), UINT8_C(0x7e)
 };
-static const uint8_t SNES_CONFIRM_MARK_CONTROLLER[8] = {
+static const uint8_t KFUI_CONFIRM_MARK_CONTROLLER[8] = {
     UINT8_C(0x3c), UINT8_C(0x7e), UINT8_C(0xe7), UINT8_C(0xc3),
     UINT8_C(0xc3), UINT8_C(0xe7), UINT8_C(0x7e), UINT8_C(0x3c)
 };
@@ -1795,18 +1797,18 @@ static void draw_device_confirm_mark(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_state *game, int x, int y, uint32_t color)
 {
-    draw_snes_mask8(
+    draw_kfui_mask8(
         renderer, view,
         game != NULL && game->prompt_device == GAME_PROMPT_CONTROLLER ?
-        SNES_CONFIRM_MARK_CONTROLLER : SNES_CONFIRM_MARK_KEYBOARD,
+        KFUI_CONFIRM_MARK_CONTROLLER : KFUI_CONFIRM_MARK_KEYBOARD,
         x, y, color);
 }
 
-static void draw_snes_cursor(ki_td_soft_renderer *renderer,
+static void draw_kfui_cursor(ki_td_soft_renderer *renderer,
                              const ki_td_view *view,
                              float x, float y, uint32_t color)
 {
-    uint32_t outline = snes_outline_color(color);
+    uint32_t outline = kfui_outline_color(color);
     /* 1px dark outline: the Chebyshev dilation of the arrow, drawn as the
      * union of each body rect grown by one logical pixel. */
     ki_td_soft_fill_rect(renderer, view, x + 1.0f, y - 1.0f, 5.0f, 3.0f,
@@ -2012,7 +2014,7 @@ static void draw_party_battler(ki_td_soft_renderer *renderer,
         renderer, view, graphics, column, row, x, y, actor_size,
         faces_left, alpha);
     if (battle_target_cursor(game, true, index))
-        draw_snes_cursor(
+        draw_kfui_cursor(
             renderer, view, x - 3.0f,
             y - (float)(actor_size - 1) -
                 (float)BATTLE_CURSOR_HEAD_GAP,
@@ -2263,7 +2265,7 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
         4.0f * scale,
         UINT32_C(0x05070c), enemy->hp > 0 ? 0.62f : 0.22f);
     if (battle_target_cursor(game, false, index))
-        draw_snes_cursor(
+        draw_kfui_cursor(
             renderer, view, x - 3.0f,
             y - (float)anchor_y * scale - 9.0f,
             present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
@@ -2381,7 +2383,7 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
             else
                 (void)snprintf(damage, sizeof damage, "-%d",
                                game->enemy_attack_damage);
-            snes_text_at(renderer, view, (int)target_x + 12,
+            kfui_text_at(renderer, view, (int)target_x + 12,
                          (int)target_y - 11 -
                          (int)battle_damage_lift(
                              game, game->enemy_attack_ticks,
@@ -2588,9 +2590,9 @@ static void draw_party_attack_callout(ki_td_soft_renderer *renderer,
      * fixed legible lift instead of animating. */
     rise = battle_damage_lift(
         game, game->standard_attack_ticks, BATTLE_STANDARD_ATTACK_TICKS);
-    snes_text_at(
+    kfui_text_at(
         renderer, view,
-        (int)x - snes_text_width(callout) / 2, (int)(y - rise),
+        (int)x - kfui_text_width(callout) / 2, (int)(y - rise),
         callout, color);
 }
 
@@ -2635,16 +2637,16 @@ static void draw_battle_list_row(
     uint32_t selected_color =
         present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff));
     if (selected) {
-        draw_snes_select_row(
+        draw_kfui_select_row(
             renderer, view, game, 12.0f, (float)(y - 3),
             (float)selection_width, 14.0f);
-        draw_snes_cursor(renderer, view, 8.0f, (float)y, selected_color);
+        draw_kfui_cursor(renderer, view, 8.0f, (float)y, selected_color);
     }
-    snes_text_at(
+    kfui_text_at(
         renderer, view, 21, y, name,
         selected ? UINT32_C(0xffffff) : UINT32_C(0xd8e8f0));
     if (value && value[0] != '\0')
-        snes_text_right(
+        kfui_text_right(
             renderer, view, value_right, y, value,
             selected ? selected_color : UINT32_C(0xb8cce0));
 }
@@ -2765,7 +2767,7 @@ static void draw_battle_command_window(
                 game_command_name((fantasy_command)command), "",
                 command == game->input_command_cursor);
         }
-        draw_snes_scrollbar(
+        draw_kfui_scrollbar(
             renderer, view, game, command_width - 12,
             battlefield_height(game) + BATTLE_LIST_ROW_TOP - 4,
             BATTLE_ROOT_COMMAND_ROWS * battle_list_row_pitch(game),
@@ -2825,18 +2827,18 @@ static void draw_status_pip(ki_td_soft_renderer *renderer,
     uint32_t body = present_color(game, pip->color, UINT32_C(0xffffff));
     uint32_t mark = present_color(game, UINT32_C(0xf4f8ff),
                                   UINT32_C(0x000000));
-    snes_fill(renderer, view, x, y, 5, 5, outline);
-    snes_fill(renderer, view, x + 1, y + 1, 3, 3, body);
+    kfui_fill(renderer, view, x, y, 5, 5, outline);
+    kfui_fill(renderer, view, x + 1, y + 1, 3, 3, body);
     switch (pip->family) {
     case BATTLE_PIP_WARD:
-        snes_fill(renderer, view, x + 2, y + 2, 1, 1, mark);
+        kfui_fill(renderer, view, x + 2, y + 2, 1, 1, mark);
         break;
     case BATTLE_PIP_TIMING:
-        snes_fill(renderer, view, x + 2, y + 1, 1, 3, mark);
+        kfui_fill(renderer, view, x + 2, y + 1, 1, 3, mark);
         break;
     default:
-        snes_fill(renderer, view, x + 1, y + 3, 1, 1, outline);
-        snes_fill(renderer, view, x + 3, y + 1, 1, 1, outline);
+        kfui_fill(renderer, view, x + 1, y + 3, 1, 1, outline);
+        kfui_fill(renderer, view, x + 3, y + 1, 1, 1, outline);
         break;
     }
 }
@@ -2855,7 +2857,7 @@ static void draw_status_pips(ki_td_soft_renderer *renderer,
         if ((statuses & FANTASY_STATUS_BIT(pip->status)) == 0u) continue;
         if (drawn >= BATTLE_PIP_LIMIT) {
             /* "and more" is one pale column, never a fourth glyph. */
-            snes_fill(
+            kfui_fill(
                 renderer, view, x + drawn * BATTLE_PIP_PITCH, y + 1,
                 1, 3,
                 present_color(game, UINT32_C(0xb8cce0),
@@ -2935,10 +2937,10 @@ static bool draw_encounter(ki_td_soft_renderer *renderer,
     draw_party_attack_callout(renderer, world_view, game, graphics);
     draw_spell_action(renderer, world_view, game, graphics);
 
-    draw_snes_window(
+    draw_kfui_window(
         renderer, ui_view, game, 0, stage_height,
         command_width, ui_height);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, ui_view, game, status_x, stage_height,
         status_width, ui_height);
     draw_battle_command_window(renderer, ui_view, game);
@@ -2952,18 +2954,18 @@ static bool draw_encounter(ki_td_soft_renderer *renderer,
              UINT32_C(0xffffff));
         if (index == game->active_member &&
             game->party_atb[index].phase == FANTASY_ATB_SELECTING)
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, ui_view, game, (float)(status_x + 5),
                 (float)(y - 3), (float)(status_width - 10),
                 (float)(status_pitch - 3));
         (void)snprintf(
             label, sizeof label, "%.7s",
             game_active_party_name(game, index));
-        snes_text_at(
+        kfui_text_at(
             renderer, ui_view, status_x + 11, y, label, row_color);
         (void)snprintf(
             label, sizeof label, "%d/%d", member->hp, member->max_hp);
-        snes_text_right(
+        kfui_text_right(
             renderer, ui_view, hp_right, y, label, row_color);
         /*
          * Spec 9.2 bans full status words repeated beside every actor and
@@ -2995,24 +2997,24 @@ static bool draw_encounter(ki_td_soft_renderer *renderer,
         int intro_x;
         (void)snprintf(intro, sizeof intro, "%.24s",
                        game_objective_name(game->objective));
-        intro_width = snes_text_width(intro) + 20;
+        intro_width = kfui_text_width(intro) + 20;
         if (intro_width < 96) intro_width = 96;
         if (intro_width > screen_width - 40)
             intro_width = screen_width - 40;
         intro_x = (screen_width - intro_width) / 2;
-        draw_snes_window(
+        draw_kfui_window(
             renderer, ui_view, game, intro_x, 10, intro_width, 20);
-        snes_text_at(
+        kfui_text_at(
             renderer, ui_view, intro_x + 10, 16, intro,
             present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
     }
     if (game->manual_pause != 0 || game->focused == 0) {
         int pause_width = 72;
         int pause_x = (screen_width - pause_width) / 2;
-        draw_snes_window(
+        draw_kfui_window(
             renderer, ui_view, game, pause_x,
             stage_height - 26, pause_width, 18);
-        snes_text_at(renderer, ui_view, pause_x + 20,
+        kfui_text_at(renderer, ui_view, pause_x + 20,
                      stage_height - 21, "PAUSE",
                      UINT32_C(0xffe46b));
     }
@@ -3064,22 +3066,22 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
     (void)canvas;
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(renderer, view, game, 8, 8, list_width, list_height);
-    draw_snes_window(
+    draw_kfui_window(renderer, view, game, 8, 8, list_width, list_height);
+    draw_kfui_window(
         renderer, view, game, panel_x, 8, panel_width, list_height);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 8, detail_y,
         screen_width - 16, detail_height);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, 18, 18,
         game_shop_is_selling(game) ? "Sell" : "Buy", accent);
-    (void)snprintf(line, sizeof line, "%d Gil", game->gil);
-    snes_text_right(
+    (void)snprintf(line, sizeof line, "%d Marks", game->marks);
+    kfui_text_right(
         renderer, view, 8 + list_width - 12, 18, line, accent);
-    snes_text_at(renderer, view, panel_x + 14, 18, "Owned", accent);
-    draw_snes_divider(
+    kfui_text_at(renderer, view, panel_x + 14, 18, "Owned", accent);
+    draw_kfui_divider(
         renderer, view, game, 13, first_row_y - 12, list_width - 10);
-    draw_snes_divider(
+    draw_kfui_divider(
         renderer, view, game, panel_x + 5, first_row_y - 12,
         panel_width - 10);
 
@@ -3089,35 +3091,35 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
         bool active = slot == game->menu_index;
         bool available = game_shop_listing_available(game, slot);
         if (active) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, 13.0f, (float)(y - 3),
                 (float)(list_width - 10), 14.0f);
-            draw_snes_cursor(renderer, view, 14.0f, (float)y, accent);
+            draw_kfui_cursor(renderer, view, 14.0f, (float)y, accent);
         }
-        snes_text_at(
+        kfui_text_at(
             renderer, view, 26, y,
             game_shop_listing_name(game, slot),
             available || game_shop_is_selling(game) ?
-            text : UINT32_C(0x7790ad));
+            text : UINT32_C(0x8aa8a2));
         (void)snprintf(
             line, sizeof line, "%d", game_shop_listing_price(game, slot));
-        snes_text_right(
+        kfui_text_right(
             renderer, view, 8 + list_width - 12, y, line,
             available || game_shop_is_selling(game) ?
-            text : UINT32_C(0x7790ad));
+            text : UINT32_C(0x8aa8a2));
         (void)snprintf(
             line, sizeof line, "%d", game_shop_listing_owned(game, slot));
-        snes_text_right(
+        kfui_text_right(
             renderer, view, panel_x + panel_width - 15, y, line, text);
     }
     if (count < 1)
-        snes_text_at(
+        kfui_text_at(
             renderer, view, 26, first_row_y + 16,
             "No goods available.", text);
     /* Spec 10.1: a paged list states its position. Drawn after the rows so
      * the bar stays chrome above the highlight; the helper draws nothing
      * while the whole listing already fits. */
-    draw_snes_scrollbar(
+    draw_kfui_scrollbar(
         renderer, view, game, 8 + list_width - 10, first_row_y - 4,
         row_pitch * 8, count, 8, start);
 
@@ -3164,16 +3166,16 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
         detail, detail_lines, wide ? 2u : 3u, wide ? 46u : 60u);
     for (detail_index = 0u;
          detail_index < detail_count; ++detail_index)
-        snes_text_at(
+        kfui_text_at(
             renderer, view, 50,
             detail_y + 16 + (int)detail_index * 14,
             detail_lines[detail_index], accent);
     if (game_shop_is_selling(game))
-        snes_text_at(
+        kfui_text_at(
             renderer, view, 50, detail_y + detail_height - 20,
             "Key goods remain safe in the Ledger.", text);
     else
-        snes_text_at(
+        kfui_text_at(
             renderer, view, 50, detail_y + detail_height - 20,
             "Regional prices apply.", text);
 }
@@ -3257,7 +3259,7 @@ static void draw_loadout_row(ki_td_soft_renderer *renderer,
         canvas, view, x, y, line,
         focused ? GAME_PROFILE.accent : GAME_PROFILE.text, 1);
     if (!focused) return;
-    mark_x = (int)x + snes_text_width(line) + 4;
+    mark_x = (int)x + kfui_text_width(line) + 4;
     if ((float)(mark_x + 8) > limit) mark_x = (int)limit - 8;
     draw_device_confirm_mark(
         renderer, view, game, mark_x, (int)y - 1, GAME_PROFILE.accent);
@@ -3334,7 +3336,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
          * the 43-character clip that truncated every derived line on the
          * 256-wide grid opens up to 74 characters. */
         char clipped[80];
-        draw_snes_window(
+        draw_kfui_window(
             renderer, view, game, 4, 4,
             GAME_LOGICAL_WIDTH - 8, GAME_LOGICAL_HEIGHT - 8);
         (void)snprintf(
@@ -3430,7 +3432,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
             renderer, view, canvas, game,
             game->menu_slot == FANTASY_LOADOUT_FOCUS_SORT,
             250.0f, 140.0f, 466.0f, line);
-        draw_snes_divider(renderer, view, game, 12, 158, 456);
+        draw_kfui_divider(renderer, view, game, 12, 158, 456);
         (void)snprintf(
             line, sizeof line, "HP %d/%d   MP %d/%d",
             member->hp, member->max_hp, member->mp, member->max_mp);
@@ -3470,7 +3472,7 @@ static void draw_menu(ki_td_soft_renderer *renderer, const ki_td_view *view,
                 clipped, GAME_PROFILE.text, 1);
         return;
     }
-    draw_snes_window(renderer, view, game, 8, 26, 368, 168);
+    draw_kfui_window(renderer, view, game, 8, 26, 368, 168);
     (void)snprintf(line, sizeof line,
                    "%d/%d  %s   %s, %s   Lv %d",
                    (int)page + 1,
@@ -3653,23 +3655,23 @@ static void draw_formation(ki_td_soft_renderer *renderer,
         present_color(game, UINT32_C(0xffffff), UINT32_C(0xffffff));
     (void)canvas;
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, 4, party_width, window_height);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, roster_x, 4, roster_width, window_height);
     (void)snprintf(
         line, sizeof line, "Party %d", game->active_party_group + 1);
-    snes_text_at(renderer, view, 13, 12, line, accent);
-    snes_text_at(renderer, view, roster_x + 9, 12, "Roster", accent);
+    kfui_text_at(renderer, view, 13, 12, line, accent);
+    kfui_text_at(renderer, view, roster_x + 9, 12, "Roster", accent);
     for (index = 0; index < FANTASY_PARTY_COUNT; ++index) {
         const fantasy_party_member *member = &game->party[index];
         int y = party_top + index * party_pitch;
         if (index == game->formation_slot) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, 9.0f, (float)(y - 4),
                 (float)(party_width - 10),
                 (float)(party_pitch - 6));
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, 10.0f,
                 (float)(y + party_line), accent);
         }
@@ -3687,12 +3689,12 @@ static void draw_formation(ki_td_soft_renderer *renderer,
             (void)snprintf(
                 line, sizeof line, "%d %.8s L%d", index + 1,
                 game_active_party_name(game, index), member->level);
-        snes_text_at(renderer, view, party_text_x, y, line, text);
+        kfui_text_at(renderer, view, party_text_x, y, line, text);
         (void)snprintf(
             line, sizeof line, "HP %d/%d", member->hp, member->max_hp);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, party_text_x, y + party_line, line, text);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, party_text_x, y + party_line * 2,
             member->row == 0 ? "Front row" : "Back row",
             UINT32_C(0xd8e8f0));
@@ -3711,11 +3713,11 @@ static void draw_formation(ki_td_soft_renderer *renderer,
         int y = roster_top + index * roster_step;
         bool selected = index == game->formation_cursor;
         if (selected) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(roster_x + 5),
                 (float)(y - 3), (float)(roster_width - 10),
                 (float)(roster_step + 1));
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(roster_x + 6), (float)y, accent);
         }
         if (wide)
@@ -3726,11 +3728,11 @@ static void draw_formation(ki_td_soft_renderer *renderer,
             (void)snprintf(
                 line, sizeof line, "%-12.12s  %.11s",
                 game_party_name(index), state_label);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, roster_text_x, y, line,
             selected ? text :
             (state == FANTASY_ROSTER_STATE_UNRECRUITED ?
-             UINT32_C(0x7790ad) : UINT32_C(0xd8e8f0)));
+             UINT32_C(0x8aa8a2) : UINT32_C(0xd8e8f0)));
     }
 }
 
@@ -3750,7 +3752,7 @@ static float system_menu_open_progress(const game_state *game)
 
 /* The transition is a vertical expand about each window's own centre, so the
  * settled frame is pixel-identical to the untransitioned composition. */
-static void draw_snes_window_opening(
+static void draw_kfui_window_opening(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_state *game, int x, int y, int width, int height,
     float progress)
@@ -3758,7 +3760,7 @@ static void draw_snes_window_opening(
     int drawn = (int)((float)height * progress + 0.5f);
     if (drawn > height) drawn = height;
     if (drawn < 12) drawn = 12;
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, x, y + (height - drawn) / 2, width, drawn);
 }
 
@@ -3780,7 +3782,7 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
                              const game_graphics *graphics)
 {
     char line[48];
-    char gil_text[24];
+    char marks_text[24];
     char time_text[16];
     bool wide = uses_large_text_canvas(game);
     int screen_width = presentation_width(game);
@@ -3814,31 +3816,31 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
     const char *world = game_world_state_name(game);
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
     if (open < 1.0f) {
-        draw_snes_window_opening(
+        draw_kfui_window_opening(
             renderer, view, game, 4, 4, left_width, window_height, open);
-        draw_snes_window_opening(
+        draw_kfui_window_opening(
             renderer, view, game, right_x, 4, right_width, window_height,
             open);
-        draw_snes_window_opening(
+        draw_kfui_window_opening(
             renderer, view, game, 4, info_y, info_width, info_height, open);
         return;
     }
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, 4, left_width, window_height);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, right_x, 4, right_width, window_height);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, info_y, info_width, info_height);
-    snes_text_at(renderer, view, 13, 12, "Menu", selected);
-    draw_snes_divider(renderer, view, game, 9, 22, left_width - 10);
+    kfui_text_at(renderer, view, 13, 12, "Menu", selected);
+    draw_kfui_divider(renderer, view, game, 9, 22, left_width - 10);
     for (index = 0; index < GAME_SYSTEM_MENU_COUNT; ++index) {
         int y = command_top + index * command_pitch;
         bool active = index == game->input_system_cursor;
         if (active) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, 9.0f, (float)(y - 3),
                 (float)(left_width - 10), 15.0f);
-            draw_snes_cursor(renderer, view, 10.0f, (float)y, selected);
+            draw_kfui_cursor(renderer, view, 10.0f, (float)y, selected);
             /* Spec 10.3 forbids a persistent control legend here, and the
              * "X Help" / "R Help" footer that used to be this screen's only
              * device-specific pixel is gone for that reason. The prompt that
@@ -3847,7 +3849,7 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
             draw_device_confirm_mark(
                 renderer, view, game, left_width - 15, y - 1, selected);
         }
-        snes_text_at(renderer, view, 20, y,
+        kfui_text_at(renderer, view, 20, y,
                      game_system_menu_name(index),
                      active ? text : dim);
     }
@@ -3855,7 +3857,7 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
         const fantasy_party_member *member = &game->party[index];
         int y = roster_top + index * roster_pitch;
         if (index > 0)
-            draw_snes_divider(
+            draw_kfui_divider(
                 renderer, view, game, right_x + 9, y - 8,
                 right_width - 18);
         (void)draw_battle_pose_boxed(
@@ -3867,42 +3869,42 @@ static void draw_system_menu(ki_td_soft_renderer *renderer,
         (void)snprintf(
             line, sizeof line, "%.10s  L%d",
             game_active_party_name(game, index), member->level);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, roster_text_x, y + 1, line, text);
         (void)snprintf(
             line, sizeof line, "HP %d/%d", member->hp, member->max_hp);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, roster_text_x, y + 1 + roster_line, line, text);
         (void)snprintf(
             line, sizeof line, "MP %d/%d  %.7s",
             member->mp, member->max_mp,
             game_status_mask_name(member->statuses));
-        snes_text_at(
+        kfui_text_at(
             renderer, view, roster_text_x, y + 1 + roster_line * 2, line,
             member->statuses == 0u ?
             dim : UINT32_C(0xffd166));
     }
     /* Spec 10.3 bottom information window: world state and play time anchor
-     * the right edge, gil sits beside them, and the location takes whatever
+     * the right edge, marks sits beside them, and the location takes whatever
      * width is left so a long zone name degrades by truncation, not overlap.
      * Spec 10.3 also forbids a persistent control legend here: Help is a
      * destination on the command list, not a permanent footer. */
-    (void)snprintf(gil_text, sizeof gil_text, "Gil %d", game->gil);
+    (void)snprintf(marks_text, sizeof marks_text, "Marks %d", game->marks);
     system_menu_play_time(game, time_text, sizeof time_text);
     cursor_x = screen_width - 12;
-    snes_text_right(renderer, view, cursor_x, info_row, world, dim);
-    cursor_x -= snes_text_width(world) + 6;
-    snes_text_right(renderer, view, cursor_x, info_row, time_text, text);
-    cursor_x -= snes_text_width(time_text) + 6;
-    snes_text_right(renderer, view, cursor_x, info_row, gil_text, selected);
-    cursor_x -= snes_text_width(gil_text) + 6;
+    kfui_text_right(renderer, view, cursor_x, info_row, world, dim);
+    cursor_x -= kfui_text_width(world) + 6;
+    kfui_text_right(renderer, view, cursor_x, info_row, time_text, text);
+    cursor_x -= kfui_text_width(time_text) + 6;
+    kfui_text_right(renderer, view, cursor_x, info_row, marks_text, selected);
+    cursor_x -= kfui_text_width(marks_text) + 6;
     (void)snprintf(line, sizeof line, "%.30s", game_zone_name(game));
     {
         size_t length = strlen(line);
-        while (length > 0u && snes_text_width(line) > cursor_x - 12)
+        while (length > 0u && kfui_text_width(line) > cursor_x - 12)
             line[--length] = '\0';
     }
-    snes_text_at(renderer, view, 12, info_row, line, text);
+    kfui_text_at(renderer, view, 12, info_row, line, text);
 }
 
 static void draw_help(ki_td_soft_renderer *renderer,
@@ -3930,9 +3932,9 @@ static void draw_help(ki_td_soft_renderer *renderer,
         "C / V           Chronicle / vehicle"
     };
     static const char *const battle_notes[HELP_BATTLE_ROWS] = {
-        "Choose a command when an ATB gauge fills.",
+        "Choose a command when a ready gauge fills.",
         "Magic, items, and techniques open lists.",
-        "Scan reveals foes. Status shows HP, ATB."
+        "Scan reveals foes. Status shows HP, readiness."
     };
     const bool controller =
         game->prompt_device == GAME_PROMPT_CONTROLLER;
@@ -3953,29 +3955,49 @@ static void draw_help(ki_td_soft_renderer *renderer,
     uint32_t text =
         present_color(game, UINT32_C(0xffffff), UINT32_C(0xffffff));
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, 4,
         screen_width - 8, screen_height - 8);
-    snes_text_at(renderer, view, 14, 13, "Help", accent);
+    kfui_text_at(renderer, view, 14, 13, "Help", accent);
 
-    snes_text_at(renderer, view, 14, explore_y, "Exploration", accent);
-    for (row = 0; row < HELP_CONTROL_ROWS; ++row)
-        snes_text_at(
-            renderer, view, body_x,
-            explore_y + heading_gap + row * step, controls[row], text);
+    kfui_text_at(renderer, view, 14, explore_y, "Exploration", accent);
+    for (row = 0; row < HELP_CONTROL_ROWS; ++row) {
+        /* Rows are "keys   action": draw them as two real columns so the
+         * proportional font cannot drift the action column. */
+        char keys[32];
+        const char *gap = strstr(controls[row], "  ");
+        const char *action = gap;
+        size_t length = gap ? (size_t)(gap - controls[row]) :
+                        strlen(controls[row]);
+        if (length >= sizeof keys) length = sizeof keys - 1u;
+        memcpy(keys, controls[row], length);
+        keys[length] = '\0';
+        while (action && *action == ' ') ++action;
+        kfui_text_at(renderer, view, body_x,
+                     explore_y + heading_gap + row * step, keys, text);
+        if (action)
+            kfui_text_at(renderer, view, body_x + (wide ? 92 : 110),
+                         explore_y + heading_gap + row * step, action,
+                         text);
+    }
 
-    snes_text_at(renderer, view, 14, battle_y, "Battle", accent);
+    kfui_text_at(renderer, view, 14, battle_y, "Battle", accent);
     for (row = 0; row < HELP_BATTLE_ROWS; ++row)
-        snes_text_at(
+        kfui_text_at(
             renderer, view, body_x,
             battle_y + heading_gap + row * step, battle_notes[row], text);
 
-    snes_text_at(renderer, view, 14, access_y, "Access", accent);
-    snes_text_at(
-        renderer, view, body_x, access_y + heading_gap,
-        controller ? "Home   Accessibility options" :
-        "H      Accessibility options", text);
-    snes_text_right(
+    kfui_text_at(renderer, view, 14, access_y, "Access", accent);
+    kfui_text_at(renderer, view, body_x, access_y + heading_gap,
+                 controller ? "Home" : "H", text);
+    kfui_text_at(renderer, view, body_x + (wide ? 92 : 110),
+                 access_y + heading_gap,
+                 "Accessibility options", text);
+    if (!controller)
+        kfui_text_at(renderer, view, 14, footer_y,
+                     "Mouse: wheel, click, right-click back",
+                     UINT32_C(0xd8e8f0));
+    kfui_text_right(
         renderer, view, screen_width - 14, footer_y,
         controller ? "X Close help" : "R Close help",
         UINT32_C(0xd8e8f0));
@@ -4012,7 +4034,7 @@ static void draw_save_browser(
         GAME_SAVE_ENTRY_COUNT : GAME_MANUAL_SAVE_SLOT_COUNT;
     preview = &game->save_previews[game->save_entry_cursor];
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
     text_at(
@@ -4025,10 +4047,10 @@ static void draw_save_browser(
             (float)index * (float)entry_pitch;
         bool selected = index == game->save_entry_cursor;
         if (selected) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(window_x + 6), y - 3.0f,
                 (float)(window_width - 12), 14.0f);
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(window_x + 9), y,
                 present_color(
                     game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
@@ -4101,7 +4123,7 @@ static void draw_battle_settings(
     int index;
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
     text_at(canvas, view, (float)(window_x + 13),
@@ -4114,10 +4136,10 @@ static void draw_battle_settings(
         game_battle_setting_label(
             game, index, label, sizeof label);
         if (selected) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(window_x + 7), y - 3.0f,
                 (float)(window_width - 14), 14.0f);
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(window_x + 9), y,
                 present_color(
                     game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
@@ -4132,7 +4154,7 @@ static void draw_battle_settings(
         canvas, view, (float)(window_x + 13),
         (float)(window_y + window_height - 26),
         "Auto battle is not offered.",
-        snes_dim_text(game), 1);
+        kfui_dim_text(game), 1);
 }
 
 static void draw_settings(
@@ -4149,12 +4171,12 @@ static void draw_settings(
     int window_height = wide ? 200 : 250;
     int window_x = (screen_width - window_width) / 2;
     int window_y = (screen_height - window_height) / 2;
-    int row_top = wide ? 30 : 38;
-    int row_pitch = wide ? 16 : 20;
+    int row_top = wide ? 30 : 36;
+    int row_pitch = wide ? 15 : 19;
     int index;
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
     text_at(canvas, view, (float)(window_x + 13),
@@ -4166,10 +4188,10 @@ static void draw_settings(
         bool selected = index == game->input_system_cursor;
         game_setting_label(game, index, label, sizeof label);
         if (selected) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(window_x + 7), y - 3.0f,
                 (float)(window_width - 14), 14.0f);
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(window_x + 9), y,
                 present_color(
                     game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
@@ -4202,7 +4224,7 @@ static void draw_air_destinations(
     int index;
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
     text_at(
@@ -4215,10 +4237,10 @@ static void draw_air_destinations(
             (float)(window_y + row_top) + (float)index * (float)row_pitch;
         bool selected = index == game->input_system_cursor;
         if (selected) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(window_x + 6), y - 3.0f,
                 (float)(window_width - 12), 14.0f);
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(window_x + 8), y,
                 present_color(
                     game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
@@ -4231,7 +4253,7 @@ static void draw_air_destinations(
             canvas, view, (float)(window_x + 21), y,
             line, selected ?
             GAME_PROFILE.accent :
-            (available ? GAME_PROFILE.text : snes_dim_text(game)), 1);
+            (available ? GAME_PROFILE.text : kfui_dim_text(game)), 1);
     }
     (void)snprintf(
         line, sizeof line, "%.*s", summary_columns,
@@ -4262,7 +4284,7 @@ static void draw_air_destinations(
 
 /*
  * Pixel-aware wrapping. game_localization_wrap counts characters, but the
- * face is proportional -- snes_glyph_bounds gives 'W'/'M' a 6px advance and
+ * face is proportional -- kfui_glyph_bounds gives 'W'/'M' a 6px advance and
  * 'i'/'l' 2-3px -- so a 40-column line of wide glyphs measures about 240px
  * against roughly 238px of inner window width and overruns the frame. This
  * measures each candidate line with the same advance table the blitter uses.
@@ -4270,7 +4292,7 @@ static void draw_air_destinations(
  * `consumed` reports how many bytes were laid out so a caller can page the
  * remainder instead of discarding it.
  */
-static size_t snes_wrap_pixels(
+static size_t kfui_wrap_pixels(
     const char *text, int pixel_width,
     char lines[][GAME_LOCALIZATION_LINE_BYTES], size_t line_capacity,
     size_t *consumed)
@@ -4292,8 +4314,8 @@ static size_t snes_wrap_pixels(
         while (cursor + take < length &&
                take + 1u < GAME_LOCALIZATION_LINE_BYTES) {
             unsigned char glyph = (unsigned char)text[cursor + take];
-            int advance = snes_glyph_bounds(glyph, NULL, NULL);
-            /* snes_text_width drops the trailing inter-glyph gap. */
+            int advance = kfui_glyph_bounds(glyph, NULL, NULL);
+            /* kfui_text_width drops the trailing inter-glyph gap. */
             if (width + advance - 1 > pixel_width) break;
             width += advance;
             ++take;
@@ -4378,7 +4400,7 @@ static void dialogue_build_layout(
     int budget;
     int used = 0;
     (void)memset(out, 0, sizeof *out);
-    out->line_count = snes_wrap_pixels(
+    out->line_count = kfui_wrap_pixels(
         body, pixel_width, out->lines, DIALOGUE_MAX_LINES, &consumed);
     if (out->line_count == 0u) {
         out->line_count = 1u;
@@ -4436,10 +4458,10 @@ static void dialogue_build_layout(
 
 /*
  * Spec 10.5 continuation prompt: a distinct 8x8 double chevron, not the 7x8
- * draw_snes_cursor selection glyph. Shown only once the page is fully
+ * draw_kfui_cursor selection glyph. Shown only once the page is fully
  * revealed so "still printing" and "waiting for you" read differently.
  */
-static void draw_snes_continue_chevron(
+static void draw_kfui_continue_chevron(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     int x, int y, uint32_t color)
 {
@@ -4447,7 +4469,7 @@ static void draw_snes_continue_chevron(
         UINT8_C(0xc3), UINT8_C(0x66), UINT8_C(0x3c), UINT8_C(0x18),
         UINT8_C(0xc3), UINT8_C(0x66), UINT8_C(0x3c), UINT8_C(0x18)
     };
-    draw_snes_mask8(renderer, view, chevron, x, y, color);
+    draw_kfui_mask8(renderer, view, chevron, x, y, color);
 }
 
 static void draw_dialogue(ki_td_soft_renderer *renderer,
@@ -4496,20 +4518,20 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         (void)snprintf(header, sizeof header, "Narrator");
     }
     dialogue_build_layout(game, body, pixel_width, &layout);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y, window_width,
         window_height);
     /*
      * Spec 10.5 allows the speaker on the first body line or in a compact
      * integrated tab. The tab is what buys the fourth body line back.
      */
-    tab_width = snes_text_width(header) + 16;
+    tab_width = kfui_text_width(header) + 16;
     if (tab_width < 48) tab_width = 48;
     if (tab_width > window_width - 16) tab_width = window_width - 16;
     tab_y = window_y - 10;
-    draw_snes_tab(
+    draw_kfui_tab(
         renderer, view, game, window_x + 10, tab_y, tab_width, 13, true);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, window_x + 17, tab_y + 4, header, accent);
     for (line = 0u; line < layout.page_lines; ++line) {
         char visible[GAME_LOCALIZATION_LINE_BYTES];
@@ -4521,13 +4543,13 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
         drawn += length;
         if (show == 0) break;
         (void)snprintf(visible, sizeof visible, "%.*s", show, source);
-        snes_text_at(
+        kfui_text_at(
             renderer, view, text_x,
             window_y + 10 + (int)line * line_step,
             visible, text);
     }
     if (layout.page_count > 1)
-        draw_snes_scrollbar(
+        draw_kfui_scrollbar(
             renderer, view, game, window_x + window_width - 12,
             window_y + 8, window_height - 16,
             (int)layout.line_count, (int)DIALOGUE_BODY_LINES,
@@ -4539,7 +4561,7 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     if (layout.page_complete &&
         (game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ||
          ((game->tick / DIALOGUE_BLINK_TICKS) & UINT32_C(1)) == 0u))
-        draw_snes_continue_chevron(
+        draw_kfui_continue_chevron(
             renderer, view, window_x + window_width - 26,
             window_y + window_height - 16, accent);
 }
@@ -4572,23 +4594,23 @@ static void draw_event_choice(ki_td_soft_renderer *renderer,
                    (int)first_length, game->message);
     (void)snprintf(second, sizeof second, "%.45s",
                    separator ? separator + 1 : "Continue");
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, window_x + 11, window_y + 11, "Choose", accent);
-    draw_snes_select_row(
+    draw_kfui_select_row(
         renderer, view, game, (float)(window_x + 7),
         (float)(window_y + first_row - 3 +
                 (game->event_choice == 0 ? 0 : row_gap)),
         (float)(window_width - 14), 16.0f);
-    draw_snes_cursor(
+    draw_kfui_cursor(
         renderer, view, (float)(window_x + 9),
         (float)(window_y + first_row +
                 (game->event_choice == 0 ? 0 : row_gap)), accent);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, window_x + 21, window_y + first_row, first, text);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, window_x + 21, window_y + first_row + row_gap,
         second, text);
 }
@@ -4601,10 +4623,10 @@ static void draw_event_wait(ki_td_soft_renderer *renderer,
     int window_height = 34;
     int window_x = (presentation_width(game) - window_width) / 2;
     int window_y = (presentation_height(game) - window_height) / 2;
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, window_y,
         window_width, window_height);
-    snes_text_at(
+    kfui_text_at(
         renderer, view, window_x + 32, window_y + 13, "Please wait...",
         present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff)));
 }
@@ -4681,7 +4703,7 @@ static void draw_large_text_card(
         if (page >= page_count) page = page_count - 1;
     }
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 6, 6,
         GAME_ACCESSIBILITY_LOGICAL_WIDTH - 12,
         GAME_ACCESSIBILITY_LOGICAL_HEIGHT - 12);
@@ -4729,7 +4751,8 @@ static bool large_text_content(
         "Adjust dialogue and message reveal speed.",
         "Adjust the independent music bus.",
         "Adjust the independent effects and interface bus.",
-        "Adjust the independent ambience bus."
+        "Adjust the independent ambience bus.",
+        "Story softens foes; Veteran sharpens them. Rewards never change."
     };
     static const char *const battle_setting_details[
         GAME_BATTLE_SETTING_COUNT] = {
@@ -4765,7 +4788,7 @@ static bool large_text_content(
             "EXPLORATION. Directions move. Confirm interacts. Cancel opens "
             "System. Menu opens party information. Directions change these "
             "Help pages.",
-            "BATTLE. Choose a command when an ATB gauge fills. Wait pauses "
+            "BATTLE. Choose a command when a ready gauge fills. Wait pauses "
             "during detailed lists. System contains save, recovery, display, "
             "timing, encounter, and audio options."
         };
@@ -4968,7 +4991,7 @@ static bool large_text_content(
             int item = game_shop_listing_item(game, selected);
             (void)snprintf(
                 body, body_size,
-                "%s. Price %d gil. Owned %d. %s. %s",
+                "%s. Price %d marks. Owned %d. %s. %s",
                 game_shop_listing_name(game, selected),
                 game_shop_listing_price(game, selected),
                 game_shop_listing_owned(game, selected),
@@ -5126,7 +5149,7 @@ static void draw_large_text_battle_focus(
         renderer, view, 0.0f, 140.0f,
         (float)GAME_ACCESSIBILITY_LOGICAL_WIDTH, 76.0f,
         GAME_PROFILE.background, 1.0f);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, 142,
         GAME_ACCESSIBILITY_LOGICAL_WIDTH - 8, 70);
     text_at(
@@ -5183,7 +5206,7 @@ static void draw_field_guide(
     if (start < 0) start = 0;
     if (start + 7 > count) start = count > 7 ? count - 7 : 0;
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, 8, window_width, window_height);
     text_at(
         canvas, view, (float)(window_x + 12), 17.0f, "FIELD GUIDE",
@@ -5194,13 +5217,13 @@ static void draw_field_guide(
             canvas, view, tab_x[page_index], (float)tab_y,
             game_field_guide_page_name(page_index),
             page_index == game->field_guide_page ?
-            GAME_PROFILE.accent : snes_dim_text(game), 1);
+            GAME_PROFILE.accent : kfui_dim_text(game), 1);
     (void)snprintf(
         line, sizeof line, "%s   %d discovered",
         game_field_guide_page_name((int)page), count);
     text_at(
         canvas, view, (float)(window_x + 12), (float)summary_y, line,
-        snes_dim_text(game), 1);
+        kfui_dim_text(game), 1);
     if (count == 0) {
         text_at(
             canvas, view, (float)(window_x + 18),
@@ -5217,12 +5240,12 @@ static void draw_field_guide(
             color = visible == game->field_guide_cursor ?
                 GAME_PROFILE.accent : GAME_PROFILE.text;
             if (visible == game->field_guide_cursor) {
-                draw_snes_select_row(
+                draw_kfui_select_row(
                     renderer, view, game, (float)(window_x + 5),
                     (float)(first_row_y - 3 + row * row_pitch),
                     (float)(window_width - 10),
                     (float)(row_pitch - 1));
-                draw_snes_cursor(
+                draw_kfui_cursor(
                     renderer, view, (float)(window_x + 8),
                     (float)(first_row_y + row * row_pitch),
                     present_color(
@@ -5240,7 +5263,7 @@ static void draw_field_guide(
         /* Spec 10.1: a paged list states its position. Drawn after the
          * rows so the bar stays chrome above the highlight; the helper
          * draws nothing while the whole page already fits. */
-        draw_snes_scrollbar(
+        draw_kfui_scrollbar(
             renderer, view, game, window_x + window_width - 10,
             first_row_y - 4, row_pitch * 7, count, 7, start);
         if (game_field_guide_entry_at(
@@ -5547,7 +5570,7 @@ static void draw_native_cinematic_layer(
         break;
     case FANTASY_NATIVE_LAYER_LABEL:
         if (alpha >= 128 && layer->text)
-            snes_text_at(
+            kfui_text_at(
                 renderer, view, x, y, layer->text, layer->color);
         return;
     default:
@@ -5667,7 +5690,7 @@ static bool draw_cinematic(ki_td_soft_renderer *renderer,
             (float)GAME_ACCESSIBILITY_LOGICAL_WIDTH,
             (float)(GAME_ACCESSIBILITY_LOGICAL_HEIGHT - CINEMATIC_LARGE_TEXT_STAGE_HEIGHT),
             GAME_PROFILE.background, 0.96f);
-        draw_snes_window(
+        draw_kfui_window(
             renderer, view, game, 4, CINEMATIC_LARGE_TEXT_STAGE_HEIGHT + 2,
             GAME_ACCESSIBILITY_LOGICAL_WIDTH - 8,
             GAME_ACCESSIBILITY_LOGICAL_HEIGHT - CINEMATIC_LARGE_TEXT_STAGE_HEIGHT - 4);
@@ -5688,7 +5711,7 @@ static bool draw_cinematic(ki_td_soft_renderer *renderer,
                 lines[index], text_color, 2);
         return true;
     }
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 4, GAME_BATTLEFIELD_HEIGHT,
         GAME_LOGICAL_WIDTH - 8, GAME_BATTLE_UI_HEIGHT - 4);
     (void)snprintf(header, sizeof header, "%s   %d/%d%s",
@@ -5707,7 +5730,7 @@ static bool draw_cinematic(ki_td_soft_renderer *renderer,
             (float)(GAME_BATTLEFIELD_HEIGHT + 28) +
             (float)index * 16.0f,
                 lines[index], text_color, 1);
-    draw_snes_cursor(
+    draw_kfui_cursor(
         renderer, view, (float)(GAME_LOGICAL_WIDTH - 26),
         (float)(GAME_LOGICAL_HEIGHT - 20), accent);
     return true;
@@ -5756,7 +5779,7 @@ static bool draw_chronicle(ki_td_soft_renderer *renderer,
                          (float)screen_width, (float)screen_height,
                          GAME_PROFILE.background,
                          game->accessibility_mode == 0 ? 0.52f : 0.76f);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 8, 7, window_width, summary_height);
     (void)snprintf(label, sizeof label, "Chronicle   %d/%d",
                    game->chronicle_cursor + 1, game_cinematic_count());
@@ -5766,14 +5789,14 @@ static bool draw_chronicle(ki_td_soft_renderer *renderer,
     (void)snprintf(label, sizeof label, "%.*s - %.*s",
                    chapter_columns, cinematic->chapter,
                    location_columns, cinematic->location);
-    text_at(canvas, view, 17.0f, 58.0f, label, snes_dim_text(game), 1);
+    text_at(canvas, view, 17.0f, 58.0f, label, kfui_dim_text(game), 1);
     line_count = wrap_text(
         cinematic->alt_text, lines, 4u, wide ? 37u : 62u);
     for (index = 0u; index < line_count; ++index)
         text_at(canvas, view, 17.0f,
                 82.0f + (float)index * (float)summary_line,
                 lines[index], text_color, 1);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 8, transcript_y,
         window_width, transcript_height);
     (void)snprintf(label, sizeof label, "Transcript %d/%d   %s",
@@ -5841,8 +5864,8 @@ static void draw_inventory_quantity(ki_td_soft_renderer *renderer,
 {
     char digits[8];
     (void)snprintf(digits, sizeof digits, "%d", quantity);
-    snes_text_at(renderer, view, right - 20, y, "x", color);
-    snes_text_right(renderer, view, right, y, digits, color);
+    kfui_text_at(renderer, view, right - 20, y, "x", color);
+    kfui_text_right(renderer, view, right, y, digits, color);
 }
 
 static void draw_inventory(ki_td_soft_renderer *renderer,
@@ -5889,7 +5912,7 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, window_x, wide ? 7 : 6,
         window_width, list_height);
     (void)snprintf(
@@ -5898,10 +5921,10 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
     text_at(
         canvas, view, (float)(window_x + 9),
         wide ? 13.0f : 15.0f, label, accent, 1);
-    draw_snes_divider(
+    draw_kfui_divider(
         renderer, view, game, window_x + 5, wide ? 24 : 30,
         window_width - 10);
-    draw_snes_scrollbar(
+    draw_kfui_scrollbar(
         renderer, view, game, window_x + window_width - 12,
         first_row_y - 5, INVENTORY_PAGE_ROWS * row_pitch,
         count, INVENTORY_PAGE_ROWS, start);
@@ -5921,19 +5944,19 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
          * unavailable reading, and dim-on-highlight is hard to read. */
         uint32_t row_color =
             slot == game->menu_index ? accent :
-            (usable ? text_color : snes_dim_text(game));
+            (usable ? text_color : kfui_dim_text(game));
         if (slot == game->menu_index) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, (float)(window_x + 5),
                 (float)(row_y - 3),
                 (float)(window_width - 20),
                 (float)(row_pitch - 1));
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, (float)(window_x + 8),
                 (float)row_y, accent);
         }
         if (!usable)
-            draw_snes_disabled_fill(
+            draw_kfui_disabled_fill(
                 renderer, view, game, window_x + 5, row_y - 3,
                 window_width - 20, row_pitch - 1);
         (void)snprintf(
@@ -5949,8 +5972,8 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         text_at(
             canvas, view, (float)(window_x + 20),
             (float)(first_row_y + row_pitch),
-            "No ordinary goods carried", snes_dim_text(game), 1);
-    draw_snes_window(
+            "No ordinary goods carried", kfui_dim_text(game), 1);
+    draw_kfui_window(
         renderer, view, game, window_x, detail_y,
         window_width, detail_height);
     if (selected >= 0) {
@@ -5965,7 +5988,7 @@ static void draw_inventory(ki_td_soft_renderer *renderer,
         text_at(
             canvas, view, (float)(window_x + 40),
             (float)(detail_y + 10), label, accent, 1);
-        snes_text_right(
+        kfui_text_right(
             renderer, view, screen_width - window_x - 10, detail_y + 10,
             game_item_target_name(selected), text_color);
         /* Three lines: the longest authored description is 69 characters
@@ -6030,26 +6053,26 @@ static void draw_protected_ledger(ki_td_soft_renderer *renderer,
         present_color(game, GAME_PROFILE.text, UINT32_C(0xffffff));
 
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 8, 7, window_width, record_height);
     (void)snprintf(
         label, sizeof label, "Protected Ledger   %d of %d recorded",
         owned, count);
     text_at(canvas, view, 16.0f, 15.0f, label, accent, 1);
-    draw_snes_divider(
+    draw_kfui_divider(
         renderer, view, game, 13, 26, window_width - 10);
-    draw_snes_tab(
+    draw_kfui_tab(
         renderer, view, game, 13, 32, first_tab_width, 15,
         kind == FANTASY_PROTECTED_KEY_GOOD);
-    draw_snes_tab(
+    draw_kfui_tab(
         renderer, view, game, second_tab_x, 32, second_tab_width, 15,
         kind != FANTASY_PROTECTED_KEY_GOOD);
     text_at(
         canvas, view, 20.0f, 37.0f, "Key Goods",
-        kind == FANTASY_PROTECTED_KEY_GOOD ? accent : snes_dim_text(game), 1);
+        kind == FANTASY_PROTECTED_KEY_GOOD ? accent : kfui_dim_text(game), 1);
     text_at(
         canvas, view, (float)(second_tab_x + 8), 37.0f, "Covenant Leaves",
-        kind == FANTASY_PROTECTED_KEY_GOOD ? snes_dim_text(game) : accent, 1);
+        kind == FANTASY_PROTECTED_KEY_GOOD ? kfui_dim_text(game) : accent, 1);
     for (index = 0; index < count; ++index) {
         bool record_owned =
             game_protected_record_owned(game, kind, index);
@@ -6059,17 +6082,17 @@ static void draw_protected_ledger(ki_td_soft_renderer *renderer,
             (kind == FANTASY_PROTECTED_KEY_GOOD ?
              "Undiscovered key good" : "Undiscovered covenant");
         if (index == game->menu_slot) {
-            draw_snes_select_row(
+            draw_kfui_select_row(
                 renderer, view, game, 13.0f,
                 (float)(record_top - 3 + index * record_pitch),
                 (float)(window_width - 10),
                 (float)(record_pitch - 1));
-            draw_snes_cursor(
+            draw_kfui_cursor(
                 renderer, view, 16.0f,
                 (float)(record_top + index * record_pitch), accent);
         }
         if (!record_owned)
-            draw_snes_disabled_fill(
+            draw_kfui_disabled_fill(
                 renderer, view, game, 13,
                 record_top - 3 + index * record_pitch,
                 window_width - 10, record_pitch - 1);
@@ -6081,7 +6104,7 @@ static void draw_protected_ledger(ki_td_soft_renderer *renderer,
             (float)(record_top + index * record_pitch),
             label, index == game->menu_slot ? accent : text_color, 1);
     }
-    draw_snes_window(
+    draw_kfui_window(
         renderer, view, game, 8, detail_y, window_width, detail_height);
     (void)snprintf(
         label, sizeof label, "%s   Permanent",
@@ -6217,7 +6240,7 @@ bool game_render_localization_stress(
     /* Spec 5.2: game.accessibility_mode is high contrast, so the canvas is
      * the base 480x270 one. The sheet is derived from the canvas so the
      * 47-column pseudostrings are given the full inner width. */
-    draw_snes_window(
+    draw_kfui_window(
         renderer, &view, &game, 4, 4,
         presentation_width(&game) - 8,
         presentation_height(&game) - 8);
@@ -6233,7 +6256,7 @@ bool game_render_localization_stress(
         columns, lines);
     text_at(
         canvas, &view, 14.0f, 32.0f, label,
-        snes_dim_text(&game), 1);
+        kfui_dim_text(&game), 1);
     for (index = 0u; index < line_count; ++index)
         text_at(
             canvas, &view, 14.0f,
@@ -6252,7 +6275,7 @@ bool game_render_localization_stress(
         strlen(pseudo));
     text_at(
         canvas, &view, 14.0f, 240.0f, label,
-        snes_dim_text(&game), 1);
+        kfui_dim_text(&game), 1);
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }
 
@@ -6317,7 +6340,7 @@ static void draw_field_target_tag(
     int y;
     if (count == 0u) return;
     for (line = 0u; line < count; ++line) {
-        int line_width = snes_text_width(lines[line]) * scale + 16;
+        int line_width = kfui_text_width(lines[line]) * scale + 16;
         if (line_width > width) width = line_width;
     }
     if (width > presentation_width(game) - 12)
@@ -6326,7 +6349,7 @@ static void draw_field_target_tag(
     field_tag_position(
         world_view, ui_view, game, target_x, target_y,
         width, height, &x, &y);
-    draw_snes_window(renderer, ui_view, game, x, y, width, height);
+    draw_kfui_window(renderer, ui_view, game, x, y, width, height);
     for (line = 0u; line < count; ++line)
         text_at(
             canvas, ui_view, (float)(x + 8),
@@ -6508,5 +6531,487 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
              GAME_INPUT_OVERLAY_AIR_DESTINATIONS)
         draw_air_destinations(renderer, &ui_view, canvas, game);
     draw_large_text_focus(renderer, &ui_view, game);
+    return ki_td_soft_pack_rgba(renderer) != NULL;
+}
+
+
+/* ---- Title front end -----------------------------------------------------
+ * Painted key art with a slow drift, rising motes, the player's own party on
+ * the foreground rise, a crest and a drawn logo. The menu, difficulty picker
+ * and attract banner share the in-game window skin, so the front end reads as
+ * the same game rather than a separate launcher. */
+
+#define TITLE_LOGO_TEXT "KILIX FANTASY"
+#define TITLE_SUBTITLE "Roads of the Last Atlas"
+#define TITLE_MENU_WIDTH 132
+#define TITLE_ROW_HEIGHT 13
+#define TITLE_DIFFICULTY_WIDTH 252
+
+static float title_ease_out(float t)
+{
+    if (t <= 0.0f) return 0.0f;
+    if (t >= 1.0f) return 1.0f;
+    return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+}
+
+static bool title_reduced_motion(const game_state *game)
+{
+    return game &&
+           game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION;
+}
+
+static int title_logo_scale(const game_state *game)
+{
+    return presentation_width(game) >= GAME_LOGICAL_WIDTH ? 4 : 3;
+}
+
+static int title_logo_width(const char *text, int scale)
+{
+    return kfui_text_width(text) * scale;
+}
+
+static int title_logo_top(const game_state *game)
+{
+    int crest = presentation_height(game) * 21 / 100;
+    return presentation_height(game) * 3 / 100 + crest + 2;
+}
+
+void game_title_layout(const game_state *game, game_title *title)
+{
+    int width;
+    int height;
+    if (!title) return;
+    width = presentation_width(game);
+    height = presentation_height(game);
+    if (title->phase == GAME_TITLE_PHASE_DIFFICULTY) {
+        int box_height = 3 * TITLE_ROW_HEIGHT + 56;
+        title->row_x = (width - TITLE_DIFFICULTY_WIDTH) / 2 + 8;
+        title->row_y = height - box_height - 16 + 22;
+        title->row_width = 96;
+        title->row_height = TITLE_ROW_HEIGHT;
+        title->row_count = 3;
+        return;
+    }
+    title->row_x = (width - TITLE_MENU_WIDTH) / 2 + 6;
+    title->row_y = height - (GAME_TITLE_ITEM_COUNT * TITLE_ROW_HEIGHT + 12) -
+                   16 + 6;
+    title->row_width = TITLE_MENU_WIDTH - 12;
+    title->row_height = TITLE_ROW_HEIGHT;
+    title->row_count = GAME_TITLE_ITEM_COUNT;
+}
+
+/* Gold-leaf lettering: a dark rim, a soft drop shadow, a vertical metal ramp
+ * and a slow specular sweep. Glyphs come from the game's own UI face. */
+static void draw_title_logo(ki_td_soft_renderer *renderer,
+                            const ki_td_view *view, const game_state *game,
+                            float x, float y, const char *text, int scale,
+                            uint32_t tick, float alpha)
+{
+    static const uint32_t ramp[7] = {
+        UINT32_C(0xfff6c8), UINT32_C(0xffe792), UINT32_C(0xf9cf5c),
+        UINT32_C(0xeeb440), UINT32_C(0xd99231), UINT32_C(0xbd7428),
+        UINT32_C(0x9a5a22)
+    };
+    bool contrast =
+        game && game->accessibility_mode == GAME_ACCESSIBILITY_HIGH_CONTRAST;
+    float sweep = -1000.0f;
+    int pass;
+    if (alpha <= 0.0f) return;
+    if (!title_reduced_motion(game) && !contrast) {
+        uint32_t period = 7u * 60u;
+        uint32_t phase = tick % period;
+        if (phase < 90u)
+            sweep = x - 30.0f +
+                    (float)phase / 90.0f *
+                    (float)(title_logo_width(text, scale) + 60);
+    }
+    for (pass = 0; pass < 3; ++pass) {
+        const char *cursor = text;
+        float pen_x = x;
+        while (*cursor != '\0') {
+            unsigned char character = (unsigned char)*cursor;
+            int left;
+            int right;
+            int advance = kfui_glyph_bounds(character, &left, &right);
+            int row;
+            for (row = 0; row < 7; ++row) {
+                uint8_t bits = kfui_glyph_row(character, row);
+                int column;
+                for (column = left; column <= right; ++column) {
+                    float px;
+                    float py;
+                    if ((bits & (uint8_t)(UINT8_C(0x80) >> column)) == 0u)
+                        continue;
+                    px = pen_x + (float)((column - left) * scale);
+                    py = y + (float)(row * scale);
+                    if (pass == 0) {
+                        ki_td_soft_fill_rect(
+                            renderer, view, px + 2.0f, py + 3.0f,
+                            (float)scale, (float)scale,
+                            UINT32_C(0x0b0604), 0.45f * alpha);
+                    } else if (pass == 1) {
+                        ki_td_soft_fill_rect(
+                            renderer, view, px - 1.0f, py - 1.0f,
+                            (float)scale + 2.0f, (float)scale + 2.0f,
+                            contrast ? UINT32_C(0x000000) :
+                            UINT32_C(0x2a1406), alpha);
+                    } else {
+                        int sub;
+                        for (sub = 0; sub < scale; ++sub) {
+                            int band = (row * scale + sub) * 7 / (7 * scale);
+                            uint32_t color = contrast ?
+                                UINT32_C(0xffffff) : ramp[band];
+                            float glint = px + (float)sub * 0.5f - sweep;
+                            ki_td_soft_fill_rect(
+                                renderer, view, px, py + (float)sub,
+                                (float)scale, 1.0f, color, alpha);
+                            if (glint > -6.0f && glint < 6.0f)
+                                ki_td_soft_fill_rect(
+                                    renderer, view, px, py + (float)sub,
+                                    (float)scale, 1.0f, UINT32_C(0xffffff),
+                                    alpha * (0.75f - (glint < 0.0f ?
+                                        -glint : glint) * 0.12f));
+                        }
+                    }
+                }
+            }
+            pen_x += (float)(advance * scale);
+            ++cursor;
+        }
+    }
+}
+
+static void draw_title_motes(ki_td_soft_renderer *renderer,
+                             const ki_td_view *view, const game_state *game,
+                             uint32_t tick)
+{
+    int width = presentation_width(game);
+    int height = presentation_height(game);
+    int index;
+    if (title_reduced_motion(game)) return;
+    for (index = 0; index < 28; ++index) {
+        uint32_t seed = (uint32_t)index * UINT32_C(2654435761);
+        float speed = 0.10f + (float)(seed % 7u) * 0.035f;
+        float base_x = (float)(seed % (uint32_t)width);
+        float travel = (float)(height + 20);
+        float y = (float)height + 10.0f -
+                  fmodf((float)tick * speed + (float)(seed >> 8u) * 0.01f,
+                        travel);
+        float sway = sinf((float)tick * 0.02f + (float)index) * 6.0f;
+        float twinkle =
+            0.35f + 0.35f * sinf((float)tick * 0.07f + (float)index * 1.7f);
+        float size = (seed & 1u) != 0u ? 1.0f : 2.0f;
+        ki_td_soft_fill_rect(
+            renderer, view, base_x + sway, y, size, size,
+            (seed & 2u) != 0u ? UINT32_C(0xffe08a) : UINT32_C(0xbff6ff),
+            twinkle);
+    }
+}
+
+static void draw_title_backdrop(ki_td_soft_renderer *renderer,
+                                const ki_td_view *view,
+                                const game_state *game,
+                                const game_graphics *graphics,
+                                uint32_t tick)
+{
+    ki_td_rgba8 plate;
+    float width = (float)presentation_width(game);
+    float height = (float)presentation_height(game);
+    int band;
+    ki_td_soft_clear(renderer, UINT32_C(0x05070c));
+    if (game_graphics_title_plate(graphics, &plate)) {
+        float zoom = 1.0f;
+        float pan = 0.0f;
+        if (!title_reduced_motion(game)) {
+            float phase = (float)(tick % 2400u) / 2400.0f * 6.2831853f;
+            zoom = 1.035f + 0.025f * sinf(phase);
+            pan = 5.0f * sinf(phase * 0.5f);
+        }
+        draw_painted_plate(
+            renderer, view, &plate,
+            -(zoom - 1.0f) * width * 0.5f + pan,
+            -(zoom - 1.0f) * height * 0.35f,
+            width * zoom - (zoom - 1.0f) * width * 0.5f + pan,
+            height * zoom - (zoom - 1.0f) * height * 0.35f);
+    } else {
+        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f, width, height,
+                             UINT32_C(0x16305a), 1.0f);
+    }
+    /* A soft floor of shade keeps the menu legible on the bright meadow. */
+    for (band = 0; band < 12; ++band) {
+        float top = height * 0.56f + (float)band * height * 0.04f;
+        ki_td_soft_fill_rect(renderer, view, 0.0f, top, width,
+                             height * 0.04f + 1.0f, UINT32_C(0x040a12),
+                             0.035f * (float)(band + 1));
+    }
+    if (game && game->accessibility_mode != GAME_ACCESSIBILITY_STANDARD &&
+        game->accessibility_mode != GAME_ACCESSIBILITY_REDUCED_MOTION)
+        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f, width, height,
+                             GAME_PROFILE.panel, 0.30f);
+    draw_title_motes(renderer, view, game, tick);
+}
+
+static void draw_title_party(ki_td_soft_renderer *renderer,
+                             const ki_td_view *view, const game_state *game,
+                             const game_graphics *graphics, uint32_t tick)
+{
+    float width = (float)presentation_width(game);
+    float height = (float)presentation_height(game);
+    int size = presentation_width(game) >= GAME_LOGICAL_WIDTH ? 60 : 48;
+    int index;
+    for (index = FANTASY_PARTY_COUNT - 1; index >= 0; --index) {
+        float foot_x = width * (0.725f + 0.062f * (float)index);
+        float foot_y = height * (0.805f + 0.030f * (float)index);
+        int pose = BATTLE_POSE_IDLE_A;
+        int row = game_active_sprite(game, index);
+        if (row < 0) continue;
+        if (!title_reduced_motion(game) &&
+            ((tick / 50u) + (uint32_t)index * 3u) % 7u == 0u)
+            pose = BATTLE_POSE_IDLE_B_READY;
+        ki_td_soft_fill_ellipse(renderer, view, foot_x, foot_y + 1.0f,
+                                (float)size * 0.22f, 3.0f,
+                                UINT32_C(0x05070c), 0.45f);
+        (void)draw_battle_pose_foot(renderer, view, graphics, pose, row,
+                                    foot_x, foot_y, size, true, 1.0f);
+    }
+}
+
+static void draw_title_header(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view, const game_state *game,
+                              const game_graphics *graphics,
+                              const game_title *title)
+{
+    float width = (float)presentation_width(game);
+    float height = (float)presentation_height(game);
+    int crest = presentation_height(game) * 21 / 100;
+    int scale = title_logo_scale(game);
+    float reveal = title->phase == GAME_TITLE_PHASE_INTRO ?
+        title_ease_out((float)title->phase_tick / 90.0f) : 1.0f;
+    float drop = title_reduced_motion(game) ? 0.0f : (1.0f - reveal) * -18.0f;
+    float crest_y = height * 0.03f + drop;
+    int logo_y = title_logo_top(game) + (int)drop;
+    int logo_width = title_logo_width(TITLE_LOGO_TEXT, scale);
+    ki_td_rgba8 image;
+    if (game_graphics_title_crest(graphics, &image)) {
+        float glow = title_reduced_motion(game) ? 0.05f :
+            0.045f + 0.025f * sinf((float)title->tick * 0.035f);
+        int ring;
+        /* Stacked faint discs read as a warm radial bloom, not a plate. */
+        for (ring = 0; ring < 6; ++ring)
+            ki_td_soft_fill_circle(
+                renderer, view, width * 0.5f,
+                crest_y + (float)crest * 0.5f,
+                (float)crest * (0.50f - 0.06f * (float)ring),
+                UINT32_C(0xffd884), glow * reveal);
+        (void)draw_image_fitted(renderer, view, &image,
+                                width * 0.5f - (float)crest * 0.5f, crest_y,
+                                crest, crest, false, reveal);
+    }
+    draw_title_logo(renderer, view, game,
+                    (float)((int)width - logo_width) * 0.5f, (float)logo_y,
+                    TITLE_LOGO_TEXT, scale, title->tick, reveal);
+    if (reveal > 0.5f) {
+        sr_canvas *canvas = ki_td_soft_canvas(renderer);
+        int sub_width = kfui_text_width(TITLE_SUBTITLE);
+        float sub_y = (float)(logo_y + 7 * scale + 6);
+        float rule = (float)(logo_width - sub_width) * 0.5f - 14.0f;
+        uint32_t cream =
+            present_color(game, UINT32_C(0xf3e6c4), UINT32_C(0xffffff));
+        if (rule > 8.0f) {
+            ki_td_soft_fill_rect(renderer, view,
+                                 (width - (float)logo_width) * 0.5f + 4.0f,
+                                 sub_y + 3.0f, rule - 4.0f, 1.0f,
+                                 UINT32_C(0xe9c46a), 0.85f);
+            ki_td_soft_fill_rect(renderer, view,
+                                 (width + (float)sub_width) * 0.5f + 14.0f,
+                                 sub_y + 3.0f, rule - 4.0f, 1.0f,
+                                 UINT32_C(0xe9c46a), 0.85f);
+        }
+        text_at(canvas, view, (width - (float)sub_width) * 0.5f, sub_y,
+                TITLE_SUBTITLE, cream, 1);
+    }
+}
+
+static void draw_title_footer(ki_td_soft_renderer *renderer,
+                              const ki_td_view *view, const game_state *game,
+                              const char *hint)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int width = presentation_width(game);
+    int height = presentation_height(game);
+    uint32_t dim = present_color(game, UINT32_C(0xb9c6d6), UINT32_C(0xffffff));
+    text_at(canvas, view, 6.0f, (float)(height - 11), "v" GAME_VERSION_STRING,
+            dim, 1);
+    if (hint)
+        text_at(canvas, view,
+                (float)(width - 6 - kfui_text_width(hint)),
+                (float)(height - 11), hint, dim, 1);
+}
+
+static void draw_title_menu(ki_td_soft_renderer *renderer,
+                            const ki_td_view *view, const game_state *game,
+                            const game_title *title)
+{
+    game_title layout = *title;
+    uint32_t accent =
+        present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff));
+    uint32_t text = UINT32_C(0xffffff);
+    uint32_t disabled = kfui_dim_text(game);
+    int item;
+    layout.phase = GAME_TITLE_PHASE_MENU;
+    game_title_layout(game, &layout);
+    draw_kfui_window(renderer, view, game, layout.row_x - 6,
+                     layout.row_y - 6, TITLE_MENU_WIDTH,
+                     GAME_TITLE_ITEM_COUNT * TITLE_ROW_HEIGHT + 12);
+    for (item = 0; item < GAME_TITLE_ITEM_COUNT; ++item) {
+        int y = layout.row_y + item * TITLE_ROW_HEIGHT;
+        const char *name = game_title_item_name(item);
+        bool enabled = game_title_item_enabled(title, item);
+        bool selected = item == title->cursor;
+        if (selected)
+            draw_kfui_select_row(renderer, view, game,
+                                 (float)layout.row_x, (float)y,
+                                 (float)layout.row_width,
+                                 (float)TITLE_ROW_HEIGHT);
+        kfui_text_at(renderer, view,
+                     layout.row_x + (layout.row_width -
+                                     kfui_text_width(name)) / 2,
+                     y + 3, name,
+                     !enabled ? disabled : (selected ? accent : text));
+        if (selected) {
+            float bob = title_reduced_motion(game) ? 0.0f :
+                (float)((title->tick / 12u) % 2u);
+            draw_kfui_cursor(renderer, view,
+                             (float)layout.row_x + 4.0f + bob,
+                             (float)y + 2.0f, accent);
+        }
+    }
+}
+
+static void draw_title_difficulty(ki_td_soft_renderer *renderer,
+                                  const ki_td_view *view,
+                                  const game_state *game,
+                                  const game_title *title)
+{
+    game_title layout = *title;
+    uint32_t accent =
+        present_color(game, UINT32_C(0xffe46b), UINT32_C(0xffffff));
+    int box_x;
+    int box_y;
+    int box_height = 3 * TITLE_ROW_HEIGHT + 56;
+    int row;
+    char lines[3][GAME_LOCALIZATION_LINE_BYTES];
+    size_t count;
+    size_t line;
+    layout.phase = GAME_TITLE_PHASE_DIFFICULTY;
+    game_title_layout(game, &layout);
+    box_x = layout.row_x - 8;
+    box_y = layout.row_y - 22;
+    draw_kfui_window(renderer, view, game, box_x, box_y,
+                     TITLE_DIFFICULTY_WIDTH, box_height);
+    kfui_text_at(renderer, view, box_x + 10, box_y + 8,
+                 "Choose the road ahead", accent);
+    for (row = 0; row < 3; ++row) {
+        int y = layout.row_y + row * TITLE_ROW_HEIGHT;
+        bool selected = row == title->difficulty_cursor;
+        if (selected) {
+            draw_kfui_select_row(renderer, view, game,
+                                 (float)layout.row_x, (float)y,
+                                 (float)layout.row_width,
+                                 (float)TITLE_ROW_HEIGHT);
+            draw_kfui_cursor(renderer, view, (float)layout.row_x + 3.0f,
+                             (float)y + 2.0f, accent);
+        }
+        kfui_text_at(renderer, view, layout.row_x + 16, y + 3,
+                     game_difficulty_name(game_title_difficulty_at(row)),
+                     selected ? accent : UINT32_C(0xffffff));
+    }
+    count = wrap_text(
+        game_difficulty_summary(
+            game_title_difficulty_at(title->difficulty_cursor)),
+        lines, 3u, 22u);
+    for (line = 0u; line < count; ++line)
+        kfui_text_at(renderer, view, layout.row_x + layout.row_width + 8,
+                     layout.row_y + 3 + (int)line * 11, lines[line],
+                     UINT32_C(0xe8eef5));
+    kfui_text_at(renderer, view, box_x + 10,
+                 box_y + box_height - 14,
+                 "Change it any time in Settings.", kfui_dim_text(game));
+}
+
+bool game_render_title(ki_td_soft_renderer *renderer, const game_state *game,
+                       const game_graphics *graphics,
+                       const game_title *title, const game_state *demo)
+{
+    ki_td_view view;
+    bool controller;
+    if (!renderer || !game || !title) return false;
+    if (title->phase == GAME_TITLE_PHASE_ATTRACT && demo) {
+        sr_canvas *canvas;
+        int width;
+        if (!game_render(renderer, demo, graphics) ||
+            !game_fit_view(demo, ki_td_soft_width(renderer),
+                           ki_td_soft_height(renderer), &view))
+            return false;
+        canvas = ki_td_soft_canvas(renderer);
+        width = presentation_width(demo);
+        draw_kfui_window(renderer, &view, demo, width - 122, 4, 118, 20);
+        kfui_text_at(renderer, &view, width - 114, 10, "DEMO",
+                     UINT32_C(0xffe46b));
+        text_at(canvas, &view, (float)(width - 82), 10.0f, "Press any key",
+                UINT32_C(0xffffff), 1);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (!game_fit_view(game, ki_td_soft_width(renderer),
+                       ki_td_soft_height(renderer), &view))
+        return false;
+    controller = game->prompt_device == GAME_PROMPT_CONTROLLER;
+    draw_title_backdrop(renderer, &view, game, graphics, title->tick);
+    if (title->phase == GAME_TITLE_PHASE_OVERLAY) {
+        ki_td_soft_fill_rect(renderer, &view, 0.0f, 0.0f,
+                             (float)presentation_width(game),
+                             (float)presentation_height(game),
+                             UINT32_C(0x02040a), 0.55f);
+        if (game->input_system_open == GAME_INPUT_OVERLAY_HELP)
+            draw_help(renderer, &view, game);
+        else if (game->input_system_open == GAME_INPUT_OVERLAY_SAVE_BROWSER)
+            draw_save_browser(renderer, &view, ki_td_soft_canvas(renderer),
+                              game);
+        else if (game->input_system_open == GAME_INPUT_OVERLAY_SETTINGS)
+            draw_settings(renderer, &view, ki_td_soft_canvas(renderer), game);
+        draw_large_text_focus(renderer, &view, game);
+        return ki_td_soft_pack_rgba(renderer) != NULL;
+    }
+    if (title->phase != GAME_TITLE_PHASE_DIFFICULTY)
+        draw_title_party(renderer, &view, game, graphics, title->tick);
+    draw_title_header(renderer, &view, game, graphics, title);
+    if (title->phase == GAME_TITLE_PHASE_INTRO) {
+        float fade = 1.0f - title_ease_out((float)title->phase_tick / 60.0f);
+        if (title->phase_tick > 70u && (title->tick / 24u) % 2u == 0u) {
+            const char *prompt =
+                controller ? "Press A" : "Press Enter";
+            int pw = kfui_text_width(prompt);
+            kfui_text_at(renderer, &view,
+                         (presentation_width(game) - pw) / 2,
+                         presentation_height(game) * 3 / 4, prompt,
+                         UINT32_C(0xffffff));
+        }
+        if (fade > 0.0f && !title_reduced_motion(game))
+            ki_td_soft_fill_rect(renderer, &view, 0.0f, 0.0f,
+                                 (float)presentation_width(game),
+                                 (float)presentation_height(game),
+                                 UINT32_C(0x000000), fade);
+        draw_title_footer(renderer, &view, game, NULL);
+    } else if (title->phase == GAME_TITLE_PHASE_DIFFICULTY) {
+        draw_title_difficulty(renderer, &view, game, title);
+        draw_title_footer(renderer, &view, game,
+                          controller ? "A Begin  B Back" :
+                          "Enter Begin  Esc Back");
+    } else {
+        draw_title_menu(renderer, &view, game, title);
+        draw_title_footer(renderer, &view, game,
+                          controller ? "A Select  B Back" :
+                          "Enter Select  Esc Back  Mouse");
+    }
     return ki_td_soft_pack_rgba(renderer) != NULL;
 }

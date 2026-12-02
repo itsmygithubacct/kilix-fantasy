@@ -13,10 +13,17 @@ struct game_painted_cache {
     char source_root[GRAPHICS_PATH_BYTES];
     kilix_asset_image field;
     kilix_asset_image backdrop;
+    kilix_asset_image crest;
     int field_key;
     int backdrop_key;
+    int crest_key;
     size_t peak_bytes;
 };
+
+/* The title plate borrows the field slot: no field is visible on the title
+ * screen, and the first field drawn afterwards simply replaces it. */
+#define GRAPHICS_TITLE_PLATE_KEY (-1000)
+#define GRAPHICS_TITLE_CREST_KEY 1
 
 typedef struct atlas_expectation {
     const char *id;
@@ -118,6 +125,7 @@ bool game_graphics_init(game_graphics *graphics, const char *asset_root)
                    "%s", locator.source_root);
     graphics->painted->field_key = -1;
     graphics->painted->backdrop_key = -1;
+    graphics->painted->crest_key = -1;
     if (kilix_asset_resolve(&locator, "assets/graphics/manifest.json",
                             manifest_path, sizeof manifest_path) !=
             KILIX_ASSET_OK ||
@@ -201,6 +209,7 @@ void game_graphics_shutdown(game_graphics *graphics)
     if (graphics->painted) {
         kilix_asset_image_clear(&graphics->painted->field);
         kilix_asset_image_clear(&graphics->painted->backdrop);
+        kilix_asset_image_clear(&graphics->painted->crest);
         free(graphics->painted);
     }
     kilix_asset_manifest_clear(&graphics->manifest);
@@ -226,7 +235,8 @@ size_t game_graphics_runtime_bytes(const game_graphics *graphics)
     bytes = graphics->cache.byte_count;
     if (graphics->painted)
         bytes += graphics->painted->field.byte_count +
-                 graphics->painted->backdrop.byte_count;
+                 graphics->painted->backdrop.byte_count +
+                 graphics->painted->crest.byte_count;
     return bytes;
 }
 
@@ -416,6 +426,39 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
     return ki_td_rgba8_is_valid(image);
 }
 
+static bool title_image(const game_graphics *graphics, const char *identifier,
+                        kilix_asset_image *slot, int *previous_key, int key,
+                        ki_td_rgba8 *image)
+{
+    const kilix_asset_image *asset;
+    if (image) *image = (ki_td_rgba8){0};
+    if (!graphics || !graphics->painted || !image) return false;
+    asset = painted_scene_image(graphics, identifier, slot, previous_key, key);
+    if (!kilix_asset_image_is_valid(asset)) return false;
+    *image = ki_td_rgba8_make(asset->pixels, (int)asset->width,
+                              (int)asset->height);
+    image->stride = asset->stride;
+    return ki_td_rgba8_is_valid(image);
+}
+
+bool game_graphics_title_plate(const game_graphics *graphics,
+                               ki_td_rgba8 *image)
+{
+    return graphics && graphics->painted &&
+           title_image(graphics, "painted.title.keyart", &graphics->painted->field,
+                       &graphics->painted->field_key,
+                       GRAPHICS_TITLE_PLATE_KEY, image);
+}
+
+bool game_graphics_title_crest(const game_graphics *graphics,
+                               ki_td_rgba8 *image)
+{
+    return graphics && graphics->painted &&
+           title_image(graphics, "painted.title.crest", &graphics->painted->crest,
+                       &graphics->painted->crest_key,
+                       GRAPHICS_TITLE_CREST_KEY, image);
+}
+
 /* Story stages share the streamed backdrop slot. Their semantic IDs and cache
  * keys are separate from battle locations, so returning from either kind of
  * scene cannot leave the other one's floor under the cast. */
@@ -494,6 +537,19 @@ static bool painted_cache_selftest(game_graphics *graphics)
         if (sscanf(record->id, "painted.field.z%d.w%d", &zone, &world) == 2) {
             field = true;
             found = game_graphics_painted_field(graphics, zone, world, &image);
+        } else if (strcmp(record->id, "painted.title.keyart") == 0) {
+            field = true;
+            found = game_graphics_title_plate(graphics, &image);
+        } else if (strcmp(record->id, "painted.title.crest") == 0) {
+            /* The emblem has its own small slot; check it and release it so
+             * it does not count against the scene-slot residency bound. */
+            if (!game_graphics_title_crest(graphics, &image) ||
+                image.width != (int)record->width ||
+                image.height != (int)record->height ||
+                !image_has_visible_pixel(&image)) return false;
+            kilix_asset_image_clear(&graphics->painted->crest);
+            graphics->painted->crest_key = -1;
+            continue;
         } else if (strncmp(record->id, "painted.cin.", 12u) == 0) {
             int cinematic;
             for (cinematic = 0; game_cinematic_at(cinematic); ++cinematic) {

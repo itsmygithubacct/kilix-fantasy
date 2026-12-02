@@ -1218,7 +1218,7 @@ static bool input_action_walk(kittyin_device_kind device,
     game_input_outcome outcome;
     uint32_t steps_before;
     int row_before;
-    int gil_before;
+    int marks_before;
     int guard;
 
     game_init(&game);
@@ -1381,12 +1381,12 @@ static bool input_action_walk(kittyin_device_kind device,
         return fail_input_test(
             error, error_size,
             "semantic party-information page action was unreachable");
-    game.menu_index = FANTASY_JOB_WHITE_MAGE;
+    game.menu_index = FANTASY_JOB_NAMEKEEPER;
     game.menu_spell = FANTASY_SPELL_CURE;
-    game.party[FANTASY_JOB_WHITE_MAGE].learned_spells |=
+    game.party[FANTASY_JOB_NAMEKEEPER].learned_spells |=
         UINT32_C(1) << FANTASY_SPELL_CURE;
-    game.party[FANTASY_JOB_WHITE_MAGE].mp =
-        game.party[FANTASY_JOB_WHITE_MAGE].max_mp;
+    game.party[FANTASY_JOB_NAMEKEEPER].mp =
+        game.party[FANTASY_JOB_NAMEKEEPER].max_mp;
     game.party[0].hp =
         game.party[0].hp > 20 ? game.party[0].hp - 20 : 1;
     {
@@ -1398,7 +1398,7 @@ static bool input_action_walk(kittyin_device_kind device,
                 error, error_size,
                 "semantic field-spell action was unreachable");
     }
-    game.party[FANTASY_JOB_WHITE_MAGE]
+    game.party[FANTASY_JOB_NAMEKEEPER]
         .spell_progress[FANTASY_SPELL_FIRE] = 45u;
     action = test_action(GAME_INPUT_PARTY, device);
     for (guard = 0; guard < 4; ++guard)
@@ -1519,8 +1519,8 @@ static bool input_action_walk(kittyin_device_kind device,
     game.shop_id = 0;
     game.menu_index = 0;
     game.menu_slot = 0;
-    game.gil = 10000;
-    gil_before = game.gil;
+    game.marks = 10000;
+    marks_before = game.marks;
     action = test_action(GAME_INPUT_DOWN, device);
     if (game_input_apply(&game, &action).event != GAME_EVENT_CONFIRM ||
         game.menu_index != 1)
@@ -1528,10 +1528,10 @@ static bool input_action_walk(kittyin_device_kind device,
             error, error_size, "controller shop navigation failed");
     action = test_action(GAME_INPUT_CONFIRM, device);
     if (game_input_apply(&game, &action).event != GAME_EVENT_PURCHASE ||
-        game.gil >= gil_before)
+        game.marks >= marks_before)
         return fail_input_test(
             error, error_size, "controller shop purchase failed");
-    fields[3] = (uint32_t)(gil_before - game.gil);
+    fields[3] = (uint32_t)(marks_before - game.marks);
     action = test_action(GAME_INPUT_DETAIL, device);
     if (
         game_input_apply(&game, &action).event != GAME_EVENT_CONFIRM ||

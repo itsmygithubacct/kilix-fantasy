@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a zone variant's authored blockout as a color-coded layout guide.
 
-FF_AUTHENTIC_PRESENTATION.md: painted field plates are generated FROM the
+PRESENTATION.md: painted field plates are generated FROM the
 authored 20x12 blockout so art and collision always correspond. The guide
 is the generation input; the campaign data never changes.
 """

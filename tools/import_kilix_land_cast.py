@@ -10,7 +10,7 @@ profiles side by side while the painted pivot is in progress.
    `PAINTED_PRESENTATION_PARITY.md`.  Painted masters are presented at the
    scale they were painted for -- 92x92 actors and a 136x68 ordinary enemy on
    a 480x270 canvas, exactly as `kilix-land/src/render.c` already draws this
-   cast.  Section 7.5 requires the SNES-era simplification to be relaxed here:
+   cast.  Section 7.5 requires the 16-bit-era simplification to be relaxed here:
    no palette crushing, no stamped outline, authored alpha preserved.  What is
    kept is the part that makes a sheet usable: content-bounded cropping, the
    mass-preserving two-stage Lanczos+BOX reduction, a per-character fixed
@@ -486,7 +486,7 @@ def consolidate_ramps(cell: Image.Image, budget: int,
 
 
 def outline(cell: Image.Image, tint: float = 0.34) -> Image.Image:
-    """Add the one-pixel dark silhouette outline the SNES profile relies on.
+    """Add the one-pixel dark silhouette outline the classic profile relies on.
 
     Section 8.6 calls for "one-pixel outline is typical"; at 16x24 it is what
     keeps an actor readable over every legal tile (section 6.2).  The outline is

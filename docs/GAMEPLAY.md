@@ -266,14 +266,14 @@ in the executable and tests, rather than treated as visual approval.
   readable legacy path. `--battle-explanation-test` audits all nine
   explanation categories twice.
 - Victory credits only enemies actually defeated before the objective ends.
-  Encounter data can grant capped item stacks in addition to XP, gil, and
+  Encounter data can grant capped item stacks in addition to XP, marks, and
   magic-learning points; reward-suppressed exhibitions leave all battle
   rewards untouched so their event scripts can settle an authored result.
   Participating survivors receive full growth, reserves receive half,
   knocked-out participants receive no growth and revive at one HP, guests
   retain no persistent growth, and temporary forms write growth to their
   underlying roster identity without ending the form. Defeat recalls the
-  party to its checkpoint and deducts twelve gil without awarding battle
+  party to its checkpoint and deducts twelve marks without awarding battle
   rewards. The post-battle summary names the defeated-enemy pool, item result,
   active/reserve/KO-guest rates, learning points, and first newly learned
   spell. `--battle-reward-test` freezes all five reward domains and all five
@@ -300,7 +300,7 @@ in the executable and tests, rather than treated as visual approval.
   freeze global and battle clocks, form and visual timers, and telemetry while
   preserving the underlying command context. `--battle-speed-test` proves that
   all five profiles strictly order readiness pressure while leaving identical
-  legal attacks, XP, gil, item, and active/reserve learning results; the Relaxed setting, manual pause, and Wait mode expose
+  legal attacks, XP, marks, item, and active/reserve learning results; the Relaxed setting, manual pause, and Wait mode expose
   slow-or-stop pressure controls without altering formulas.
   `--battle-settings-test` freezes the five-entry controller-navigable
   settings panel: Wait/Active time mode, pause when an ally

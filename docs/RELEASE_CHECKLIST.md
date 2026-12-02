@@ -7,7 +7,7 @@ qualified only when both groups below pass for the exact package checksum.
 ## Painted presentation and visual approval
 
 The active profile uses a 480×270 painted canvas and a 384×216 large-text
-layout. The old SNES parity rows are retained historical requirements; they
+layout. The old 16-bit parity rows are retained historical requirements; they
 are not the current art direction or a claim of presentation parity.
 
 - Run `make status` for the current asset and requirement inventory. Counts

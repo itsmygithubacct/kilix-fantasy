@@ -85,7 +85,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
             fail("package manifest schema mismatch")
         if (
             manifest.get("game") != "kilix-fantasy"
-            or manifest.get("version") != "0.8.0"
+            or manifest.get("version") != "0.9.0"
         ):
             fail("package manifest identity mismatch")
         manifest_files = manifest.get("files")

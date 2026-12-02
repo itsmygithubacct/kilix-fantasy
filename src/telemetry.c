@@ -152,9 +152,9 @@ size_t game_telemetry_format(const game_state *game, char *report,
         ",\"level_ups\":%" PRIu32
         ",\"catchup_levels\":%" PRIu32
         ",\"spells_learned\":%" PRIu32 "},"
-        "\"economy\":{\"gil_earned\":%" PRIu64
-        ",\"gil_spent\":%" PRIu64
-        ",\"defeat_gil_lost\":%" PRIu64
+        "\"economy\":{\"marks_earned\":%" PRIu64
+        ",\"marks_spent\":%" PRIu64
+        ",\"defeat_marks_lost\":%" PRIu64
         ",\"purchases\":%" PRIu32
         ",\"inn_visits\":%" PRIu32
         ",\"items_acquired\":%" PRIu32
@@ -174,8 +174,8 @@ size_t game_telemetry_format(const game_state *game, char *report,
         telemetry->xp_awarded, telemetry->learning_points_awarded,
         telemetry->spell_progress_gained, telemetry->level_ups,
         telemetry->catchup_levels, telemetry->spells_learned,
-        telemetry->gil_earned, telemetry->gil_spent,
-        telemetry->defeat_gil_lost, telemetry->purchases,
+        telemetry->marks_earned, telemetry->marks_spent,
+        telemetry->defeat_marks_lost, telemetry->purchases,
         telemetry->inn_visits, telemetry->items_acquired,
         telemetry->gear_acquired, telemetry->events_completed,
         reported_story_flags_gained(game), current_story_flag_count(game),

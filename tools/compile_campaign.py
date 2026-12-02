@@ -384,8 +384,8 @@ EXPECTED_SECONDARY_ART_IDS = [
 ]
 EXPECTED_COMMAND_IDS += EXPECTED_SECONDARY_ART_IDS
 EXPECTED_SPELL_IDS = [
-    "spell.crescent", "spell.fire", "spell.blizzard", "spell.cure",
-    "spell.esuna", "spell.thunder", "spell.tide", "spell.stonewake",
+    "spell.crescent", "spell.fire", "spell.frost", "spell.cure",
+    "spell.purify", "spell.thunder", "spell.tide", "spell.stonewake",
     "spell.gale", "spell.radiance", "spell.umbral", "spell.mend",
     "spell.return", "spell.haste", "spell.slow", "spell.silence",
     "spell.sleep", "spell.drain", "spell.gravity", "spell.vanish",
@@ -405,7 +405,7 @@ EXPECTED_LEGACY_GEAR_IDS = [
     "gear.wayfarer-thread", "gear.chorus-loop", "gear.null-compass",
 ]
 EXPECTED_LEGACY_ITEM_IDS = [
-    "item.potion", "item.ether", "item.antidote",
+    "item.potion", "item.mana-draught", "item.antidote",
     "item.phoenix-feather",
 ]
 EXPECTED_SUMMON_IDS = [
@@ -1676,7 +1676,7 @@ def load_campaign(
         if not is_integer(enemy.get("level")) or not 1 <= enemy["level"] <= 99:
             fail(f"enemy {index} field level is invalid")
         for field in (
-            "attack", "defense", "magic_defense", "xp", "gil",
+            "attack", "defense", "magic_defense", "xp", "marks",
             "magic_points"
         ):
             if not is_integer(enemy.get(field)) or not 0 <= enemy[field] <= 100000:
@@ -4294,7 +4294,7 @@ def render_header(
             trait_expression,
             str(enemy["ai"]),
             str(enemy["xp"]),
-            str(enemy["gil"]),
+            str(enemy["marks"]),
             str(enemy["magic_points"]),
         ]
         lines.append("    {" + ", ".join(values) + "},")

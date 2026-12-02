@@ -85,6 +85,10 @@ def load_approved_source() -> None:
 
 def archetype(name: str, family: int) -> int:
     value = name.casefold()
+    # The opening armored jelly keeps the knight silhouette it was drawn with
+    # before its rename; "jelly" alone would select the floating-eye group.
+    if "knight" in value:
+        return 9
     groups = (
         (
             1,

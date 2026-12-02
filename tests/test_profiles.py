@@ -105,7 +105,7 @@ class ProfileContractTests(unittest.TestCase):
         entry = next(
             requirement
             for requirement in profiles["requirements"]
-            if requirement["id"].startswith("KF-SNES-")
+            if requirement["id"].startswith("KF-CLASSIC-")
         )
         entry["status"] = "done"
         entry["evidence"] = ["tools/validate_native_graphics.py"]

@@ -1,5 +1,25 @@
 # Controls
 
+## Title screen
+
+The game opens on a title screen. Any confirm key or button skips the intro
+reveal. Up/down (or the mouse) chooses Continue, New Journey, Load Game,
+Settings, Controls, or Quit; Enter/A or a left click selects, and Escape/B
+backs out. Continue resumes the most recent save and is disabled when there
+is none. New Journey asks for a difficulty (Story, Standard, or Veteran)
+before starting; difficulty can be changed later from Settings. `H`
+(controller: Home) cycles the accessibility presentation on the title too.
+After 30 seconds without input the title plays a short attract demo of
+exploration, a battle, and a story scene; any key, button, or click returns
+to the title. Launch with `--skip-title` to go straight to play.
+
+## Mouse
+
+Terminals that report mouse events can drive every menu: the wheel moves the
+selection, a left click confirms, and a right click cancels or backs out. On
+the title screen, hovering a row selects it and clicking activates it. In the
+field, left click interacts and right click opens the system menu.
+
 ## Controller
 
 The default controller layout follows the common A/B/X/Y, LB/RB,

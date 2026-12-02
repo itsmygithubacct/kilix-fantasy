@@ -183,7 +183,7 @@ static bool performance_prepare_event(
 static void performance_add_battle_visuals(game_state *game)
 {
     game->standard_attack_ticks = FANTASY_ENEMY_ATTACK_TICKS;
-    game->standard_attack_actor = FANTASY_JOB_KNIGHT;
+    game->standard_attack_actor = FANTASY_JOB_ROAD_WARDEN;
     game->standard_attack_target = 0;
     game->enemy_attack_ticks = FANTASY_ENEMY_ATTACK_TICKS;
     game->enemy_attack_actor = 0;
@@ -193,7 +193,7 @@ static void performance_add_battle_visuals(game_state *game)
     game->battle_action = (fantasy_battle_action){
         .active = true,
         .side = FANTASY_ACTOR_PARTY,
-        .actor = FANTASY_JOB_BLACK_MAGE,
+        .actor = FANTASY_JOB_STORM_READER,
         .command = FANTASY_COMMAND_SKILL,
         .target_enemy = 0,
         .target_party = -1,
@@ -205,7 +205,7 @@ static void performance_add_battle_visuals(game_state *game)
         .phase = FANTASY_ACTION_EXECUTING,
         .phase_ticks = 2u
     };
-    game->party_atb[FANTASY_JOB_BLACK_MAGE].phase =
+    game->party_atb[FANTASY_JOB_STORM_READER].phase =
         FANTASY_ATB_EXECUTING;
 }
 

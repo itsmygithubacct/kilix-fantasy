@@ -63,8 +63,8 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 168)
-        self.assertEqual(histogram["candidate"] + histogram["approved"], 89)
+        self.assertEqual(len(self.records), 170)
+        self.assertEqual(histogram["candidate"] + histogram["approved"], 91)
         self.assertEqual(histogram["approved"], len(self.review["approved_assets"]))
         self.assertEqual(histogram["scaffold"], 68)
         self.assertEqual(histogram["concept"], 11)
@@ -100,7 +100,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
         derived = VALIDATOR.derive_visual_approval(self.records)
         self.assertEqual(derived["contract_version"], 3)
         self.assertEqual(derived["release_scope"], "runtime-default-profile")
-        self.assertEqual(derived["release_required_count"], 94)
+        self.assertEqual(derived["release_required_count"], 96)
         self.assertEqual(self.manifest["visual_approval"], derived)
         self.assertEqual(derived["state"], "concept")
         self.assertEqual(derived["default_profile_state"], "scaffold")
@@ -228,7 +228,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 94)
+        self.assertEqual(len(runtime), 96)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])

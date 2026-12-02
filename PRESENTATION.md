@@ -268,7 +268,7 @@ whole-scene and animated-actor approval.
 
 Painted masters can enter the candidate state after technical checks; their
 approval requires the visual review above. Legacy palette-limited reductions
-retain their scaffold classification. The old `KF-SNES-*` coverage rows remain
+retain their scaffold classification. The old `KF-CLASSIC-*` coverage rows remain
 an unfinished historical baseline and do not establish painted presentation
 parity. Use `make status` for the live inventory instead of a copied asset count.
 

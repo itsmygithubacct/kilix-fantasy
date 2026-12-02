@@ -882,7 +882,7 @@
   "battle_rewards": {
     "domains": [
       "xp",
-      "gil",
+      "marks",
       "item",
       "magic-points",
       "event-result"
@@ -895,7 +895,7 @@
     "form_policy": "base-roster-growth-persists",
     "item_capacity": 99,
     "suppressed_policy": "no-battle-rewards",
-    "defeat_policy": "checkpoint-recall-minus-12-gil"
+    "defeat_policy": "checkpoint-recall-minus-12-marks"
   },
   "battle_explanations": {
     "categories": [
@@ -1344,7 +1344,8 @@
       "message-speed",
       "music-volume",
       "effects-volume",
-      "ambience-volume"
+      "ambience-volume",
+      "difficulty"
     ],
     "presentation_modes": [
       "standard",
@@ -1892,9 +1893,9 @@
       "spell": [
         "spell.crescent",
         "spell.fire",
-        "spell.blizzard",
+        "spell.frost",
         "spell.cure",
-        "spell.esuna",
+        "spell.purify",
         "spell.thunder",
         "spell.tide",
         "spell.stonewake",
@@ -2115,11 +2116,11 @@
       ],
       "item": [
         "item.potion",
-        "item.ether",
+        "item.mana-draught",
         "item.antidote",
         "item.phoenix-feather",
-        "item.hi-potion",
-        "item.x-potion",
+        "item.greater-potion",
+        "item.grand-potion",
         "item.rainwater-vial",
         "item.chorus-tonic",
         "item.aether-drop",
@@ -2295,7 +2296,7 @@
         "zone.minor-atlas-authority-leaf-cell"
       ],
       "enemy": [
-        "enemy.slime-knight",
+        "enemy.bogjelly-knight",
         "enemy.cave-moth",
         "enemy.march-wolf",
         "enemy.archive-wisp",

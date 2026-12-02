@@ -326,7 +326,7 @@ def compile_manifest(
     if (
         document.get("schema_version") != 1
         or document.get("game") != "kilix-fantasy"
-        or document.get("profile") != "snes-native"
+        or document.get("profile") != "classic-native"
     ):
         fail("native cinematic manifest identity is invalid")
     if document.get("canvas") != {

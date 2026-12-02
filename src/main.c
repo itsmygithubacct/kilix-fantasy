@@ -3,6 +3,7 @@
 #include "localization.h"
 #include "production.h"
 #include "save_system.h"
+#include "title.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -438,7 +439,7 @@ static int settings_test(void)
         return EXIT_FAILURE;
     }
     (void)printf(
-        "PASS settings game=%s settings=10 persistence=v12 "
+        "PASS settings game=%s settings=11 persistence=v12 "
         "presentation=4 encounters=3 scale=4 cues=text-shapes flash=3 "
         "timing=active-wait-slow-pause audio=3x5 hash=%08x\n",
         GAME_PROFILE.id, hash);
@@ -702,7 +703,7 @@ static int render_test(const char *path)
     game.enemy_attack_ticks = 0;
     game.enemy_attack_actor = -1;
     game.enemy_attack_target = -1;
-    game.party[FANTASY_JOB_KNIGHT].hp = 0;
+    game.party[FANTASY_JOB_ROAD_WARDEN].hp = 0;
     if (!game_render(&renderer, &game, &graphics)) {
         ki_td_soft_renderer_destroy(&renderer);
         game_graphics_shutdown(&graphics);
@@ -716,7 +717,7 @@ static int render_test(const char *path)
         valid = false;
     }
     game.mode = GAME_MODE_MENU;
-    game.menu_index = FANTASY_JOB_BLACK_MAGE;
+    game.menu_index = FANTASY_JOB_STORM_READER;
     game.menu_slot = 4;
     game.menu_spell = FANTASY_SPELL_FIRE;
     (void)snprintf(
@@ -838,25 +839,25 @@ static int presentation_render_test(const char *directory)
      * must stay stable. The layout audit separately checks bounds, formations
      * and render state purity. These are technical snapshots, not goldens. */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0x25c1e655), UINT32_C(0x51bb5869),
-        UINT32_C(0x4dc1741b), UINT32_C(0xaf781a15),
-        UINT32_C(0x91f7a952), UINT32_C(0xf8541476),
-        UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
-        UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
-        UINT32_C(0x4cf595bd), UINT32_C(0xfdcc3dfe),
-        UINT32_C(0x01747b9e), UINT32_C(0x1a04a902),
-        UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
-        UINT32_C(0xa522fccb), UINT32_C(0x180be3f1),
-        UINT32_C(0x34ba7fbb), UINT32_C(0x6738aaed),
-        UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
-        UINT32_C(0x2d698798), UINT32_C(0x154d502a),
-        UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
-        UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0xc90b6a76),
-        UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
-        UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
-        UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
-        UINT32_C(0xc659bd9a)
+        UINT32_C(0xaa8ec65b), UINT32_C(0xcc4380a5),
+        UINT32_C(0x2b683057), UINT32_C(0xe59e42bb),
+        UINT32_C(0x94764c77), UINT32_C(0xeb10a6f6),
+        UINT32_C(0x3e227858), UINT32_C(0x23f28136),
+        UINT32_C(0x7bbecb18), UINT32_C(0x48e069b6),
+        UINT32_C(0xdd30d3e6), UINT32_C(0x71eea2a8),
+        UINT32_C(0x431ab175), UINT32_C(0x9a0c4c3a),
+        UINT32_C(0xc51e033a), UINT32_C(0x566da238),
+        UINT32_C(0xfc33e914), UINT32_C(0x572d8be7),
+        UINT32_C(0x0c5b5292), UINT32_C(0xe84418b6),
+        UINT32_C(0x2ac1ec30), UINT32_C(0x8b306762),
+        UINT32_C(0x19bb79e7), UINT32_C(0xbaaa390c),
+        UINT32_C(0xf2ba279a), UINT32_C(0x01a06f79),
+        UINT32_C(0xb6228d79), UINT32_C(0x9fa96a92),
+        UINT32_C(0xb5541fd9), UINT32_C(0x105e385e),
+        UINT32_C(0x1fa56cef), UINT32_C(0xb4a11542),
+        UINT32_C(0xe0288328), UINT32_C(0x45ce51b3),
+        UINT32_C(0xc87f6fb8), UINT32_C(0x6683ee49),
+        UINT32_C(0x157e56f0)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
@@ -909,7 +910,7 @@ static int presentation_render_test(const char *directory)
             filenames[PRESENTATION_NORMAL_SCENE_COUNT + 1],
             &hashes[PRESENTATION_NORMAL_SCENE_COUNT + 1]))
         goto failure;
-    game.active_member = FANTASY_JOB_BLACK_MAGE;
+    game.active_member = FANTASY_JOB_STORM_READER;
     game.party_atb[game.active_member].phase = FANTASY_ATB_SELECTING;
     game.atb_context = FANTASY_ATB_CONTEXT_ABILITY_LIST;
     game.input_command_cursor = FANTASY_COMMAND_MAGIC;
@@ -997,7 +998,7 @@ static int presentation_render_test(const char *directory)
     game_init(&game);
     game.mode = GAME_MODE_SHOP;
     game.shop_id = 0;
-    game.gil = 840;
+    game.marks = 840;
     game.menu_index = 1;
     if (!write_presentation_scene(
             &renderer, &game, &graphics, directory,
@@ -1436,7 +1437,7 @@ static bool build_candidate_state(int index, game_state *game)
         game->zone = 27;
         game->player_x = 10;
         game->player_y = 9;
-        game->gil = 840;
+        game->marks = 840;
         game->tick = UINT32_C(180);
         return true;
     case 2:  /* G-V1-03 Crowned overworld */
@@ -1481,7 +1482,7 @@ static bool build_candidate_state(int index, game_state *game)
         return game->standard_attack_ticks > 0;
     case 7:  /* G-V1-08 Fire spell */
         if (game_begin_encounter_id(game, 58) == GAME_EVENT_NONE ||
-            !proving_ready_actor(game, FANTASY_JOB_BLACK_MAGE, 600))
+            !proving_ready_actor(game, FANTASY_JOB_STORM_READER, 600))
             return false;
         for (tick = 0; tick < FANTASY_SPELL_COUNT &&
              game->selected_spell != FANTASY_SPELL_FIRE; ++tick)
@@ -1505,7 +1506,7 @@ static bool build_candidate_state(int index, game_state *game)
         game->zone = 1;
         game->player_x = 9;
         game->player_y = 7;
-        game->gil = 1840;
+        game->marks = 1840;
         game->tick = UINT32_C(342000);
         if (game_open_system_menu(game) != GAME_EVENT_MENU) return false;
         /* Settle the 6-10 frame open transition so the capture is the
@@ -1524,10 +1525,10 @@ static bool build_candidate_state(int index, game_state *game)
          */
         (void)memset(game->inventory, 0, sizeof game->inventory);
         game->inventory[0] = 6;    /* Potion          - recovery */
-        game->inventory[1] = 3;    /* Ether           - recovery */
+        game->inventory[1] = 3;    /* Mana Draught           - recovery */
         game->inventory[2] = 2;    /* Antidote        - cure     */
         game->inventory[3] = 2;    /* Phoenix Feather - revive   */
-        game->inventory[4] = 4;    /* Hi-Potion       - recovery */
+        game->inventory[4] = 4;    /* Greater Potion       - recovery */
         game->inventory[6] = 4;    /* Rainwater Vial  - recovery */
         game->inventory[17] = 2;   /* Remedy          - cure     */
         game->inventory[28] = 3;   /* Ember Bomb      - attack   */
@@ -2146,7 +2147,7 @@ static int review_motion_capture(const char *directory, const char *cinematic_id
 {
     enum { REVIEW_TICKS = 23 * 60, REVIEW_SAMPLES_PER_TICK = 735 };
     static const int action_ticks[3] = {240, 390, 540};
-    static const int actors[3] = {0, FANTASY_JOB_BLACK_MAGE, FANTASY_JOB_WHITE_MAGE};
+    static const int actors[3] = {0, FANTASY_JOB_STORM_READER, FANTASY_JOB_NAMEKEEPER};
     game_graphics graphics = {0};
     ki_td_soft_renderer renderer = {0};
     game_audio audio = {0};
@@ -2317,28 +2318,28 @@ static int native_cinematic_render_test(const char *directory)
      * Whole-scene approval remains separate from these regression snapshots. */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
-        UINT32_C(0x319438d2), UINT32_C(0xfa908cb2),
-        UINT32_C(0x76e4f900), UINT32_C(0xeccedabf),
-        UINT32_C(0x3187ed61), UINT32_C(0xcd51f16b),
-        UINT32_C(0x095f2e6c), UINT32_C(0x67c957e5),
-        UINT32_C(0x97d3df75), UINT32_C(0x069a682c),
-        UINT32_C(0xc198a252), UINT32_C(0x31584fb5),
-        UINT32_C(0x23759948), UINT32_C(0x8724e786),
-        UINT32_C(0x43c7bb08), UINT32_C(0xf8d12f51),
-        UINT32_C(0x59e2e28c), UINT32_C(0x9640e41f),
-        UINT32_C(0x5b2c2964), UINT32_C(0x1e3c82b8),
-        UINT32_C(0x9f395344), UINT32_C(0xb3e70235),
-        UINT32_C(0x53690cdd), UINT32_C(0xf8287e53),
-        UINT32_C(0x4cc20069), UINT32_C(0x44dc0f86),
-        UINT32_C(0x8b2d6090), UINT32_C(0xe8e186d1),
-        UINT32_C(0xc1386bbe), UINT32_C(0x5fb6e7da),
-        UINT32_C(0x6408306d), UINT32_C(0xcdd6d3fd),
-        UINT32_C(0x13f0aebb), UINT32_C(0x287af4b9),
-        UINT32_C(0xb00cb0e0), UINT32_C(0xedbfe2cb),
-        UINT32_C(0xca903a6f), UINT32_C(0x30c038ce),
-        UINT32_C(0x656ca0cf), UINT32_C(0x2afa2f40),
-        UINT32_C(0x3dce4bb1), UINT32_C(0xc6e2d918),
-        UINT32_C(0x563b31ea), UINT32_C(0xb0af4b13)
+        UINT32_C(0x0203c7f6), UINT32_C(0x8187cd1e),
+        UINT32_C(0x3a881407), UINT32_C(0xa0a237b8),
+        UINT32_C(0x5bf74d3b), UINT32_C(0xebbe11f6),
+        UINT32_C(0x2d6fc9ca), UINT32_C(0x43f9b043),
+        UINT32_C(0x403926e0), UINT32_C(0xda6d5b66),
+        UINT32_C(0xda9e7f12), UINT32_C(0x2a5e92f5),
+        UINT32_C(0x12b91758), UINT32_C(0xd01dd122),
+        UINT32_C(0x6aafcb44), UINT32_C(0xd1b95f1d),
+        UINT32_C(0x1614b2b6), UINT32_C(0x65d39153),
+        UINT32_C(0x1507d189), UINT32_C(0x50177a55),
+        UINT32_C(0x7b648883), UINT32_C(0xd6ec60de),
+        UINT32_C(0xbe997635), UINT32_C(0x15d804bb),
+        UINT32_C(0x13e874e3), UINT32_C(0x9df797c6),
+        UINT32_C(0xd4b7ce48), UINT32_C(0xb77b2809),
+        UINT32_C(0xfb6b3570), UINT32_C(0x87348f91),
+        UINT32_C(0x8476cdc7), UINT32_C(0x2da82e57),
+        UINT32_C(0x71e9a050), UINT32_C(0x29b58d30),
+        UINT32_C(0xfe39d5da), UINT32_C(0xa38a87f1),
+        UINT32_C(0x7e21cd7f), UINT32_C(0xf3d104e4),
+        UINT32_C(0x7af0b698), UINT32_C(0x35663917),
+        UINT32_C(0xb6103a5d), UINT32_C(0xc57dfcdd),
+        UINT32_C(0x65e36987), UINT32_C(0x8377137e)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
@@ -2498,24 +2499,24 @@ static int save_test(const char *base_directory)
         return EXIT_FAILURE;
     }
     game_init(&expected);
-    expected.gil = 314;
+    expected.marks = 314;
     expected.quest_stage = 7;
     expected.world_flags = UINT32_C(0x255);
     expected.event_flags = UINT32_C(0x155);
     expected.steps = 42u;
     expected.inventory[FANTASY_ITEM_POTION] = 6;
-    expected.inventory[FANTASY_ITEM_ETHER] = 4;
+    expected.inventory[FANTASY_ITEM_MANA_DRAUGHT] = 4;
     expected.gear_owned[0] |= UINT32_C(1) << 7;
-    expected.party[FANTASY_JOB_BLACK_MAGE].hp = 61;
-    expected.party[FANTASY_JOB_BLACK_MAGE].mp = 11;
-    expected.party[FANTASY_JOB_BLACK_MAGE].learned_spells |=
+    expected.party[FANTASY_JOB_STORM_READER].hp = 61;
+    expected.party[FANTASY_JOB_STORM_READER].mp = 11;
+    expected.party[FANTASY_JOB_STORM_READER].learned_spells |=
         UINT32_C(1) << FANTASY_SPELL_THUNDER;
     if (game_save_store(&store, &expected) != KILIXSTATE_OK) {
         kilixstate_store_close(&store);
         return EXIT_FAILURE;
     }
     game_init(&loaded);
-    loaded.gil = 0;
+    loaded.marks = 0;
     if (game_load_store(&store, &loaded) != KILIXSTATE_OK ||
         game_save_encode(&expected, expected_bytes) != GAME_SAVE_BYTES ||
         game_save_encode(&loaded, loaded_bytes) != GAME_SAVE_BYTES ||
@@ -2590,7 +2591,7 @@ static int fixture_test(const char *directory)
             return EXIT_FAILURE;
         }
     }
-    if (loaded.gil != 314 ||
+    if (loaded.marks != 314 ||
         loaded.inventory[FANTASY_ITEM_POTION] != 6) {
         (void)fprintf(stderr, "FAIL fixture migration semantics\n");
         return EXIT_FAILURE;
@@ -2793,7 +2794,7 @@ static int save_system_test(const char *base_directory)
     }
     for (index = 0; index < GAME_MANUAL_SAVE_SLOT_COUNT; ++index) {
         game_init(&manual[index]);
-        manual[index].gil = 110 + index;
+        manual[index].marks = 110 + index;
         manual[index].quest_stage = index + 1;
         manual[index].tick =
             (uint32_t)(index + 1) * UINT32_C(3600);
@@ -2847,7 +2848,7 @@ static int save_system_test(const char *base_directory)
                 game_zone_name(&manual[index])) != 0 ||
             game_save_system_load(
                 &system, index, &loaded) != KILIXSTATE_OK ||
-            loaded.gil != manual[index].gil ||
+            loaded.marks != manual[index].marks ||
             loaded.tick != manual[index].tick ||
             loaded.quest_stage != manual[index].quest_stage) {
             failure = "manual slot isolation or preview diverged";
@@ -2870,7 +2871,7 @@ static int save_system_test(const char *base_directory)
                 preview->payload_crc) ||
             !append_report_word(
                 report, sizeof report, &report_offset,
-                (uint32_t)loaded.gil)) {
+                (uint32_t)loaded.marks)) {
             failure = "manual report overflowed";
             goto failed;
         }
@@ -2893,11 +2894,11 @@ static int save_system_test(const char *base_directory)
     }
 
     game_init(&autosave_a);
-    autosave_a.gil = 701;
+    autosave_a.marks = 701;
     autosave_a.quest_stage = 7;
     autosave_a.tick = UINT32_C(7200);
     game_init(&autosave_b);
-    autosave_b.gil = 702;
+    autosave_b.marks = 702;
     autosave_b.quest_stage = 8;
     autosave_b.tick = UINT32_C(14400);
     if (game_save_system_autosave(
@@ -2911,10 +2912,10 @@ static int save_system_test(const char *base_directory)
     if (game_save_system_load(
             &system, GAME_SAVE_ENTRY_AUTOSAVE,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_b.gil ||
+        loaded.marks != autosave_b.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "autosave did not retain the newest state";
         goto failed;
     }
@@ -2922,10 +2923,10 @@ static int save_system_test(const char *base_directory)
     if (game_save_system_load(
             &system, GAME_SAVE_ENTRY_RECOVERY,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_a.gil ||
+        loaded.marks != autosave_a.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "recovery did not retain the prior autosave";
         goto failed;
     }
@@ -2949,10 +2950,10 @@ static int save_system_test(const char *base_directory)
     game_init(&loaded);
     if (game_save_system_startup_load(
             &system, &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_a.gil ||
+        loaded.marks != autosave_a.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "startup recovery fallback failed";
         goto failed;
     }
@@ -2960,16 +2961,16 @@ static int save_system_test(const char *base_directory)
     if (game_save_system_load(
             &system, GAME_SAVE_ENTRY_AUTOSAVE,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_a.gil ||
+        loaded.marks != autosave_a.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "recovery did not heal autosave";
         goto failed;
     }
 
     game_init(&capacity_candidate);
-    capacity_candidate.gil = 703;
+    capacity_candidate.marks = 703;
     capacity_candidate.quest_stage = 9;
     capacity_candidate.tick = UINT32_C(21600);
     if (!simulate_storage_exhaustion(
@@ -2984,10 +2985,10 @@ static int save_system_test(const char *base_directory)
     if (game_save_system_load(
             &system, GAME_SAVE_ENTRY_AUTOSAVE,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_a.gil ||
+        loaded.marks != autosave_a.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "capacity failure replaced committed autosave";
         goto failed;
     }
@@ -3013,7 +3014,7 @@ static int save_system_test(const char *base_directory)
         goto failed;
     }
     game_init(&legacy);
-    legacy.gil = 904;
+    legacy.marks = 904;
     legacy.quest_stage = 10;
     legacy.tick = UINT32_C(28800);
     if (game_save_store(&system.legacy, &legacy) != KILIXSTATE_OK) {
@@ -3023,10 +3024,10 @@ static int save_system_test(const char *base_directory)
     game_init(&loaded);
     if (game_save_system_startup_load(
             &system, &loaded) != KILIXSTATE_OK ||
-        loaded.gil != legacy.gil ||
+        loaded.marks != legacy.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil)) {
+            (uint32_t)loaded.marks)) {
         failure = "legacy campaign migration failed";
         goto failed;
     }
@@ -3034,10 +3035,10 @@ static int save_system_test(const char *base_directory)
     if (game_save_system_load(
             &system, GAME_SAVE_ENTRY_AUTOSAVE,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != legacy.gil ||
+        loaded.marks != legacy.marks ||
         !append_report_word(
             report, sizeof report, &report_offset,
-            (uint32_t)loaded.gil) ||
+            (uint32_t)loaded.marks) ||
         !append_report_word(
             report, sizeof report, &report_offset,
             UINT32_C(0xff)) ||
@@ -3170,13 +3171,13 @@ static int production_test(const char *base_directory)
         goto failed;
     }
     game_init(&autosave_a);
-    autosave_a.gil = 111;
+    autosave_a.marks = 111;
     autosave_a.tick = UINT32_C(3600);
     game_init(&autosave_b);
-    autosave_b.gil = 222;
+    autosave_b.marks = 222;
     autosave_b.tick = UINT32_C(7200);
     game_init(&crash_commit);
-    crash_commit.gil = 333;
+    crash_commit.marks = 333;
     crash_commit.tick = UINT32_C(10800);
     if (!game_runtime_log_record(
             &xdg_log, GAME_RUNTIME_LOG_STARTUP, GAME_RUNTIME_LOG_OK) ||
@@ -3242,7 +3243,7 @@ static int production_test(const char *base_directory)
     if (game_save_system_load(
             &xdg_system, GAME_SAVE_ENTRY_AUTOSAVE,
             &loaded) != KILIXSTATE_OK ||
-        loaded.gil != crash_commit.gil ||
+        loaded.marks != crash_commit.marks ||
         !corrupt_save_entry(
             &xdg_system, GAME_SAVE_ENTRY_AUTOSAVE)) {
         failure = "crash commit was not durable";
@@ -3251,7 +3252,7 @@ static int production_test(const char *base_directory)
     game_init(&loaded);
     if (game_save_system_startup_load(
             &xdg_system, &loaded) != KILIXSTATE_OK ||
-        loaded.gil != autosave_b.gil ||
+        loaded.marks != autosave_b.marks ||
         !game_runtime_log_record(
             &xdg_log, GAME_RUNTIME_LOG_RECOVERY,
             GAME_RUNTIME_LOG_RECOVERED) ||
@@ -3361,8 +3362,8 @@ static int production_test(const char *base_directory)
     fields[6] = GAME_RUNTIME_LOG_CAPACITY;
     fields[7] = (uint32_t)log_size;
     fields[8] = (uint32_t)SIGKILL;
-    fields[9] = (uint32_t)crash_commit.gil;
-    fields[10] = (uint32_t)autosave_b.gil;
+    fields[9] = (uint32_t)crash_commit.marks;
+    fields[10] = (uint32_t)autosave_b.marks;
     fields[11] = crash_log_crc;
     fields[12] = rotated_log_crc;
     fields[13] = rotated_log_lines;
@@ -3559,7 +3560,7 @@ static int graphics_test(void)
     game.battle_action = (fantasy_battle_action){
         .active = true,
         .side = FANTASY_ACTOR_PARTY,
-        .actor = FANTASY_JOB_BLACK_MAGE,
+        .actor = FANTASY_JOB_STORM_READER,
         .command = FANTASY_COMMAND_SKILL,
         .target_enemy = 0,
         .target_party = -1,
@@ -3570,14 +3571,14 @@ static int graphics_test(void)
         .phase = FANTASY_ACTION_EXECUTING,
         .phase_ticks = 2u
     };
-    game.party_atb[FANTASY_JOB_BLACK_MAGE].phase =
+    game.party_atb[FANTASY_JOB_STORM_READER].phase =
         FANTASY_ATB_EXECUTING;
     if (!render_scene_hash(&renderer, &game, &graphics, &hash))
         goto failed;
     store_hash(scene_hashes + 24u, hash);
     {
         uint32_t fire_hash = hash;
-        game.battle_action.spell = FANTASY_SPELL_BLIZZARD;
+        game.battle_action.spell = FANTASY_SPELL_FROST;
         if (!render_scene_hash(&renderer, &game, &graphics, &hash) ||
             hash == fire_hash)
             goto failed;
@@ -3712,7 +3713,7 @@ static int graphics_test(void)
     game_init(&game);
     if (game_menu_action(&game, 0) != GAME_EVENT_MENU)
         goto failed;
-    game.menu_index = FANTASY_JOB_BLACK_MAGE;
+    game.menu_index = FANTASY_JOB_STORM_READER;
     game.menu_slot = 4;
     for (page = FANTASY_PARTY_INFORMATION_STATUS;
          page < FANTASY_PARTY_INFORMATION_PAGE_COUNT; ++page) {
@@ -3841,11 +3842,12 @@ static void set_status(game_state *game, const char *prefix,
                    prefix, kilixstate_result_name(result));
 }
 
-static void handle_input_action(const kittyin_action_event *action,
+static bool handle_input_action(const kittyin_action_event *action,
                                 game_state *game, game_audio *audio,
                                 game_save_system *save_system)
 {
     char status_prefix[48];
+    bool loaded_save = false;
     bool save_browser_was_open =
         game->input_system_open ==
             GAME_INPUT_OVERLAY_SAVE_BROWSER;
@@ -3859,7 +3861,7 @@ static void handle_input_action(const kittyin_action_event *action,
         game_save_system_refresh(save_system, game);
     if (outcome.request == GAME_INPUT_REQUEST_QUIT) {
         game->quit = true;
-        return;
+        return false;
     }
     if (outcome.request == GAME_INPUT_REQUEST_SAVE) {
         int entry = game->save_entry_cursor;
@@ -3894,6 +3896,7 @@ static void handle_input_action(const kittyin_action_event *action,
                 game->message, sizeof game->message, "Loaded %s.",
                 game_save_entry_name(entry));
             result = GAME_EVENT_CONFIRM;
+            loaded_save = true;
         }
     }
     if ((result == GAME_EVENT_SAVE || result == GAME_EVENT_REST ||
@@ -3911,6 +3914,7 @@ static void handle_input_action(const kittyin_action_event *action,
     }
     play_event(audio, game, result);
     play_authored_audio(audio, game);
+    return loaded_save;
 }
 
 static void handle_input_actions(const kittyin_action_event *actions,
@@ -3921,8 +3925,231 @@ static void handle_input_actions(const kittyin_action_event *actions,
     size_t index;
 
     for (index = 0u; index < count && !game->quit; ++index)
-        handle_input_action(
+        (void)handle_input_action(
             actions + index, game, audio, save_system);
+}
+
+/* ---- Title front end ------------------------------------------------ */
+
+typedef struct front_end {
+    game_title title;
+    game_state demo;
+    uint32_t demo_tick;
+    bool active;
+} front_end;
+
+/* A new journey keeps the player's display, audio, accessibility and battle
+ * preferences: they belong to the player, not to the abandoned campaign. */
+static void front_end_new_game(game_state *game, int difficulty)
+{
+    int accessibility = game->accessibility_mode;
+    uint32_t battle_settings = game->battle_settings;
+    uint16_t presentation = game->presentation_settings;
+    int battle_speed = game->battle_speed;
+    int message_speed = game->message_speed;
+    game_prompt_device device = game->prompt_device;
+    game_init(game);
+    game->accessibility_mode = accessibility;
+    game->battle_settings = battle_settings;
+    game->presentation_settings = presentation;
+    game->battle_speed = battle_speed;
+    game->message_speed = message_speed;
+    game_set_prompt_device(game, device);
+    game_set_difficulty(game, difficulty);
+    game->zone_entry_tick = game->tick;
+}
+
+static void front_end_leave(front_end *front, game_state *game,
+                            game_audio *audio)
+{
+    front->active = false;
+    game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+    (void)game_audio_sync_world(audio, game);
+}
+
+static void front_end_command(front_end *front, game_title_command command,
+                              game_state *game, game_audio *audio,
+                              game_save_system *save_system)
+{
+    switch (command) {
+    case GAME_TITLE_COMMAND_MOVE:
+        play_event(audio, game, GAME_EVENT_MENU);
+        break;
+    case GAME_TITLE_COMMAND_CONFIRM:
+    case GAME_TITLE_COMMAND_CANCEL:
+        play_event(audio, game, GAME_EVENT_CONFIRM);
+        break;
+    case GAME_TITLE_COMMAND_DENIED:
+        play_event(audio, game, GAME_EVENT_ERROR);
+        break;
+    case GAME_TITLE_COMMAND_CONTINUE:
+        play_event(audio, game, GAME_EVENT_CONFIRM);
+        front_end_leave(front, game, audio);
+        break;
+    case GAME_TITLE_COMMAND_NEW_GAME:
+        front_end_new_game(
+            game, game_title_difficulty_at(front->title.difficulty_cursor));
+        play_event(audio, game, GAME_EVENT_CONFIRM);
+        front_end_leave(front, game, audio);
+        break;
+    case GAME_TITLE_COMMAND_OPEN_LOAD:
+        (void)game_open_save_browser(game, true);
+        if (save_system) game_save_system_refresh(save_system, game);
+        play_event(audio, game, GAME_EVENT_MENU);
+        break;
+    case GAME_TITLE_COMMAND_OPEN_SETTINGS:
+        (void)game_open_settings(game);
+        play_event(audio, game, GAME_EVENT_MENU);
+        break;
+    case GAME_TITLE_COMMAND_OPEN_CONTROLS:
+        game->input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+        if (game_open_help(game) == GAME_EVENT_NONE)
+            game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+        play_event(audio, game, GAME_EVENT_MENU);
+        break;
+    case GAME_TITLE_COMMAND_QUIT:
+        game->quit = true;
+        break;
+    case GAME_TITLE_COMMAND_START_ATTRACT:
+        front->demo_tick = 0u;
+        (void)game_title_demo_begin(&front->demo);
+        front->demo.accessibility_mode = game->accessibility_mode;
+        front->demo.presentation_settings = (uint16_t)(
+            (front->demo.presentation_settings &
+             (UINT32_C(3) << GAME_SETTING_ENCOUNTERS_SHIFT)) |
+            (game->presentation_settings &
+             ~(UINT32_C(3) << GAME_SETTING_ENCOUNTERS_SHIFT)));
+        break;
+    case GAME_TITLE_COMMAND_END_ATTRACT:
+        (void)game_audio_sync_world(audio, game);
+        break;
+    default:
+        break;
+    }
+}
+
+static void front_end_action(front_end *front,
+                             const kittyin_action_event *action,
+                             game_state *game, game_audio *audio,
+                             game_save_system *save_system)
+{
+    if (front->title.phase == GAME_TITLE_PHASE_OVERLAY) {
+        bool loaded = handle_input_action(action, game, audio, save_system);
+        /* Help on the title opens straight from the menu, so closing it
+         * returns to the title rather than to the in-game system menu. */
+        if (game->input_system_open == GAME_INPUT_OVERLAY_SYSTEM)
+            game->input_system_open = GAME_INPUT_OVERLAY_NONE;
+        if (loaded) {
+            front_end_leave(front, game, audio);
+        } else if (game->input_system_open == GAME_INPUT_OVERLAY_NONE) {
+            game_title_overlay_closed(&front->title);
+        }
+        return;
+    }
+    if (action->phase == KITTYIN_ACTION_RELEASE ||
+        action->action >= GAME_INPUT_ACTION_COUNT)
+        return;
+    game_set_prompt_device(
+        game, action->device == KITTYIN_DEVICE_GAMEPAD ?
+        GAME_PROMPT_CONTROLLER : GAME_PROMPT_KEYBOARD);
+    if (action->action == GAME_INPUT_ACCESSIBILITY &&
+        front->title.phase != GAME_TITLE_PHASE_ATTRACT) {
+        play_event(audio, game, game_toggle_accessibility(game));
+        return;
+    }
+    if (action->phase == KITTYIN_ACTION_REPEAT &&
+        action->action != GAME_INPUT_UP && action->action != GAME_INPUT_DOWN)
+        return;
+    front_end_command(
+        front, game_title_input(&front->title,
+                                (game_input_action)action->action),
+        game, audio, save_system);
+}
+
+static void front_end_step(front_end *front, game_state *game,
+                           game_audio *audio, game_save_system *save_system)
+{
+    game_title_command command = game_title_update(&front->title);
+    front_end_command(front, command, game, audio, save_system);
+    if (front->title.phase == GAME_TITLE_PHASE_ATTRACT) {
+        game_event event =
+            game_title_demo_step(&front->demo, front->demo_tick++);
+        if (event != GAME_EVENT_NONE)
+            play_event(audio, &front->demo, event);
+        game_update(&front->demo);
+        event = game_take_pending_event(&front->demo);
+        if (event != GAME_EVENT_NONE)
+            play_event(audio, &front->demo, event);
+        (void)game_audio_sync_world(audio, &front->demo);
+    }
+}
+
+/* Mouse: map the terminal pointer onto the logical canvas. The title uses
+ * exact row hit-testing; in play, left click confirms, right click backs
+ * out and the wheel scrolls any open list or menu. */
+static bool pointer_logical(const game_state *game,
+                            const kittyin_mouse_event *mouse,
+                            int framebuffer_width, int framebuffer_height,
+                            int *x, int *y)
+{
+    ki_td_view view;
+    int px = mouse->x;
+    int py = mouse->y;
+    if (!mouse->pixel_coordinates) {
+        int cell_width = kittyts_cell_width(&terminal_session);
+        int cell_height = kittyts_cell_height(&terminal_session);
+        px = px * (cell_width > 0 ? cell_width : 8) +
+             (cell_width > 0 ? cell_width / 2 : 4);
+        py = py * (cell_height > 0 ? cell_height : 16) +
+             (cell_height > 0 ? cell_height / 2 : 8);
+    }
+    if (!game_fit_view(game, framebuffer_width, framebuffer_height, &view) ||
+        view.scale <= 0.0f)
+        return false;
+    *x = (int)((float)(px - view.origin_x) / view.scale);
+    *y = (int)((float)(py - view.origin_y) / view.scale);
+    return true;
+}
+
+static void handle_mouse(front_end *front, const kittyin_mouse_event *mouse,
+                         game_state *game, game_audio *audio,
+                         game_save_system *save_system,
+                         int framebuffer_width, int framebuffer_height)
+{
+    kittyin_action_event action = {0};
+    bool menu_open =
+        game->mode != GAME_MODE_WORLD ||
+        game->input_system_open != GAME_INPUT_OVERLAY_NONE;
+    action.phase = KITTYIN_ACTION_PRESS;
+    action.device = KITTYIN_DEVICE_KEYBOARD;
+    if (front->active && front->title.phase != GAME_TITLE_PHASE_OVERLAY &&
+        (mouse->action == KITTYIN_MOUSE_MOVE ||
+         (mouse->action == KITTYIN_MOUSE_PRESS && mouse->button == 1u))) {
+        int x;
+        int y;
+        if (!pointer_logical(game, mouse, framebuffer_width,
+                             framebuffer_height, &x, &y))
+            return;
+        game_title_layout(game, &front->title);
+        front_end_command(
+            front, game_title_pointer(&front->title, x, y,
+                                      mouse->action == KITTYIN_MOUSE_PRESS),
+            game, audio, save_system);
+        return;
+    }
+    if (mouse->action == KITTYIN_MOUSE_WHEEL) {
+        if (mouse->wheel_y == 0 || (!front->active && !menu_open)) return;
+        action.action = mouse->wheel_y < 0 ? GAME_INPUT_UP : GAME_INPUT_DOWN;
+    } else if (mouse->action == KITTYIN_MOUSE_PRESS) {
+        if (mouse->button == 1u) action.action = GAME_INPUT_CONFIRM;
+        else if (mouse->button == 3u) action.action = GAME_INPUT_CANCEL;
+        else return;
+    } else {
+        return;
+    }
+    if (front->active) front_end_action(front, &action, game, audio,
+                                        save_system);
+    else (void)handle_input_action(&action, game, audio, save_system);
 }
 
 static bool store_prompt_pair(ki_td_soft_renderer *renderer,
@@ -4418,10 +4645,146 @@ static int controls_check(const char *path)
     return EXIT_SUCCESS;
 }
 
+static bool interactive_skip_title = false;
+
+static int title_test(void)
+{
+    char error[160] = {0};
+    uint32_t hash = 0u;
+    if (!game_title_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL title: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS title game=%s items=%d difficulties=%d attract=%us "
+                 "demo=field-battle-cinematic pointer=hit-test hash=%08x\n",
+                 GAME_PROFILE.id, GAME_TITLE_ITEM_COUNT,
+                 GAME_DIFFICULTY_COUNT,
+                 GAME_TITLE_DEMO_TICKS / GAME_TITLE_TICKS_PER_SECOND, hash);
+    return EXIT_SUCCESS;
+}
+
+static int difficulty_test(void)
+{
+    char error[160] = {0};
+    uint32_t hash = 0u;
+    if (!game_difficulty_selftest(&hash, error, sizeof error)) {
+        (void)fprintf(stderr, "FAIL difficulty: %s\n", error);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS difficulty game=%s levels=%d standard=identity "
+                 "persistence=v12 hash=%08x\n",
+                 GAME_PROFILE.id, GAME_DIFFICULTY_COUNT, hash);
+    return EXIT_SUCCESS;
+}
+
+static bool title_capture_frame(ki_td_soft_renderer *renderer,
+                                const game_state *game,
+                                const game_graphics *graphics,
+                                const game_title *title,
+                                const game_state *demo,
+                                const char *directory, const char *name)
+{
+    char path[PATH_MAX];
+    int length = snprintf(path, sizeof path, "%s/%s.ppm", directory, name);
+    return length > 0 && (size_t)length < sizeof path &&
+           game_render_title(renderer, game, graphics, title, demo) &&
+           sr_write_ppm(ki_td_soft_canvas(renderer), path);
+}
+
+/* Headless evidence for the front end: every phase, two accessibility
+ * variants and attract-mode frames from the real demo script. */
+static int title_capture(const char *directory)
+{
+    static game_state game;
+    static game_state demo;
+    game_graphics graphics = {0};
+    ki_td_soft_renderer renderer = {0};
+    game_title title;
+    uint32_t tick;
+    int frames = 0;
+    bool complete = false;
+    if (!directory || (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
+        !game_graphics_init(&graphics, ".") ||
+        !ki_td_soft_renderer_init(&renderer, GAME_LOGICAL_WIDTH * 2,
+                                  GAME_LOGICAL_HEIGHT * 2))
+        goto done;
+#define CAPTURE(name) do { \
+    if (!title_capture_frame(&renderer, &game, &graphics, &title, &demo, \
+                             directory, name)) goto done; \
+    ++frames; \
+} while (0)
+    game_init(&game);
+    game_title_init(&title, false);
+    for (tick = 0u; tick < 40u; ++tick) (void)game_title_update(&title);
+    CAPTURE("title-01-intro-reveal");
+    for (; tick < 100u; ++tick) (void)game_title_update(&title);
+    CAPTURE("title-02-intro-prompt");
+    for (; tick < GAME_TITLE_INTRO_TICKS + 30u; ++tick)
+        (void)game_title_update(&title);
+    CAPTURE("title-03-menu-new");
+    game.party[0].level = 23;
+    game_title_init(&title, true);
+    (void)game_title_input(&title, GAME_INPUT_CONFIRM);
+    for (tick = 0u; tick < 400u; ++tick) (void)game_title_update(&title);
+    CAPTURE("title-04-menu-continue");
+    title.cursor = GAME_TITLE_NEW_GAME;
+    (void)game_title_input(&title, GAME_INPUT_CONFIRM);
+    CAPTURE("title-05-difficulty");
+    (void)game_title_input(&title, GAME_INPUT_DOWN);
+    CAPTURE("title-06-difficulty-veteran");
+    (void)game_title_input(&title, GAME_INPUT_CANCEL);
+    title.cursor = GAME_TITLE_SETTINGS;
+    (void)game_title_input(&title, GAME_INPUT_CONFIRM);
+    (void)game_open_settings(&game);
+    CAPTURE("title-07-settings");
+    (void)game_close_settings(&game);
+    game_title_overlay_closed(&title);
+    title.cursor = GAME_TITLE_CONTROLS;
+    (void)game_title_input(&title, GAME_INPUT_CONFIRM);
+    game.input_system_open = GAME_INPUT_OVERLAY_SYSTEM;
+    (void)game_open_help(&game);
+    CAPTURE("title-08-controls");
+    game.input_system_open = GAME_INPUT_OVERLAY_NONE;
+    game_title_overlay_closed(&title);
+    game.accessibility_mode = GAME_ACCESSIBILITY_LARGE_TEXT;
+    CAPTURE("title-09-menu-large");
+    game.accessibility_mode = GAME_ACCESSIBILITY_HIGH_CONTRAST;
+    CAPTURE("title-10-menu-contrast");
+    game.accessibility_mode = GAME_ACCESSIBILITY_STANDARD;
+    title.phase = GAME_TITLE_PHASE_ATTRACT;
+    title.phase_tick = 0u;
+    if (!game_title_demo_begin(&demo)) goto done;
+    for (tick = 0u; tick < GAME_TITLE_DEMO_TICKS; ++tick) {
+        (void)game_title_demo_step(&demo, tick);
+        game_update(&demo);
+        (void)game_take_pending_event(&demo);
+        ++title.tick;
+        if (tick == 4u * 60u) CAPTURE("title-11-attract-village");
+        if (tick == 10u * 60u) CAPTURE("title-12-attract-field");
+        if (tick == 18u * 60u) CAPTURE("title-13-attract-battle");
+        if (tick == 22u * 60u) CAPTURE("title-14-attract-battle-late");
+        if (tick == 31u * 60u) CAPTURE("title-15-attract-story");
+    }
+#undef CAPTURE
+    complete = frames == 15;
+done:
+    ki_td_soft_renderer_destroy(&renderer);
+    game_graphics_shutdown(&graphics);
+    if (!complete) {
+        (void)fprintf(stderr, "FAIL title-capture frames=%d\n", frames);
+        return EXIT_FAILURE;
+    }
+    (void)printf("PASS title-capture frames=%d size=%dx%d dir=%s\n", frames,
+                 GAME_LOGICAL_WIDTH * 2, GAME_LOGICAL_HEIGHT * 2, directory);
+    return EXIT_SUCCESS;
+}
+
 static int run_interactive(const char *telemetry_path,
                            const char *controls_path,
                            bool controls_required)
 {
+    static front_end front;
+    bool resumed = false;
     kittyts_options terminal_options;
     kilix_game_clock clock;
     kilix_game_signal_scope signals = {0};
@@ -4478,9 +4841,12 @@ static int run_interactive(const char *telemetry_path,
             save_system_ready ? GAME_RUNTIME_LOG_OK :
             GAME_RUNTIME_LOG_UNAVAILABLE);
     if (save_system_ready)
-        (void)game_save_system_startup_load(&save_system, &game);
+        resumed = game_save_system_startup_load(&save_system, &game) ==
+                  KILIXSTATE_OK;
     else
         game_save_system_refresh(&save_system, &game);
+    game_title_init(&front.title, resumed);
+    front.active = !interactive_skip_title;
     (void)game_audio_init(&audio, true);
     (void)game_audio_sync_world(&audio, &game);
     if (!game_graphics_init(&graphics, ".")) {
@@ -4509,6 +4875,8 @@ static int run_interactive(const char *telemetry_path,
     terminal_options.framebuffer.max_width = GAME_LOGICAL_WIDTH * 4;
     terminal_options.framebuffer.max_height = GAME_LOGICAL_HEIGHT * 4;
     terminal_options.focus_events = true;
+    terminal_options.mouse_tracking = KITTYIN_MOUSE_TRACKING_MOTION;
+    terminal_options.pixel_mouse = true;
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                       &terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
@@ -4584,9 +4952,21 @@ static int run_interactive(const char *telemetry_path,
                 size_t action_count = game_input_key(
                     &input, &input_event.data.key, actions,
                     GAME_INPUT_EVENT_CAPACITY);
-                handle_input_actions(
-                    actions, action_count, &game, &audio,
-                    &save_system);
+                if (front.active) {
+                    size_t index;
+                    for (index = 0u; index < action_count &&
+                         front.active && !game.quit; ++index)
+                        front_end_action(&front, actions + index, &game,
+                                         &audio, &save_system);
+                } else {
+                    handle_input_actions(
+                        actions, action_count, &game, &audio,
+                        &save_system);
+                }
+            } else if (input_event.kind == KITTYIN_EVENT_MOUSE) {
+                handle_mouse(&front, &input_event.data.mouse, &game,
+                             &audio, &save_system, renderer.width,
+                             renderer.height);
             } else if (input_event.kind == KITTYIN_EVENT_FOCUS) {
                 game_set_focus(&game, input_event.data.focus.focused);
                 if (!input_event.data.focus.focused) {
@@ -4614,11 +4994,24 @@ static int run_interactive(const char *telemetry_path,
 
             game_set_prompt_device(
                 &game, game_input_prompt_device(&input));
-            handle_input_actions(
-                actions, action_count, &game, &audio,
-                &save_system);
+            if (front.active) {
+                size_t index;
+                for (index = 0u; index < action_count && front.active &&
+                     !game.quit; ++index)
+                    front_end_action(&front, actions + index, &game,
+                                     &audio, &save_system);
+            } else {
+                handle_input_actions(
+                    actions, action_count, &game, &audio,
+                    &save_system);
+            }
         }
-        for (step = 0u; step < frame.steps; ++step) {
+        for (step = 0u; front.active && step < frame.steps; ++step) {
+            front_end_step(&front, &game, &audio, &save_system);
+            game_audio_update(
+                &audio, (float)kilix_game_clock_step_seconds(&clock));
+        }
+        for (step = 0u; !front.active && step < frame.steps; ++step) {
             int enemy_attack_ticks_before =
                 game.enemy_attack_ticks;
             game_event pending;
@@ -4636,7 +5029,10 @@ static int run_interactive(const char *telemetry_path,
                 &audio, (float)kilix_game_clock_step_seconds(&clock));
         }
         if (now >= next_frame) {
-            if (!game_render(&renderer, &game, &graphics) ||
+            if (!(front.active ?
+                  game_render_title(&renderer, &game, &graphics,
+                                    &front.title, &front.demo) :
+                  game_render(&renderer, &game, &graphics)) ||
                 !kittyts_present(&terminal_session, renderer.rgba,
                                  renderer.width, renderer.height)) {
                 failed = true;
@@ -4651,7 +5047,8 @@ static int run_interactive(const char *telemetry_path,
             kilix_game_monotonic_ns() + INT64_C(2000000));
     }
 
-    if (save_system_ready)
+    /* Quitting from the title before any play must not invent a save. */
+    if (save_system_ready && (!front.active || resumed))
         (void)game_save_system_autosave(&save_system, &game);
     if (telemetry_path) {
         char report[GAME_TELEMETRY_REPORT_CAPACITY];
@@ -4687,7 +5084,8 @@ static int run_interactive(const char *telemetry_path,
 static void usage(const char *program)
 {
     (void)fprintf(stderr,
-        "usage: %s [--selftest | --campaign-test | --campaign-route-test | "
+        "usage: %s [--skip-title | --title-test | --title-capture DIR | "
+        "--difficulty-test | --selftest | --campaign-test | --campaign-route-test | "
         "--field-guide-test | "
         "--special-sequence-test | --battle-reward-test | "
         "--battle-explanation-test | "
@@ -4731,6 +5129,16 @@ static void usage(const char *program)
 int main(int argc, char **argv)
 {
     if (argc == 1) return run_interactive(NULL, NULL, false);
+    if (argc == 2 && strcmp(argv[1], "--skip-title") == 0) {
+        interactive_skip_title = true;
+        return run_interactive(NULL, NULL, false);
+    }
+    if (argc == 2 && strcmp(argv[1], "--title-test") == 0)
+        return title_test();
+    if (argc == 3 && strcmp(argv[1], "--title-capture") == 0)
+        return title_capture(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "--difficulty-test") == 0)
+        return difficulty_test();
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
     if (argc == 2 && strcmp(argv[1], "--campaign-test") == 0)
         return campaign_test();
@@ -4865,7 +5273,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--graphics-test") == 0)
         return graphics_test();
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("%s 0.8.0\n", GAME_PROFILE.id);
+        (void)printf("%s %s\n", GAME_PROFILE.id, GAME_VERSION_STRING);
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

@@ -73,7 +73,7 @@ class ContentScaleTests(unittest.TestCase):
     def test_enemy_families_cover_each_enemy_once(self) -> None:
         dashboard = deepcopy(self.dashboard)
         dashboard["classifications"]["enemy_families"][1]["members"] = [
-            "Slime Knight"
+            "Bogjelly Knight"
         ]
         with self.assertRaisesRegex(
             VALIDATOR.ScaleError, "classify every enemy exactly once"

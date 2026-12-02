@@ -1495,7 +1495,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FRAME-001",
+      "id": "KF-CLASSIC-FRAME-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1504,7 +1504,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FRAME-002",
+      "id": "KF-CLASSIC-FRAME-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1519,7 +1519,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-003",
+      "id": "KF-CLASSIC-FRAME-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1538,7 +1538,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-004",
+      "id": "KF-CLASSIC-FRAME-004",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1553,7 +1553,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-005",
+      "id": "KF-CLASSIC-FRAME-005",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1566,7 +1566,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-006",
+      "id": "KF-CLASSIC-FRAME-006",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1583,7 +1583,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-007",
+      "id": "KF-CLASSIC-FRAME-007",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1596,7 +1596,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FRAME-008",
+      "id": "KF-CLASSIC-FRAME-008",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1612,7 +1612,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-001",
+      "id": "KF-CLASSIC-FIELD-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1621,7 +1621,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FIELD-002",
+      "id": "KF-CLASSIC-FIELD-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1636,7 +1636,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-003",
+      "id": "KF-CLASSIC-FIELD-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1651,7 +1651,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-004",
+      "id": "KF-CLASSIC-FIELD-004",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1670,7 +1670,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-005",
+      "id": "KF-CLASSIC-FIELD-005",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1685,7 +1685,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-006",
+      "id": "KF-CLASSIC-FIELD-006",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1699,7 +1699,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-007",
+      "id": "KF-CLASSIC-FIELD-007",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -1708,7 +1708,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FIELD-008",
+      "id": "KF-CLASSIC-FIELD-008",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -1717,7 +1717,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FIELD-009",
+      "id": "KF-CLASSIC-FIELD-009",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1735,7 +1735,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FIELD-010",
+      "id": "KF-CLASSIC-FIELD-010",
       "profile": "presentation",
       "priority": "P2",
       "status": "partial",
@@ -1749,7 +1749,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-001",
+      "id": "KF-CLASSIC-BATTLE-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1758,7 +1758,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-BATTLE-002",
+      "id": "KF-CLASSIC-BATTLE-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1775,7 +1775,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-003",
+      "id": "KF-CLASSIC-BATTLE-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1790,7 +1790,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-004",
+      "id": "KF-CLASSIC-BATTLE-004",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1807,7 +1807,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-005",
+      "id": "KF-CLASSIC-BATTLE-005",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1823,7 +1823,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-006",
+      "id": "KF-CLASSIC-BATTLE-006",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1838,7 +1838,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-007",
+      "id": "KF-CLASSIC-BATTLE-007",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1853,7 +1853,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-008",
+      "id": "KF-CLASSIC-BATTLE-008",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1870,7 +1870,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-009",
+      "id": "KF-CLASSIC-BATTLE-009",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1886,7 +1886,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-010",
+      "id": "KF-CLASSIC-BATTLE-010",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1900,7 +1900,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-011",
+      "id": "KF-CLASSIC-BATTLE-011",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -1917,7 +1917,7 @@
       ]
     },
     {
-      "id": "KF-SNES-BATTLE-012",
+      "id": "KF-CLASSIC-BATTLE-012",
       "profile": "presentation",
       "priority": "P2",
       "status": "partial",
@@ -1932,7 +1932,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-001",
+      "id": "KF-CLASSIC-UI-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1941,7 +1941,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-UI-002",
+      "id": "KF-CLASSIC-UI-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1950,7 +1950,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-UI-003",
+      "id": "KF-CLASSIC-UI-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1966,7 +1966,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-004",
+      "id": "KF-CLASSIC-UI-004",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -1975,7 +1975,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-UI-005",
+      "id": "KF-CLASSIC-UI-005",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -1988,7 +1988,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-006",
+      "id": "KF-CLASSIC-UI-006",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2006,7 +2006,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-007",
+      "id": "KF-CLASSIC-UI-007",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2021,7 +2021,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-008",
+      "id": "KF-CLASSIC-UI-008",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2036,7 +2036,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-009",
+      "id": "KF-CLASSIC-UI-009",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2052,7 +2052,7 @@
       ]
     },
     {
-      "id": "KF-SNES-UI-010",
+      "id": "KF-CLASSIC-UI-010",
       "profile": "presentation",
       "priority": "P2",
       "status": "partial",
@@ -2073,7 +2073,7 @@
       ]
     },
     {
-      "id": "KF-SNES-CIN-001",
+      "id": "KF-CLASSIC-CIN-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -2089,7 +2089,7 @@
       ]
     },
     {
-      "id": "KF-SNES-CIN-002",
+      "id": "KF-CLASSIC-CIN-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -2098,7 +2098,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-CIN-003",
+      "id": "KF-CLASSIC-CIN-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -2112,7 +2112,7 @@
       ]
     },
     {
-      "id": "KF-SNES-CIN-004",
+      "id": "KF-CLASSIC-CIN-004",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2121,7 +2121,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-CIN-005",
+      "id": "KF-CLASSIC-CIN-005",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2137,7 +2137,7 @@
       ]
     },
     {
-      "id": "KF-SNES-CIN-006",
+      "id": "KF-CLASSIC-CIN-006",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2151,7 +2151,7 @@
       ]
     },
     {
-      "id": "KF-SNES-AUDIO-001",
+      "id": "KF-CLASSIC-AUDIO-001",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2166,7 +2166,7 @@
       ]
     },
     {
-      "id": "KF-SNES-AUDIO-002",
+      "id": "KF-CLASSIC-AUDIO-002",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2181,7 +2181,7 @@
       ]
     },
     {
-      "id": "KF-SNES-AUDIO-003",
+      "id": "KF-CLASSIC-AUDIO-003",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2190,7 +2190,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-AUDIO-004",
+      "id": "KF-CLASSIC-AUDIO-004",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2199,7 +2199,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-FEEL-001",
+      "id": "KF-CLASSIC-FEEL-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -2216,7 +2216,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FEEL-002",
+      "id": "KF-CLASSIC-FEEL-002",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2233,7 +2233,7 @@
       ]
     },
     {
-      "id": "KF-SNES-FEEL-003",
+      "id": "KF-CLASSIC-FEEL-003",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2242,7 +2242,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-001",
+      "id": "KF-CLASSIC-PROD-001",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -2257,7 +2257,7 @@
       ]
     },
     {
-      "id": "KF-SNES-PROD-002",
+      "id": "KF-CLASSIC-PROD-002",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",
@@ -2273,7 +2273,7 @@
       ]
     },
     {
-      "id": "KF-SNES-PROD-003",
+      "id": "KF-CLASSIC-PROD-003",
       "profile": "presentation",
       "priority": "P0",
       "status": "missing",
@@ -2282,7 +2282,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-004",
+      "id": "KF-CLASSIC-PROD-004",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2291,7 +2291,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-005",
+      "id": "KF-CLASSIC-PROD-005",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2307,7 +2307,7 @@
       ]
     },
     {
-      "id": "KF-SNES-PROD-006",
+      "id": "KF-CLASSIC-PROD-006",
       "profile": "presentation",
       "priority": "P1",
       "status": "partial",
@@ -2327,7 +2327,7 @@
       ]
     },
     {
-      "id": "KF-SNES-PROD-007",
+      "id": "KF-CLASSIC-PROD-007",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2336,7 +2336,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-008",
+      "id": "KF-CLASSIC-PROD-008",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2345,7 +2345,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-009",
+      "id": "KF-CLASSIC-PROD-009",
       "profile": "presentation",
       "priority": "P1",
       "status": "missing",
@@ -2354,7 +2354,7 @@
       "evidence": []
     },
     {
-      "id": "KF-SNES-PROD-010",
+      "id": "KF-CLASSIC-PROD-010",
       "profile": "presentation",
       "priority": "P0",
       "status": "partial",

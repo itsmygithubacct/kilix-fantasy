@@ -87,7 +87,7 @@ path and freezes the combined four-frame result.
 The pinned report CRCs (`GAME_LOCALIZATION_EXPECTED_CRC` and
 `GAME_LOCALIZATION_RENDER_EXPECTED_CRC` in `src/localization.h`) and the record
 counts in `tests/test_localization.py` and `tools/verify_package.py` still hold
-the pre-interface-label values and are re-derived once, later in the SNES
+the pre-interface-label values and are re-derived once, later in the 16-bit
 presentation parity effort.
 
 To rebuild the default catalog after an intentional authored-text change:

@@ -128,7 +128,7 @@ def main() -> int:
     manifest = {
         "schema_version": 1,
         "game": "kilix-fantasy",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "platform": f"linux-{platform.machine().lower()}",
         "files": {name: digest(data) for name, data in sorted(files.items())},
     }
@@ -140,7 +140,7 @@ def main() -> int:
     files["SHA256SUMS"] = checksums
     args.output.mkdir(parents=True, exist_ok=True)
     destination = args.output / (
-        f"kilix-fantasy-0.8.0-linux-{platform.machine().lower()}.zip"
+        f"kilix-fantasy-0.9.0-linux-{platform.machine().lower()}.zip"
     )
     temporary_path: Path | None = None
     try:

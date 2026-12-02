@@ -902,7 +902,7 @@
       },
       {
         "id": "tutorial.atb",
-        "title": "Active Time Battle",
+        "title": "Readiness Battle",
         "text": "Ready allies act independently. Active mode keeps pressure moving; Wait pauses during detailed selection.",
         "unlock": "bestiary-seen",
         "flag": null
@@ -1215,8 +1215,8 @@
       "ai_value": 30
     },
     {
-      "id": "spell.blizzard",
-      "name": "Blizzard",
+      "id": "spell.frost",
+      "name": "Frost",
       "description": "Focused ice against one opposing target.",
       "category": "damage",
       "cost": 6,
@@ -1258,8 +1258,8 @@
       "ai_value": 36
     },
     {
-      "id": "spell.esuna",
-      "name": "Esuna",
+      "id": "spell.purify",
+      "name": "Purify",
       "description": "Clear removable conditions from one ally.",
       "category": "status-cure",
       "cost": 4,
@@ -1874,8 +1874,8 @@
       "price": 18
     },
     {
-      "id": "item.ether",
-      "name": "Ether",
+      "id": "item.mana-draught",
+      "name": "Mana Draught",
       "description": "Condensed aether that restores a modest share of spell power.",
       "role": "recovery",
       "policy": "consume",
@@ -1937,8 +1937,8 @@
       "price": 54
     },
     {
-      "id": "item.hi-potion",
-      "name": "Hi-Potion",
+      "id": "item.greater-potion",
+      "name": "Greater Potion",
       "description": "A concentrated road tonic for serious wounds.",
       "role": "recovery",
       "policy": "consume",
@@ -1958,8 +1958,8 @@
       "price": 58
     },
     {
-      "id": "item.x-potion",
-      "name": "X-Potion",
+      "id": "item.grand-potion",
+      "name": "Grand Potion",
       "description": "A rare restorative sealed for the hardest crossings.",
       "role": "recovery",
       "policy": "consume",
@@ -3117,7 +3117,7 @@
       "chance": 65535,
       "duration": 0,
       "resource": 0,
-      "teaches_spell": "spell.blizzard",
+      "teaches_spell": "spell.frost",
       "price": 228
     },
     {
@@ -7644,7 +7644,7 @@
       "duration": 120,
       "spells": [
         {
-          "spell": "spell.blizzard",
+          "spell": "spell.frost",
           "rate": 16
         },
         {
@@ -7850,7 +7850,7 @@
           "rate": 12
         },
         {
-          "spell": "spell.esuna",
+          "spell": "spell.purify",
           "rate": 18
         },
         {
@@ -7916,7 +7916,7 @@
           "rate": 10
         },
         {
-          "spell": "spell.esuna",
+          "spell": "spell.purify",
           "rate": 8
         }
       ],
@@ -8069,7 +8069,7 @@
           "rate": 12
         },
         {
-          "spell": "spell.blizzard",
+          "spell": "spell.frost",
           "rate": 12
         },
         {
@@ -8196,7 +8196,7 @@
         "counter"
       ],
       "sequence": [],
-      "granted_spell": "spell.blizzard"
+      "granted_spell": "spell.frost"
     },
     {
       "id": "command.gloss",
@@ -26351,7 +26351,7 @@
             1,
             0
           ],
-          "text": "Stake 80 gil|Leave the slate"
+          "text": "Stake 80 marks|Leave the slate"
         },
         {
           "op": "branch",
@@ -28259,7 +28259,7 @@
       ],
       "lines": [
         "Ice remembers where fire only consumes.",
-        "Mira learns Blizzard and Sol learns Esuna.",
+        "Mira learns Frost and Sol learns Purify.",
         "A northern star marks the Sky Archive."
       ]
     },
@@ -34477,7 +34477,7 @@
   ],
   "enemies": [
     {
-      "name": "Slime Knight",
+      "name": "Bogjelly Knight",
       "sprite": 0,
       "level": 1,
       "hp": 34,
@@ -34493,7 +34493,7 @@
       "traits": [],
       "ai": 0,
       "xp": 10,
-      "gil": 12,
+      "marks": 12,
       "magic_points": 2
     },
     {
@@ -34515,7 +34515,7 @@
       "traits": [],
       "ai": 1,
       "xp": 11,
-      "gil": 10,
+      "marks": 10,
       "magic_points": 2
     },
     {
@@ -34537,7 +34537,7 @@
       ],
       "ai": 2,
       "xp": 14,
-      "gil": 14,
+      "marks": 14,
       "magic_points": 3
     },
     {
@@ -34564,7 +34564,7 @@
       "traits": [],
       "ai": 1,
       "xp": 16,
-      "gil": 18,
+      "marks": 18,
       "magic_points": 4
     },
     {
@@ -34596,7 +34596,7 @@
       ],
       "ai": 3,
       "xp": 30,
-      "gil": 34,
+      "marks": 34,
       "magic_points": 5
     },
     {
@@ -34625,7 +34625,7 @@
       ],
       "ai": 4,
       "xp": 55,
-      "gil": 70,
+      "marks": 70,
       "magic_points": 8
     },
     {
@@ -34655,7 +34655,7 @@
       ],
       "ai": 2,
       "xp": 20,
-      "gil": 0,
+      "marks": 0,
       "magic_points": 4
     },
     {
@@ -34690,7 +34690,7 @@
       ],
       "ai": 4,
       "xp": 90,
-      "gil": 120,
+      "marks": 120,
       "magic_points": 12
     },
     {
@@ -34721,7 +34721,7 @@
       ],
       "ai": 1,
       "xp": 24,
-      "gil": 0,
+      "marks": 0,
       "magic_points": 5
     },
     {
@@ -34747,7 +34747,7 @@
       ],
       "ai": 2,
       "xp": 44,
-      "gil": 38,
+      "marks": 38,
       "magic_points": 6
     },
     {
@@ -34774,7 +34774,7 @@
       "traits": [],
       "ai": 1,
       "xp": 42,
-      "gil": 41,
+      "marks": 41,
       "magic_points": 7
     },
     {
@@ -34803,7 +34803,7 @@
       ],
       "ai": 3,
       "xp": 50,
-      "gil": 46,
+      "marks": 46,
       "magic_points": 6
     },
     {
@@ -34830,7 +34830,7 @@
       "traits": [],
       "ai": 1,
       "xp": 49,
-      "gil": 45,
+      "marks": 45,
       "magic_points": 8
     },
     {
@@ -34859,7 +34859,7 @@
       ],
       "ai": 2,
       "xp": 58,
-      "gil": 52,
+      "marks": 52,
       "magic_points": 9
     },
     {
@@ -34890,7 +34890,7 @@
       ],
       "ai": 4,
       "xp": 67,
-      "gil": 61,
+      "marks": 61,
       "magic_points": 10
     },
     {
@@ -34919,7 +34919,7 @@
       ],
       "ai": 3,
       "xp": 65,
-      "gil": 66,
+      "marks": 66,
       "magic_points": 8
     },
     {
@@ -34950,7 +34950,7 @@
       ],
       "ai": 4,
       "xp": 84,
-      "gil": 78,
+      "marks": 78,
       "magic_points": 12
     },
     {
@@ -34981,7 +34981,7 @@
       ],
       "ai": 3,
       "xp": 76,
-      "gil": 72,
+      "marks": 72,
       "magic_points": 11
     },
     {
@@ -35017,7 +35017,7 @@
       ],
       "ai": 4,
       "xp": 112,
-      "gil": 96,
+      "marks": 96,
       "magic_points": 15
     },
     {
@@ -35054,7 +35054,7 @@
       ],
       "ai": 4,
       "xp": 145,
-      "gil": 120,
+      "marks": 120,
       "magic_points": 18
     },
     {
@@ -35083,7 +35083,7 @@
       ],
       "ai": 3,
       "xp": 108,
-      "gil": 84,
+      "marks": 84,
       "magic_points": 12
     },
     {
@@ -35112,7 +35112,7 @@
       ],
       "ai": 2,
       "xp": 112,
-      "gil": 88,
+      "marks": 88,
       "magic_points": 15
     },
     {
@@ -35147,7 +35147,7 @@
       ],
       "ai": 4,
       "xp": 210,
-      "gil": 150,
+      "marks": 150,
       "magic_points": 24
     },
     {
@@ -35176,7 +35176,7 @@
       "traits": [],
       "ai": 1,
       "xp": 126,
-      "gil": 96,
+      "marks": 96,
       "magic_points": 18
     },
     {
@@ -35212,7 +35212,7 @@
       ],
       "ai": 4,
       "xp": 225,
-      "gil": 165,
+      "marks": 165,
       "magic_points": 28
     },
     {
@@ -35241,7 +35241,7 @@
       ],
       "ai": 2,
       "xp": 132,
-      "gil": 104,
+      "marks": 104,
       "magic_points": 17
     },
     {
@@ -35272,7 +35272,7 @@
       ],
       "ai": 1,
       "xp": 142,
-      "gil": 112,
+      "marks": 112,
       "magic_points": 22
     },
     {
@@ -35308,7 +35308,7 @@
       ],
       "ai": 4,
       "xp": 248,
-      "gil": 182,
+      "marks": 182,
       "magic_points": 32
     },
     {
@@ -35340,7 +35340,7 @@
       ],
       "ai": 3,
       "xp": 158,
-      "gil": 122,
+      "marks": 122,
       "magic_points": 20
     },
     {
@@ -35380,7 +35380,7 @@
       ],
       "ai": 4,
       "xp": 320,
-      "gil": 220,
+      "marks": 220,
       "magic_points": 40
     },
     {
@@ -35422,7 +35422,7 @@
       ],
       "ai": 4,
       "xp": 520,
-      "gil": 0,
+      "marks": 0,
       "magic_points": 60
     },
     {
@@ -35449,7 +35449,7 @@
       "traits": [],
       "ai": 1,
       "xp": 110,
-      "gil": 95,
+      "marks": 95,
       "magic_points": 10
     },
     {
@@ -35480,7 +35480,7 @@
       ],
       "ai": 3,
       "xp": 140,
-      "gil": 125,
+      "marks": 125,
       "magic_points": 12
     },
     {
@@ -35517,7 +35517,7 @@
       ],
       "ai": 4,
       "xp": 330,
-      "gil": 280,
+      "marks": 280,
       "magic_points": 24
     },
     {
@@ -35543,7 +35543,7 @@
       ],
       "ai": 0,
       "xp": 42,
-      "gil": 35,
+      "marks": 35,
       "magic_points": 6
     },
     {
@@ -35568,7 +35568,7 @@
       "traits": [],
       "ai": 1,
       "xp": 54,
-      "gil": 45,
+      "marks": 45,
       "magic_points": 8
     },
     {
@@ -35595,7 +35595,7 @@
       ],
       "ai": 2,
       "xp": 66,
-      "gil": 55,
+      "marks": 55,
       "magic_points": 10
     },
     {
@@ -35622,7 +35622,7 @@
       ],
       "ai": 3,
       "xp": 54,
-      "gil": 44,
+      "marks": 44,
       "magic_points": 6
     },
     {
@@ -35648,7 +35648,7 @@
       ],
       "ai": 2,
       "xp": 66,
-      "gil": 56,
+      "marks": 56,
       "magic_points": 9
     },
     {
@@ -35673,7 +35673,7 @@
       "traits": [],
       "ai": 3,
       "xp": 78,
-      "gil": 66,
+      "marks": 66,
       "magic_points": 11
     },
     {
@@ -35700,7 +35700,7 @@
       ],
       "ai": 4,
       "xp": 90,
-      "gil": 76,
+      "marks": 76,
       "magic_points": 13
     },
     {
@@ -35727,7 +35727,7 @@
       ],
       "ai": 0,
       "xp": 78,
-      "gil": 65,
+      "marks": 65,
       "magic_points": 9
     },
     {
@@ -35753,7 +35753,7 @@
       ],
       "ai": 3,
       "xp": 90,
-      "gil": 77,
+      "marks": 77,
       "magic_points": 12
     },
     {
@@ -35778,7 +35778,7 @@
       "traits": [],
       "ai": 4,
       "xp": 102,
-      "gil": 87,
+      "marks": 87,
       "magic_points": 14
     },
     {
@@ -35805,7 +35805,7 @@
       ],
       "ai": 0,
       "xp": 114,
-      "gil": 97,
+      "marks": 97,
       "magic_points": 16
     },
     {
@@ -35832,7 +35832,7 @@
       ],
       "ai": 1,
       "xp": 102,
-      "gil": 86,
+      "marks": 86,
       "magic_points": 12
     },
     {
@@ -35858,7 +35858,7 @@
       ],
       "ai": 4,
       "xp": 122,
-      "gil": 105,
+      "marks": 105,
       "magic_points": 16
     },
     {
@@ -35883,7 +35883,7 @@
       "traits": [],
       "ai": 0,
       "xp": 134,
-      "gil": 115,
+      "marks": 115,
       "magic_points": 18
     },
     {
@@ -35910,7 +35910,7 @@
       ],
       "ai": 1,
       "xp": 146,
-      "gil": 125,
+      "marks": 125,
       "magic_points": 20
     },
     {
@@ -35937,7 +35937,7 @@
       ],
       "ai": 2,
       "xp": 134,
-      "gil": 114,
+      "marks": 114,
       "magic_points": 16
     },
     {
@@ -35963,7 +35963,7 @@
       ],
       "ai": 0,
       "xp": 106,
-      "gil": 91,
+      "marks": 91,
       "magic_points": 14
     },
     {
@@ -35988,7 +35988,7 @@
       "traits": [],
       "ai": 1,
       "xp": 118,
-      "gil": 101,
+      "marks": 101,
       "magic_points": 16
     },
     {
@@ -36015,7 +36015,7 @@
       ],
       "ai": 2,
       "xp": 130,
-      "gil": 111,
+      "marks": 111,
       "magic_points": 18
     },
     {
@@ -36042,7 +36042,7 @@
       ],
       "ai": 3,
       "xp": 118,
-      "gil": 100,
+      "marks": 100,
       "magic_points": 14
     },
     {
@@ -36068,7 +36068,7 @@
       ],
       "ai": 1,
       "xp": 114,
-      "gil": 98,
+      "marks": 98,
       "magic_points": 15
     },
     {
@@ -36093,7 +36093,7 @@
       "traits": [],
       "ai": 2,
       "xp": 126,
-      "gil": 108,
+      "marks": 108,
       "magic_points": 17
     },
     {
@@ -36120,7 +36120,7 @@
       ],
       "ai": 3,
       "xp": 138,
-      "gil": 118,
+      "marks": 118,
       "magic_points": 19
     },
     {
@@ -36147,7 +36147,7 @@
       ],
       "ai": 4,
       "xp": 126,
-      "gil": 107,
+      "marks": 107,
       "magic_points": 15
     },
     {
@@ -36173,7 +36173,7 @@
       ],
       "ai": 2,
       "xp": 130,
-      "gil": 112,
+      "marks": 112,
       "magic_points": 17
     },
     {
@@ -36198,7 +36198,7 @@
       "traits": [],
       "ai": 3,
       "xp": 142,
-      "gil": 122,
+      "marks": 122,
       "magic_points": 19
     },
     {
@@ -36225,7 +36225,7 @@
       ],
       "ai": 4,
       "xp": 154,
-      "gil": 132,
+      "marks": 132,
       "magic_points": 21
     },
     {
@@ -36252,7 +36252,7 @@
       ],
       "ai": 0,
       "xp": 142,
-      "gil": 121,
+      "marks": 121,
       "magic_points": 17
     },
     {
@@ -36278,7 +36278,7 @@
       ],
       "ai": 3,
       "xp": 138,
-      "gil": 119,
+      "marks": 119,
       "magic_points": 18
     },
     {
@@ -36303,7 +36303,7 @@
       "traits": [],
       "ai": 4,
       "xp": 150,
-      "gil": 129,
+      "marks": 129,
       "magic_points": 20
     },
     {
@@ -36330,7 +36330,7 @@
       ],
       "ai": 0,
       "xp": 162,
-      "gil": 139,
+      "marks": 139,
       "magic_points": 22
     },
     {
@@ -36357,7 +36357,7 @@
       ],
       "ai": 1,
       "xp": 150,
-      "gil": 128,
+      "marks": 128,
       "magic_points": 18
     },
     {
@@ -36383,7 +36383,7 @@
       ],
       "ai": 4,
       "xp": 146,
-      "gil": 126,
+      "marks": 126,
       "magic_points": 19
     },
     {
@@ -36408,7 +36408,7 @@
       "traits": [],
       "ai": 0,
       "xp": 158,
-      "gil": 136,
+      "marks": 136,
       "magic_points": 21
     },
     {
@@ -36435,7 +36435,7 @@
       ],
       "ai": 1,
       "xp": 170,
-      "gil": 146,
+      "marks": 146,
       "magic_points": 23
     },
     {
@@ -36462,7 +36462,7 @@
       ],
       "ai": 2,
       "xp": 158,
-      "gil": 135,
+      "marks": 135,
       "magic_points": 19
     },
     {
@@ -36488,7 +36488,7 @@
       ],
       "ai": 0,
       "xp": 154,
-      "gil": 133,
+      "marks": 133,
       "magic_points": 20
     },
     {
@@ -36513,7 +36513,7 @@
       "traits": [],
       "ai": 1,
       "xp": 166,
-      "gil": 143,
+      "marks": 143,
       "magic_points": 22
     },
     {
@@ -36540,7 +36540,7 @@
       ],
       "ai": 2,
       "xp": 178,
-      "gil": 153,
+      "marks": 153,
       "magic_points": 24
     },
     {
@@ -36567,7 +36567,7 @@
       ],
       "ai": 3,
       "xp": 166,
-      "gil": 142,
+      "marks": 142,
       "magic_points": 20
     },
     {
@@ -36593,7 +36593,7 @@
       ],
       "ai": 1,
       "xp": 162,
-      "gil": 140,
+      "marks": 140,
       "magic_points": 21
     },
     {
@@ -36618,7 +36618,7 @@
       "traits": [],
       "ai": 2,
       "xp": 174,
-      "gil": 150,
+      "marks": 150,
       "magic_points": 23
     },
     {
@@ -36645,7 +36645,7 @@
       ],
       "ai": 3,
       "xp": 186,
-      "gil": 160,
+      "marks": 160,
       "magic_points": 25
     },
     {
@@ -36672,7 +36672,7 @@
       ],
       "ai": 4,
       "xp": 174,
-      "gil": 149,
+      "marks": 149,
       "magic_points": 21
     },
     {
@@ -36698,7 +36698,7 @@
       ],
       "ai": 2,
       "xp": 170,
-      "gil": 147,
+      "marks": 147,
       "magic_points": 22
     },
     {
@@ -36723,7 +36723,7 @@
       "traits": [],
       "ai": 3,
       "xp": 182,
-      "gil": 157,
+      "marks": 157,
       "magic_points": 24
     },
     {
@@ -36750,7 +36750,7 @@
       ],
       "ai": 4,
       "xp": 194,
-      "gil": 167,
+      "marks": 167,
       "magic_points": 26
     },
     {
@@ -36777,7 +36777,7 @@
       ],
       "ai": 0,
       "xp": 182,
-      "gil": 156,
+      "marks": 156,
       "magic_points": 22
     },
     {
@@ -36803,7 +36803,7 @@
       ],
       "ai": 3,
       "xp": 178,
-      "gil": 154,
+      "marks": 154,
       "magic_points": 23
     },
     {
@@ -36828,7 +36828,7 @@
       "traits": [],
       "ai": 4,
       "xp": 190,
-      "gil": 164,
+      "marks": 164,
       "magic_points": 25
     },
     {
@@ -36855,7 +36855,7 @@
       ],
       "ai": 0,
       "xp": 202,
-      "gil": 174,
+      "marks": 174,
       "magic_points": 27
     },
     {
@@ -36882,7 +36882,7 @@
       ],
       "ai": 1,
       "xp": 190,
-      "gil": 163,
+      "marks": 163,
       "magic_points": 23
     },
     {
@@ -36908,7 +36908,7 @@
       ],
       "ai": 4,
       "xp": 194,
-      "gil": 168,
+      "marks": 168,
       "magic_points": 25
     },
     {
@@ -36933,7 +36933,7 @@
       "traits": [],
       "ai": 0,
       "xp": 206,
-      "gil": 178,
+      "marks": 178,
       "magic_points": 27
     },
     {
@@ -36960,7 +36960,7 @@
       ],
       "ai": 1,
       "xp": 218,
-      "gil": 188,
+      "marks": 188,
       "magic_points": 29
     },
     {
@@ -36987,7 +36987,7 @@
       ],
       "ai": 2,
       "xp": 206,
-      "gil": 177,
+      "marks": 177,
       "magic_points": 25
     },
     {
@@ -37013,7 +37013,7 @@
       ],
       "ai": 0,
       "xp": 186,
-      "gil": 161,
+      "marks": 161,
       "magic_points": 24
     },
     {
@@ -37038,7 +37038,7 @@
       "traits": [],
       "ai": 1,
       "xp": 198,
-      "gil": 171,
+      "marks": 171,
       "magic_points": 26
     },
     {
@@ -37065,7 +37065,7 @@
       ],
       "ai": 2,
       "xp": 210,
-      "gil": 181,
+      "marks": 181,
       "magic_points": 28
     },
     {
@@ -37092,7 +37092,7 @@
       ],
       "ai": 3,
       "xp": 198,
-      "gil": 170,
+      "marks": 170,
       "magic_points": 24
     },
     {
@@ -37118,7 +37118,7 @@
       ],
       "ai": 1,
       "xp": 194,
-      "gil": 168,
+      "marks": 168,
       "magic_points": 25
     },
     {
@@ -37143,7 +37143,7 @@
       "traits": [],
       "ai": 2,
       "xp": 206,
-      "gil": 178,
+      "marks": 178,
       "magic_points": 27
     },
     {
@@ -37170,7 +37170,7 @@
       ],
       "ai": 3,
       "xp": 218,
-      "gil": 188,
+      "marks": 188,
       "magic_points": 29
     },
     {
@@ -37197,7 +37197,7 @@
       ],
       "ai": 4,
       "xp": 206,
-      "gil": 177,
+      "marks": 177,
       "magic_points": 25
     },
     {
@@ -37224,7 +37224,7 @@
       ],
       "ai": 0,
       "xp": 218,
-      "gil": 187,
+      "marks": 187,
       "magic_points": 27
     },
     {
@@ -37251,7 +37251,7 @@
       ],
       "ai": 1,
       "xp": 230,
-      "gil": 197,
+      "marks": 197,
       "magic_points": 29
     }
   ],
@@ -41255,7 +41255,7 @@
       "gear": -1
     },
     {
-      "name": "Ether",
+      "name": "Mana Draught",
       "item": 1,
       "price": 32,
       "gear": -1
@@ -41297,7 +41297,7 @@
       "gear": 1
     },
     {
-      "name": "Hi-Potion",
+      "name": "Greater Potion",
       "item": 4,
       "price": 58,
       "gear": -1
@@ -41309,7 +41309,7 @@
       "gear": 2
     },
     {
-      "name": "X-Potion",
+      "name": "Grand Potion",
       "item": 5,
       "price": 145,
       "gear": -1

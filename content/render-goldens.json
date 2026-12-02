@@ -265,7 +265,7 @@
         "source": "build/proving-slice/G-V1-09-main-menu.ppm"
       },
       "notes": [
-        "The normal frame contains a compact command column and four painted member views with names, level, HP, MP and condition. Location, gil, play time and world state remain in the footer.",
+        "The normal frame contains a compact command column and four painted member views with names, level, HP, MP and condition. Location, marks, play time and world state remain in the footer.",
         "Large text uses a separate paged, text-led menu. It is not an enlarged copy of the four-member layout.",
         "The static information hierarchy is present. Menu navigation, transitions and the broader portrait/interface assets remain outside this still review; no scene checksum is frozen."
       ]

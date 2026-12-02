@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Author every remaining wave-2 generation brief (FF_AUTHENTIC_PRESENTATION.md).
+"""Author every remaining wave-2 generation brief (PRESENTATION.md).
 
 Emits layout guides + briefs under build/artgen/wave2/ and a runner list.
 Priority order: major zones w0, spine/lumen variants, all remaining

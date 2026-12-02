@@ -34,12 +34,12 @@ const game_profile GAME_PROFILE = {
         "assets/audio/core/fantasy/music/overprint.wav",
         "assets/audio/core/fantasy/music/manyroad.wav"
     },
-    .background = UINT32_C(0x11182b),
+    .background = UINT32_C(0x0c1416),
     .panel = UINT32_C(0x263554),
     .ground = UINT32_C(0x4f7f42),
     .wall = UINT32_C(0x826b45),
     .hazard = UINT32_C(0x315f94),
-    .accent = UINT32_C(0x6edcff),
+    .accent = UINT32_C(0xf0d58c),
     .player = UINT32_C(0xffe7a3),
     .enemy = UINT32_C(0xb57de8),
     .text = UINT32_C(0xfff8df)
