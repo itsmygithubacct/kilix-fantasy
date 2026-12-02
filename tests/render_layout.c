@@ -1,5 +1,6 @@
 /* Exercise the renderer's actual geometry and cursor predicates without
  * exposing presentation internals in the game/save API. */
+#include <math.h>
 #include <stdlib.h>
 #include "../src/render.c"
 
@@ -44,6 +45,18 @@ int main(int argc, char **argv)
                     float size = (float)battle_actor_size(&game);
                     for (member = 0; member < FANTASY_PARTY_COUNT; ++member)
                         game.party[member].row = (rows >> member) & 1;
+                    /* Alternating combat rows once collapsed the party into
+                     * two overlapping pairs. Reserve a visible face-width
+                     * between resting neighbors on the same flank. Lunging
+                     * poses may temporarily close that gap. */
+                    for (member = 1; member < FANTASY_PARTY_COUNT; ++member) {
+                        if (party_stages_left(&game, member) ==
+                            party_stages_left(&game, member - 1))
+                            CHECK(fabsf(party_draw_x(&game, member) -
+                                        party_draw_x(&game, member - 1)) + 0.01f >=
+                                  22.0f * width / (float)GAME_LOGICAL_WIDTH,
+                                  "resting party faces overlap after row placement");
+                    }
                     for (action = -1; action < FANTASY_PARTY_COUNT; ++action) {
                         game.standard_attack_actor = action;
                         game.standard_attack_ticks = action < 0 ? 0 : 6;

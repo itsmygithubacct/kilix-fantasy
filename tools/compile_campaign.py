@@ -2410,7 +2410,7 @@ def load_campaign(
         speaker_fields = {"speakers", "expressions"}
         if (
             not isinstance(event, dict)
-            or set(event) not in {
+            or set(event) - {"field_speaker"} not in {
                 frozenset(event_fields),
                 frozenset(event_fields | speaker_fields),
             }
@@ -2447,6 +2447,17 @@ def load_campaign(
         occupied_worlds.update(worlds)
         if not isinstance(event.get("kind"), str) or event["kind"] not in EVENT_KINDS:
             fail(f"event {index} kind is invalid")
+        if "field_speaker" in event and (
+            not isinstance(event["field_speaker"], str)
+            or event["field_speaker"] not in speaker_indexes
+            or event["kind"] not in {"shop", "service"}
+            or any(
+                zones[zone]["variants"][EXPECTED_WORLD_IDS.index(world)]
+                ["rows"][y][x] != required_tiles[event["kind"]]
+                for world in worlds
+            )
+        ):
+            fail(f"event {index} field speaker binding is invalid")
         lines = event.get("lines")
         if (not isinstance(lines, list) or len(lines) != 3 or
                 any(not isinstance(line, str) or len(line) > 94 or
@@ -4105,6 +4116,8 @@ def render_header(
             *(str(event[field])
               for field in ("next_zone", "next_x", "next_y")),
             *(str(value) for value in script_range),
+            str(speaker_indexes[event["field_speaker"]])
+            if "field_speaker" in event else "-1",
         ]
         values.append(
             "{" + ", ".join(

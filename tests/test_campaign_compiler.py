@@ -125,6 +125,39 @@ class CampaignCompilerTests(unittest.TestCase):
             "every supporting-cast speaker needs an authored event binding",
         )
 
+    def test_service_field_identity_requires_a_known_speaker_at_its_anchor(self) -> None:
+        for value in (None, 1, [], "speaker.unknown"):
+            with self.subTest(value=value):
+                campaign = deepcopy(self.campaign)
+                event = next(entry for entry in campaign["events"]
+                             if entry["id"] == "event.interior-lumen-mallow-and-steel")
+                event["field_speaker"] = value
+                self.rejected(campaign, "field speaker binding is invalid")
+        for change in ({"kind": "transition"}, {"x": 9}):
+            with self.subTest(change=change):
+                campaign = deepcopy(self.campaign)
+                event = next(entry for entry in campaign["events"]
+                             if entry["id"] == "event.interior-lumen-mallow-and-steel")
+                event.update(change)
+                self.rejected(campaign, "field speaker binding is invalid")
+
+    def test_service_field_identity_is_optional_and_does_not_bind_dialogue(self) -> None:
+        campaign = deepcopy(self.campaign)
+        event = next(entry for entry in campaign["events"]
+                     if entry["id"] == "event.interior-lumen-mallow-and-steel")
+        del event["field_speaker"]
+        loaded = COMPILER.load_campaign(self.write(campaign))
+        header = COMPILER.render_header(loaded, self.source)
+        row = next(line for line in header.splitlines()
+                   if line.startswith('    {"event.interior-lumen-mallow-and-steel",'))
+        self.assertIn("-1, {-1, -1, -1}, {0, 0, 0}", row)
+        event["field_speaker"] = "speaker.mallow"
+        loaded = COMPILER.load_campaign(self.write(campaign))
+        header = COMPILER.render_header(loaded, self.source)
+        row = next(line for line in header.splitlines()
+                   if line.startswith('    {"event.interior-lumen-mallow-and-steel",'))
+        self.assertIn("1, {-1, -1, -1}, {0, 0, 0}", row)
+
     def test_generated_header_contains_supporting_cast_catalog(self) -> None:
         cinematic_ids = COMPILER.load_cinematic_ids(
             ROOT / "assets" / "graphics" / "cinematics" / "index.json"

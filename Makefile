@@ -42,10 +42,12 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 
 BIN := kilix-fantasy
 RELEASE_VERSION := 0.8.0
-SRC := src/main.c src/input.c src/game.c src/render.c src/audio.c src/graphics.c \
+SRC := src/main.c src/input.c src/game.c src/story_state.c src/field_guide.c \
+	src/save_system.c src/render.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c src/telemetry.c src/localization.c \
 	src/performance.c src/production.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
+DEP := $(OBJ:.o=.d)
 CAMPAIGN_SOURCE := content/campaign.json
 CAMPAIGN_COMPILER := tools/compile_campaign.py
 CAMPAIGN_HEADER := build/generated_campaign.h
@@ -100,6 +102,9 @@ VEHICLE_ATLAS_TOOL := tools/repack_vehicle_atlas.py
 
 all: $(BIN)
 
+status:
+	$(PYTHON) tools/report_status.py
+
 review: $(BIN)
 	mkdir -p build/review-captures
 	./$(BIN) --proving-slice-capture build/review-captures
@@ -120,7 +125,7 @@ build/%.o: src/%.c src/game.h src/input.h src/localization.h src/production.h \
 	$(KILIX_STORY_ROOT)/include/kilix_story.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world.h \
 	$(KILIX_WORLD_ROOT)/include/kilix_world_top_down.h | build
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
 
 build/render-layout-test: tests/render_layout.c $(BIN)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< \
@@ -129,6 +134,7 @@ build/render-layout-test: tests/render_layout.c $(BIN)
 		$(KILIX_ASSETS_LIB) $(KILIX_STORY_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
 build/game.o: $(CAMPAIGN_HEADER) $(FIELD_MAP_HEADER)
+build/field_guide.o build/story_state.o: $(CAMPAIGN_HEADER)
 build/cinematics.o: $(CINEMATIC_HEADER)
 build/render.o: $(NATIVE_CINEMATIC_HEADER)
 build/localization.o: $(LOCALIZATION_HEADER)
@@ -165,6 +171,8 @@ $(LOCALIZATION_HEADER): $(CAMPAIGN_SOURCE) $(RULES_MANIFEST) \
 
 build:
 	mkdir -p $@
+
+-include $(DEP)
 
 test: $(BIN) test-headless test-content test-audio test-graphics \
 	test-release-clean test-link
@@ -254,7 +262,7 @@ test-compiler-negative:
 test-profiles:
 	$(PYTHON) $(PROFILE_VALIDATOR) $(PROFILE_MANIFEST) $(RULES_MANIFEST) \
 		--campaign $(CAMPAIGN_SOURCE) --game-header src/game.h \
-		--game-source src/game.c
+		--game-source $(SRC)
 
 test-world-graph:
 	$(PYTHON) $(WORLD_GRAPH_VALIDATOR) $(CAMPAIGN_SOURCE)
@@ -447,7 +455,7 @@ clean:
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package test-graphics-approval
-.PHONY: review review-campaign test-painted-enemy-sources
+.PHONY: review review-campaign test-painted-enemy-sources status
 
 review-campaign: $(BIN)
 	./$(BIN) --campaign-presentation-capture build/campaign-presentation-captures

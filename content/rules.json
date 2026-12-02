@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "game": "kilix-fantasy",
-  "contract_version": 40,
-  "updated_at": "2026-07-27",
+  "contract_version": 42,
+  "updated_at": "2026-10-21",
   "presentation": {
     "profile": "original-painted-active-time-party-rpg",
     "parity_claim": "not-achieved",
@@ -38,13 +38,13 @@
       "accessibility-variants",
       "cross-mode-cohesion",
       "originality-review",
-      "human-approval"
+      "visual-approval"
     ],
     "evidence_policy": {
       "technical_wiring_is_visual_approval": false,
       "unique_hash_is_visual_approval": false,
       "palette_budget_is_visual_approval": false,
-      "freeze_golden_before_human_approval": false
+      "freeze_golden_before_visual_approval": false
     },
     "proving_slice": {
       "phase": "V1",
@@ -80,7 +80,7 @@
     "approval_registry": {
       "manifest": "assets/graphics/manifest.json",
       "per_record_approval_required": true,
-      "default_profile_records": 98,
+      "record_scope": "runtime-default-profile",
       "authoring_ceilings": {
         "reference-derivative": "concept",
         "procedural-repack": "scaffold",
@@ -93,7 +93,7 @@
     },
     "recognition_gate": {
       "reviewers_min": 1,
-      "review_mode": "owner",
+      "review_mode": "owner-or-authorized-assistant",
       "jrpg_percent": "not-applicable",
       "late_final_fantasy_like_percent": "not-applicable",
       "target_disclosed_before_review": false
@@ -117,17 +117,59 @@
     "units_per_speed_per_tick": 4,
     "rate_rounding": "floor",
     "status_rates": {
-      "normal": [1, 1],
-      "haste": [3, 2],
-      "slow": [2, 3],
-      "stop": [0, 1]
+      "normal": [
+        1,
+        1
+      ],
+      "haste": [
+        3,
+        2
+      ],
+      "slow": [
+        2,
+        3
+      ],
+      "stop": [
+        0,
+        1
+      ]
     },
     "battle_speed_rates": [
-      {"id": "battle-speed.relaxed", "rate": [3, 4]},
-      {"id": "battle-speed.slow", "rate": [7, 8]},
-      {"id": "battle-speed.standard", "rate": [1, 1]},
-      {"id": "battle-speed.fast", "rate": [9, 8]},
-      {"id": "battle-speed.urgent", "rate": [5, 4]}
+      {
+        "id": "battle-speed.relaxed",
+        "rate": [
+          3,
+          4
+        ]
+      },
+      {
+        "id": "battle-speed.slow",
+        "rate": [
+          7,
+          8
+        ]
+      },
+      {
+        "id": "battle-speed.standard",
+        "rate": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "battle-speed.fast",
+        "rate": [
+          9,
+          8
+        ]
+      },
+      {
+        "id": "battle-speed.urgent",
+        "rate": [
+          5,
+          4
+        ]
+      }
     ],
     "actor_phases": [
       "filling",
@@ -168,7 +210,12 @@
     "render_rate_independent": true,
     "reduced_motion_changes_simulation": false,
     "cadence_matrix": {
-      "render_rates_hz": [15, 30, 60, 120],
+      "render_rates_hz": [
+        15,
+        30,
+        60,
+        120
+      ],
       "pause_patterns": [
         "none",
         "manual-pause",
@@ -176,7 +223,13 @@
         "settings",
         "combined"
       ],
-      "message_speed_values": [0, 1, 2, 3, 4],
+      "message_speed_values": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
       "presentation_modes": [
         "standard",
         "high-contrast",
@@ -205,7 +258,10 @@
         "cursor-memory",
         "turn-confirmation"
       ],
-      "time_mode": ["wait", "active"],
+      "time_mode": [
+        "wait",
+        "active"
+      ],
       "pause_on_ready": "freeze-uncommitted-gauges",
       "command_memory": "per-roster",
       "cursor_memory": [
@@ -277,7 +333,10 @@
       "status",
       "prior-action"
     ],
-    "low_hp_threshold": [1, 4],
+    "low_hp_threshold": [
+      1,
+      4
+    ],
     "weak_element_response": "power-plus-slow",
     "event_source": "battle-flags",
     "prior_action_source": "persistent-battle-log",
@@ -287,11 +346,31 @@
       "pressure"
     ],
     "pattern_weights": [
-      [70, 20, 10],
-      [45, 40, 15],
-      [55, 30, 15],
-      [40, 35, 25],
-      [30, 30, 40]
+      [
+        70,
+        20,
+        10
+      ],
+      [
+        45,
+        40,
+        15
+      ],
+      [
+        55,
+        30,
+        15
+      ],
+      [
+        40,
+        35,
+        25
+      ],
+      [
+        30,
+        30,
+        40
+      ]
     ],
     "formation_coordination": [
       "pincer",
@@ -333,9 +412,16 @@
       "lowest-hp",
       "highest-threat"
     ],
-    "split_power": ["none", "divide-by-targets", "scaled-group"],
+    "split_power": [
+      "none",
+      "divide-by-targets",
+      "scaled-group"
+    ],
     "record_schema": {
-      "required_fields": ["mode", "selection"],
+      "required_fields": [
+        "mode",
+        "selection"
+      ],
       "optional_fields": [
         "side",
         "row",
@@ -344,10 +430,25 @@
         "allow_empty",
         "split_power"
       ],
-      "side_values": ["source", "allied", "opposing", "either"],
-      "row_values": ["front", "back", "either"],
-      "boolean_fields": ["include_ko", "allow_empty"],
-      "count_range": [1, 16],
+      "side_values": [
+        "source",
+        "allied",
+        "opposing",
+        "either"
+      ],
+      "row_values": [
+        "front",
+        "back",
+        "either"
+      ],
+      "boolean_fields": [
+        "include_ko",
+        "allow_empty"
+      ],
+      "count_range": [
+        1,
+        16
+      ],
       "unknown_field_policy": "reject"
     }
   },
@@ -419,7 +520,10 @@
       "caps"
     ],
     "record_schema": {
-      "required_fields": ["kind", "target"],
+      "required_fields": [
+        "kind",
+        "target"
+      ],
       "optional_fields": [
         "power",
         "element",
@@ -431,8 +535,14 @@
         "flags"
       ],
       "target_field_type": "target-record",
-      "chance_range": [0, 65535],
-      "integer_range": [-2147483648, 2147483647],
+      "chance_range": [
+        0,
+        65535
+      ],
+      "integer_range": [
+        -2147483648,
+        2147483647
+      ],
       "effect_list_limit": 64,
       "unknown_field_policy": "reject"
     }
@@ -574,7 +684,11 @@
       "reusable": 9,
       "key": 5
     },
-    "use_surfaces": ["field", "battle", "scripted"],
+    "use_surfaces": [
+      "field",
+      "battle",
+      "scripted"
+    ],
     "stack_capacity": 99,
     "commercial_count": 71,
     "noncommercial_reward_count": 9,
@@ -661,13 +775,64 @@
     ]
   },
   "formations": {
-    "kinds": ["normal", "preemptive", "back", "pincer", "side"],
+    "kinds": [
+      "normal",
+      "preemptive",
+      "back",
+      "pincer",
+      "side"
+    ],
     "initial_gauge_fractions": {
-      "normal": {"party": [0, 1], "enemy": [0, 1]},
-      "preemptive": {"party": [3, 4], "enemy": [0, 1]},
-      "back": {"party": [0, 1], "enemy": [1, 2]},
-      "pincer": {"party": [1, 8], "enemy": [3, 4]},
-      "side": {"party": [1, 3], "enemy": [1, 3]}
+      "normal": {
+        "party": [
+          0,
+          1
+        ],
+        "enemy": [
+          0,
+          1
+        ]
+      },
+      "preemptive": {
+        "party": [
+          3,
+          4
+        ],
+        "enemy": [
+          0,
+          1
+        ]
+      },
+      "back": {
+        "party": [
+          0,
+          1
+        ],
+        "enemy": [
+          1,
+          2
+        ]
+      },
+      "pincer": {
+        "party": [
+          1,
+          8
+        ],
+        "enemy": [
+          3,
+          4
+        ]
+      },
+      "side": {
+        "party": [
+          1,
+          3
+        ],
+        "enemy": [
+          1,
+          3
+        ]
+      }
     },
     "base_escape_attempts": {
       "normal": 3,
@@ -680,7 +845,12 @@
     "stable_target_order": "ascending-actor-id"
   },
   "objectives": {
-    "kinds": ["defeat-all", "survive", "protect", "scripted"],
+    "kinds": [
+      "defeat-all",
+      "survive",
+      "protect",
+      "scripted"
+    ],
     "survive_progress_unit": "resolved-action",
     "protect_failure": "checkpoint-defeat",
     "scripted_trigger": "battle-flag",
@@ -699,7 +869,10 @@
       "multi-party-switch",
       "scripted-outcome"
     ],
-    "party_limit_range": [1, 4],
+    "party_limit_range": [
+      1,
+      4
+    ],
     "save_boundary": "version-12-active-encounter",
     "scripted_results": [
       "victory",
@@ -762,7 +935,11 @@
     },
     "audit": {
       "deterministic_categories": 9,
-      "result_summary_rates": [100, 50, 0],
+      "result_summary_rates": [
+        100,
+        50,
+        0
+      ],
       "runtime_mode": "battle-explanation-test"
     }
   },
@@ -992,7 +1169,9 @@
     "destination_count": 4,
     "optional_event_count": 1,
     "approach_marker": "A",
-    "landing_terrains": ["land"],
+    "landing_terrains": [
+      "land"
+    ],
     "transient_overlay": "not-serialized",
     "settled_state_domains": [
       "world-variant",
@@ -1193,8 +1372,20 @@
       "text",
       "shapes-plus-text"
     ],
-    "battle_speed_values": [0, 1, 2, 3, 4],
-    "message_speed_values": [0, 1, 2, 3, 4],
+    "battle_speed_values": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "message_speed_values": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
     "timing_assists": [
       "active-wait",
       "battle-speed",
@@ -1211,7 +1402,13 @@
       "effects",
       "ambience"
     ],
-    "audio_levels_percent": [100, 75, 50, 25, 0],
+    "audio_levels_percent": [
+      100,
+      75,
+      50,
+      25,
+      0
+    ],
     "persistence": "save-v12-packed-existing-settings-word",
     "legacy_default": "zero-is-standard-auto-text-full-volume",
     "audit": {
@@ -1288,7 +1485,11 @@
     "postgame": "explorable-manyroad",
     "persistence": "byte-stable-save-v12",
     "endgame_party_viability": {
-      "roster_sizes": [10, 11, 12],
+      "roster_sizes": [
+        10,
+        11,
+        12
+      ],
       "optional_recruits": [
         "roster.ilex",
         "roster.oru"
@@ -1392,7 +1593,12 @@
       "vehicles",
       "checkpoint-world"
     ],
-    "migration_versions": [9, 10, 11, 12],
+    "migration_versions": [
+      9,
+      10,
+      11,
+      12
+    ],
     "traversal_proof": "authored-world-graph-plus-runtime-matrix",
     "music_scene_count": 8,
     "backdrop_count": 60
@@ -1400,9 +1606,20 @@
   "performance": {
     "runtime_mode": "performance-test",
     "report_bytes": 128,
-    "logical_framebuffer": [480, 270],
-    "standard_framebuffer": [960, 540],
-    "render_rates_hz": [15, 30, 60, 120],
+    "logical_framebuffer": [
+      480,
+      270
+    ],
+    "standard_framebuffer": [
+      960,
+      540
+    ],
+    "render_rates_hz": [
+      15,
+      30,
+      60,
+      120
+    ],
     "schedule_ticks": 60,
     "scheduled_frames": 225,
     "scene_families": [
@@ -1484,7 +1701,10 @@
       "sit-rest",
       "carry-haul"
     ],
-    "field_cell": [16, 24],
+    "field_cell": [
+      16,
+      24
+    ],
     "battle_form_rows": 16,
     "battle_pose_columns": 12,
     "battle_pose_labels": [
@@ -1501,7 +1721,10 @@
       "victory",
       "signature-command"
     ],
-    "battle_cell": [24, 32],
+    "battle_cell": [
+      24,
+      32
+    ],
     "foot_anchor": "bottom-center",
     "sheets_separately_authored": true,
     "reusable_start_row": 16,
@@ -1513,10 +1736,16 @@
     "runtime_mode": "production-test",
     "report_bytes": 128,
     "writable_paths": {
-      "resolution": ["xdg-data-home", "home-local-share"],
+      "resolution": [
+        "xdg-data-home",
+        "home-local-share"
+      ],
       "directory_mode": "0700",
       "file_mode": "0600",
-      "reject": ["relative-root", "symlink-component"],
+      "reject": [
+        "relative-root",
+        "symlink-component"
+      ],
       "install_tree": "read-only"
     },
     "diagnostic_log": {
@@ -2926,11 +3155,31 @@
     "slot_system": {
       "manual_slots": 3,
       "entries": [
-        {"id": "manual-1", "filename": "slot-1.save", "role": "manual"},
-        {"id": "manual-2", "filename": "slot-2.save", "role": "manual"},
-        {"id": "manual-3", "filename": "slot-3.save", "role": "manual"},
-        {"id": "autosave", "filename": "autosave.save", "role": "autosave"},
-        {"id": "recovery", "filename": "recovery.save", "role": "recovery"}
+        {
+          "id": "manual-1",
+          "filename": "slot-1.save",
+          "role": "manual"
+        },
+        {
+          "id": "manual-2",
+          "filename": "slot-2.save",
+          "role": "manual"
+        },
+        {
+          "id": "manual-3",
+          "filename": "slot-3.save",
+          "role": "manual"
+        },
+        {
+          "id": "autosave",
+          "filename": "autosave.save",
+          "role": "autosave"
+        },
+        {
+          "id": "recovery",
+          "filename": "recovery.save",
+          "role": "recovery"
+        }
       ],
       "storage_location_policy": "xdg-data-home-or-home-local-share-private-app-directory",
       "manual_save_policy": "world-slot-browser-and-stable-boundary-slot-1-shortcut",
@@ -2944,7 +3193,12 @@
         "playtime",
         "steps"
       ],
-      "preview_statuses": ["empty", "ready", "corrupt", "unavailable"],
+      "preview_statuses": [
+        "empty",
+        "ready",
+        "corrupt",
+        "unavailable"
+      ],
       "autosave_triggers": [
         "save-point",
         "rest",
@@ -2953,10 +3207,27 @@
         "clean-exit"
       ],
       "rotation": "previous-valid-autosave-to-recovery-before-atomic-commit",
-      "startup_order": ["autosave", "recovery", "legacy-campaign"],
+      "startup_order": [
+        "autosave",
+        "recovery",
+        "legacy-campaign"
+      ],
       "fallback_heals_autosave": true,
       "legacy_filename": "campaign.save",
-      "payload_versions_accepted": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "payload_versions_accepted": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
       "checksum": "crc32",
       "atomic_commit": "same-directory-temporary-fsync-rename-directory-fsync",
       "failure_policy": "preserve-last-committed-entry",

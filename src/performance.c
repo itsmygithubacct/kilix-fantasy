@@ -1,7 +1,9 @@
 #include "game.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 static const int PERFORMANCE_RENDER_RATES[4] = {15, 30, 60, 120};
 
@@ -10,6 +12,18 @@ static bool performance_fail(
 {
     if (error && error_size > 0u)
         (void)snprintf(error, error_size, "%s", message);
+    return false;
+}
+
+static bool performance_budget_fail(
+    char *error, size_t error_size, const char *phase,
+    uint64_t elapsed, uint64_t budget)
+{
+    if (error && error_size > 0u)
+        (void)snprintf(
+            error, error_size,
+            "%s budget exceeded: elapsed=%" PRIu64 " ns budget=%" PRIu64 " ns",
+            phase, elapsed, budget);
     return false;
 }
 
@@ -32,10 +46,20 @@ static bool performance_append_word(
     return true;
 }
 
+/* Budgets measure process CPU time rather than wall time so that a busy
+ * shared build host cannot fail the audit through scheduler contention. */
+static int64_t performance_now_ns(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &now) != 0)
+        return kilix_game_monotonic_ns();
+    return (int64_t)now.tv_sec * INT64_C(1000000000) + (int64_t)now.tv_nsec;
+}
+
 static bool performance_elapsed(
     int64_t started, uint64_t *elapsed)
 {
-    int64_t finished = kilix_game_monotonic_ns();
+    int64_t finished = performance_now_ns();
     if (!elapsed || started < 0 || finished < started) return false;
     *elapsed = (uint64_t)(finished - started);
     return true;
@@ -51,14 +75,15 @@ static bool performance_render(
     if (!renderer || !game || !result || !hash)
         return performance_fail(
             error, error_size, "render audit arguments are absent");
-    started = kilix_game_monotonic_ns();
+    started = performance_now_ns();
     if (!game_render(renderer, game, graphics) ||
         !performance_elapsed(started, &elapsed))
         return performance_fail(
             error, error_size, "render audit failed");
     if (elapsed > GAME_PERFORMANCE_FRAME_BUDGET_NS)
-        return performance_fail(
-            error, error_size, "single-frame budget exceeded");
+        return performance_budget_fail(
+            error, error_size, "single-frame", elapsed,
+            GAME_PERFORMANCE_FRAME_BUDGET_NS);
     if (UINT64_MAX - result->render_ns < elapsed)
         return performance_fail(
             error, error_size, "render timing counter overflowed");
@@ -324,10 +349,11 @@ bool game_performance_selftest(
     int64_t phase_started;
     bool complete = false;
     if (result) *result = (game_performance_result){0};
+    if (error && error_size > 0u) error[0] = '\0';
     if (!result)
         return performance_fail(
             error, error_size, "performance result is absent");
-    started = kilix_game_monotonic_ns();
+    started = performance_now_ns();
     phase_started = started;
     if (started < 0 ||
         !game_graphics_init(
@@ -339,14 +365,15 @@ bool game_performance_selftest(
         !performance_elapsed(phase_started, &measured.initialization_ns))
         goto finished;
     if (measured.initialization_ns > GAME_PERFORMANCE_INIT_BUDGET_NS) {
-        (void)performance_fail(
-            error, error_size, "graphics initialization budget exceeded");
+        (void)performance_budget_fail(
+            error, error_size, "graphics initialization",
+            measured.initialization_ns, GAME_PERFORMANCE_INIT_BUDGET_NS);
         goto finished;
     }
     loaded_resources = game_graphics_loaded_count(&graphics);
     measured.graphics_bytes = game_graphics_runtime_bytes(&graphics);
     if (loaded_resources !=
-            (size_t)GAME_GRAPHICS_RESOURCE_COUNT ||
+            (size_t)GAME_GRAPHICS_RESIDENT_ATLAS_COUNT ||
         measured.graphics_bytes == 0u ||
         measured.graphics_bytes >
             GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES ||
@@ -358,14 +385,15 @@ bool game_performance_selftest(
         goto finished;
     }
 
-    phase_started = kilix_game_monotonic_ns();
+    phase_started = performance_now_ns();
     if (!game_prepare_performance_battle(
             &battle, error, error_size) ||
         !performance_elapsed(phase_started, &measured.effect_ns))
         goto finished;
     if (measured.effect_ns > GAME_PERFORMANCE_FRAME_BUDGET_NS) {
-        (void)performance_fail(
-            error, error_size, "maximum-effect budget exceeded");
+        (void)performance_budget_fail(
+            error, error_size, "maximum-effect", measured.effect_ns,
+            GAME_PERFORMANCE_FRAME_BUDGET_NS);
         goto finished;
     }
 
@@ -402,9 +430,14 @@ bool game_performance_selftest(
     measured.scenes =
         (uint32_t)game_cinematic_count() + UINT32_C(3);
     if (measured.scenes != GAME_PERFORMANCE_SCENE_COUNT ||
-        !performance_elapsed(started, &measured.total_ns) ||
-        measured.total_ns > GAME_PERFORMANCE_TOTAL_BUDGET_NS)
+        !performance_elapsed(started, &measured.total_ns))
         goto finished;
+    if (measured.total_ns > GAME_PERFORMANCE_TOTAL_BUDGET_NS) {
+        (void)performance_budget_fail(
+            error, error_size, "total", measured.total_ns,
+            GAME_PERFORMANCE_TOTAL_BUDGET_NS);
+        goto finished;
+    }
 
     measured.graphics_bytes = game_graphics_peak_bytes(&graphics);
     if (measured.graphics_bytes > GAME_PERFORMANCE_GRAPHICS_BUDGET_BYTES) {

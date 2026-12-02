@@ -4,6 +4,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define MAP_X 0.0f
@@ -902,9 +903,15 @@ typedef enum battle_pose {
 #define PARTY_BAND_WIDTH 214.0f
 #define PARTY_BAND_INSET_RIGHT 4.0f
 #define PARTY_FRONT_INSET 160.0f
-#define PARTY_DIAGONAL_STEP 30.0f
-#define PARTY_ROW_DELTA 20.0f
+#define PARTY_DIAGONAL_STEP 34.0f
+/* A smaller rank offset leaves faces visible when adjacent members occupy
+ * different combat rows. Rank still changes position without collapsing the
+ * diagonal into pairs of nearly coincident sprites. */
+#define PARTY_ROW_DELTA 8.0f
 #define PARTY_LUNGE_X 8.0f
+#define PARTY_REAR_GROUND_Y 134
+#define PARTY_DEPTH_STEP 14
+#define PARTY_SIDE_DEPTH_STEP 12
 #define ENEMY_BAND_LEFT 14.0f
 #define ENEMY_STAGE_BASE 80.0f
 #define ENEMY_ROW_DELTA 18.0f
@@ -1347,12 +1354,15 @@ static void draw_field_out_of_bounds_cell(ki_td_soft_renderer *renderer,
 
 static void draw_field_prop(ki_td_soft_renderer *renderer,
                             const ki_td_view *view,
+                            const game_state *game,
                             const game_graphics *graphics,
                             char tile, int x, int y)
 {
     float px = MAP_X + (float)x * TILE_W;
     float py = MAP_Y + (float)y * TILE_H;
     float lift = -7.0f;
+    float opacity = 1.0f;
+    int size = 24;
     int column;
     int row;
     switch (tile) {
@@ -1365,9 +1375,19 @@ static void draw_field_prop(ki_td_soft_renderer *renderer,
     case 'B': column = 1; row = 2; lift = -1.0f; break;
     default: return;
     }
+    if (tile == '>' || tile == 'A') {
+        bool nearby = abs(game->player_x - x) + abs(game->player_y - y) <= 2;
+        /* Route cues support the painted doors and paths. Reserve the larger
+         * cue for the approach, keeping distant exits below actor emphasis. */
+        size = nearby ? 12 : 8;
+        lift = (TILE_H - (float)size) * 0.5f;
+        if (!nearby && game->accessibility_mode != GAME_ACCESSIBILITY_HIGH_CONTRAST)
+            opacity = 0.72f;
+    }
     (void)draw_native_atlas_cell(
         renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
-        column, row, px - 4.0f, py + lift, 24, 24, 1.0f);
+        column, row, px + (TILE_W - (float)size) * 0.5f, py + lift,
+        size, size, opacity);
 }
 
 static void draw_field_npc(ki_td_soft_renderer *renderer,
@@ -1579,7 +1599,8 @@ static void draw_world(ki_td_soft_renderer *renderer,
                     field_push_actor(
                         actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
                         foot_x, foot_y);
-            } else if (tile == 'N')
+            } else if ((tile == 'N' || tile == 'S') &&
+                       game_field_npc_present(game, x, y))
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_NPC, cell,
                     foot_x, foot_y);
@@ -1637,7 +1658,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             break;
         case FIELD_ACTOR_PROP:
             draw_field_prop(
-                renderer, view, graphics,
+                renderer, view, game, graphics,
                 field_visual_tile(game, cell_x, cell_y), cell_x, cell_y);
             break;
         case FIELD_ACTOR_NPC:
@@ -1814,9 +1835,9 @@ static void draw_snes_cursor(ki_td_soft_renderer *renderer,
  * plane. The accessibility canvas scales the complete formation together. */
 static float party_screen_y(const game_state *game, int index)
 {
-    int y = 122 + index * 18;
+    int y = PARTY_REAR_GROUND_Y + index * PARTY_DEPTH_STEP;
     if (game && game->formation == FANTASY_FORMATION_SIDE)
-        y = 122 + index * 16;
+        y = PARTY_REAR_GROUND_Y + index * PARTY_SIDE_DEPTH_STEP;
     return (float)(y * battlefield_height(game) / GAME_BATTLEFIELD_HEIGHT);
 }
 
@@ -1852,7 +1873,7 @@ static float party_screen_x(const game_state *game, int index)
         return party_stages_left(game, index) ? edge : width - edge;
     }
     if (game->formation == FANTASY_FORMATION_SIDE)
-        diagonal = (float)index * 26.0f;
+        diagonal = (float)index * 30.0f;
     x = width - (PARTY_FRONT_INSET - diagonal - back) * scale;
     if (game->formation == FANTASY_FORMATION_PREEMPTIVE)
         x -= 8.0f * scale;
@@ -2848,13 +2869,12 @@ static void draw_status_pips(ki_td_soft_renderer *renderer,
     }
 }
 
-static void draw_encounter(ki_td_soft_renderer *renderer,
+static bool draw_encounter(ki_td_soft_renderer *renderer,
                            const ki_td_view *world_view,
                            const ki_td_view *ui_view,
                            const game_state *game,
                            const game_graphics *graphics)
 {
-    ki_td_rgba8 backdrop;
     ki_td_rgba8 painted_plate;
     char label[40];
     int screen_width = presentation_width(game);
@@ -2871,8 +2891,6 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
     int status_pitch = battle_status_row_pitch(game);
     int index;
     int backdrop_index = game_encounter_backdrop(game);
-    bool has_backdrop = game_graphics_backdrop(graphics, backdrop_index,
-                                               &backdrop);
     /*
      * Spec 5.4: fractional alpha is reserved for fades, weather, shadows,
      * magical overlays and accessibility dimming -- an 0.10 panel wash
@@ -2881,13 +2899,7 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
      * now reaches the screen at alpha 1.0, and the only surviving wash is
      * the accessibility dim.
      */
-    /*
-     * FF_AUTHENTIC_PRESENTATION.md: a "painted.<id>" plate, when the record
-     * has one, is sampled per framebuffer pixel so its full 1280-wide detail
-     * survives any window scale. The 256x152 plate remains the deterministic
-     * fallback, scaled to fill the fitted battlefield; it is visibly soft at
-     * 1.875x.
-     */
+    /* Sample the authored painting at framebuffer resolution. */
     if (game_graphics_painted_backdrop(graphics, backdrop_index,
                                        &painted_plate)) {
         draw_painted_plate(
@@ -2898,16 +2910,9 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                 renderer, world_view, 0.0f, 0.0f,
                 (float)screen_width, (float)stage_height,
                 GAME_PROFILE.panel, 0.34f);
-    } else if (has_backdrop) {
-        ki_td_soft_rgba_resized(
-            renderer, world_view, 0.0f, 0.0f, &backdrop,
-            screen_width, stage_height, 1.0f);
-        if (game->accessibility_mode != GAME_ACCESSIBILITY_STANDARD)
-            ki_td_soft_fill_rect(
-                renderer, world_view, 0.0f, 0.0f,
-                (float)screen_width, (float)stage_height,
-                GAME_PROFILE.panel, 0.34f);
     } else {
+        if (graphics) return false;
+        /* Asset-free renderer tests use an explicit NULL graphics context. */
         ki_td_soft_fill_rect(
             renderer, world_view, 0.0f, 0.0f,
             (float)screen_width, (float)stage_height,
@@ -3011,6 +3016,7 @@ static void draw_encounter(ki_td_soft_renderer *renderer,
                      stage_height - 21, "PAUSE",
                      UINT32_C(0xffe46b));
     }
+    return true;
 }
 
 static size_t wrap_text(
@@ -5596,17 +5602,11 @@ static bool draw_native_cinematic_stage(
     camera_y = native_cinematic_track_value(
         &scene->camera_y, frame, 0);
     have_backdrop = game_graphics_painted_cinematic(
-        graphics, cinematic_index, &backdrop);
-    if (!have_backdrop)
-        have_backdrop = game_graphics_painted_backdrop(
-            graphics, scene->backdrop, &backdrop);
+        graphics, cinematic_index, scene->backdrop, &backdrop);
+    if (graphics && !have_backdrop) return false;
     if (have_backdrop)
         draw_painted_plate(renderer, stage, &backdrop, (float)stage_left, 0.0f,
                            (float)(stage_left + stage_width), (float)stage_height);
-    else if (game_graphics_backdrop(graphics, scene->backdrop, &backdrop))
-        ki_td_soft_rgba_resized(
-            renderer, stage, (float)stage_left, 0.0f, &backdrop,
-            stage_width, stage_height, 1.0f);
     else
         draw_native_cinematic_fallback(
             renderer, stage, game, scene->backdrop);
@@ -5634,7 +5634,7 @@ static bool draw_native_cinematic_stage(
     return true;
 }
 
-static void draw_cinematic(ki_td_soft_renderer *renderer,
+static bool draw_cinematic(ki_td_soft_renderer *renderer,
                            const ki_td_view *view,
                            const game_state *game,
                            const game_graphics *graphics)
@@ -5655,24 +5655,12 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 18.0f,
                 (float)(presentation_height(game) / 2 - 4),
                 "INVALID CINEMATIC CHECKPOINT", GAME_PROFILE.enemy, 1);
-        return;
+        return false;
     }
     if (!draw_native_cinematic_stage(
             renderer, view, game, graphics,
-            game->cinematic_id, game->cinematic_page)) {
-        draw_world(renderer, view, game, graphics);
-        ki_td_soft_fill_rect(
-            renderer, view, 0.0f, 0.0f,
-            (float)presentation_width(game),
-            (float)battlefield_height(game),
-                             GAME_PROFILE.background, 0.72f);
-        text_at(canvas, view, 12.0f, 30.0f,
-                "Story", accent, 1);
-        line_count = wrap_text(cinematic->alt_text, lines, 4u, 62u);
-        for (index = 0u; index < line_count; ++index)
-            text_at(canvas, view, 12.0f, 54.0f + (float)index * 18.0f,
-                    lines[index], text_color, 1);
-    }
+            game->cinematic_id, game->cinematic_page))
+        return false;
     if (game->accessibility_mode == GAME_ACCESSIBILITY_LARGE_TEXT) {
         ki_td_soft_fill_rect(
             renderer, view, 0.0f, (float)CINEMATIC_LARGE_TEXT_STAGE_HEIGHT,
@@ -5698,7 +5686,7 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
                 canvas, view, 12.0f,
                 (float)(CINEMATIC_LARGE_TEXT_STAGE_HEIGHT + 22) + (float)index * 16.0f,
                 lines[index], text_color, 2);
-        return;
+        return true;
     }
     draw_snes_window(
         renderer, view, game, 4, GAME_BATTLEFIELD_HEIGHT,
@@ -5722,9 +5710,10 @@ static void draw_cinematic(ki_td_soft_renderer *renderer,
     draw_snes_cursor(
         renderer, view, (float)(GAME_LOGICAL_WIDTH - 26),
         (float)(GAME_LOGICAL_HEIGHT - 20), accent);
+    return true;
 }
 
-static void draw_chronicle(ki_td_soft_renderer *renderer,
+static bool draw_chronicle(ki_td_soft_renderer *renderer,
                            const ki_td_view *view,
                            const game_state *game,
                            const game_graphics *graphics)
@@ -5757,11 +5746,12 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
         text_at(canvas, view, 18.0f,
                 (float)(screen_height / 2 - 10),
                 "INVALID CHRONICLE SELECTION", GAME_PROFILE.enemy, 1);
-        return;
+        return false;
     }
-    (void)draw_native_cinematic_stage(
-        renderer, view, game, graphics,
-        game->chronicle_cursor, game->chronicle_page);
+    if (!draw_native_cinematic_stage(
+            renderer, view, game, graphics,
+            game->chronicle_cursor, game->chronicle_page))
+        return false;
     ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
                          (float)screen_width, (float)screen_height,
                          GAME_PROFILE.background,
@@ -5800,6 +5790,7 @@ static void draw_chronicle(ki_td_soft_renderer *renderer,
                 (float)(transcript_y + 26) +
                 (float)index * (float)summary_line,
                 lines[index], text_color, 1);
+    return true;
 }
 
 /*
@@ -6355,11 +6346,11 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             ki_td_soft_height(renderer), &ui_view))
         return false;
     if (game->mode == GAME_MODE_CINEMATIC) {
-        draw_cinematic(renderer, &ui_view, game, graphics);
+        if (!draw_cinematic(renderer, &ui_view, game, graphics)) return false;
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
     if (game->mode == GAME_MODE_CHRONICLE) {
-        draw_chronicle(renderer, &ui_view, game, graphics);
+        if (!draw_chronicle(renderer, &ui_view, game, graphics)) return false;
         draw_large_text_focus(renderer, &ui_view, game);
         return ki_td_soft_pack_rgba(renderer) != NULL;
     }
@@ -6422,7 +6413,8 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
     ki_td_soft_clear(renderer, GAME_PROFILE.background);
     canvas = ki_td_soft_canvas(renderer);
     if (game->mode == GAME_MODE_ENCOUNTER) {
-        draw_encounter(renderer, &world_view, &ui_view, game, graphics);
+        if (!draw_encounter(renderer, &world_view, &ui_view, game, graphics))
+            return false;
         draw_large_text_battle_focus(renderer, &ui_view, game);
     } else {
         draw_world(renderer, &world_view, game, graphics);

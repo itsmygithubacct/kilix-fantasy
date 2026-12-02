@@ -2,6 +2,7 @@
 #include "input.h"
 #include "localization.h"
 #include "production.h"
+#include "save_system.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -16,19 +17,6 @@
 
 static kittyts_session terminal_session;
 
-static const char *const SAVE_ENTRY_FILENAMES[GAME_SAVE_ENTRY_COUNT] = {
-    "slot-1.save", "slot-2.save", "slot-3.save",
-    "autosave.save", "recovery.save"
-};
-
-typedef struct game_save_system {
-    kilixstate_store entries[GAME_SAVE_ENTRY_COUNT];
-    bool entry_ready[GAME_SAVE_ENTRY_COUNT];
-    kilixstate_store legacy;
-    bool legacy_ready;
-    bool ready;
-} game_save_system;
-
 static void play_event(game_audio *audio, const game_state *game,
                        game_event event)
 {
@@ -40,248 +28,6 @@ static void play_authored_audio(game_audio *audio, game_state *game)
     int cue = game_take_event_audio_cue(game);
     if (cue >= 0 && cue < (int)GAME_AUDIO_CUE_COUNT)
         game_audio_play(audio, (game_audio_cue)cue);
-}
-
-static bool init_state_store_named(
-    kilixstate_store *store, const char *base, const char *filename)
-{
-    kilixstate_options options;
-    kilixstate_options_init(&options);
-    options.app_id = GAME_PROFILE.id;
-    options.filename = filename;
-    options.max_payload = GAME_SAVE_BYTES;
-    options.base_directory = base;
-    return kilixstate_store_init(store, &options) == KILIXSTATE_OK;
-}
-
-static bool init_state_store(kilixstate_store *store, const char *base)
-{
-    return init_state_store_named(store, base, "campaign.save");
-}
-
-static void game_save_system_close(game_save_system *system)
-{
-    int index;
-    if (!system) return;
-    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
-        if (system->entry_ready[index])
-            kilixstate_store_close(&system->entries[index]);
-        system->entry_ready[index] = false;
-    }
-    if (system->legacy_ready)
-        kilixstate_store_close(&system->legacy);
-    system->legacy_ready = false;
-    system->ready = false;
-}
-
-static bool game_save_system_init(
-    game_save_system *system, const char *base_directory)
-{
-    int index;
-    if (!system) return false;
-    (void)memset(system, 0, sizeof *system);
-    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
-        if (!init_state_store_named(
-                &system->entries[index], base_directory,
-                SAVE_ENTRY_FILENAMES[index])) {
-            game_save_system_close(system);
-            return false;
-        }
-        system->entry_ready[index] = true;
-    }
-    if (!init_state_store(&system->legacy, base_directory)) {
-        game_save_system_close(system);
-        return false;
-    }
-    system->legacy_ready = true;
-    system->ready = true;
-    return true;
-}
-
-static void game_save_preview_set(
-    game_save_preview *preview, game_save_preview_status status)
-{
-    if (!preview) return;
-    (void)memset(preview, 0, sizeof *preview);
-    preview->status = status;
-}
-
-static void game_save_system_refresh(
-    game_save_system *system, game_state *game)
-{
-    uint8_t payload[GAME_SAVE_BYTES];
-    int index;
-    if (!game) return;
-    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
-        game_save_preview *preview = &game->save_previews[index];
-        game_state loaded;
-        kilixstate_result result;
-        if (!system || !system->ready ||
-            !system->entry_ready[index]) {
-            game_save_preview_set(
-                preview, GAME_SAVE_PREVIEW_UNAVAILABLE);
-            continue;
-        }
-        game_init(&loaded);
-        result = game_load_store(&system->entries[index], &loaded);
-        if (result == KILIXSTATE_NOT_FOUND) {
-            game_save_preview_set(preview, GAME_SAVE_PREVIEW_EMPTY);
-            continue;
-        }
-        if (result != KILIXSTATE_OK) {
-            game_save_preview_set(
-                preview, result == KILIXSTATE_CORRUPT ?
-                GAME_SAVE_PREVIEW_CORRUPT :
-                GAME_SAVE_PREVIEW_UNAVAILABLE);
-            continue;
-        }
-        game_save_preview_set(preview, GAME_SAVE_PREVIEW_VALID);
-        preview->tick = loaded.tick;
-        preview->steps = loaded.steps;
-        preview->quest_stage = loaded.quest_stage;
-        preview->leader_roster_id = loaded.party[0].roster_id;
-        preview->leader_level = loaded.party[0].level;
-        preview->world_state = loaded.world_state;
-        (void)snprintf(
-            preview->location, sizeof preview->location, "%s",
-            game_zone_name(&loaded));
-        if (game_save_encode(&loaded, payload) != GAME_SAVE_BYTES) {
-            game_save_preview_set(
-                preview, GAME_SAVE_PREVIEW_CORRUPT);
-            continue;
-        }
-        preview->payload_crc =
-            kilixstate_crc32(payload, sizeof payload);
-    }
-}
-
-static kilixstate_result game_save_system_manual_save(
-    game_save_system *system, int entry, const game_state *game)
-{
-    if (!system || !system->ready)
-        return KILIXSTATE_NOT_INITIALIZED;
-    if (!game || entry < 0 ||
-        entry >= GAME_MANUAL_SAVE_SLOT_COUNT)
-        return KILIXSTATE_INVALID;
-    return game_save_store(&system->entries[entry], game);
-}
-
-static kilixstate_result game_save_system_load(
-    game_save_system *system, int entry, game_state *game)
-{
-    if (!system || !system->ready)
-        return KILIXSTATE_NOT_INITIALIZED;
-    if (!game || entry < 0 || entry >= GAME_SAVE_ENTRY_COUNT)
-        return KILIXSTATE_INVALID;
-    return game_load_store(&system->entries[entry], game);
-}
-
-static bool game_save_snapshot(
-    const game_state *game, game_state *snapshot)
-{
-    if (!game || !snapshot) return false;
-    *snapshot = *game;
-    if (snapshot->input_system_open ==
-        GAME_INPUT_OVERLAY_FIELD_GUIDE) {
-        (void)game_close_field_guide(snapshot);
-    }
-    if (snapshot->input_system_open ==
-        GAME_INPUT_OVERLAY_SAVE_BROWSER) {
-        (void)game_close_save_browser(snapshot);
-    }
-    if (snapshot->input_system_open == GAME_INPUT_OVERLAY_SYSTEM) {
-        (void)game_close_system_menu(snapshot);
-    } else if (snapshot->input_system_open ==
-               GAME_INPUT_OVERLAY_BATTLE_SETTINGS) {
-        (void)game_close_battle_settings(snapshot);
-    } else if (snapshot->input_system_open ==
-               GAME_INPUT_OVERLAY_SETTINGS) {
-        (void)game_close_settings(snapshot);
-    } else if (snapshot->input_system_open ==
-               GAME_INPUT_OVERLAY_AIR_DESTINATIONS) {
-        (void)game_close_air_destinations(snapshot);
-    }
-    return snapshot->input_system_open == GAME_INPUT_OVERLAY_NONE &&
-           game_validate(snapshot, NULL, 0u);
-}
-
-static kilixstate_result game_save_system_autosave(
-    game_save_system *system, const game_state *game)
-{
-    game_state previous;
-    game_state snapshot;
-    kilixstate_result loaded;
-    kilixstate_result saved;
-    if (!system || !system->ready)
-        return KILIXSTATE_NOT_INITIALIZED;
-    if (!game_save_snapshot(game, &snapshot))
-        return KILIXSTATE_INVALID;
-    game_init(&previous);
-    loaded = game_load_store(
-        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], &previous);
-    if (loaded == KILIXSTATE_OK) {
-        saved = game_save_store(
-            &system->entries[GAME_SAVE_ENTRY_RECOVERY], &previous);
-        if (saved != KILIXSTATE_OK) return saved;
-    }
-    return game_save_store(
-        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], &snapshot);
-}
-
-static kilixstate_result game_save_system_startup_load(
-    game_save_system *system, game_state *game)
-{
-    kilixstate_result autosave_result;
-    kilixstate_result recovery_result;
-    kilixstate_result legacy_result;
-    if (!system || !system->ready || !game)
-        return KILIXSTATE_NOT_INITIALIZED;
-    autosave_result = game_load_store(
-        &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
-    if (autosave_result == KILIXSTATE_OK) {
-        game_save_system_refresh(system, game);
-        return KILIXSTATE_OK;
-    }
-    recovery_result = game_load_store(
-        &system->entries[GAME_SAVE_ENTRY_RECOVERY], game);
-    if (recovery_result == KILIXSTATE_OK) {
-        (void)game_save_store(
-            &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
-        game_save_system_refresh(system, game);
-        return KILIXSTATE_OK;
-    }
-    legacy_result = game_load_store(&system->legacy, game);
-    if (legacy_result == KILIXSTATE_OK) {
-        (void)game_save_store(
-            &system->entries[GAME_SAVE_ENTRY_AUTOSAVE], game);
-        game_save_system_refresh(system, game);
-        return KILIXSTATE_OK;
-    }
-    game_save_system_refresh(system, game);
-    if (autosave_result != KILIXSTATE_NOT_FOUND)
-        return autosave_result;
-    if (recovery_result != KILIXSTATE_NOT_FOUND)
-        return recovery_result;
-    return legacy_result;
-}
-
-static bool game_save_system_remove_all(game_save_system *system)
-{
-    kilixstate_result result;
-    bool success = true;
-    int index;
-    if (!system || !system->ready) return false;
-    for (index = 0; index < GAME_SAVE_ENTRY_COUNT; ++index) {
-        result = kilixstate_remove(&system->entries[index]);
-        if (result != KILIXSTATE_OK &&
-            result != KILIXSTATE_NOT_FOUND)
-            success = false;
-    }
-    result = kilixstate_remove(&system->legacy);
-    if (result != KILIXSTATE_OK &&
-        result != KILIXSTATE_NOT_FOUND)
-        success = false;
-    return success;
 }
 
 static int selftest(void)
@@ -1087,58 +833,26 @@ static int presentation_render_test(const char *directory)
         "large-help.ppm", "large-party-information.ppm",
         "large-chronicle.ppm", "large-event.ppm"
     };
-    /*
-     * CAST-1 moved exactly the twelve scenes that draw a party actor -- the
-     * field, battle, battle-magic, menu, dialogue, formation, choice and
-     * cinematic frames plus their large-canvas world counterparts -- when the
-     * authored Kilix Land cast replaced the procedural party rows and the
-     * battle cell grew to 24x32.  The text-only large-canvas screens and every
-     * sprite-free frame (shop, save, settings, ledger, help, air-routes,
-     * party-information, chronicle, event) kept their previous value, which is
-     * what shows the diff is the cast art and not a layout regression.
-     *
-     * CAST-2 then moved exactly the four scenes that draw an ENEMY -- battle,
-     * battle-magic and their two large-canvas counterparts -- when the
-     * authored Kilix Land bestiary replaced twelve procedural enemy visual
-     * identities.  The eight other party-actor scenes did not move, because
-     * no enemy is staged in them.
-     *
-     * BACKDROP-1 moved the four battle scenes and both cinematic scenes when
-     * commit 824f126 integrated the reviewed generated plates. BOUNDARY-1
-     * moved the field scenes and the normal dialogue's visible world beneath
-     * its window; sprite-free screens remain byte-identical.
-     *
-     * PAINTED-1 moved exactly the four scenes that draw the leader through
-     * the field path -- field, dialogue, choice, and large-field -- when the
-     * painted-characters atlas landed its first row and Arden began drawing
-     * as a 92x92 painted cell with the kilix-land ground shadow
-     * (FF_AUTHENTIC_PRESENTATION.md). Battle, menu, and every sprite-free
-     * frame kept their previous value, and --selftest still passes at its
-     * unchanged simulation hash, which is the evidence this diff is the
-     * painted field actor and nothing else.
-     *
-     * Painted enemy silhouettes, scaled battle staging and target cursors
-     * change the four battle fixtures. The other 33 scene hashes stay fixed;
-     * render-layout separately checks bounds, formations and state purity.
-     * Campaign-wide full-resolution stage bindings also change the two
-     * cinematic fixtures; their other 35 presentation hashes remain fixed.
-     */
+    /* Each fingerprint belongs to the corresponding filename above. Review
+     * changed captures before updating their expectations; unrelated scenes
+     * must stay stable. The layout audit separately checks bounds, formations
+     * and render state purity. These are technical snapshots, not goldens. */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0x933e3fad), UINT32_C(0x91cd40ca),
-        UINT32_C(0xfd607d4f), UINT32_C(0xaf781a15),
-        UINT32_C(0xb2764ee6), UINT32_C(0xf8541476),
+        UINT32_C(0x25c1e655), UINT32_C(0x51bb5869),
+        UINT32_C(0x4dc1741b), UINT32_C(0xaf781a15),
+        UINT32_C(0x91f7a952), UINT32_C(0xf8541476),
         UINT32_C(0x0ae9de5b), UINT32_C(0x6ffddd23),
         UINT32_C(0xc8943b5d), UINT32_C(0x7a1cf74a),
-        UINT32_C(0x4cf595bd), UINT32_C(0x11bfa8e0),
-        UINT32_C(0xd6646375), UINT32_C(0x1a04a902),
+        UINT32_C(0x4cf595bd), UINT32_C(0xfdcc3dfe),
+        UINT32_C(0x01747b9e), UINT32_C(0x1a04a902),
         UINT32_C(0xd1857762), UINT32_C(0xa1b0e8c2),
-        UINT32_C(0xa522fccb), UINT32_C(0x5fcbeca7),
-        UINT32_C(0x85bfeae7), UINT32_C(0x8b2bd6ec),
+        UINT32_C(0xa522fccb), UINT32_C(0x180be3f1),
+        UINT32_C(0x34ba7fbb), UINT32_C(0x6738aaed),
         UINT32_C(0x682bfd79), UINT32_C(0x3177c650),
         UINT32_C(0x2d698798), UINT32_C(0x154d502a),
         UINT32_C(0xf64be2f9), UINT32_C(0xf61c1b38),
         UINT32_C(0x15232ed2), UINT32_C(0xf9b74042),
-        UINT32_C(0x6249325e), UINT32_C(0x7d96163a),
+        UINT32_C(0x6249325e), UINT32_C(0xc90b6a76),
         UINT32_C(0xc056f0e4), UINT32_C(0x7c7ad05e),
         UINT32_C(0x64fa6780), UINT32_C(0x3a7f62f0),
         UINT32_C(0x0a183a48), UINT32_C(0xc0d4e127),
@@ -2200,9 +1914,18 @@ static bool campaign_enemy_captures(proving_slice_context *context,
     return true;
 }
 
-/* Capture each installed painted field and battle stage plus every story
- * page. These are review fixtures; no save, golden or approval is written. */
-static int campaign_presentation_capture(const char *directory)
+typedef enum campaign_capture_kind {
+    CAMPAIGN_CAPTURE_ALL,
+    CAMPAIGN_CAPTURE_CINEMATIC,
+    CAMPAIGN_CAPTURE_BATTLE,
+    CAMPAIGN_CAPTURE_CAST,
+    CAMPAIGN_CAPTURE_FIELD
+} campaign_capture_kind;
+
+/* Capture the full catalog, one battle stage, or every page of one cinematic.
+ * These are review fixtures; no save, golden or approval is written. */
+static int campaign_presentation_capture(
+    const char *directory, campaign_capture_kind kind, const char *selected_id)
 {
     proving_slice_context context = {0};
     bool seen_backdrops[GAME_GRAPHICS_BACKDROP_COUNT] = {false};
@@ -2221,12 +1944,28 @@ static int campaign_presentation_capture(const char *directory)
     int battle_count = 0;
     int npc_count = 0;
     int enemy_count = 0;
+    int selected = -1;
     int length;
+    bool requires_selection = kind == CAMPAIGN_CAPTURE_CINEMATIC ||
+        kind == CAMPAIGN_CAPTURE_BATTLE;
     bool complete = false;
-    if (!directory ||
+    if (selected_id && kind == CAMPAIGN_CAPTURE_CINEMATIC)
+        selected = game_cinematic_find(selected_id);
+    else if (selected_id && kind == CAMPAIGN_CAPTURE_BATTLE) {
+        int backdrop;
+        for (backdrop = 0; backdrop < GAME_GRAPHICS_BACKDROP_COUNT; ++backdrop) {
+            char asset_id[96];
+            if (game_backdrop_asset_id(backdrop, asset_id, sizeof asset_id) &&
+                strcmp(asset_id, selected_id) == 0) {
+                selected = backdrop;
+                break;
+            }
+        }
+    }
+    if (!directory || (requires_selection && selected < 0) ||
         (mkdir(directory, 0700) != 0 && errno != EEXIST) ||
         !game_graphics_init(&context.graphics, "."))
-        return EXIT_FAILURE;
+        goto done;
     context.directory = directory;
     length = snprintf(manifest_path, sizeof manifest_path,
                       "%s/candidates.json", directory);
@@ -2245,14 +1984,22 @@ static int campaign_presentation_capture(const char *directory)
         "{\n  \"schema_version\": 1,\n"
         "  \"kind\": \"campaign-presentation-candidates\",\n"
         "  \"captures\": [");
-    for (zone = 0; zone < game_zone_count(); ++zone) {
+    for (zone = 0;
+         (kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_FIELD) &&
+         zone < game_zone_count(); ++zone) {
         for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+            char field_id[48];
             int x;
             int y;
             int best_distance = INT_MAX;
+            (void)snprintf(field_id, sizeof field_id,
+                           "painted.field.z%02d.w%d", zone, world);
+            if (!kilix_asset_manifest_find_bitmap(
+                    &context.graphics.manifest, field_id))
+                continue;
             if (!game_graphics_painted_field(
                     &context.graphics, zone, world, &image))
-                continue;
+                goto done;
             game_init(&game);
             game.zone = zone;
             game.world_state = (fantasy_world_state)world;
@@ -2282,6 +2029,7 @@ static int campaign_presentation_capture(const char *directory)
         }
     }
     for (encounter = 0;
+         (kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_BATTLE) &&
          encounter < game_zone_count() * FANTASY_WORLD_STATE_COUNT + game_encounter_count();
          ++encounter) {
         int backdrop;
@@ -2297,9 +2045,10 @@ static int campaign_presentation_capture(const char *directory)
         backdrop = game_encounter_backdrop(&game);
         if (backdrop < 0 || backdrop >= GAME_GRAPHICS_BACKDROP_COUNT)
             goto done;
+        if (kind == CAMPAIGN_CAPTURE_BATTLE && backdrop != selected) continue;
         if (seen_backdrops[backdrop]) continue;
         if (!game_graphics_painted_backdrop(&context.graphics, backdrop, &image))
-            continue;
+            goto done;
         seen_backdrops[backdrop] = true;
         /* A settled command-selection fixture, matching the renderer's
          * formation tests without running an under-level party into a boss. */
@@ -2317,9 +2066,13 @@ static int campaign_presentation_capture(const char *directory)
         ++scene_count;
         ++battle_count;
     }
-    for (cinematic = 0; cinematic < game_cinematic_count(); ++cinematic) {
+    for (cinematic = 0;
+         (kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_CINEMATIC) &&
+         cinematic < game_cinematic_count();
+         ++cinematic) {
         const fantasy_cinematic_data *scene = game_cinematic_at(cinematic);
         int page;
+        if (kind == CAMPAIGN_CAPTURE_CINEMATIC && cinematic != selected) continue;
         game_init(&game);
         if (!scene) goto done;
         game.world_flags = scene->requires_world_flags;
@@ -2340,7 +2093,9 @@ static int campaign_presentation_capture(const char *directory)
             ++scene_count;
         }
     }
-    for (group = 0; group < 4; ++group) {
+    for (group = 0;
+         (kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_CAST) && group < 4;
+         ++group) {
         static const char *const poses[] = {"ready", "actions", "critical", "victory"};
         int pose;
         for (pose = 0; pose < 4; ++pose) {
@@ -2354,16 +2109,21 @@ static int campaign_presentation_capture(const char *directory)
             ++scene_count;
         }
     }
-    if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
-    if (!campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
+    if (kind == CAMPAIGN_CAPTURE_ALL) {
+        if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
+        if (!campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
+    }
     (void)fprintf(context.manifest,
         "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
         "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d,\n"
         "  \"painted_enemies\": %d\n}\n",
         scene_count, field_count, battle_count, npc_count, enemy_count);
-    complete = !ferror(context.manifest);
+    complete = !ferror(context.manifest) && scene_count > 0;
 done:
-    if (context.manifest && fclose(context.manifest) != 0) complete = false;
+    if (context.manifest) {
+        if (fclose(context.manifest) != 0) complete = false;
+        if (!complete) (void)remove(manifest_path);
+    }
     ki_td_soft_renderer_destroy(&context.large);
     ki_td_soft_renderer_destroy(&context.scaled);
     ki_td_soft_renderer_destroy(&context.exact);
@@ -2551,42 +2311,24 @@ static int native_cinematic_render_test(const char *directory)
         UINT32_C(0), UINT32_C(60),
         UINT32_C(119), UINT32_C(60)
     };
-    /*
-     * All forty-four captures moved in CAST-1: every scene stages the four
-     * permanent members through `character` layers on rows 0-3 (and
-     * cin.crown-unbound additionally through `party-battle` rows 0-2), so
-     * replacing those rows with the authored Kilix Land reduction repaints
-     * every cinematic frame.
-     *
-     * CAST-2 moved five of them again: cin.crown-unbound stages `enemy`
-     * layers on the three wyrm rows and cin.last-atlas-confrontation stages
-     * them across all four of its phases, and those rows now carry the
-     * authored bestiary.  The other thirty-nine captures reference enemy
-     * row 5 or no enemy at all and are unchanged.
-     *
-     * BACKDROP-1 moved all forty-four captures when commit 824f126 replaced
-     * every scene's world plate with its reviewed generated backdrop.
-     *
-     * Painted backdrop selection and mirrored painted character poses move
-     * 43 fixtures; Crown Unbound also gains its new plate and staging. These
-     * technical snapshots are separate from the unapproved proving ledger.
-     * The remaining full-resolution battle stages change the sixteen
-     * Lantern Cut, Overprint, Rootward and Skyward captures.
-     */
+    /* Scene-major fingerprints cover opening, middle, closing and reduced
+     * motion phases. Review changes against the native staging source and
+     * inspect the affected pages in the presentation gallery before updating.
+     * Whole-scene approval remains separate from these regression snapshots. */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
         UINT32_C(0x319438d2), UINT32_C(0xfa908cb2),
         UINT32_C(0x76e4f900), UINT32_C(0xeccedabf),
-        UINT32_C(0x7c7bbd66), UINT32_C(0x61a3baeb),
-        UINT32_C(0xcd0ed6a1), UINT32_C(0xd2fe415b),
-        UINT32_C(0xdf2f3d7e), UINT32_C(0xc15a07ca),
-        UINT32_C(0x89644059), UINT32_C(0xf6982053),
+        UINT32_C(0x3187ed61), UINT32_C(0xcd51f16b),
+        UINT32_C(0x095f2e6c), UINT32_C(0x67c957e5),
+        UINT32_C(0x97d3df75), UINT32_C(0x069a682c),
+        UINT32_C(0xc198a252), UINT32_C(0x31584fb5),
         UINT32_C(0x23759948), UINT32_C(0x8724e786),
         UINT32_C(0x43c7bb08), UINT32_C(0xf8d12f51),
         UINT32_C(0x59e2e28c), UINT32_C(0x9640e41f),
         UINT32_C(0x5b2c2964), UINT32_C(0x1e3c82b8),
-        UINT32_C(0x32dd6b51), UINT32_C(0xcbd76e5c),
-        UINT32_C(0xfe5f9cce), UINT32_C(0xca17c8e2),
+        UINT32_C(0x9f395344), UINT32_C(0xb3e70235),
+        UINT32_C(0x53690cdd), UINT32_C(0xf8287e53),
         UINT32_C(0x4cc20069), UINT32_C(0x44dc0f86),
         UINT32_C(0x8b2d6090), UINT32_C(0xe8e186d1),
         UINT32_C(0xc1386bbe), UINT32_C(0x5fb6e7da),
@@ -2751,7 +2493,7 @@ static int save_test(const char *base_directory)
     uint8_t expected_bytes[GAME_SAVE_BYTES];
     uint8_t loaded_bytes[GAME_SAVE_BYTES];
     if (!base_directory || base_directory[0] != '/' ||
-        !init_state_store(&store, base_directory)) {
+        !game_save_legacy_store_init(&store, base_directory)) {
         (void)fprintf(stderr, "FAIL: state store initialization\n");
         return EXIT_FAILURE;
     }
@@ -3860,14 +3602,21 @@ static int graphics_test(void)
     store_hash(scene_hashes + 36u, cinematic_hash);
     {
         game_graphics missing = graphics;
-        uint32_t legacy_hash;
+        game_state probe = game;
         missing.painted = NULL;
-        if (!render_scene_hash(&renderer, &game, &missing, &legacy_hash) ||
-            legacy_hash == cinematic_hash)
+        if (game_render(&renderer, &probe, &missing))
             goto failed;
-        missing.backdrops[3] = NULL;
-        if (!render_scene_hash(&renderer, &game, &missing, &hash) ||
-            hash == cinematic_hash || hash == legacy_hash)
+        probe.mode = GAME_MODE_CHRONICLE;
+        probe.chronicle_cursor = game.cinematic_id;
+        probe.chronicle_page = game.cinematic_page;
+        if (game_render(&renderer, &probe, &missing))
+            goto failed;
+        game_init(&probe);
+        if (game_begin_encounter_id(&probe, 58) != GAME_EVENT_ENCOUNTER ||
+            game_render(&renderer, &probe, &missing))
+            goto failed;
+        if (!render_scene_hash(&renderer, &game, NULL, &hash) ||
+            hash == cinematic_hash)
             goto failed;
     }
     store_hash(scene_hashes + 40u, hash);
@@ -4064,14 +3813,15 @@ static int graphics_test(void)
     }
     ki_td_soft_renderer_destroy(&renderer);
     game_graphics_shutdown(&graphics);
-    (void)printf("PASS graphics game=%s atlases=%u backdrops=%u assets=%zu "
+    (void)printf("PASS graphics game=%s resident-atlases=%zu painted-backdrops=%u "
                  "cinematics=%d scenes=28 enemy-mappings=%d "
                  "enemy-identities=%u enemy-families=%u bosses=%u "
                  "npcs=40 speakers=12 portraits=4 "
-                 "fallback-scenes=3 enemy-crc=%08x npc-crc=%08x crc=%08x\n",
-                 GAME_PROFILE.id, (unsigned int)GAME_GRAPHICS_RESIDENT_ATLAS_COUNT,
+                 "asset-free-scenes=2 missing-stage-rejections=3 "
+                 "enemy-crc=%08x npc-crc=%08x crc=%08x\n",
+                 GAME_PROFILE.id, loaded_resources,
                  (unsigned int)GAME_GRAPHICS_BACKDROP_COUNT,
-                 loaded_resources, game_cinematic_count(),
+                 game_cinematic_count(),
                  game_enemy_catalog_count(),
                  (unsigned int)GAME_ENEMY_VISUAL_IDENTITY_COUNT,
                  (unsigned int)GAME_ENEMY_FAMILY_COUNT,
@@ -4963,6 +4713,10 @@ static void usage(const char *program)
         "--proving-slice-capture DIR | "
         "--review-motion-capture DIR | "
         "--campaign-presentation-capture DIR | "
+        "--cinematic-presentation-capture SCENE_ID DIR | "
+        "--battle-presentation-capture BACKDROP_ID DIR | "
+        "--cast-presentation-capture DIR | "
+        "--field-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
         "--cinematic-motion-capture SCENE_ID DIR | "
@@ -5079,7 +4833,15 @@ int main(int argc, char **argv)
     if (argc == 4 && strcmp(argv[1], "--cinematic-motion-capture") == 0)
         return review_motion_capture(argv[3], argv[2]);
     if (argc == 3 && strcmp(argv[1], "--campaign-presentation-capture") == 0)
-        return campaign_presentation_capture(argv[2]);
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_ALL, NULL);
+    if (argc == 4 && strcmp(argv[1], "--cinematic-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[3], CAMPAIGN_CAPTURE_CINEMATIC, argv[2]);
+    if (argc == 4 && strcmp(argv[1], "--battle-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[3], CAMPAIGN_CAPTURE_BATTLE, argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--cast-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_CAST, NULL);
+    if (argc == 3 && strcmp(argv[1], "--field-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_FIELD, NULL);
     if (argc == 3 &&
         strcmp(argv[1], "--localization-render-test") == 0)
         return localization_render_test(argv[2]);

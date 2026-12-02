@@ -22,7 +22,7 @@ The before/after payloads must be byte-identical, and the state after 60
 simulation ticks must match at all four render rates. The 225 scheduled frame
 hashes, fourteen scene hashes, state digests, capacities, and memory totals
 feed a deterministic 128-byte report. Technical render checksums track the
-installed candidate; they do not record owner approval or freeze the separate
+installed candidate; they do not record visual approval or freeze the separate
 presentation golden ledger.
 
 ## Budgets
@@ -36,11 +36,12 @@ The runtime enforces intentionally conservative ceilings:
 | Any audited effect batch or rendered frame | 2 seconds |
 | Complete performance audit | 60 seconds |
 
-The current peak decoded graphics footprint is 118,355,712 bytes. The runtime
-owns nine actor, effect, environment and interface atlases, the sixty legacy
-backdrops, and bounded streaming slots for one painted field and one painted
-battle or story plate. The three retired character/enemy banks and packaged
-cinematic composition derivatives are not decoded. A low-resource framebuffer
+The current peak decoded graphics footprint is 109,016,832 bytes. The runtime
+owns nine actor, effect, environment and interface atlases and bounded streaming
+slots for one painted field and one painted battle or story plate. Retiring the
+sixty legacy backdrop reductions removed 9,338,880 decoded bytes. Those
+reductions, the three retired character/enemy banks and packaged cinematic
+composition derivatives are not decoded. A low-resource framebuffer
 uses 518,400 bytes; the standard 960x540 audit framebuffer uses
 2,073,600 bytes. Elapsed measurements decide pass/fail but are omitted from the
 golden report so ordinary host scheduling does not create checksum drift.
@@ -60,3 +61,8 @@ make
 run the same mode. Contract validation also rejects changes to the tested
 rates, capacities, low-resource settings, or ceilings unless the public rules
 manifest and runtime constants move together.
+
+Run timing checks without competing CPU-intensive jobs. Budget failures report
+the measured duration and configured limit in nanoseconds. Retain a failed run
+when repeating it under quieter conditions; scheduling contention can affect
+wall-clock acceptance even when the deterministic render report is unchanged.

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 # Painted scene residency is measured after the workload so cold loads and
 # the peak of the two streaming slots are included in the memory budget.
-EXPECTED_CRC = "73cc1c2c"
+EXPECTED_CRC = "e60f51af"
 
 
 class PerformanceRuntimeTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class PerformanceRuntimeTests(unittest.TestCase):
             result.stdout,
             "PASS performance game=kilix-fantasy actors=7 effects=64 "
             "rates=15/30/60/120 ticks=60 frames=225 scenes=14 "
-            "low=480x270 graphics=118355712/134217728 budgets=pass "
+            "low=480x270 graphics=109016832/134217728 budgets=pass "
             f"hash={EXPECTED_CRC}\n",
         )
 

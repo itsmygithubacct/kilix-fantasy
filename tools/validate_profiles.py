@@ -758,7 +758,7 @@ def validate_profiles(data: Any, root: Path | None) -> dict[str, Counter[str]]:
         if expected_profile == "presentation" and status == "done":
             require(reviewed,
                     f"{identifier} claims visual done without "
-                    "human-review evidence")
+                    "visual-review evidence")
         counts[expected_profile][status] += 1
 
     require(actual_ids == expected_ids,
@@ -1017,8 +1017,8 @@ def validate_rules(data: Any, campaign: Any | None = None,
     )
     require(document["schema_version"] == 1, "rules schema version must be 1")
     require(document["game"] == GAME, "rules game identity mismatch")
-    require(document["contract_version"] == 40,
-            "rules contract version must be 40")
+    require(document["contract_version"] == 42,
+            "rules contract version must be 42")
     require(isinstance(document["updated_at"], str) and
             DATE.fullmatch(document["updated_at"]) is not None,
             "rules updated_at must be an ISO date")
@@ -1096,7 +1096,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "accessibility-variants",
             "cross-mode-cohesion",
             "originality-review",
-            "human-approval",
+            "visual-approval",
         ],
         "presentation approval requirements differ",
     )
@@ -1106,7 +1106,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "technical_wiring_is_visual_approval",
             "unique_hash_is_visual_approval",
             "palette_budget_is_visual_approval",
-            "freeze_golden_before_human_approval",
+            "freeze_golden_before_visual_approval",
         },
         "presentation evidence policy",
     )
@@ -1148,7 +1148,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         presentation["approval_registry"],
         {
             "manifest", "per_record_approval_required",
-            "default_profile_records", "authoring_ceilings", "gate",
+            "record_scope", "authoring_ceilings", "gate",
         },
         "presentation approval registry",
     )
@@ -1157,7 +1157,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         == {
             "manifest": "assets/graphics/manifest.json",
             "per_record_approval_required": True,
-            "default_profile_records": 98,
+            "record_scope": "runtime-default-profile",
             "authoring_ceilings": {
                 "reference-derivative": "concept",
                 "procedural-repack": "scaffold",
@@ -1183,7 +1183,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
         recognition_gate
         == {
             "reviewers_min": 1,
-            "review_mode": "owner",
+            "review_mode": "owner-or-authorized-assistant",
             "jrpg_percent": "not-applicable",
             "late_final_fantasy_like_percent": "not-applicable",
             "target_disclosed_before_review": False,
@@ -5143,7 +5143,8 @@ def main() -> int:
     parser.add_argument("rules", type=Path)
     parser.add_argument("--campaign", type=Path)
     parser.add_argument("--game-header", type=Path)
-    parser.add_argument("--game-source", type=Path)
+    parser.add_argument("--game-source", type=Path, nargs="+",
+                        help="runtime source modules to inspect together")
     args = parser.parse_args()
     root = args.profiles.resolve().parent.parent
     try:
@@ -5154,7 +5155,8 @@ def main() -> int:
             campaign=load_json(args.campaign) if args.campaign else None,
             header_text=args.game_header.read_text(encoding="utf-8")
             if args.game_header else None,
-            source_text=args.game_source.read_text(encoding="utf-8")
+            source_text="\n".join(path.read_text(encoding="utf-8")
+                                  for path in args.game_source)
             if args.game_source else None,
         )
     except (ContractError, OSError) as exc:

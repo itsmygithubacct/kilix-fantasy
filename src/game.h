@@ -77,26 +77,8 @@
 #define GAME_GRAPHICS_BOSS_BACKDROP_START 36
 #define GAME_GRAPHICS_BOSS_BACKDROP_COUNT 24
 #define GAME_GRAPHICS_BACKDROP_COUNT 60
-#define GAME_GRAPHICS_RESOURCE_COUNT \
-    (GAME_GRAPHICS_RESIDENT_ATLAS_COUNT + GAME_GRAPHICS_BACKDROP_COUNT)
-/*
- * Backdrop source size. Every shipped backdrop is still the 256x152 raster the
- * retired contract authored, so the loader validates against these rather than
- * against the canvas, and the renderer upscales the plate to fill the 480x180
- * battlefield. That keeps the build runnable across the canvas move; the
- * plates are visibly soft until painted 480x180 backdrops are imported.
- */
-#define GAME_BACKDROP_SOURCE_WIDTH 256
-#define GAME_BACKDROP_SOURCE_HEIGHT 152
-/* Spec 9.3/9.6: the backdrop -- not the actor tables -- declares where the
- * foreground contact plane sits, in battlefield rows from the top of the
- * 480x180 battle scene.  Every backdrop currently shares this one default
- * so the number is explicit and reviewable instead of implicit; it is the
- * contact row a lone enemy is already staged on.  104 of 152 rows carried
- * onto 180 rows is 104 * 180 / 152 = 123, so the existing plates keep their
- * own horizon while they are upscaled.  Individual anchor surfaces get
- * declared per record once each backdrop is repainted at 480x180, and this
- * value is provisional until that review.                              */
+/* Shared enemy baseline in the 480x180 battle scene. Source-image ground_y
+ * metadata is retained for authoring; it does not override runtime staging. */
 #define GAME_BACKDROP_DEFAULT_GROUND_Y 123
 #define GAME_CINEMATIC_CAPACITY 32
 #define GAME_CINEMATIC_PAGE_CAPACITY 5
@@ -131,13 +113,10 @@
 #define GAME_FIELD_FOOT_ANCHOR_X 8
 #define GAME_FIELD_FOOT_ANCHOR_Y 23
 /*
- * FF_AUTHENTIC_PRESENTATION.md painted field actors: 92x92 cells authored
- * at the PAINTED contract foot anchor, pre-anchored by
- * tools/painted_cast_pipeline.py so the runtime never rescans pixels. The
- * painted-characters atlas carries one row per imported identity as a
- * strict prefix of the characters row order; identities without a painted
- * row fall back to the 16x24 native cells, which remain the deterministic
- * missing-asset fallback.
+ * Painted actors use 92x92 cells, pre-anchored by painted_cast_pipeline.py.
+ * Every field and battle identity must be present. Retained native atlases
+ * preserve source metadata and validation coverage; they are not fallbacks
+ * for a missing painted character.
  */
 #define GAME_PAINTED_FIELD_CELL_SIZE 92
 #define GAME_PAINTED_BATTLE_CELL_SIZE 92
@@ -267,62 +246,21 @@
     (UINT32_C(7) << FANTASY_COMMAND_MEMORY_SHIFT)
 #define FANTASY_COMMAND_RUNTIME_STATE_MASK UINT32_C(0x3ff)
 
-/*
- * Updated by the deterministic tests after an intentional simulation change.
- *
- * These constants are REGRESSION TRIPWIRES, NOT APPROVAL RECORDS. Re-deriving
- * one records "the output changed on purpose and must not change again by
- * accident". It says nothing whatsoever about whether the pixels or strings
- * behind it are visually correct, spec-conformant, or fit to ship. Visual
- * approval lives only in the render-golden ledger and the presentation
- * requirement states, and neither is advanced by editing this block.
- *
- * Re-pin one ONLY after the test that owns it has been shown to fail for a
- * deliberate reason. Never re-pin to silence a test whose failure has not
- * been explained: a CRC re-derived over an unexplained diff converts a real
- * defect into a permanent false green.
- *
- * Spec 7.4: no G-V1 proving-slice capture may ever acquire a constant here.
- * Those captures are review material and must stay outside every gate.
- *
- * CAST-1 re-pinned seven of these together. The party rows of both character
- * sheets were replaced by the section 7.3 reduction of the authored Kilix
- * Land cast, and the battle cell moved from 24x24 to the section 9.4 24x32
- * allowance. Every constant below whose test renders a party actor therefore
- * had to move; every constant whose test does not (--selftest, --campaign-*,
- * the loadout/inventory/NPC/enemy reports, the whole simulation block) is
- * unchanged, which is the evidence that the diff is the art and nothing else.
- * The pixels are still only 'scaffold' in the graphics manifest: these
- * constants record that the change was deliberate, not that it was approved.
- *
- * CAST-2 re-pinned four more. Twelve enemy visual identities and the four
- * party portrait columns were replaced by the same section 7.3 reduction of
- * the authored Kilix Land cast, so every test that rasterises an enemy moved:
- * --render-test and --graphics-test stage battles, and both cinematic render
- * tests compose `enemy` layers on rows 5-8, three of which are imported.
- * --selftest, --presentation-render-test, --localization-render-test, the
- * NPC/enemy data reports and the whole simulation block are unchanged, which
- * is the evidence that this diff is the enemy and portrait art and nothing
- * else. These pixels are 'scaffold' too.
- *
- * BACKDROP-1 re-pinned the battle/cinematic owners after the reviewed
- * generated backdrop pack replaced the prior plates at commit 824f126; that
- * asset commit intentionally changed those pixels but did not move its runtime
- * tripwires. BOUNDARY-1 then moved only the field-bearing scene owners,
- * input-prompt raster, and performance scene digest for the unified depth pass,
- * complete eave coverage, and target-anchored field tags. Simulation hashes
- * remain unchanged.
- */
+/* Regression fingerprints identify deliberate outputs; they do not grant
+ * visual approval or release acceptance. Before changing one, explain the
+ * failing fixture, inspect its changed pixels or state, and verify unaffected
+ * behavior. Asset approvals and scene goldens have their own review records.
+ * Keep proving-slice capture checksums out of this runtime test block. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x39e38568)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x0ff0f885)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x78f57618)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x83c29da6)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0xaf0755bd)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x407190a0)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x1ae1014b)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x761b0e82)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x323c9d7e)
-#define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0x35924c25)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0xca1a5167)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x6d98c3d4)
+#define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0xec347d6f)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0xff6e98be)
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x80a0543f)
@@ -333,7 +271,7 @@
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xb25b038d)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xf3126975)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)
@@ -378,7 +316,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x73cc1c2c)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0xe60f51af)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -1455,6 +1393,7 @@ typedef struct fantasy_event_data {
     int script_count;
     int skip_start;
     int skip_count;
+    int field_speaker;
     int speakers[3];
     uint8_t expressions[3];
     const char *lines[3];
@@ -2248,8 +2187,6 @@ typedef struct game_graphics {
     kilix_asset_manifest manifest;
     const kilix_asset_image *atlas_images[GAME_GRAPHICS_ATLAS_COUNT];
     kilix_asset_atlas atlases[GAME_GRAPHICS_ATLAS_COUNT];
-    const kilix_asset_image *backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
-    kilix_asset_image fallback_backdrops[GAME_GRAPHICS_BACKDROP_COUNT];
     game_graphics_enemy_pose enemies[GAME_ENEMY_VISUAL_IDENTITY_COUNT][GAME_ENEMY_POSE_COUNT];
     /* Scene residency is owned separately from the immutable atlas tables.
      * At most one field and one battle plate are decoded, regardless of the
@@ -2388,6 +2325,7 @@ int game_dialogue_speaker_npc(const game_state *game);
 int game_dialogue_portrait(const game_state *game);
 const char *game_dialogue_speaker_name(const game_state *game);
 int game_dialogue_expression(const game_state *game);
+bool game_field_npc_present(const game_state *game, int x, int y);
 int game_field_npc_style(const game_state *game, int x, int y);
 int game_named_speaker_count(void);
 char game_zone_tile(const game_state *game, int x, int y);
@@ -2700,8 +2638,9 @@ bool game_graphics_enemy_cell(
     ki_td_rgba8 *image, int *anchor_x, int *anchor_y);
 bool game_graphics_painted_backdrop(const game_graphics *graphics, int index,
                                     ki_td_rgba8 *image);
+/* Prefer a bound story painting; otherwise use its declared battle setting. */
 bool game_graphics_painted_cinematic(const game_graphics *graphics, int index,
-                                     ki_td_rgba8 *image);
+                                     int default_backdrop, ki_td_rgba8 *image);
 bool game_graphics_painted_field(const game_graphics *graphics, int zone,
                                  int world, ki_td_rgba8 *image);
 bool game_graphics_backdrop(const game_graphics *graphics, int index,

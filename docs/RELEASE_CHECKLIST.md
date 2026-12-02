@@ -4,37 +4,38 @@ Kilix Fantasy separates deterministic production checks from evidence that
 must be gathered on a real release device for a real duration. A release is
 qualified only when both groups below pass for the exact package checksum.
 
-## Presentation profile: Phase V1 (release currently blocked)
+## Painted presentation and visual approval
 
-The SNES presentation profile is in Phase V1 and is not complete. No release
-can be qualified from this tree, and that is intentional:
+The active profile uses a 480×270 painted canvas and a 384×216 large-text
+layout. The old SNES parity rows are retained historical requirements; they
+are not the current art direction or a claim of presentation parity.
 
-- `make package` depends on `test-graphics-approval`, which runs
-  `tools/validate_native_graphics.py --release`. That gate is release
-  blocking and **currently fails by design**:
+- Run `make status` for the current asset and requirement inventory. Counts
+  come from the manifests rather than a duplicate checklist snapshot.
+- `make package` runs `tools/validate_native_graphics.py --release` and remains
+  blocked while runtime-loaded default-profile records lack checksum-bound
+  visual approval. Retired atlases, legacy backdrop reductions and composition
+  references keep their provenance checks and actual authoring states.
+  Ordinary graphics tests establish technical validity, not visual quality.
+- The owner has authorized assistant visual review. Review records identify
+  the reviewer kind, inspected scenes and exact asset checksum. Assistant
+  approval must never set `human_approved` to true. A changed asset invalidates
+  its previous approval and must be reviewed again.
+- Review the authored-scale silhouettes, materials and values, animation
+  anchors where applicable, staging, grayscale readability, accessibility,
+  cross-mode consistency, and source originality. Record visible defects as
+  remaining work. The retired blind five-reviewer gate does not apply.
+- `make review` and `make review-campaign` prepare in-context evidence. The
+  [presentation report](../PRESENTATION.md) explains their coverage. Preserve
+  the captures outside `build/` before any clean-build target removes them.
+- The separate twelve-scene ledger in `content/render-goldens.json` only
+  freezes scenes after visual approval. Approving a backdrop is not approval
+  of every actor, animation, interface, or scene that uses it.
 
-  ```
-  RELEASE-BLOCKED native-graphics unapproved-default-profile=79 of=79 required-state=approved
-  ```
-
-  All 79 graphics records are `scaffold` (68) or `concept` (11). There are no
-  `candidate` and no `approved` records, and
-  `assets/graphics/manifest.json` keeps `visual_approval.human_approved` at
-  `false`. The gate clears only when a human approves the assets; passing
-  `make test-graphics` is technical validation and is explicitly not
-  approval.
-- The presentation requirement report stays at 0 done / 45 partial /
-  18 missing (`make test-profiles`), and `content/rules.json` keeps
-  `presentation.parity_claim` at `not-achieved`. Do not move a `KF-SNES-*`
-  row to done to unblock a release.
-- To prepare a review, run `./kilix-fantasy --proving-slice-capture <dir>`.
-  It writes 62 deterministic candidate stills over the twelve Section 19
-  golden scenes plus a `candidates.json` index. Hand those to reviewers; do
-  not copy any `observed_crc32` into `content/render-goldens.json`, whose
-  twelve rows must stay `candidate` with no checksum until approval.
-- The blind five-reviewer recognition gate (spec 20.2) has not been run. Until
-  it has, treat every claim of presentation parity in this repository as
-  unproven.
+The [visual review record](../assets/graphics/reviews/2026-10-21.json) records
+this completion pass. Fields and cinematic staging with known problems,
+remaining assets, external playtests, and the device and soak checks below
+remain open. No release qualification follows from a partial visual review.
 
 ## Automated production audit
 

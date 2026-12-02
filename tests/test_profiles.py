@@ -30,7 +30,8 @@ class ProfileContractTests(unittest.TestCase):
             (ROOT / "content/campaign.json").read_text(encoding="utf-8")
         )
         cls.header = (ROOT / "src/game.h").read_text(encoding="utf-8")
-        cls.source = (ROOT / "src/game.c").read_text(encoding="utf-8")
+        cls.source = "\n".join(path.read_text(encoding="utf-8")
+                               for path in sorted((ROOT / "src").glob("*.c")))
 
     def validate(
         self,
@@ -69,7 +70,7 @@ class ProfileContractTests(unittest.TestCase):
         self.assertEqual(report["stable_ids"], 1283)
         self.assertEqual(report["save_bytes"], 8192)
         self.assertEqual(report["save_version"], 12)
-        self.assertEqual(report["contract_version"], 40)
+        self.assertEqual(report["contract_version"], 42)
 
     def test_requirement_inventory_is_exact_and_ordered(self) -> None:
         profiles = deepcopy(self.profiles)
@@ -99,7 +100,7 @@ class ProfileContractTests(unittest.TestCase):
         with self.assertRaisesRegex(VALIDATOR.ContractError, "unsafe or absent"):
             self.validate(profiles=profiles)
 
-    def test_presentation_done_requires_human_review_evidence(self) -> None:
+    def test_presentation_done_requires_visual_review_evidence(self) -> None:
         profiles = deepcopy(self.profiles)
         entry = next(
             requirement
@@ -109,7 +110,7 @@ class ProfileContractTests(unittest.TestCase):
         entry["status"] = "done"
         entry["evidence"] = ["tools/validate_native_graphics.py"]
         with self.assertRaisesRegex(
-            VALIDATOR.ContractError, "without human-review evidence"
+            VALIDATOR.ContractError, "without visual-review evidence"
         ):
             self.validate(profiles=profiles)
         entry["evidence"].append("review:in-context-scene-review")
@@ -124,8 +125,8 @@ class ProfileContractTests(unittest.TestCase):
             self.validate(rules=rules)
         rules = deepcopy(self.rules)
         rules["presentation"]["approval_registry"][
-            "default_profile_records"
-        ] = 0
+            "record_scope"
+        ] = "subset"
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "approval registry differs"
         ):

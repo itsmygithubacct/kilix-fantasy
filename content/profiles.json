@@ -2,7 +2,7 @@
   "schema_version": 1,
   "game": "kilix-fantasy",
   "contract_version": 4,
-  "updated_at": "2026-07-27",
+  "updated_at": "2026-10-21",
   "claims": {
     "primary": "in-development",
     "secondary": "in-development",
@@ -1107,7 +1107,8 @@
         "tests/test_save_boundaries.py",
         "runtime:save-boundary-test",
         "runtime:save-system-test",
-        "runtime:event-boundary-test"
+        "runtime:event-boundary-test",
+        "src/save_system.c"
       ]
     },
     {
@@ -1131,7 +1132,9 @@
         "tests/test_profiles.py",
         "runtime:field-guide-test",
         "runtime:input-test",
-        "runtime:graphics-test"
+        "runtime:graphics-test",
+        "src/field_guide.c",
+        "src/story_state.c"
       ]
     },
     {
@@ -1727,7 +1730,8 @@
         "tests/test_event_boundaries.py",
         "tests/test_world_transform.py",
         "runtime:save-system-test",
-        "runtime:world-transform-test"
+        "runtime:world-transform-test",
+        "src/save_system.c"
       ]
     },
     {

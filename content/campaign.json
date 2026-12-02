@@ -32589,6 +32589,7 @@
     },
     {
       "id": "event.interior-lumen-mallow-and-steel",
+      "field_speaker": "speaker.mallow",
       "zone": 27,
       "x": 10,
       "y": 5,

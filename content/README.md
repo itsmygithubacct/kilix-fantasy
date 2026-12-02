@@ -1,6 +1,6 @@
 # Campaign authoring
 
-`campaign.json` is the sole authoritative source for the Crystal Road chapter.
+`campaign.json` is the authoritative source for the full three-world campaign.
 `tools/compile_campaign.py` validates and compiles it into
 `build/generated_campaign.h` during every build.
 
@@ -88,6 +88,16 @@ The version-15 schema requires:
 - one-to-256 shop entries granting exactly one in-range item stack or gear
   unlock.
 
+Shop and service events may set `field_speaker` to a supporting-speaker ID,
+such as `speaker.mallow`. This places that character at the event's exact
+map anchor in its declared worlds. The anchor must be `S` for shops or `N`
+for other services. Omit the field to retain the existing prop or reusable
+NPC. This identity takes precedence over nearby dialogue when selecting a
+field sprite. The standing actor blocks movement like other NPCs; interact
+from an adjacent tile to use the same service. Inventory, dialogue, and save
+data are unchanged. Per-line `speakers` and `expressions` remain exclusive to dialogue and
+cutscene events.
+
 Run `make test-content` after editing. The campaign compiler resolves every
 script and boss-scene reference against the cinematic index in addition to
 rejecting unknown tiles, blocked event positions, duplicate events,
@@ -95,9 +105,8 @@ unreachable interactions, incomplete dungeon, town, or encounter templates, dang
 encounter/enemy references, invalid flags, and malformed formations before C
 compilation begins. `tests/fixtures/compiler-negative.json` provides one
 deterministic rejection for each of 35 authored record families, 88
-cross-record relations, and all 16 spell fields. Its 139 exact messages produce
-corpus CRC `69081f7d`; the validator rejects missing or duplicate coverage
-labels.
+cross-record relations, and all 16 spell fields. The validator checks the exact
+rejection messages and rejects missing or duplicate coverage labels.
 It also requires coverage of every formation and objective family, disjoint
 elemental affinities, valid condition/trait names, and safe transform/add
 bindings. The scale audit additionally rejects enemy records that appear in no
