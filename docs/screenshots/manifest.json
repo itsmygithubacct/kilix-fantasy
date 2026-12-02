@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "description": "README screenshots rendered headlessly by the listed capture modes; documentation only, never packaged.",
+  "screenshots": [
+    {
+      "path": "docs/screenshots/title.png",
+      "sha256": "c72906a0761980f90a7d7be4c20b07708b2bb4f9b11caad0c98db1c597eeffcf",
+      "capture": "--title-capture (title-03-menu-new.ppm)"
+    },
+    {
+      "path": "docs/screenshots/difficulty.png",
+      "sha256": "963d3cc80d5be166cc6b85140d65c170089158adc3b9c50d173fb5552e249115",
+      "capture": "--title-capture (title-05-difficulty.ppm)"
+    },
+    {
+      "path": "docs/screenshots/battle.png",
+      "sha256": "ef7865e90e2ef796a54ccab37725fa78dc2f55c103b6337b0f3728f8733a019e",
+      "capture": "--proving-slice-capture (G-V1-06-crowned-wyrm-battle.ppm)"
+    },
+    {
+      "path": "docs/screenshots/spell.png",
+      "sha256": "f19e4f3863082dd0070046080ca94e4f622b111972712d7bc45f8306954088ff",
+      "capture": "--proving-slice-capture (G-V1-08-fire-spell.ppm)"
+    },
+    {
+      "path": "docs/screenshots/menu.png",
+      "sha256": "82b7085f37f7edd683567c4c7b1a1c6129f01b1b0b7bb250df7f3b8b63b12d1c",
+      "capture": "--proving-slice-capture (G-V1-09-main-menu.ppm)"
+    },
+    {
+      "path": "docs/screenshots/field.png",
+      "sha256": "20601f0c512e57e402968974d21fe20aa05b6bbf7bb3ba8e0cfd6ad371afaf10",
+      "capture": "--proving-slice-capture (G-V1-11-field-dialogue-revealed.ppm)"
+    },
+    {
+      "path": "docs/screenshots/story.png",
+      "sha256": "d24c26895df90891b110b90817e4ae66285d4893d95e7e6e1b3daa2f6377543d",
+      "capture": "--cinematic-presentation-capture cin.lantern-cut-rescue (STORY-01-1-cinematic-01-page-2.ppm)"
+    }
+  ]
+}

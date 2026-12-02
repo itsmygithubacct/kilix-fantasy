@@ -1,76 +1,135 @@
 # Kilix Fantasy
 
-Kilix Fantasy is an original party RPG for Kitty-graphics terminals, written
-in C11 on the shared Kilix game SDK. Version 0.8.0 has a playable campaign from
-the Verdant March through three changing worlds, the Last Atlas, three endings,
-and an explorable postgame. Four-member active-time battles support twelve
-permanent heroes, equipment, magic, summons, and character-specific commands.
+*Roads of the Last Atlas*: an original party RPG for Kitty-graphics
+terminals, written in C11 on the shared Kilix game SDK.
 
-The current build uses painted artwork on a 480×270 canvas, with a separate
-384×216 large-text layout. The cast, NPCs, and enemy pose banks are populated;
-field environments, some cinematic staging, portraits, and vehicle polish
-still need work. The game is a completion candidate, not a qualified release.
+![Title screen](docs/screenshots/title.png)
+
+A survey crew from Lumen Village follows a buried crown through the Verdant
+March, three changing worlds, and the Last Atlas. Twelve permanent heroes
+fight in four-member side-view battles driven by readiness gauges, with
+equipment, rows, magic, summons, and character-specific signature commands.
+The campaign has three endings and an explorable postgame.
+
+| | |
+| --- | --- |
+| ![A boss battle](docs/screenshots/battle.png) | ![A fire spell](docs/screenshots/spell.png) |
+| ![The party menu](docs/screenshots/menu.png) | ![Field dialogue](docs/screenshots/field.png) |
+| ![The difficulty picker](docs/screenshots/difficulty.png) | ![An illustrated story scene](docs/screenshots/story.png) |
+
+All art is painted on a 480×270 logical canvas that scales by whole pixels to
+the terminal, with a separate 384×216 large-text layout.
+
+## Features
+
+- A title screen with painted key art, Continue/New Journey/Load/Settings/
+  Controls, and an attract demo that plays exploration, a battle, and a story
+  scene after 30 idle seconds.
+- Three difficulties. Story softens foes, Veteran sharpens them, and rewards
+  never change. Pick one when starting a journey and change it any time in
+  Settings.
+- Settings for presentation (standard, high contrast, reduced motion, large
+  text), flashes, encounter rate, view scale, color cues, battle and message
+  speed, independent music/effects/ambience volume, and difficulty.
+- Active or Wait battles, pause, battle speed, and command/cursor memory.
+- Three manual save slots, an autosave, and a recovery slot, written
+  atomically to the platform user-data directory.
+- Keyboard, mouse, and gamepad, with remappable bindings in `controls.cfg`.
+
+## Requirements
+
+- A terminal that supports the Kitty graphics and keyboard protocols, such as
+  kitty, WezTerm, or Ghostty. Mouse reporting is optional.
+- To build: a C11 compiler (GCC or Clang), GNU Make, Python 3, and zlib
+  development headers (`zlib1g-dev` on Debian/Ubuntu).
+- For the graphics checks in `make test`: Pillow (`pip install Pillow`).
+  Review videos also need FFmpeg.
 
 ## Build and play
 
-The development build needs a C11 compiler, Make, Python 3, zlib development
-headers, and the pinned submodules. Graphics validation and review galleries
-also need Pillow; review videos need FFmpeg. The source-authoring audit has
-additional dependencies described in [PRESENTATION.md](PRESENTATION.md).
+The SDK and content repositories are git submodules, so clone recursively:
 
 ```sh
-git submodule update --init --recursive
+git clone --recursive https://github.com/itsmygithubacct/kilix-fantasy.git
+cd kilix-fantasy
 make
 ./kilix-fantasy
 ```
 
-Use a terminal supporting the Kitty graphics and keyboard protocols. Move with
-WASD or arrows, interact with Enter/Space, open the system menu with Escape,
-and quit with Q. Controller navigation and all keyboard shortcuts are listed
-in [docs/CONTROLS.md](docs/CONTROLS.md). Saves and diagnostic logs belong in the
-platform user-data directory, independently of the installation directory.
+In an existing checkout, run `git submodule update --init --recursive`
+first. Inside the Kilix launcher the game also starts with
+`kilix games play kilix-fantasy`.
 
-## Validate and review
+Useful flags:
+
+| Flag | Effect |
+| --- | --- |
+| `--skip-title` | Start (or resume) play without the title screen |
+| `--controls FILE` | Require a custom control mapping |
+| `--version` | Print the version |
+| `--title-capture DIR` | Write the title and attract frames as PPM images |
+
+Saves and diagnostic logs live in `$XDG_DATA_HOME/kilix-fantasy`
+(`~/.local/share/kilix-fantasy` by default), never in the install directory.
+
+## Controls
+
+| Action | Keyboard | Gamepad | Mouse |
+| --- | --- | --- | --- |
+| Move / choose | Arrows or WASD | D-pad or left stick | Wheel |
+| Confirm / interact | Enter or Space | A | Left click |
+| Back / system menu | Escape | B | Right click |
+| Party and equipment | I | Menu | |
+| Formation / context | F or E | Y | |
+| Chronicle / vehicle | C or V | View or R3 | |
+| Accessibility presentation | H | Home | |
+| Quick save / load | F5 / F9 | | |
+| Quit | Q | | |
+
+In battle, the number keys `1`–`8` pick Attack, Magic, Item, Defend, Row,
+Scan, Signature, and Summon; `M` toggles Active/Wait and `P` pauses. The full
+reference, including controller battle controls and remapping, is in
+[docs/CONTROLS.md](docs/CONTROLS.md). In game, press Escape and then `R`
+(controller: B, then X) for the Help page.
+
+## Tests
 
 ```sh
-make status              # Counts and approval state from the current manifests
-make test                # Gameplay, content, rendering, asset and link checks
-make review              # Twelve proving scenes, variants, and two videos
-make review-campaign     # Campaign-wide field, battle, story and cast gallery
+make test         # Gameplay, content, rendering, asset and link checks
+make status       # Counts and approval state from the current manifests
+make review       # Proving scenes, variants, and two review videos
 ```
 
-Open `build/review/index.html` or `build/campaign-review/index.html`. Captures
-record the candidate pixels; rendering them does not approve them.
-
-`make test-clang` runs the strict Clang suite, and `make sanitize` runs the
-ASan/UBSan suite. Both rebuild from a clean tree. `make release-gate` additionally
-runs shared-library checks and package validation; it reaches the same graphics
-approval gate as `make package` and cannot currently complete. `make clean`
-removes `build/`, the executable, and `dist/`; preserve review evidence elsewhere
-before using a clean-build target.
-
-The owner has authorized the assistant's visual review to satisfy graphics
-approval. Approval must still describe the exact asset checksum and the scenes
-reviewed, and must not be recorded as human observation. Remaining visual work,
-external playtests, physical-device checks, and the literal 24-hour soak are
-tracked in the [release checklist](docs/RELEASE_CHECKLIST.md).
+Every test is headless and deterministic. `--selftest` and the other audit
+modes freeze their hashes, so a behavior change shows up as a hash change.
+`make test-clang` and `make sanitize` run the strict Clang and ASan/UBSan
+suites from a clean tree. CI runs `make test` on a recursive checkout.
 
 ## Project map
 
 - [Gameplay inventory](docs/GAMEPLAY.md): campaign, combat, items, events, and
   the named runtime audits for each system.
-- [Presentation](PRESENTATION.md): painted assets, staging, galleries, and
-  outstanding visual work.
+- [Controls](docs/CONTROLS.md), [save format](docs/SAVE_FORMAT.md),
+  [localization](docs/LOCALIZATION.md), and
+  [performance](docs/PERFORMANCE.md): runtime contracts.
 - [Architecture](docs/ARCHITECTURE.md): source ownership, generated content,
   persistence, and the checks to run after changes.
+- [Presentation](PRESENTATION.md): painted assets, staging, and review
+  galleries.
 - [Content authoring](content/README.md) and
-  [graphics authoring](assets/graphics/README.md): source inputs and derivation.
-- [Save format](docs/SAVE_FORMAT.md), [localization](docs/LOCALIZATION.md), and
-  [performance](docs/PERFORMANCE.md): runtime contracts.
-- [Test guide](tests/README.md): deterministic regression coverage and its limits.
+  [graphics authoring](assets/graphics/README.md): source inputs and
+  derivation.
+- [Asset provenance](assets/PROVENANCE.md): where every image and sound came
+  from.
+- [Release checklist](docs/RELEASE_CHECKLIST.md) and
+  [test guide](tests/README.md).
 
-The shared SDK provides terminal sessions/input, raster drawing, the fixed-step
-clock, audio mixing, asset loading, UI focus, world geometry, story flags, and
-atomic storage. Campaign semantics and presentation remain project-owned.
-Research notes, generated review captures, and machine-specific qualification
-records stay outside published source.
+The shared SDK provides terminal sessions and input, raster drawing, the
+fixed-step clock, audio mixing, asset loading, UI focus, world geometry, story
+flags, and atomic storage. Campaign rules and presentation belong to this
+repository.
+
+## License
+
+MIT; see [LICENSE](LICENSE). Every name, character, story, image, and sound
+is original to this project or CC0; see [assets/PROVENANCE.md](assets/PROVENANCE.md).

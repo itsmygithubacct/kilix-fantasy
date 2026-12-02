@@ -77,16 +77,20 @@ MEDIA_ROOTS = [
     "assets/graphics/cinematics/runtime",
 ]
 FORBIDDEN_EXECUTABLE_OPTIONS = ["--cheat", "--debug", "--grant-all"]
+# README screenshots: source-only documentation media rendered by
+# `--title-capture` and the presentation captures; never packaged.
+DOCUMENTATION_MEDIA_MANIFEST = "docs/screenshots/manifest.json"
+DOCUMENTATION_MEDIA_ROOT = "docs/screenshots/"
 GRAPHICS_ATLAS_COUNT = 12
 # Retained masters, source sheets and historical derivatives under
 # assets/graphics/source/. Every record must bind to its declared consumers.
-GRAPHICS_SOURCE_COUNT = 472
+GRAPHICS_SOURCE_COUNT = 474
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24
 GRAPHICS_CINEMATIC_BITMAPS = 11
-# FF_AUTHENTIC_PRESENTATION.md painted plates ("painted.<id>" records).
-GRAPHICS_PAINTED_BITMAPS = 85
+# PRESENTATION.md painted plates ("painted.<id>" records).
+GRAPHICS_PAINTED_BITMAPS = 87
 GRAPHICS_BITMAP_COUNT = (
     GRAPHICS_CORE_BITMAPS
     + GRAPHICS_REGION_BITMAPS
@@ -384,6 +388,34 @@ def _verify_media(
         except (OSError, KeyError) as exc:
             fail(f"declared media is absent: {path}: {exc}")
         require(actual == expected, f"declared media hash mismatch: {path}")
+
+
+def _documentation_media(
+    reader: Callable[[str], bytes],
+) -> dict[str, str]:
+    document = _read_json(
+        reader, DOCUMENTATION_MEDIA_MANIFEST, "documentation media manifest"
+    )
+    records = document.get("screenshots") if isinstance(document, dict) \
+        else None
+    require(
+        isinstance(records, list) and bool(records),
+        "documentation media manifest must list screenshots",
+    )
+    media: dict[str, str] = {}
+    for record in records:
+        entry = require_keys(
+            record, {"path", "sha256", "capture"}, "documentation screenshot"
+        )
+        path = _add_media(
+            media, entry["path"], entry["sha256"], "documentation screenshot"
+        )
+        require(
+            path.startswith(DOCUMENTATION_MEDIA_ROOT)
+            and path.endswith(".png"),
+            f"documentation screenshot is outside its root: {path}",
+        )
+    return media
 
 
 def _validate_audio(
@@ -809,6 +841,8 @@ def collect_media_catalog(
     )
     source_media = dict(audio)
     source_media.update(source_graphics)
+    if verify_source_media:
+        source_media.update(_documentation_media(reader))
     package_media = dict(audio)
     package_media.update(package_graphics)
     if verify_source_media:

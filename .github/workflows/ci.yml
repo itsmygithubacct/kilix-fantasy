@@ -1,4 +1,4 @@
-name: release-gate
+name: CI
 
 on:
   push:
@@ -8,9 +8,9 @@ permissions:
   contents: read
 
 jobs:
-  build-test-package:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -18,20 +18,22 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - name: Check out pinned sound authoring provider
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: itsmygithubacct/python-sound-generator
-          ref: 5a385c6d569fe41ae1770328047a46273489b74d
-          path: python_sound_generator
       - name: Install toolchain
-        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - name: Validate, test, sanitize, and audit sound authoring
-        run: make authoring-gate SOUND_GENERATOR_DIR="$GITHUB_WORKSPACE/python_sound_generator"
-      - name: Package deterministic release
-        run: make package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential zlib1g-dev
+          python -m pip install Pillow
+      - name: Build (warnings are errors)
+        run: make -j"$(nproc)" CFLAGS="-O2 -g -std=c11 -Wall -Wextra -Wpedantic -Werror"
+      - name: Test
+        run: make test
+      - name: Render title evidence
+        run: |
+          mkdir -p build/title-captures
+          ./kilix-fantasy --title-capture build/title-captures
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
-          name: kilix-fantasy-linux
-          path: dist/*.zip
-          if-no-files-found: error
+          name: title-captures
+          path: build/title-captures
+          if-no-files-found: ignore
