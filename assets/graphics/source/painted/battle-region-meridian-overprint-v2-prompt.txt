@@ -1,0 +1,6 @@
+Use case: precise-object-edit
+Asset type: opaque painted battle background for Kilix Fantasy.
+Input image: edit target, the existing Meridian Overprint master.
+Primary request: simplify the stage behind small fighters while preserving the fractured violet observatory, floating stairways, monumental towers and central golden orrery.
+Reduce the amount and brightness of lightning, glowing vertical fragments and fine lattice detail throughout the middle of the image. Retain a few subdued violet fractures in the upper sky to convey the Overprint, with broad indigo cloud masses behind the lower architecture. Keep distinctive towers and stairs readable as large forms. Repaint the bottom 40 percent as an uninterrupted matte dark-violet stone terrace with broad slabs and quiet seams; remove wet mirror reflections, bright white streaks, sparkling points and dense concentric floor linework. It must read clearly as solid dry stone, with subtle material variation, rather than a glossy striped surface.
+Composition: preserve the existing camera, wide landscape framing, main architecture positions and violet-blue-gold palette. At final 480-pixel screen width, the scene should remain atmospheric while bright character silhouettes are easy to distinguish, including in grayscale. No people, creatures, UI, writing, border or watermark. Opaque image.

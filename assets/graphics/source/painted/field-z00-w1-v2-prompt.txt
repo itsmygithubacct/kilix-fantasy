@@ -1,0 +1,12 @@
+Use case: style-transfer. Repaint the Overprint March game map as one cohesive, hand-painted fantasy environment.
+Input images: 1 is the existing map to replace; 2 is its technical collision/contact overlay, used ONLY for placement; 3 is the approved Crowned March painting, used ONLY as the material/detail/style reference. Do not copy image 3's different map layout.
+Preserve the 20-by-12 board topology from image 2. Green dots are exact land standing points, cyan dots are exact WATER standing points (some are wrongly on grass in image 1), amber dots are high-root/mountain terrain, and red cells are impassable walls. These guide marks must not appear in the final image.
+Build the following footprint geometry, expressed as percentages of canvas width and height:
+- A natural blue pool at x26..44%, y12..27%, containing both rows of cyan dots above the upper ridge.
+- A taller deep teal pool at x66..79%, y36..60%, containing the nine cyan dots currently over grass on the right. Extend the upper-right dirt route down to its north bank.
+- A small horizontal blue pool at x26..39%, y53..60%, containing the three cyan dots near the left center.
+- Low mossy stone ridges inside x15..45%, y35..42% and x50..70%, y60..67%. Keep their northern edges below the green standing dots. Do not project tall peaks onto walkable ground.
+- Exposed high tree roots and rough stone at the amber dots: x15..30%, y27..34%, and x20..30%, y78..84%. Make these distinct from ordinary grass while keeping adjacent green points clear.
+- Forest/rock boundaries within the outer blocking cells; keep the southern rim LOW and entirely in the bottommost 7% so the land dots above it stay on open ground.
+Keep the three small stone portal arches, the blue crystal in the upper right, and the dirt route locations. Replace the three baked-in boat icons with small empty mooring posts or a wooden landing: moving vehicles will be drawn by the game. Keep the lower-left mount landing dry. Do not add actors, boats, buildings, text, interface, grids, dots or labels.
+Use image 3's natural stone, coherent light, quieter broadly painted meadow and soft shore treatment, while giving this storm-written world cooler olive/teal greens, gray-violet stone, subtle blue highlights and overcast light. Avoid obvious repeated texture stamps, disconnected square tiles, dense pebble patterns, or noisy sparkle. All green standing dots must be clear grass, dirt, a portal threshold or a landing; all cyan dots must be visibly blue water. Same full 5:3 overhead-oblique framing, opaque background.

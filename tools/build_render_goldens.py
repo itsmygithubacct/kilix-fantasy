@@ -87,14 +87,15 @@ def palette_report(
     """The section 19 palette/value report.
 
     Section 3.2 is explicit that a palette count under budget is not visual
-    approval, so this report carries no verdict: it is a measurement a human
+    approval, so this report carries no verdict: it is a measurement a visual
     reviewer reads, and it says so.
     """
-    colors = image.getcolors(maxcolors=1 << 24) or []
+    pixels = image.width * image.height
+    # Bound the counting table by the frame's possible number of colors.
+    colors = image.getcolors(maxcolors=min(pixels, 1 << 24)) or []
     buckets = [0] * 8
     for count, pixel in colors:
         buckets[min(luma(pixel) // 32, 7)] += count
-    pixels = image.width * image.height
     return {
         "id": identifier,
         "scene": scene,
@@ -110,8 +111,8 @@ def palette_report(
         "human_approved": False,
         "note": (
             "Measurement only. Spec 3.2: a palette count being under budget "
-            "cannot mark a visual requirement complete, and these pixels are "
-            "procedurally generated scaffold, not authored art."
+            "cannot mark a visual requirement complete. Asset authoring and "
+            "approval states are recorded separately in the graphics manifest."
         ),
     }
 

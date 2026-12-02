@@ -51,7 +51,7 @@ class NativeCinematicCompilerTests(unittest.TestCase):
         self.assertEqual(len(first["scenes"]), 11)
         self.assertEqual(
             sum(len(scene["layers"]) for scene in first["scenes"]),
-            167,
+            155,
         )
         header = COMPILER.render_header(
             first,
@@ -77,6 +77,18 @@ class NativeCinematicCompilerTests(unittest.TestCase):
         manifest["scenes"][0]["camera_x"][1]["value"] = 1.5
         with self.assertRaisesRegex(SystemExit, "must be an integer"):
             self.compile(manifest)
+
+    def test_rescue_stages_its_speakers_and_party_on_the_bridgehead(self) -> None:
+        scene = next(row for row in self.compile(self.manifest)["scenes"]
+                     if row["id"] == "cin.lantern-cut-rescue")
+        # Quoin speaks on three pages; omitting him made the old rescue staging
+        # disagree with its own dialogue. Keep him and the four companions in
+        # the physical scene throughout the conversation.
+        for page in range(scene["page_count"]):
+            cast = [layer["row"] for layer in scene["layers"]
+                    if layer["kind"] == COMPILER.KIND_IDS["character"]
+                    and layer["page_mask"] & (1 << page)]
+            self.assertCountEqual(cast, [0, 1, 2, 3, 14])
 
     def test_composition_source_drift_is_rejected(self) -> None:
         manifest = deepcopy(self.manifest)

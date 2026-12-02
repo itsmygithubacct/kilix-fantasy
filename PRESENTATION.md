@@ -12,7 +12,7 @@ normal, enlarged, grayscale and accessibility captures. The review JSON records
 the exact executable, asset manifest and image checksums. Two videos show
 scripted gameplay and Crown Unbound at normal speed with the game's audio.
 It does not alter
-the golden ledger or record human approval.
+the golden ledger or record visual approval.
 
 `make review-campaign` creates a separate `build/campaign-review/index.html`
 with 568 scenes and 2,840 captures: 21 painted field variants, all 60 battle
@@ -23,13 +23,126 @@ an enlarged image viewer and accessibility variants, and links to the original
 scene/video review when both galleries are present. Some story environments
 still use their earlier composition layers.
 
-The corrected Tideward Witness, Skyward Revision and Pale Orchard Reunion
+The corrected Lantern Cut Rescue, Tideward Witness, Skyward Revision and Pale Orchard Reunion
 use original painted scene masters with water, full-sized vehicle decks and
 branching orchard trees. Their distinct cast members stand within declared
 floor areas; the staging compiler rejects feet or movement tracks outside
 those areas. The large-text layout fits the complete scene above its dialogue
-panel. Missing required graphics stop startup, and actor/enemy draw paths no
-longer synthesize geometric figures.
+panel. Missing required atlas banks or battle-stage bindings stop startup;
+unreadable battle or story plates fail rendering. Actor/enemy draw paths no longer
+synthesize geometric figures.
+
+Lantern Cut now takes place on an outdoor stone bridge landing, with blue survey
+markers and a cable winch. Quoin appears on every page alongside Arden, Mira,
+Sol and Tamsin; his kneeling, working and speaking poses follow the dialogue.
+Lumen Village has quieter limestone paving while retaining its courtyard routes,
+storefronts and continuous perimeter. Distant route cues are smaller, with
+nearby cues enlarged so the player can still find interactions.
+
+Rootglass Hollow now uses broad slate floor areas with sparse fractures in
+place of the repeated pebble pattern. The quieter ground separates the leader
+from the crystal walls in normal, grayscale and accessibility views. Its
+static painting is approved; the scene's movement and interaction review
+remains open.
+
+The Crowned Verdant March painting now uses quieter meadow texture. Its lower
+ridge leaves the center standing position clear, and the pond shores meet the
+field's contact positions without covering the lower-left route. Both the
+proving scene and center-field fixture were reviewed in four display variants.
+The static painting is approved; vehicle placement and movement still need
+their scene review.
+
+Overprinted March now shows the deep ponds and exposed-root terrain declared
+by its campaign map. Quieter meadow detail leaves the leader readable, and
+the revised pond shores keep water contacts wet and neighboring walking
+contacts dry. The static painting passed all four display reviews plus
+parked and boarded checks at the lower water row. The legacy vessel's scale
+and style still need a separate review.
+
+Manyroad March retains its warmer meadow palette with a restored stepped
+deep-water channel and both exposed-root patches. Its low central ridge and
+southern boundary leave standing positions clear. The painting is approved
+in normal, grayscale, large-text and high-contrast views; field movement and
+interaction review remains open.
+
+The unchanged Lantern Cut and Meridian Commons field paintings also passed
+static source/contact and four-display review. Sky Archive's revised shelves,
+reading stands and low southern balustrade now clear the standing contacts.
+Four display views and eight additional standing positions support its static
+approval. Mallow & Steel's revised counters, side fixtures and southern wall
+also clear the standing contacts. Its painting passed eight display views and
+ten additional standing positions. Mallow now has an explicit service-actor
+binding; entry, approach, collision, purchase and return to exploration pass
+runtime checks. Automatic outdoor weather no longer appears inside rooms,
+and Sky Archive was rechecked after that change. Whole-scene animation review
+remains open. Orrery Reach now represents both raised enclosures, including the
+right-hand gap. Compact fixtures and a lower southern railing leave standing
+contacts clear; four display variants and fourteen extra positions support its
+static approval. Last Atlas's low rubble barrier now covers its six raised
+terrain cells. Its wall offsets and shorter southern boundary also clear the
+walking contacts; four display variants and fifteen additional positions
+support its static approval. These paintings retain separate movement and
+whole-scene review requirements.
+
+To review every registered painted field and its world variants:
+
+```sh
+./kilix-fantasy --field-presentation-capture build/field-captures
+python3 tools/build_game_review.py --campaign \
+  --captures build/field-captures --output build/field-review
+```
+
+The command writes all five display variants and fails if a declared painting
+cannot load. It uses the same field positions as the full campaign gallery.
+
+Check a painting against the field's collision cells and standing contacts:
+
+```sh
+python3 tools/build_field_contact_review.py --asset painted.field.z00.w0 \
+  --output build/field-contacts/crowned.png
+```
+
+The PNG marks land contacts in green, shallow and deep water in cyan,
+mountains in amber and blocked cells in red; its JSON records the source
+checksum, terrain and exact coordinates. Use
+`--preview path/to/revision.png` to inspect an uninstalled revision. Contacts
+use each cell's bottom edge, matching the renderer. Inspect the dots against
+the artwork, then check the game captures; the overlay grants no approval.
+
+For a focused cinematic review, capture one scene by its semantic ID. This
+produces every dialogue page and all five display variants, using the same
+gallery format as the full campaign capture:
+
+```sh
+./kilix-fantasy --cinematic-presentation-capture \
+  cin.lantern-cut-rescue build/lantern-captures
+python3 tools/build_game_review.py --campaign \
+  --captures build/lantern-captures --output build/lantern-review \
+  --cinematic-motion cin.lantern-cut-rescue
+```
+
+For one battle stage, pass its backdrop ID without the `painted.` prefix:
+
+```sh
+./kilix-fantasy --battle-presentation-capture \
+  battle-region.lantern-manyroad build/lantern-battle-captures
+python3 tools/build_game_review.py --campaign \
+  --captures build/lantern-battle-captures --output build/lantern-battle-review
+```
+
+This uses the same settled encounter and five display variants as the full
+catalog. Capture into a separate directory for each stage.
+
+To review the four party groups in ready, action, critical and victory states:
+
+```sh
+./kilix-fantasy --cast-presentation-capture build/cast-captures
+python3 tools/build_game_review.py --campaign \
+  --captures build/cast-captures --output build/cast-review
+```
+
+This writes sixteen scenes and eighty captures using the same fixtures as the
+full campaign gallery. Pose-sheet and motion review remain separate checks.
 
 The full creature review at `build/painted-enemy-review/index.html` includes all
 568 scenes plus three cinematic videos with game audio. To rebuild it:
@@ -49,12 +162,20 @@ exactly. Source prompts and hashes remain in the source registry.
 
 The candidate integrates all 125 painted enemy visual identities with three
 poses each, eight elemental effect families with six authored frames each,
-the Mallow & Steel shop, the Crowned Wyrm's original master backdrop, and a
+the Mallow & Steel shop, the revised Crowned Wyrm arena, and a
 new Crown Unbound plate with two physical roads. Crown Unbound stages all four
 party members and Cairn, with the original event and save semantics.
 All sixteen battle identities now have twelve distinct painted poses.
 Original masters, generation prompts and deterministic row derivations are
-retained; the first four battle rows keep their preceding pixels. The remaining
+retained; the first four battle rows keep their preceding pixels. Nine later
+rows were repacked at empty gutters after pose review found fragments of
+neighboring weapons and effects. The corrected 88 poses retain whole drawings;
+all seven other rows remain pixel-identical. Per-row column cuts, alpha
+thresholds and shared scales are recorded for reproducibility. The atlas
+passed owner-authorized assistant review of all 192 poses, the recorded
+party-group views and field/battle identity comparisons. This asset approval
+does not establish complete action timing or approve whole scenes.
+The remaining
 battle stages now use their existing full-resolution masters, and twelve
 previously unused field masters are bound to their matching map variants.
 The same sixteen identities now have all 24 painted field poses. Fifteen new
@@ -97,7 +218,10 @@ python3 tools/painted_cast_pipeline.py lumen-child \
   --out build/cast-check --check
 ```
 
-Painted scenes stream through one field slot and one battle/story slot.
+Painted scenes stream through one field slot and one battle/story slot. All
+sixty battle settings use paintings; the old reductions remain authoring
+artifacts. Scenes without a dedicated story painting use their declared
+painted battle setting, while unreadable bound paintings report failure.
 Enemy silhouettes are measured at load time. The graphics audit visits and
 evicts the scene registry, checks reload identity and bounds peak image
 residency to 128 MiB. The layout test renders 320 combinations of formations,
@@ -107,28 +231,49 @@ checks cover all 167 encounters in every formation and both canvases. In pincer
 battles, the enemy group occupies the center and clears both party flanks.
 Map-edge checks cover both canvases, including scripted camera offsets.
 
-The complete painted cast and enemy bank pass the normal, strict Clang and
-ASan/UBSan suites, including 243 Python tests and the headless gameplay/rendering
-checks.
-The preceding cinematic checkpoint also passes sanitized capture of all five
-Orchard motion pages and invalid cinematic ID rejection.
-The pose importer checks movement preservation, seated scale and complete
-drawings across sheet gutters. The enemy audit reconstructs all 375 poses from
-their pinned source masters and verifies exact pixels, pose boundaries and
-body scale. Shared-link and source provenance audits also pass. Peak graphics
-residency is 118,355,712 bytes, within 128 MiB. The Firefox review's 2,840 PNG
-hashes, three video streams and 1,722 local links and anchors are verified.
+For current validation, run `make test`, `make test-clang`, and `make sanitize`.
+The graphics audit measures cache residency; the layout audit checks formations
+and state purity. `make test-painted-enemy-sources` separately reconstructs all
+375 enemy poses from the retained source masters. These commands verify the
+candidate technically and must not be reported as visual approval.
 
-The release policy uses owner review (`reviewers_min = 1`), as the painted
-contract specifies. Blind recognition percentages are not applicable to that
-review. Painted masters can enter the candidate state after technical checks;
-approval still requires the owner's in-context review. Legacy palette-limited
-reductions retain their scaffold classification. The old `KF-SNES-*` coverage
-rows remain an unfinished historical baseline and do not establish painted
-presentation parity.
+The owner has authorized the assistant's visual review as sufficient approval.
+The reviewer still inspects each approved asset in context, in grayscale and in
+the accessibility layouts, and records its exact checksum and scene coverage.
+Assistant review is identified explicitly and never reported as human
+observation. The completion-pass decisions and remaining visual defects are in
+[the visual review record](assets/graphics/reviews/2026-10-21.json).
+
+All sixty battle backgrounds passed review in normal, large-text, grayscale
+and high-contrast views after corrections to thirty-three plates. Wider
+foreground terraces remove drops, water and props beneath the cast; quieter
+detail separates fighters from the Meridian, Constellation and Canopy scenes.
+Enlarged contact-area crops also cover the left flank of back attacks and both
+pincer flanks. Earlier missed defects and withdrawn approvals remain in the
+review history alongside the corrected captures and image hashes.
+
+The party now occupies a shallower diagonal across ground rows 134–176.
+Wider horizontal spacing and a smaller combat-row offset keep all four faces
+visible when front and back rows alternate. The layout audit checks that
+resting neighbors retain face space for every row combination, in addition to
+its existing bounds and state-purity checks.
+The Verdant plates passed the visual
+review and a source audit verified that their pixels are exact full-color
+crops of the retained painted master. Their crop coordinates are recorded and
+tested, correcting a stale reduction classification. The same audit confirmed
+full-color source pixels in seven field plates. Each painting's approval state
+is tracked separately in the manifest.
+These decisions and their inspected capture hashes remain separate from
+whole-scene and animated-actor approval.
+
+Painted masters can enter the candidate state after technical checks; their
+approval requires the visual review above. Legacy palette-limited reductions
+retain their scaffold classification. The old `KF-SNES-*` coverage rows remain
+an unfinished historical baseline and do not establish painted presentation
+parity. Use `make status` for the live inventory instead of a copied asset count.
 
 The remaining field environments, portraits, interface and vehicle polish,
-cinematic polish, owner review, external playtests, physical-device observations
+cinematic polish, remaining visual reviews, external playtests, physical-device observations
 and literal 24-hour soak are outstanding. `make package` remains gated on
 approved graphics. A logical soak replay is not evidence of elapsed 24-hour
 qualification. No release or presentation parity is claimed by this candidate.

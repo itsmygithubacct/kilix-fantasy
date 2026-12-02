@@ -118,11 +118,9 @@ ROSTER_LABELS = [
     "mayor-pell",
     "neral-quoin",
 ]
-# FF_AUTHENTIC_PRESENTATION.md: painted actor atlases carry authored painted
-# cells with soft alpha and no palette budget (both withdrawn by the PAINTED
-# contract), landing one identity row at a time as a strict prefix of the
-# characters identity order. (columns, cell_width, cell_height); rows are
-# the manifest's to declare.
+# Painted banks retain authored color and soft alpha. Their grids follow
+# (columns, cell_width, cell_height, legacy_identity_source); the complete
+# identity order and pose coverage are validated below.
 PAINTED_ATLASES = {
     "painted-characters": (len(FIELD_POSE_LABELS), 92, 92, "characters"),
     "painted-battle": (len(BATTLE_POSE_LABELS), 92, 92, "party-battle"),
@@ -164,6 +162,7 @@ CONTRACT_STATES = ["concept", "scaffold", "candidate", "approved"]
 APPROVAL_KEYS = {"state", "authoring", "profile", "runtime_loaded", "review"}
 REVIEW_KEYS = {
     "reviewer",
+    "reviewer_kind",
     "date",
     "scene_ids",
     "gates",
@@ -306,6 +305,9 @@ def validate_approval(
         fail(f"{record_id} is approved without a fully typed review")
     if not isinstance(review["reviewer"], str) or not review["reviewer"]:
         fail(f"{record_id} approval names no reviewer")
+    if (not isinstance(review["reviewer_kind"], str)
+            or review["reviewer_kind"] not in {"human", "owner-authorized-assistant"}):
+        fail(f"{record_id} approval has an unknown reviewer kind")
     if (
         not isinstance(review["date"], str)
         or REVIEW_DATE.fullmatch(review["date"]) is None
@@ -328,29 +330,39 @@ def validate_approval(
     return state
 
 
+def release_records(records: list[dict]) -> list[dict]:
+    """Select shipped default-profile assets after runtime flags are validated."""
+    return [record for record in records
+            if record["approval"]["profile"] == "default"
+            and record["approval"]["runtime_loaded"] is True]
+
+
 def derive_visual_approval(records: list[dict]) -> dict:
-    """Derive the manifest-wide aggregate from the per-record states."""
+    """Keep catalog inventory separate from approval of the running game."""
     states = [record["approval"]["state"] for record in records]
-    default_states = [
-        record["approval"]["state"]
-        for record in records
-        if record["approval"]["profile"] == "default"
-        and record["approval"]["runtime_loaded"] is True
-    ]
+    required = release_records(records)
+    default_states = [record["approval"]["state"] for record in required]
     scenes = sorted(
         {
             scene
-            for record in records
+            for record in required
             if isinstance(record["approval"]["review"], dict)
             for scene in record["approval"]["review"]["scene_ids"]
         }
     )
+    visually_approved = bool(default_states) and all(
+        state == RELEASE_STATE for state in default_states
+    )
     return {
-        "contract_version": 1,
+        "contract_version": 3,
         "state": lowest_state(states),
         "default_profile_state": lowest_state(default_states),
-        "human_approved": bool(states) and all(
-            state == RELEASE_STATE for state in states
+        "release_scope": "runtime-default-profile",
+        "release_required_count": len(required),
+        "visually_approved": visually_approved,
+        "human_approved": visually_approved and all(
+            record["approval"]["review"].get("reviewer_kind") == "human"
+            for record in required
         ),
         "approved_scene_ids": scenes,
         "technical_validation_is_approval": False,
@@ -768,7 +780,7 @@ def validate_backdrops(bitmaps: list[dict]) -> int:
         encoded = path.read_bytes()
         if hashlib.sha256(encoded).hexdigest() != record.get("sha256_png"):
             fail(f"{identifier} PNG checksum does not match")
-        validate_approval(identifier, record, True)
+        validate_approval(identifier, record, False)
         with Image.open(path) as loaded:
             if loaded.size != BACKDROP_SIZE or loaded.mode not in ("RGB", "P"):
                 fail(f"{identifier} is not an opaque native bitmap")
@@ -787,7 +799,7 @@ def main() -> int:
     parser.add_argument(
         "--release",
         action="store_true",
-        help="fail unless every default-profile record is approved",
+        help="fail unless every runtime-loaded default-profile record is approved",
     )
     arguments = parser.parse_args()
     manifest = load_manifest()
@@ -808,9 +820,8 @@ def main() -> int:
         record for record in bitmaps if record.get("id") not in BACKDROP_IDS
     ]
     for record in derived:
-        # painted.* plates are runtime-loaded painted variants
-        # (FF_AUTHENTIC_PRESENTATION.md); other derived media stays
-        # authoring-side only.
+        # Painted plates are runtime-loaded variants; composition references
+        # remain authoring-side media.
         validate_approval(
             record.get("id"), record,
             str(record.get("id", "")).startswith("painted."))
@@ -841,20 +852,18 @@ def main() -> int:
         f" default-profile-state={aggregate['default_profile_state']}"
     )
     if arguments.release:
-        blocked = [
-            record for record in catalog
-            if record["approval"]["profile"] == "default"
-            and record["approval"]["state"] != RELEASE_STATE
-        ]
+        required = release_records(catalog)
+        blocked = [record for record in required
+                   if record["approval"]["state"] != RELEASE_STATE]
         if blocked:
             print(
                 "RELEASE-BLOCKED native-graphics "
                 f"unapproved-default-profile={len(blocked)} "
-                f"of={len(catalog)} required-state={RELEASE_STATE}"
+                f"of={len(required)} required-state={RELEASE_STATE}"
             )
             return 1
         print(
-            f"PASS native-graphics-release records={len(catalog)} "
+            f"PASS native-graphics-release records={len(required)} "
             f"state={RELEASE_STATE}"
         )
     return 0

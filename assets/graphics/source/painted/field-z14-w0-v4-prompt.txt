@@ -1,0 +1,5 @@
+Edit only the lower rubble ridge in the first image. It currently starts too far to the right. Add ONE matching low blackstone-and-brass segment at its LEFT end, filling the cyan rectangle in the second image. The current ridge remains unchanged; this simply extends its left end.
+
+At the 1620x971 reference scale the new segment occupies x495..578,y751..824, joining the existing ridge around x570. Its center at x526,y809 must visibly contain raised rubble/machinery rather than flat floor. Use the same broken slate top and aged brass binding as its neighbors. No peak, shadow or loose stone above y751 or left of x495. Do not extend the right end or shift the rest of the ridge. The full obstacle will now span the six blocked map columns rather than five. Remove the cyan rectangle and amber point from the finished art.
+
+Everything else must remain exactly as in the first image: four upper wall assemblies and their gaps, all perimeter walls, floor and lighting. Do not move, enlarge or add any other object. Clean opaque bitmap, same composition and camera, no text, UI, labels or guide marks.

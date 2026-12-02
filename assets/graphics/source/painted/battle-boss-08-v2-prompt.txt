@@ -1,0 +1,5 @@
+Use case: precise-object-edit
+Asset type: opaque painted Harbor Echo boss battle background for Kilix Fantasy.
+Input image: edit target, the existing moonlit flooded harbor master.
+Primary request: extend the central dry stone platform all the way to the bottom and both side edges of the frame so the whole lower 45 percent is uninterrupted safe footing. Remove the foreground water channel, reeds, leaning rune slabs, small stepping stones and near lantern columns from this contact area. Retain a subtle, worn circular engraving near the back of the terrace, with broad quiet slate slabs extending toward the viewer and no brilliant floor reflections.
+Preserve the moonlit blue-green swamp harbor in the upper half: arching giant tree roots, winding raised paths, hanging bronze bells, warm distant lanterns, moon, water and mist. Water and reeds stay beyond the terrace, never crossing the foreground standing area. Keep the same wide landscape composition, camera angle, painterly style and cool teal versus warm brass lighting. No people, creatures, UI, writing, border or watermark. Opaque image.

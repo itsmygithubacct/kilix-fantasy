@@ -9,6 +9,8 @@ import subprocess
 import sys
 import unittest
 
+from PIL import Image
+
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
@@ -43,6 +45,10 @@ class ApprovalLifecycleTests(unittest.TestCase):
         cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         cls.rules = json.loads(RULES.read_text(encoding="utf-8"))
         cls.records = cls.manifest["atlases"] + cls.manifest["bitmaps"]
+        cls.review = json.loads(
+            (ROOT / "assets/graphics/reviews/2026-10-21.json")
+            .read_text(encoding="utf-8")
+        )
 
     def test_states_come_from_the_rules_contract(self) -> None:
         self.assertEqual(
@@ -57,20 +63,21 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 167)
-        self.assertEqual(histogram["candidate"], 76)
-        self.assertEqual(histogram["approved"], 0)
-        self.assertEqual(histogram["scaffold"], 80)
+        self.assertEqual(len(self.records), 168)
+        self.assertEqual(histogram["candidate"] + histogram["approved"], 89)
+        self.assertEqual(histogram["approved"], len(self.review["approved_assets"]))
+        self.assertEqual(histogram["scaffold"], 68)
         self.assertEqual(histogram["concept"], 11)
         for record in self.records:
-            self.assertIsNone(record["approval"]["review"])
+            if record["approval"]["state"] != "approved":
+                self.assertIsNone(record["approval"]["review"])
 
     def test_generated_reductions_remain_scaffolds(self) -> None:
         authoring = [
             record["approval"]["authoring"] for record in self.records
         ]
         self.assertEqual(
-            authoring.count("generated-source-reduction"), 72
+            authoring.count("generated-source-reduction"), 60
         )
         self.assertEqual(authoring.count("procedural-repack"), 4)
         self.assertEqual(
@@ -84,25 +91,144 @@ class ApprovalLifecycleTests(unittest.TestCase):
         ]
         self.assertTrue(all(
             record["approval"]["state"] == "scaffold"
-            and record["approval"]["runtime_loaded"] is True
+            and record["approval"]["runtime_loaded"] is False
             and record["approval"]["review"] is None
             for record in generated
         ))
 
     def test_visual_approval_is_a_derived_aggregate(self) -> None:
         derived = VALIDATOR.derive_visual_approval(self.records)
+        self.assertEqual(derived["contract_version"], 3)
+        self.assertEqual(derived["release_scope"], "runtime-default-profile")
+        self.assertEqual(derived["release_required_count"], 94)
         self.assertEqual(self.manifest["visual_approval"], derived)
         self.assertEqual(derived["state"], "concept")
         self.assertEqual(derived["default_profile_state"], "scaffold")
         self.assertFalse(derived["human_approved"])
-        self.assertEqual(derived["approved_scene_ids"], [])
+        self.assertFalse(derived["visually_approved"])
+        self.assertEqual(derived["approved_scene_ids"], sorted({
+            scene for row in self.review["approved_assets"]
+            for scene in row["scene_ids"]
+        }))
+
+    def test_assistant_approval_is_not_human_observation(self) -> None:
+        record = deepcopy(next(row for row in self.records
+                               if row["approval"]["state"] == "approved"))
+        self.assertEqual(VALIDATOR.validate_approval(record["id"], record, True),
+                         "approved")
+        aggregate = VALIDATOR.derive_visual_approval([record])
+        self.assertTrue(aggregate["visually_approved"])
+        self.assertFalse(aggregate["human_approved"])
+        record["approval"]["review"]["reviewer_kind"] = "human"
+        self.assertTrue(VALIDATOR.derive_visual_approval([record])["human_approved"])
+
+    def test_retired_and_reference_assets_do_not_block_runtime_approval(self) -> None:
+        approved = deepcopy(next(row for row in self.records
+                                 if row["approval"]["state"] == "approved"))
+        retired = next(row for row in self.records if row["id"] == "characters")
+        reference = next(row for row in self.records if row["id"].startswith("cin."))
+        for record in (retired, reference):
+            VALIDATOR.validate_approval(record["id"], record, False)
+        aggregate = VALIDATOR.derive_visual_approval([approved, retired, reference])
+        self.assertEqual(aggregate["release_required_count"], 1)
+        self.assertEqual(aggregate["state"], "concept")
+        self.assertEqual(aggregate["default_profile_state"], "approved")
+        self.assertTrue(aggregate["visually_approved"])
+        self.assertFalse(aggregate["human_approved"])
+
+    def test_retired_backdrops_are_outside_runtime_release_scope(self) -> None:
+        backdrop = deepcopy(next(row for row in self.records
+                                 if row["id"] in VALIDATOR.BACKDROP_IDS))
+        VALIDATOR.validate_approval(backdrop["id"], backdrop, False)
+        aggregate = VALIDATOR.derive_visual_approval([backdrop])
+        self.assertEqual(aggregate["release_required_count"], 0)
+        self.assertFalse(aggregate["visually_approved"])
+        backdrop["approval"]["runtime_loaded"] = True
+        with self.assertRaisesRegex(ValueError, "misreports"):
+            VALIDATOR.validate_approval(backdrop["id"], backdrop, False)
+
+    def test_legacy_sync_preserves_painted_assets_and_retirement(self) -> None:
+        from sync_native_graphics_manifest import synchronize
+
+        updated = synchronize(deepcopy(self.manifest))
+        before = {row["id"]: row for row in self.records}
+        after = {row["id"]: row for row in updated["atlases"] + updated["bitmaps"]}
+        self.assertEqual(set(before), set(after))
+        for identifier, record in before.items():
+            if identifier.startswith("painted") or identifier == "enemies-painted":
+                self.assertEqual(after[identifier], record)
+            self.assertEqual(after[identifier]["approval"]["runtime_loaded"],
+                             record["approval"]["runtime_loaded"])
+        self.assertEqual(updated["visual_approval"], self.manifest["visual_approval"])
+
+    def test_legacy_sync_preserves_revised_source_lineage(self) -> None:
+        from sync_native_graphics_manifest import synchronize_sources
+
+        sources = json.loads((ROOT / "assets/graphics/source-manifest.json").read_text())
+        self.assertEqual(synchronize_sources(deepcopy(sources)), sources)
+
+    def test_empty_runtime_scope_cannot_claim_visual_approval(self) -> None:
+        reference = next(row for row in self.records if row["id"].startswith("cin."))
+        for records in ([], [reference]):
+            with self.subTest(records=len(records)):
+                aggregate = VALIDATOR.derive_visual_approval(records)
+                self.assertEqual(aggregate["release_required_count"], 0)
+                self.assertFalse(aggregate["visually_approved"])
+                self.assertFalse(aggregate["human_approved"])
+
+    def test_unrecognized_reviewer_kind_is_rejected(self) -> None:
+        record = deepcopy(next(row for row in self.records
+                               if row["approval"]["state"] == "approved"))
+        for kind in ("automatic-validator", None, [], 1):
+            with self.subTest(kind=kind):
+                record["approval"]["review"]["reviewer_kind"] = kind
+                with self.assertRaisesRegex(ValueError, "unknown reviewer kind"):
+                    VALIDATOR.validate_approval(record["id"], record, True)
+
+    def test_review_record_matches_the_approved_asset_bytes(self) -> None:
+        approved = {row["id"]: row for row in self.records
+                    if row["approval"]["state"] == "approved"}
+        self.assertEqual(set(approved),
+                         {row["id"] for row in self.review["approved_assets"]})
+        for entry in self.review["approved_assets"]:
+            record = approved[entry["id"]]
+            self.assertEqual(entry["approved_sha256"],
+                             VALIDATOR.record_checksum(record))
+            self.assertEqual(entry["scene_ids"], record["approval"]["review"]["scene_ids"])
+            self.assertEqual({frame["variant"] for frame in entry["captures"]},
+                             {"exact-1x", "large-text", "grayscale", "high-contrast"})
+
+    def test_cropped_painted_plates_preserve_the_source_pixels(self) -> None:
+        sources = json.loads((ROOT / "assets/graphics/source-manifest.json")
+                             .read_text(encoding="utf-8"))["assets"]
+        cropped = [record for record in self.manifest["bitmaps"]
+                   if "source_crop" in record]
+        self.assertTrue(cropped)
+        for record in cropped:
+            with self.subTest(asset=record["id"]):
+                masters = [source for source in sources
+                           if record["png"] in source["used_by"]]
+                self.assertEqual(len(masters), 1)
+                self.assertEqual(record["approval"]["authoring"],
+                                 "authored-painted-master")
+                crop = record["source_crop"]
+                with Image.open(ROOT / masters[0]["path"]) as source:
+                    self.assertTrue(0 <= crop[0] < crop[2] <= source.width)
+                    self.assertTrue(0 <= crop[1] < crop[3] <= source.height)
+                    expected = source.convert("RGBA").crop(crop)
+                for kind in ("png", "ppm"):
+                    self.assertIn(record[kind], masters[0]["used_by"])
+                    with Image.open(ROOT / record[kind]) as image:
+                        self.assertEqual(image.size, expected.size)
+                        self.assertEqual(image.convert("RGBA").tobytes(),
+                                         expected.tobytes())
 
     def test_runtime_loaded_records_match_the_runtime(self) -> None:
         runtime = [
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 153)
+        self.assertEqual(len(runtime), 94)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])
@@ -163,6 +289,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
         record = scaffold_record()
         record["approval"]["review"] = {
             "reviewer": "unnamed",
+            "reviewer_kind": "human",
             "date": "2026-07-27",
             "scene_ids": ["G-V1-01"],
             "gates": list(VALIDATOR.APPROVAL_GATES),
@@ -181,6 +308,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             VALIDATOR.validate_approval("example", record, True)
         record["approval"]["review"] = {
             "reviewer": "unnamed",
+            "reviewer_kind": "human",
             "date": "2026-07-27",
             "scene_ids": ["G-V1-01"],
             "gates": list(VALIDATOR.APPROVAL_GATES)[:-1],
@@ -202,6 +330,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             "runtime_loaded": True,
             "review": {
                 "reviewer": "unnamed",
+                "reviewer_kind": "human",
                 "date": "2026-07-27",
                 "scene_ids": ["G-V1-01"],
                 "gates": list(VALIDATOR.APPROVAL_GATES),
@@ -240,6 +369,11 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
 
 class ReleaseGateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        cls.records = manifest["atlases"] + manifest["bitmaps"]
+
     def run_validator(self, *arguments: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, "tools/validate_native_graphics.py", *arguments],
@@ -253,16 +387,26 @@ class ReleaseGateTests(unittest.TestCase):
         result = self.run_validator()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("PASS native-graphics-approval", result.stdout)
-        self.assertIn("scaffold=80", result.stdout)
-        self.assertIn("approved=0", result.stdout)
+        self.assertIn("scaffold=68", result.stdout)
+        approved = sum(row["approval"]["state"] == "approved"
+                       for row in self.records)
+        self.assertIn(f"approved={approved}", result.stdout)
 
-    def test_release_gate_fails_while_assets_are_unapproved(self) -> None:
+    def test_release_gate_matches_unapproved_records(self) -> None:
+        blocked = sum(row["approval"]["profile"] == "default"
+                      and row["approval"]["runtime_loaded"] is True
+                      and row["approval"]["state"] != "approved"
+                      for row in self.records)
         result = self.run_validator("--release")
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn(
-            "RELEASE-BLOCKED native-graphics unapproved-default-profile=167",
-            result.stdout,
-        )
+        self.assertEqual(result.returncode, int(blocked > 0), result.stderr)
+        if blocked:
+            self.assertIn(
+                f"RELEASE-BLOCKED native-graphics unapproved-default-profile={blocked}",
+                result.stdout,
+                result.stderr,
+            )
+        else:
+            self.assertIn("PASS native-graphics-release", result.stdout)
 
 
 if __name__ == "__main__":

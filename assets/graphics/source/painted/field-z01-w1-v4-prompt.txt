@@ -1,0 +1,9 @@
+Turn this technical marked painting into a clean finished overhead RPG town painting. Preserve the existing town style, detailed pixel-painted cobblestones, teal roofs, courtyard buildings and lighting outside the marked areas. Keep the full 1619x971 framing. All solid flat-color regions are TECHNICAL PLACEMENT MASKS, not artwork, and must be replaced with finished material as follows.
+
+CYAN = empty unobstructed cobblestone paving matching the surrounding town floor. Fill these cyan strips seamlessly with cobblestones; no roofs, awnings, plants, walls or shadows intruding into them. The broad cyan strip at y700..751 MUST remain completely open. The broad cyan strip at y867..908 MUST remain completely open. Small cyan patches inside courtyard entrances must also become paving.
+
+MAGENTA = the ONLY permitted footprints of two low decorative structures. In the LEFT magenta rectangle x244..645, y752..808, paint a low compact stone market counter with a small teal/cream striped awning. In the RIGHT magenta rectangle x972..1374, y752..808, paint a low rectangular stone ivy planter. Keep the complete silhouette of each structure inside its rectangle, including roof/awning, foliage and shadows. They must NOT extend upward into the cyan strip. These are replacement compact structures, not tall buildings. It is fine to make them vertically very shallow; this clearance is necessary for characters to walk behind them.
+
+BLUE = the new low southern boundary wall. Replace that blue strip x80..1538, y910..961 with a low teal-blue stone wall with sparse ivy, consistent with the existing side walls. Keep its complete north silhouette below y910. Preserve the clear cyan-to-cobblestone walking strip above it. No wooden gates or doors in this southern wall.
+
+Remove all technical flat colors and any marks. Preserve all other original artwork. No characters, UI, text, border or comparison layout. Output only the complete clean corrected painting.

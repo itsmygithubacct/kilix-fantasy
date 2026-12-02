@@ -229,311 +229,160 @@
       "camera_x": [
         {
           "frame": 0,
-          "value": -5
-        },
-        {
-          "frame": 60,
-          "value": 5
+          "value": 0
         },
         {
           "frame": 119,
-          "value": -5
+          "value": 0
         }
       ],
       "camera_y": [
         {
           "frame": 0,
-          "value": 2
-        },
-        {
-          "frame": 60,
-          "value": -3
+          "value": 0
         },
         {
           "frame": 119,
-          "value": 2
+          "value": 0
         }
       ],
-      "tint_color": "#061528",
+      "tint_color": "#163341",
       "tint_alpha": [
         {
           "frame": 0,
-          "value": 34
+          "value": 0
         },
         {
           "frame": 60,
-          "value": 18
+          "value": 4
         },
         {
           "frame": 119,
-          "value": 34
+          "value": 0
         }
       ],
       "layers": [
         {
-          "kind": "line",
-          "x": 6,
-          "y": 59,
-          "x2": 250,
-          "y2": 75,
-          "width": 2,
-          "color": "#b98b45",
-          "alpha": 220,
-          "parallax": 1
-        },
-        {
-          "kind": "line",
-          "x": 6,
-          "y": 116,
-          "x2": 250,
-          "y2": 101,
-          "width": 5,
-          "color": "#2b1b18",
-          "alpha": 255,
-          "parallax": 1
-        },
-        {
-          "kind": "line",
-          "x": 6,
+          "kind": "character",
+          "column": 19,
+          "row": 14,
+          "x": 128,
           "y": 114,
-          "x2": 250,
-          "y2": 100,
-          "width": 3,
-          "color": "#9f7138",
-          "alpha": 255,
-          "parallax": 1
-        },
-        {
-          "kind": "line",
-          "x": 27,
-          "y": 61,
-          "x2": 27,
-          "y2": 112,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "line",
-          "x": 66,
-          "y": 63,
-          "x2": 66,
-          "y2": 109,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "line",
-          "x": 104,
-          "y": 66,
-          "x2": 104,
-          "y2": 108,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "line",
-          "x": 142,
-          "y": 69,
-          "x2": 142,
-          "y2": 106,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "line",
-          "x": 181,
-          "y": 71,
-          "x2": 181,
-          "y2": 104,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "line",
-          "x": 219,
-          "y": 73,
-          "x2": 219,
-          "y2": 102,
-          "width": 1,
-          "color": "#d2a65e",
-          "alpha": 220
-        },
-        {
-          "kind": "rect",
-          "x": 14,
-          "y": 110,
-          "width": 32,
-          "height": 5,
-          "color": "#6d4729",
+          "pages": [
+            0
+          ],
           "alpha": 255
         },
         {
-          "kind": "rect",
-          "x": 54,
-          "y": 108,
-          "width": 32,
-          "height": 5,
-          "color": "#7b512c",
+          "kind": "character",
+          "column": 21,
+          "row": 14,
+          "x": 128,
+          "y": 114,
+          "pages": [
+            1,
+            2
+          ],
           "alpha": 255
         },
         {
-          "kind": "rect",
-          "x": 94,
-          "y": 106,
-          "width": 32,
-          "height": 5,
-          "color": "#6d4729",
+          "kind": "character",
+          "column": 17,
+          "row": 14,
+          "x": 128,
+          "y": 114,
+          "pages": [
+            3
+          ],
           "alpha": 255
         },
         {
-          "kind": "rect",
-          "x": 134,
-          "y": 103,
-          "width": 32,
-          "height": 5,
-          "color": "#7b512c",
+          "kind": "character",
+          "column": 16,
+          "row": 14,
+          "x": 128,
+          "y": 114,
+          "pages": [
+            4
+          ],
           "alpha": 255
         },
         {
-          "kind": "rect",
-          "x": 174,
-          "y": 101,
-          "width": 32,
-          "height": 5,
-          "color": "#6d4729",
-          "alpha": 255
-        },
-        {
-          "kind": "rect",
-          "x": 214,
-          "y": 99,
-          "width": 32,
-          "height": 5,
-          "color": "#7b512c",
-          "alpha": 255
-        },
-        {
-          "kind": "vehicle",
-          "column": 1,
-          "row": 0,
-          "x": 166,
-          "y": 101,
+          "kind": "character",
+          "column": 21,
+          "row": 3,
+          "x": 215,
+          "y": 126,
           "pages": [
             0,
-            1
+            2,
+            3,
+            4
           ],
-          "x_track": [
-            {
-              "frame": 0,
-              "value": 178
-            },
-            {
-              "frame": 60,
-              "value": 155
-            },
-            {
-              "frame": 119,
-              "value": 178
-            }
-          ]
+          "alpha": 255
         },
         {
           "kind": "character",
           "column": 17,
           "row": 3,
-          "x": 124,
-          "y": 103,
+          "x": 215,
+          "y": 126,
           "pages": [
-            0,
-            1,
-            2
-          ]
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 1,
-          "x": 101,
-          "y": 109,
-          "mirror": true,
-          "pages": [
-            1,
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 0,
-          "x": 76,
-          "y": 113,
-          "pages": [
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "kind": "character",
-          "column": 1,
-          "row": 2,
-          "x": 188,
-          "y": 105,
-          "mirror": true,
-          "pages": [
-            3,
-            4
-          ]
-        },
-        {
-          "kind": "item-effect",
-          "column": 5,
-          "row": 3,
-          "x": 125,
-          "y": 81,
-          "pages": [
-            0,
-            1,
-            2
+            1
           ],
-          "alpha_track": [
-            {
-              "frame": 0,
-              "value": 110
-            },
-            {
-              "frame": 60,
-              "value": 255
-            },
-            {
-              "frame": 119,
-              "value": 110
-            }
-          ]
+          "alpha": 255
         },
         {
-          "kind": "line",
-          "x": 124,
-          "y": 76,
-          "x2": 124,
-          "y2": 101,
-          "width": 2,
-          "color": "#d9efff",
-          "alpha": 220,
+          "kind": "character",
+          "column": 16,
+          "row": 1,
+          "x": 84,
+          "y": 128,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 0,
+          "x": 45,
+          "y": 129,
+          "pages": "all",
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 16,
+          "row": 2,
+          "x": 177,
+          "y": 130,
           "pages": [
             0,
             1,
-            2
-          ]
+            2,
+            3
+          ],
+          "alpha": 255
+        },
+        {
+          "kind": "character",
+          "column": 17,
+          "row": 2,
+          "x": 177,
+          "y": 130,
+          "pages": [
+            4
+          ],
+          "alpha": 255
         }
-      ]
+      ],
+      "actor_size": 48,
+      "standing_area": {
+        "left": 25,
+        "top": 102,
+        "right": 225,
+        "bottom": 134
+      }
     },
     {
       "id": "cin.overprint-decision",

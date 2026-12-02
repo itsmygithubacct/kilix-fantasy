@@ -1,0 +1,8 @@
+Use case: precise-object-edit. Correct the marked small fixtures and the two northern counters in this game-shop painting.
+The three MAGENTA areas mean remove the old furniture completely and restore matching empty wooden floor. Each contains a smaller CYAN rectangle marking the exact FINAL VISIBLE bounds of one replacement object, including all its parts:
+- In the upper-left cyan box, paint ONE small low wooden barrel. No L-shaped shelf or extra goods around it.
+- In the lower-left cyan box, paint ONE small closed wooden crate.
+- In the right cyan box, paint ONE small closed wooden tool chest.
+Keep each whole object entirely within its cyan rectangle, including its top, lid and edges. No tall flowers, bottles, lamps or projecting goods. The rest of each magenta region must be clear floor. Match the existing warm wood and light. Remove every trace of magenta and cyan guide colors.
+Also move BOTH long NORTHERN merchandise counters and all their goods straight DOWN by 50 pixels, without resizing or changing their contents. Restore matching floor in their vacated strips. Their topmost goods should begin near y=270 and their lower edges near y=360. Keep their horizontal positions unchanged.
+Preserve the three southern counters, low southern boundary, upper and side walls, entry mat, open center, floor texture, illumination and full framing exactly. No characters, new objects outside the specified boxes, text, lines, grids or interface.

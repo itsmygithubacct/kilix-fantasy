@@ -1,0 +1,7 @@
+Make a simple spatial adjustment to this complete overhead town painting. Preserve the full canvas and every detail of the upper 70 percent. Do not change the courtyards, floor scale, upper crystal, lighting or side walls.
+
+Move BOTH freestanding structures at the bottom (the striped market stall and the ivy planter) DOWNWARD by 5 percent of the image height, about 49 pixels in this 1619x971 image. Keep their horizontal positions and their existing height and width. This is a visibly larger empty gap above both structures. Their TOP edges should be around 80 percent down the image (y777), and their BOTTOM edges around 88 percent down (y854). Repaint the vacated areas above them as uninterrupted matching cobblestones. No part of their roofs, foliage or shadows may be higher than y760.
+
+Move the entire SOUTHERN boundary wall down to the last 4 percent of the image. Its NORTH edge should start around y932. Compress its height to fit between y932 and the bottom edge. It is deliberately a low narrow wall at the very bottom. Repaint its old higher area as cobblestones. Keep paving unobstructed through y915. Preserve its blue stone and sparse ivy material and its joins with the side walls. Do not move the side walls.
+
+Do not shrink or crop the whole scene: shift ONLY these two freestanding lower structures and the southern wall. No added buildings, characters, text, grid, overlays or UI. Output only the clean finished painting.

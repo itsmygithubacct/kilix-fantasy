@@ -17,6 +17,78 @@ SPEC.loader.exec_module(PIPELINE)
 
 
 class PaintedCastPipelineTests(unittest.TestCase):
+    @staticmethod
+    def battle_sheet():
+        sheet = Image.new("RGBA", (1024, 768))
+        draw = ImageDraw.Draw(sheet)
+        colors = {}
+        for (row, column), name in PIPELINE.BATTLE_GRID.items():
+            color = (30 + (row * 4 + column) * 15, 100, 150, 255)
+            colors[name] = color
+            top = 170 if name == "ko" else 30
+            draw.rectangle((column * 256 + 80, row * 256 + top,
+                            column * 256 + 140, row * 256 + 209), fill=color)
+            if column and name != "ko":
+                draw.rectangle((column * 256 - 36, row * 256 + 65,
+                                column * 256 + 100, row * 256 + 75), fill=color)
+        return sheet, colors
+
+    def test_crossing_weapon_is_complete_and_does_not_contaminate_neighbor(self):
+        sheet, colors = self.battle_sheet()
+        before = sheet.tobytes()
+        cells, cuts = PIPELINE.load_gutter_cells(sheet, PIPELINE.BATTLE_GRID, 3, 4)
+        painted = 0
+        for name, cell in cells.items():
+            visible = [pixel for pixel in cell.getdata() if pixel[3]]
+            self.assertEqual(set(visible), {colors[name]}, name)
+            painted += len(visible)
+        self.assertEqual(painted, sum(pixel[3] != 0 for pixel in sheet.getdata()))
+        self.assertLess(cuts["x"][1], 256)
+        self.assertEqual(sheet.tobytes(), before)
+
+    def test_weapon_rows_can_use_different_column_gutters(self):
+        sheet, colors = self.battle_sheet()
+        # The second row needs its first divider farther right than the
+        # other rows; no single vertical cut can preserve all three rows.
+        draw = ImageDraw.Draw(sheet)
+        draw.rectangle((220, 256 + 65, 335, 256 + 75), fill=(0, 0, 0, 0))
+        draw.rectangle((100, 256 + 65, 300, 256 + 75),
+                       fill=colors["cast-anticipation"])
+        cells, cuts = PIPELINE.load_gutter_cells(
+            sheet, PIPELINE.BATTLE_GRID, 3, 4, columns_per_row=True)
+        self.assertNotEqual(cuts["x_by_row"][0][1], cuts["x_by_row"][1][1])
+        painted = 0
+        for name, cell in cells.items():
+            visible = [pixel for pixel in cell.getdata() if pixel[3]]
+            self.assertEqual(set(visible), {colors[name]}, name)
+            painted += len(visible)
+        self.assertEqual(painted, sum(pixel[3] != 0 for pixel in sheet.getdata()))
+
+    def test_overlapping_poses_are_rejected_instead_of_cut(self):
+        sheet, _ = self.battle_sheet()
+        ImageDraw.Draw(sheet).rectangle((0, 100, 1023, 105), fill=(90, 80, 70, 255))
+        with self.assertRaisesRegex(ValueError, "empty separating gutter"):
+            PIPELINE.load_gutter_cells(sheet, PIPELINE.BATTLE_GRID, 3, 4)
+
+    def test_battle_packing_does_not_change_field_grid(self):
+        sheet, _ = self.battle_sheet()
+        columns = list(PIPELINE.ATLAS_COLUMNS)
+        movement_grid = dict(PIPELINE.MOVEMENT_GRID)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "battle.png"
+            sheet.save(source)
+            report = PIPELINE.process("example-battle", source, None,
+                                      root / "out", 0.95, battle=True)
+            with Image.open(report["strip"]) as packed:
+                self.assertEqual(packed.size, (92 * 12, 92))
+            self.assertEqual(report["kind"], "battle")
+            self.assertLess(report["source_grid_cuts"]["x_by_row"][0][1], 256)
+            self.assertLess(report["cells"]["ko"]["h"],
+                            report["cells"]["idle-a"]["h"] / 2)
+        self.assertEqual(PIPELINE.ATLAS_COLUMNS, columns)
+        self.assertEqual(PIPELINE.MOVEMENT_GRID, movement_grid)
+
     def test_complete_field_sheet_keeps_direction_order_and_identity_height(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

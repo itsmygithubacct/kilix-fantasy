@@ -27,8 +27,8 @@ FLASH_VARIANTS = ["reduced-flash", "flash-off"]
 # Spec 19.1 gives each row a "Must prove" column. A row may report that it
 # shows what the column asks and is still waiting for the spec 20.1 gate, but
 # there is deliberately no value here that means met, done or approved: only a
-# human reviewer moves a scene past candidate, and spec 3.2 forbids letting any
-# machine-side evidence stand in for that.
+# visual reviewer moves a scene past candidate. The owner permits assistant
+# review; automated measurements alone still cannot supply that approval.
 MUST_PROVE_STATES = ("unmet", "partial", "shown-pending-review")
 DOCUMENT_KEYS = {
     "schema_version",
@@ -152,7 +152,7 @@ def read_approval_vocabulary(rules: Any) -> tuple[list[str], list[str]]:
     policy = presentation.get("evidence_policy")
     require(isinstance(policy, dict), "rules evidence policy is absent")
     require(
-        policy.get("freeze_golden_before_human_approval") is False,
+        policy.get("freeze_golden_before_visual_approval") is False,
         "rules must forbid freezing a golden before approval",
     )
     settings = rules.get("settings")

@@ -1,0 +1,9 @@
+Make a very small, precise edit to this existing Orrery Reach painting. Everything stays unchanged except the three freestanding props in the lower half. Both machinery rings, central chest-shaped mechanism, floor, sky, perimeter railings and all brass lines must retain their current positions and sizes.
+
+At the current 1620x971 reference size, the lower-left upright stone marker currently begins around y536. It must be a smaller low stone marker entirely within x343..386 and y583..640. Reduce its height and width to about 75% and move it downward until its top is at y583. Erase its former taller outline and restore flat matching floor there. This is essential: y566 at x365 must be clear floor.
+
+The blue crystal to the right currently begins around y540. Shrink it and its base to about 75% and move it downward so the WHOLE crystal and base fit x1152..1196 and y583..640. The top tip must be at y583 or lower. Its old location at x1175,y566 must become uninterrupted flat floor. Retain the small blue crystal on a stone base.
+
+The lower small armillary currently begins around y710. Shrink it to about 65% and move it down so the WHOLE armillary fits x503..551 and y742..802. No ring or tip above y742. The old location at x527,y728 must become uninterrupted flat floor. Retain its brass rings and small blue center.
+
+Do not move these three props sideways. Do not add objects or embellishments. Preserve the camera, aspect ratio and style. Clean opaque art, no labels, text, annotations, guide marks or UI. Only shrink and lower these three props, with seamless floor restoration above them.

@@ -35,6 +35,8 @@ from native_environment_catalog import (
     TILES_PER_KIT as ENVIRONMENT_TILES_PER_KIT,
 )
 from validate_native_graphics import (
+    PAINTED_ATLASES,
+    RETIRED_ATLASES,
     carried_approval,
     default_approval,
     derive_visual_approval,
@@ -45,9 +47,8 @@ MANIFEST = ROOT / "assets" / "graphics" / "manifest.json"
 SOURCE_MANIFEST = (
     ROOT / "assets" / "graphics" / "source-manifest.json"
 )
-# Battlefield row of a backdrop's foreground contact plane, spec 9.3.
-# Mirrors GAME_BACKDROP_DEFAULT_GROUND_Y in src/game.h; a record that
-# already declares its own reviewed line keeps it across a resync.
+# Authoring foot line for the archived 256x152 reductions. This is not the
+# current renderer's actor baseline; retain existing per-record annotations.
 DEFAULT_BACKDROP_GROUND_Y = 104
 
 
@@ -169,11 +170,15 @@ def synchronize(document: dict) -> dict:
         "with animated, interaction, overhead, and weather banks."
     )
     for record in atlases:
+        if record["id"] in PAINTED_ATLASES:
+            continue
         record["approval"] = carried_approval(
             record.get("approval"),
-            default_approval("scaffold", "procedural-repack", True),
+            default_approval("scaffold", "procedural-repack",
+                             record["id"] not in RETIRED_ATLASES),
             record.get("sha256") != previous_atlases.get(record.get("id")),
         )
+        record["approval"]["runtime_loaded"] = record["id"] not in RETIRED_ATLASES
     bitmaps = document.get("bitmaps")
     if not isinstance(bitmaps, list):
         raise ValueError("graphics manifest bitmap catalog is absent")
@@ -190,6 +195,7 @@ def synchronize(document: dict) -> dict:
             default_approval("concept", "reference-derivative", False),
             False,
         )
+        record["approval"]["runtime_loaded"] = False
     generated = {
         asset["record_id"]: asset
         for asset in generated_backdrop_catalog()
@@ -230,13 +236,19 @@ def synchronize(document: dict) -> dict:
             previous_approval = None
         entry["approval"] = carried_approval(
             previous_approval,
-            default_approval("scaffold", authoring, True),
+            default_approval("scaffold", authoring, False),
             previous.get("sha256_png") != entry["sha256_png"],
         )
+        entry["approval"]["runtime_loaded"] = False
         backdrops.append(entry)
     if len(backdrops) != BACKDROP_COUNT:
         raise ValueError("native backdrop manifest total differs")
-    document["bitmaps"] = backdrops + cinematics
+    # This synchronizer owns only the legacy reductions and reference images.
+    # Preserve painted bindings, their derivations and checksum-bound reviews.
+    document["bitmaps"] = backdrops + cinematics + [
+        record for record in bitmaps
+        if str(record.get("id", "")).startswith("painted.")
+    ]
     document["visual_approval"] = derive_visual_approval(
         atlases + document["bitmaps"]
     )
@@ -282,12 +294,16 @@ def synchronize_sources(document: dict) -> dict:
         insertion += 1
     elif backdrop_source is not None:
         assets.remove(backdrop_source)
-    prefix = "assets/graphics/source/generated-backdrops/"
-    assets[:] = [
-        record
-        for record in assets
-        if not str(record.get("path", "")).startswith(prefix)
-    ]
+    previous = {record["path"]: record for record in assets}
+
+    def source_record(path: str, checksum: str, targets: list[str]) -> dict:
+        # Revisions can derive from these masters too. Refresh the legacy
+        # edges without deleting later lineage, prompts or painted consumers.
+        record = dict(previous.get(path, {}))
+        record.update(path=path, sha256=checksum)
+        record["used_by"] = list(dict.fromkeys(record.get("used_by", []) + targets))
+        return record
+
     generated_records = []
     for asset in generated.values():
         high = asset["high_resolution"]
@@ -304,22 +320,14 @@ def synchronize_sources(document: dict) -> dict:
             )
         generated_records.extend(
             (
-                {
-                    "path": high["path"],
-                    "sha256": high["sha256"],
-                    "used_by": [native["path"]],
-                },
-                {
-                    "path": native["path"],
-                    "sha256": native["sha256"],
-                    "used_by": [
-                        asset["runtime_png"],
-                        asset["runtime_ppm"],
-                    ],
-                },
+                source_record(high["path"], high["sha256"], [native["path"]]),
+                source_record(native["path"], native["sha256"],
+                              [asset["runtime_png"], asset["runtime_ppm"]]),
             )
         )
-    assets[insertion:insertion] = generated_records
+    replacements = {record["path"]: record for record in generated_records}
+    assets[:] = [replacements.pop(record["path"], record) for record in assets]
+    assets[insertion:insertion] = replacements.values()
     return document
 
 

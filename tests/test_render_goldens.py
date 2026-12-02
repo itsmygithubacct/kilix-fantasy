@@ -178,7 +178,7 @@ class RenderGoldenTests(unittest.TestCase):
     def test_ledger_binds_the_rules_freeze_prohibition(self) -> None:
         rules = deepcopy(self.rules)
         rules["presentation"]["evidence_policy"][
-            "freeze_golden_before_human_approval"
+            "freeze_golden_before_visual_approval"
         ] = True
         with self.assertRaisesRegex(
             VALIDATOR.GoldenError, "forbid freezing a golden before approval"

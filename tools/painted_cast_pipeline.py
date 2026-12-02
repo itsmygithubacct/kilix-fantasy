@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Process codex-generated painted cast sheets into 92x92 runtime cells.
 
-Authoring-side tool (FF_AUTHENTIC_PRESENTATION.md): takes a chroma-keyed
+Authoring-side tool for the painted presentation: takes a chroma-keyed
 pose sheet master, removes the key, splits the declared grid, applies one
 shared scale per identity, bottom-center anchors every pose at the PAINTED
 contract foot anchor, and emits a per-identity strip plus a review contact
@@ -124,18 +124,18 @@ def load_cells(sheet: Image.Image, grid: dict, rows: int, cols: int):
     return cells
 
 
-def load_complete_field_cells(sheet: Image.Image):
-    """Separate a declared 4x6 sheet through empty gutters, never through ink.
+def load_gutter_cells(sheet: Image.Image, grid: dict, rows: int, cols: int,
+                      *, minimum_cell_size: int = 1,
+                      columns_per_row: bool = False):
+    """Separate poses at empty gutters, preserving paint across nominal cuts.
 
-    A raised hand can cross the nominal equal-cell line. Moving that line to
-    the nearest empty gutter preserves the drawing and prevents its tip from
-    contaminating the preceding pose's measured body bounds.
+    Battle weapon spans can require different column cuts in each row.
+    Complete field sheets retain their shared column boundaries.
     """
     import numpy as np
     ink = np.asarray(sheet.getchannel("A")) > 8
-    cuts = []
-    for dimension, count in ((0, 6), (1, 4)):
-        occupied = ink.any(axis=1 - dimension)
+
+    def boundaries(occupied, count, label):
         size = len(occupied)
         step = size / count
         bounds = [0]
@@ -144,17 +144,32 @@ def load_complete_field_cells(sheet: Image.Image):
             empty = [pixel for pixel in range(center - radius, center + radius + 1)
                      if not occupied[pixel]]
             if not empty:
-                raise ValueError("complete field poses overlap without a separating gutter")
+                raise ValueError(f"{label} {index}: poses overlap without an empty separating gutter")
             bounds.append(min(empty, key=lambda pixel: abs(pixel - center)))
         bounds.append(size)
-        if min(right - left for left, right in zip(bounds, bounds[1:])) < 222:
-            raise ValueError("complete field gutters leave less than 222 pixels per pose")
-        cuts.append(bounds)
-    vertical, horizontal = cuts
-    cells = {name: sheet.crop((horizontal[column], vertical[row],
-                              horizontal[column + 1], vertical[row + 1]))
-             for (row, column), name in COMPLETE_FIELD_GRID.items()}
-    return cells, {"x": horizontal, "y": vertical}
+        if min(right - left for left, right in zip(bounds, bounds[1:])) < minimum_cell_size:
+            raise ValueError(f"pose gutters leave less than {minimum_cell_size} pixels per pose")
+        return bounds
+
+    vertical = boundaries(ink.any(axis=1), rows, "row boundary")
+    if columns_per_row:
+        horizontal = [boundaries(ink[vertical[row]:vertical[row + 1]].any(axis=0),
+                                 cols, f"column boundary in row {row + 1}")
+                      for row in range(rows)]
+        cuts = {"x_by_row": horizontal, "y": vertical}
+    else:
+        shared = boundaries(ink.any(axis=0), cols, "column boundary")
+        horizontal = [shared] * rows
+        cuts = {"x": shared, "y": vertical}
+    cells = {name: sheet.crop((horizontal[row][column], vertical[row],
+                              horizontal[row][column + 1], vertical[row + 1]))
+             for (row, column), name in grid.items()}
+    return cells, cuts
+
+
+def load_complete_field_cells(sheet: Image.Image):
+    return load_gutter_cells(sheet, COMPLETE_FIELD_GRID, 6, 4,
+                             minimum_cell_size=222)
 
 
 def premultiplied_resize(im: Image.Image, size) -> Image.Image:
@@ -255,7 +270,10 @@ def process_field_extras(identity: str, extra: pathlib.Path,
 
 def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
             outdir: pathlib.Path, min_coverage: float, *,
-            field_complete: bool = False, body_max_h: int = BODY_MAX_H) -> dict:
+            field_complete: bool = False, battle: bool = False,
+            body_max_h: int = BODY_MAX_H) -> dict:
+    if battle and (field_complete or extra is not None):
+        raise ValueError("a battle sheet cannot include field poses")
     if field_complete and extra is not None:
         raise ValueError("a complete field sheet already contains its gestures")
     outdir.mkdir(parents=True, exist_ok=True)
@@ -263,9 +281,12 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
     work.mkdir(exist_ok=True)
 
     cells = {}
-    field_grid_cuts = None
-    movement_rows = 6 if field_complete else (3 if len(MOVEMENT_GRID) == 12 else 4)
-    movement_grid = COMPLETE_FIELD_GRID if field_complete else MOVEMENT_GRID
+    source_grid_cuts = None
+    alpha_sources = {}
+    movement_rows = 6 if field_complete else (3 if battle else 4)
+    movement_grid = (COMPLETE_FIELD_GRID if field_complete else
+                     BATTLE_GRID if battle else MOVEMENT_GRID)
+    columns = BATTLE_COLUMNS if battle else ATLAS_COLUMNS
     for kind, path, grid, rows, cols in (
         ("movement", movement, movement_grid, movement_rows, 4),
         ("extra", extra, EXTRA_GRID, 2, 4),
@@ -280,11 +301,16 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
         remove_chroma(path, keyed)
         sheet = Image.open(keyed).convert("RGBA")
         ratio, nonzero = alpha_stats(sheet)
+        alpha_sources[kind] = {"soundness": round(ratio, 6), "opaque_pixels": nonzero}
         if ratio < min_coverage:
             raise SystemExit(
                 f"REJECT {identity}/{kind}: opaque ratio {ratio:.3f} < {min_coverage} - regenerate")
         if field_complete:
-            complete, field_grid_cuts = load_complete_field_cells(sheet)
+            complete, source_grid_cuts = load_complete_field_cells(sheet)
+            cells.update(complete)
+        elif battle:
+            complete, source_grid_cuts = load_gutter_cells(
+                sheet, grid, rows, cols, columns_per_row=True)
             cells.update(complete)
         else:
             cells.update(load_cells(sheet, grid, rows, cols))
@@ -307,18 +333,20 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
     scale = min(body_max_h / max_h, (FOOT_X - 1) / max(1, left),
                 (CELL - FOOT_X - 1) / max(1, right))
 
-    strip = Image.new("RGBA", (CELL * len(ATLAS_COLUMNS), CELL), (0, 0, 0, 0))
-    report = {"identity": identity, "scale": round(scale, 4), "cells": {}}
-    if field_complete:
-        report.update(kind="field-complete", body_max_height=body_max_h,
-                      source_grid_cuts=field_grid_cuts)
+    strip = Image.new("RGBA", (CELL * len(columns), CELL), (0, 0, 0, 0))
+    report = {"identity": identity, "scale": round(scale, 4), "cells": {},
+              "alpha_min_coverage": min_coverage, "alpha_sources": alpha_sources}
+    if field_complete or battle:
+        report.update(kind="battle" if battle else "field-complete",
+                      body_max_height=body_max_h,
+                      source_grid_cuts=source_grid_cuts)
     for name, im in cells.items():
         b = boxes[name]
         crop = im.crop(b)
         w = max(1, round((b[2] - b[0]) * scale))
         h = max(1, round((b[3] - b[1]) * scale))
         resized = premultiplied_resize(crop, (w, h))
-        col = ATLAS_COLUMNS.index(name)
+        col = columns.index(name)
         cx = col * CELL + FOOT_X - round((feet[name] - b[0]) * scale)
         cy = FOOT_Y - h + 1
         if cx < col * CELL or cx + w > (col + 1) * CELL or cy < 0:
@@ -401,11 +429,14 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
         "tool": "tools/painted_cast_pipeline.py", "shared_scale": report["scale"],
         "anchor": "measured-sole-band", "sources": source_relatives,
     }
+    if "alpha_min_coverage" in report:
+        derivations[identity]["alpha_min_coverage"] = report["alpha_min_coverage"]
+        derivations[identity]["alpha_sources"] = report["alpha_sources"]
     if report.get("kind") == "field-extra":
         derivations[identity]["kind"] = "field-extra"
         derivations[identity]["preserved_movement_sha256"] = report["preserved_movement_sha256"]
-    elif report.get("kind") == "field-complete":
-        derivations[identity].update(kind="field-complete", body_max_height=report["body_max_height"],
+    elif report.get("kind") in ("field-complete", "battle"):
+        derivations[identity].update(kind=report["kind"], body_max_height=report["body_max_height"],
                                     source_grid_cuts=report["source_grid_cuts"])
     document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
     manifest_path.write_text(json.dumps(document, indent=1) + "\n")
@@ -435,6 +466,8 @@ def main() -> None:
     ap.add_argument("--min-coverage", type=float, default=0.985,
                     help="minimum alpha soundness: 1 - interior-partial/opaque")
     args = ap.parse_args()
+    if args.battle and args.extra_sheet:
+        ap.error("--battle uses its own twelve poses and cannot take --extra-sheet")
     if args.field_extra and args.extra_sheet:
         ap.error("--field-extra uses the positional sheet and cannot take --extra-sheet")
     if args.field_complete and args.extra_sheet:
@@ -446,11 +479,8 @@ def main() -> None:
     if args.field_extra:
         report = process_field_extras(args.identity, args.movement_sheet, args.out, args.min_coverage)
     elif args.battle:
-        global MOVEMENT_GRID, ATLAS_COLUMNS
-        MOVEMENT_GRID = dict(BATTLE_GRID)
-        ATLAS_COLUMNS = list(BATTLE_COLUMNS)
         report = process(args.identity + "-battle", args.movement_sheet,
-                         None, args.out, args.min_coverage)
+                         None, args.out, args.min_coverage, battle=True)
     else:
         report = process(args.identity, args.movement_sheet,
                          args.extra_sheet, args.out, args.min_coverage,
