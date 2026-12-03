@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #define GRAPHICS_PATH_BYTES 512u
 #define GRAPHICS_MANIFEST_LIMIT (1024u * 1024u)
@@ -92,19 +93,44 @@ static bool resolve_png(const kilix_asset_locator *locator,
                KILIX_ASSET_OK;
 }
 
+/* The working directory is the default root, as in a checkout's own shell.
+ * A build started from elsewhere (a launcher, a desktop entry, another
+ * directory) finds the assets beside its executable instead. */
+static const char *default_asset_root(char *buffer, size_t size)
+{
+    static const char manifest[] = "/assets/graphics/manifest.json";
+    char probe[GRAPHICS_PATH_BYTES];
+    ssize_t length;
+    char *slash;
+
+    if (access("assets/graphics/manifest.json", R_OK) == 0 || size < 2u)
+        return ".";
+    length = readlink("/proc/self/exe", buffer, size - 1u);
+    if (length <= 0) return ".";
+    buffer[length] = '\0';
+    slash = strrchr(buffer, '/');
+    if (!slash || slash == buffer) return ".";
+    *slash = '\0';
+    if (strlen(buffer) + sizeof manifest > sizeof probe) return ".";
+    (void)snprintf(probe, sizeof probe, "%s%s", buffer, manifest);
+    return access(probe, R_OK) == 0 ? buffer : ".";
+}
+
 bool game_graphics_init(game_graphics *graphics, const char *asset_root)
 {
     kilix_asset_locator locator;
     kilix_asset_limits limits;
     char manifest_path[GRAPHICS_PATH_BYTES];
+    char executable_root[GRAPHICS_PATH_BYTES];
     int index;
 
     if (!graphics) return false;
     (void)memset(graphics, 0, sizeof *graphics);
     kilix_asset_locator_init(&locator);
     locator.environment_variable = "KILIX_FANTASY_ASSET_ROOT";
-    locator.source_root =
-        asset_root && asset_root[0] != '\0' ? asset_root : ".";
+    if (!asset_root || asset_root[0] == '\0' || strcmp(asset_root, ".") == 0)
+        asset_root = default_asset_root(executable_root, sizeof executable_root);
+    locator.source_root = asset_root;
     kilix_asset_limits_init(&limits);
     limits.max_file_bytes = 32u * 1024u * 1024u;
     limits.max_image_bytes = 64u * 1024u * 1024u;

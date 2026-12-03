@@ -3,6 +3,17 @@
 All notable changes to Kilix Fantasy. Versions follow the `RELEASE_VERSION`
 in the Makefile and the string printed by `kilix-fantasy --version`.
 
+## Unreleased
+
+### Fixed
+
+- Starting in a terminal that is still opening its tab no longer fails:
+  the graphics probe waits three seconds and runs once more when the
+  reply comes late, so `kilix games play` reaches the title screen.
+- A build started from any working directory finds its graphics beside the
+  executable instead of stopping with "could not load required graphics
+  assets".
+
 ## 0.9.0
 
 ### Added
