@@ -6227,6 +6227,20 @@
         "prompt": "assets/graphics/source/painted/fen-battle-v3-prompt.txt",
         "prompt_sha256": "ce7fdf911fe7be63cde0219a5bb575c7d3c31c64dd98e5b769398d2bffd36729"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/rootglass-ridges.png",
+      "sha256": "264ec33e19ef4258b88061f257218c326a4fd7960d81d3ced02c60bab8183bcb",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rootglass-ridges-prompt.txt",
+        "prompt_sha256": "b8241bce1f8275d5b1b60c52f0d573eea23a399889412ffca03c65478ab64f28"
+      }
     }
   ]
 }

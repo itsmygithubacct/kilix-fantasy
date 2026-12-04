@@ -1346,11 +1346,11 @@ static void draw_cave_fixture(ki_td_soft_renderer *renderer, const ki_td_view *v
 static int cave_prop_column(char tile)
 {
     switch (tile) {
-    case 'C': return 0;
-    case '!': return 1;
+    case 'C': return 4;
+    case '!': return 0;
     case '+': return 2;
     case '>': return 3;
-    case 'P': return 4;
+    case 'P': return 1;
     case 'B': return 5;
     case '%': return 6;
     default: return -1;
@@ -1382,7 +1382,9 @@ static void draw_cave_board(ki_td_soft_renderer *renderer, const ki_td_view *vie
             }
             ki_td_rgba8 ridge = *sheet;
             ridge.height = 256;
-            ridge.pixels += floor.height * ridge.stride;
+            int stratum = (start / 3 + y * 3 + game->zone) % 7;
+            int source_y = stratum == 0 ? 576 : stratum < 5 ? 952 : 1208;
+            ridge.pixels += source_y * ridge.stride;
             if (x - start < 4) {
                 ridge.width = (x - start) * 192;
                 ridge.pixels += 4 * ((start + y) % 3) * (sheet->width - ridge.width) / 2;
@@ -1584,7 +1586,7 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
     }
 }
 
-static void draw_world(ki_td_soft_renderer *renderer,
+static bool draw_world(ki_td_soft_renderer *renderer,
                        const ki_td_view *view, const game_state *game,
                        const game_graphics *graphics)
 {
@@ -1617,6 +1619,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
         game_graphics_painted_field(
         graphics, game->zone, (int)game->world_state, &field_plate);
 
+    if (cave && !have_plate) return false;
     field_view_cells(
         view, &first_column, &last_column, &first_row, &last_row);
     board_first_column = first_column < 0 ? 0 : first_column;
@@ -1635,7 +1638,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_out_of_bounds_cell(
                 renderer, view, game, graphics, x, y);
         }
-    if (cave && have_plate) {
+    if (cave) {
         draw_cave_board(renderer, view, game, &field_plate);
     } else if (have_plate) {
         draw_painted_plate(
@@ -1762,7 +1765,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                     FIELD_ACCESSIBILITY_DIM);
             break;
         case FIELD_ACTOR_PROP:
-            if (cave && have_plate) {
+            if (cave) {
                 char tile = field_visual_tile(game, cell_x, cell_y);
                 int column = cave_prop_column(tile);
                 if (column >= 0) {
@@ -1806,6 +1809,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             break;
         }
     }
+    if (cave) return true;
     /* 4. weather and light. Spec 5.4 keeps bounded weather fractional. */
     for (y = board_first_row; y < board_last_row; ++y)
         for (x = board_first_column; x < board_last_column; ++x) {
@@ -1817,6 +1821,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 MAP_X + (float)x * TILE_W,
                 MAP_Y + (float)y * TILE_H, 0.82f);
         }
+    return true;
 }
 
 /* The cursor outline is derived from the passed colour rather than a bare
@@ -6552,7 +6557,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             return false;
         draw_large_text_battle_focus(renderer, &ui_view, game);
     } else {
-        draw_world(renderer, &world_view, game, graphics);
+        if (!draw_world(renderer, &world_view, game, graphics)) return false;
         draw_view_letterbox(renderer, &ui_view);
         if (game->mode == GAME_MODE_SHOP)
             draw_shop(renderer, &ui_view, canvas, game, graphics);
