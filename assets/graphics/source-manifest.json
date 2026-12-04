@@ -5600,6 +5600,20 @@
         "prompt": "assets/graphics/source/painted/title/title-crest-prompt.txt",
         "prompt_sha256": "310bf743de8aab123b1fe7bc509872a2ce1421d6cdd0354fe22d7896c3bc51cd"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/rootglass-materials.png",
+      "sha256": "a13c60cf1ae3dee2905676f0d15959c94f5658e94758931778aa6c1d25cb1df6",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rootglass-materials-prompt.txt",
+        "prompt_sha256": "92119cb1d410189c3b07ef068d8329706dcb0881c58535b975ee9f13202aff55"
+      }
     }
   ]
 }

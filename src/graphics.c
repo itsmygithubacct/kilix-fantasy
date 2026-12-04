@@ -452,7 +452,7 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
     return ki_td_rgba8_is_valid(image);
 }
 
-static bool title_image(const game_graphics *graphics, const char *identifier,
+static bool streamed_image(const game_graphics *graphics, const char *identifier,
                         kilix_asset_image *slot, int *previous_key, int key,
                         ki_td_rgba8 *image)
 {
@@ -467,11 +467,18 @@ static bool title_image(const game_graphics *graphics, const char *identifier,
     return ki_td_rgba8_is_valid(image);
 }
 
+bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image)
+{
+    return graphics && graphics->painted &&
+        streamed_image(graphics, "painted.rootglass-materials", &graphics->painted->field,
+                       &graphics->painted->field_key, -1001, image);
+}
+
 bool game_graphics_title_plate(const game_graphics *graphics,
                                ki_td_rgba8 *image)
 {
     return graphics && graphics->painted &&
-           title_image(graphics, "painted.title.keyart", &graphics->painted->field,
+           streamed_image(graphics, "painted.title.keyart", &graphics->painted->field,
                        &graphics->painted->field_key,
                        GRAPHICS_TITLE_PLATE_KEY, image);
 }
@@ -480,7 +487,7 @@ bool game_graphics_title_crest(const game_graphics *graphics,
                                ki_td_rgba8 *image)
 {
     return graphics && graphics->painted &&
-           title_image(graphics, "painted.title.crest", &graphics->painted->crest,
+           streamed_image(graphics, "painted.title.crest", &graphics->painted->crest,
                        &graphics->painted->crest_key,
                        GRAPHICS_TITLE_CREST_KEY, image);
 }
@@ -563,6 +570,9 @@ static bool painted_cache_selftest(game_graphics *graphics)
         if (sscanf(record->id, "painted.field.z%d.w%d", &zone, &world) == 2) {
             field = true;
             found = game_graphics_painted_field(graphics, zone, world, &image);
+        } else if (strcmp(record->id, "painted.rootglass-materials") == 0) {
+            field = true;
+            found = game_graphics_cave_materials(graphics, &image);
         } else if (strcmp(record->id, "painted.title.keyart") == 0) {
             field = true;
             found = game_graphics_title_plate(graphics, &image);

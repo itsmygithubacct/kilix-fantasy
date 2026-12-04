@@ -18151,6 +18151,23 @@
         "runtime_loaded": true,
         "review": null
       }
+    },
+    {
+      "id": "painted.rootglass-materials",
+      "png": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+      "ppm": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm",
+      "width": 1536,
+      "height": 1024,
+      "ground_y": 330,
+      "sha256_png": "a13c60cf1ae3dee2905676f0d15959c94f5658e94758931778aa6c1d25cb1df6",
+      "sha256_ppm": "c0a5d6b2f8bb23281679c12dc1e6a913daaaafd055f45e6ae1b16c9a77155f75",
+      "approval": {
+        "state": "candidate",
+        "authoring": "authored-painted-master",
+        "profile": "default",
+        "runtime_loaded": true,
+        "review": null
+      }
     }
   ],
   "visual_approval": {
@@ -18158,7 +18175,7 @@
     "state": "concept",
     "default_profile_state": "scaffold",
     "release_scope": "runtime-default-profile",
-    "release_required_count": 96,
+    "release_required_count": 97,
     "visually_approved": false,
     "human_approved": false,
     "approved_scene_ids": [

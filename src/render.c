@@ -1329,6 +1329,27 @@ static bool field_is_prop_tile(char tile)
            tile == 'A' || tile == 'P' || tile == 'B';
 }
 
+/* Large painted floor swatches span four cells so cracks carry across
+ * neighboring contacts. Wall faces fit the blocking cell precisely. */
+static void draw_cave_cell(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                           const game_state *game, const ki_td_rgba8 *sheet,
+                           int x, int y)
+{
+    bool wall = game_zone_tile(game, x, y) == '#';
+    int tile = sheet->width / 3;
+    int variant = (x / 2 + y + game->zone + game->world_state) % 9;
+    int span = wall ? tile : tile / 4;
+    int u = wall ? (variant < 6 ? 0 : variant < 8 ? tile : 2 * tile) :
+                   ((x / 4 + y / 4) % 3) * tile + x % 4 * span;
+    int v = wall ? tile : y % 4 * span;
+    ki_td_rgba8 material = *sheet;
+    material.pixels += (size_t)v * sheet->stride + (size_t)u * 4u;
+    material.width = material.height = span;
+    draw_painted_plate(renderer, view, &material, MAP_X + x * TILE_W,
+                       MAP_Y + y * TILE_H, MAP_X + (x + 1) * TILE_W,
+                       MAP_Y + (y + 1) * TILE_H);
+}
+
 /*
  * Spec 5.4: the base pass is opaque. The flat tile_color wash survives only
  * where it is still the picture: with no authored field map it underlies the
@@ -1547,7 +1568,9 @@ static void draw_world(ki_td_soft_renderer *renderer,
     /* PRESENTATION.md: a painted zone plate repaints the whole
      * authored board; the tile passes stay as the deterministic fallback.
      * Props, NPCs, actors, and markers keep drawing above the plate. */
-    bool have_plate = game_graphics_painted_field(
+    bool cave = game_field_uses_cave_materials(game);
+    bool have_plate = cave ? game_graphics_cave_materials(graphics, &field_plate) :
+        game_graphics_painted_field(
         graphics, game->zone, (int)game->world_state, &field_plate);
 
     field_view_cells(
@@ -1568,7 +1591,11 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_out_of_bounds_cell(
                 renderer, view, game, graphics, x, y);
         }
-    if (have_plate) {
+    if (cave && have_plate) {
+        for (y = board_first_row; y < board_last_row; ++y)
+            for (x = board_first_column; x < board_last_column; ++x)
+                draw_cave_cell(renderer, view, game, &field_plate, x, y);
+    } else if (have_plate) {
         draw_painted_plate(
             renderer, view, &field_plate, MAP_X, MAP_Y,
             MAP_X + (float)GAME_WORLD_COLUMNS * TILE_W,

@@ -2341,6 +2341,7 @@ int game_dialogue_expression(const game_state *game);
 bool game_field_npc_present(const game_state *game, int x, int y);
 int game_field_npc_style(const game_state *game, int x, int y);
 int game_named_speaker_count(void);
+bool game_field_uses_cave_materials(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
 bool game_world_interaction_completed(const game_state *game, int x, int y);
@@ -2660,6 +2661,7 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
 int game_get_difficulty(const game_state *game);
 void game_set_difficulty(game_state *game, int difficulty);
 bool game_difficulty_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image);
 bool game_graphics_title_plate(const game_graphics *graphics,
                                ki_td_rgba8 *image);
 bool game_graphics_title_crest(const game_graphics *graphics,
