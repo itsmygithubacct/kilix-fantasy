@@ -5628,6 +5628,188 @@
         "prompt": "assets/graphics/source/painted/rootglass-gallery-prompt.txt",
         "prompt_sha256": "16c09c46436cfee04d86323b4cfe3ca3f022ebd4b03586cf3c91a317fbf67ec0"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/archive-courier-field-v3-sheet.png",
+      "sha256": "c4348fd3629281b28524213f68950e5b3147f696b384061cbdaf8f0c25b5fe17",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/archive-courier-field-v3-prompt.txt",
+        "prompt_sha256": "1489aabfba51a2a1ed2da5edee0415ef2077282b8c74a340b994e28a8bd8b7ae"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/arden-battle-v3-sheet.png",
+      "sha256": "f9c331370bf6a495d0cde8ac38e0ea9bb1351c646c475faa6ed2b96352280926",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/arden-battle-v3-prompt.txt",
+        "prompt_sha256": "1bb218a563206958056e90071f6bca9e765ec7b5ac9de72455e99ccca22c1c2a"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/arden-field-v3-sheet.png",
+      "sha256": "59a2d683587ad81ff0e77c33abb21e4b5d79949b3fb4948b449dcfc52f63562c",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/arden-field-v3-prompt.txt",
+        "prompt_sha256": "5c92611f224e9595462bf64ffdacb20531ad763bc916cfed353210558e9ce370"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/bellkeeper-vey-field-v3-sheet.png",
+      "sha256": "366ee9005cb858e57c078caf24614a0b16d7194a02eb319df449baa6eb208417",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/bellkeeper-vey-field-v3-prompt.txt",
+        "prompt_sha256": "a19ceaf01fabb79dc802d0aee4b4861c20df1dd55e005c69560b2fda79f502d4"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/clerk-aris-field-v3-sheet.png",
+      "sha256": "b2a8be85cfe12dc88aa11d057243abc74a6c7520c041e0a714f1e9ebcbb8ebf6",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/clerk-aris-field-v3-prompt.txt",
+        "prompt_sha256": "8be780300ae5bc0a19d3b1786467d382ba9b2ef91538393bd9b430f8b47614fc"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/ilex-field-v3-sheet.png",
+      "sha256": "240d68348c0f987085a012b4fc82e3f1d02e72abd980e0f83cce3956e6109264",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/ilex-field-v3-prompt.txt",
+        "prompt_sha256": "7d6a01138113eb86d15b0c317fe9b8e5d577db61df43dabd449afe7ec18b51d5"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-trader-field-v3-sheet.png",
+      "sha256": "cefba79d1eaff7a4711b6d1746df31a5f0e6a9cd14327928729dee091c95c5e8",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-trader-field-v3-prompt.txt",
+        "prompt_sha256": "478d3aaae9a63c8df755e6d2a9b59e2299ee61dccf4e19f638e3309f2c530f9d"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mira-battle-v3-sheet.png",
+      "sha256": "c69e615493e10f88dc254d7d040ee4f796b0f897400831ef0da59ad138b243c5",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mira-battle-v3-prompt.txt",
+        "prompt_sha256": "7aebb98e4e249589167e6274989b013dd35bfe3750b9c1754b0060b2870f5363"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mira-field-v3-sheet.png",
+      "sha256": "0a322929dbd44c36304e3efbf0d67cc0c31c3e315a1fbb025c6254b667efbb83",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mira-field-v3-prompt.txt",
+        "prompt_sha256": "af6aefefae5fa02d3f7c78c646dd9da841621cac6597ad5a3e1c738bb3d2917c"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/sable-chandler-field-v3-sheet.png",
+      "sha256": "45f30b507fbad7822bccb1b1fc90bd203db44fd5cdd6220b3964365202416036",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/sable-chandler-field-v3-prompt.txt",
+        "prompt_sha256": "58f2d371daa937971b8566090bafca319719b717adf5840a90c2b0fafb35727a"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/sol-battle-v3-sheet.png",
+      "sha256": "bb326ae81b32483820adc131d6c96ef16d6a712f3876d99ff3165636cb8089b8",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/sol-battle-v3-prompt.txt",
+        "prompt_sha256": "7b129750c6181801200add6d0006cf860ab85f52d5d8578df6b9fa944b6fa640"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/sol-field-v3-sheet.png",
+      "sha256": "00362fd217a630b2bd9be912d2ea211e4fc6602b79ec811a0161da887f83f103",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/sol-field-v3-prompt.txt",
+        "prompt_sha256": "266b06dd4b70fea367244b8c1b0cc0879818eb41926626ae2ae93830dae4c0ad"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/tamsin-battle-v3-sheet.png",
+      "sha256": "14e2a25463de568e4af8d3b2df02662e267bc9d3901cdbe3090bac56959431a3",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/tamsin-battle-v3-prompt.txt",
+        "prompt_sha256": "328da9ad2022e965b3859538ea038f7cc3c74852c7076e5697f8e45db0480b2d"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/tamsin-field-v3-sheet.png",
+      "sha256": "9b24b754f809a74b5eddd5b5c3b12c38c4c836d361b14ebbd779f10db81b662d",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/tamsin-field-v3-prompt.txt",
+        "prompt_sha256": "9128682e42356079f38499f75c90d5e203d393b4b9e16841905acc1afcf1f285"
+      }
     }
   ]
 }
