@@ -5824,6 +5824,409 @@
         "prompt": "assets/graphics/source/painted/rootglass-fixtures-prompt.txt",
         "prompt_sha256": "c3156c2cb85ba5f576d6e910c18741b1b77793ab10a815300100edb15d784ffc"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/bellweather-ringer-field-v3-sheet.png",
+      "sha256": "002b660544232e3e8bd32774daf071dd55b447d4b640802edbe8f3a29e1ad759",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/bellweather-ringer-field-v3-prompt.txt",
+        "prompt_sha256": "d869d788607f145203e3afa77660266c5a8d1887833b86cec1c6b0afb1ce2b1d"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/edda-field-v3-sheet.png",
+      "sha256": "d9f8645151f942941aedfccfa242b1e1a767a079382a30176ae2963e42ccca62",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/edda-field-v3-prompt.txt",
+        "prompt_sha256": "55e1c032c3ae19eeaf30932f34e7ab4331afb90f7c664fea008d3d88844123f8"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/ione-battle-v3-sheet.png",
+      "sha256": "741dc72b77db667e0587e7a7de64b84fbcb57679f6c673a50d8dd872e6949bb9",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/ione-battle-v3-prompt.txt",
+        "prompt_sha256": "b651056c6831def56b3d8468cc8069dc546692d83f56271866f436a50565e22c"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/kiva-battle-v3-sheet.png",
+      "sha256": "77ae1c4e3875d78dd9d9bea25298e108c3efa19aeef0213425bafbae3d9a53b6",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/kiva-battle-v3-prompt.txt",
+        "prompt_sha256": "bbaaa2903f46a1dced9e350796fa1db32322386fc43d52d7e80a771b24decab7"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-glassmender-field-v3-sheet.png",
+      "sha256": "ab6a84e784e35575fdb13a0ee6f694a8bb4fe3da55ade979e8b90dc21f9ac013",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-glassmender-field-v3-prompt.txt",
+        "prompt_sha256": "2141a638f7567f7f33a5b7463131f73268d8bc30ffe15e20451081b5ab75b753"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mayor-pell-field-v3-sheet.png",
+      "sha256": "85f2d01042a624f73dcc279f564ecb3272646c47860073ebb39953d943f807a1",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mayor-pell-field-v3-prompt.txt",
+        "prompt_sha256": "bee429a712fd1b6418ecb446f4018d4f6eb162cc0df544ae0671fbef856d2959"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/meridian-cook-field-v3-sheet.png",
+      "sha256": "9a8a9f4a5f051a82ae8fa134d378f572dab3c2edda7301568343a3b657a0d589",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/meridian-cook-field-v3-prompt.txt",
+        "prompt_sha256": "d5591ff8c86b1e91b87bd7a231f9c1c8b941a8afd6325798afe5d9b8a8e3c35b"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/meridian-petitioner-field-v3-sheet.png",
+      "sha256": "ec23a68d62f2022af1a94bbdb73c6ce0f43c3ebe0f01f04e8fe26c0eb2ab08e3",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/meridian-petitioner-field-v3-prompt.txt",
+        "prompt_sha256": "65aebcd1347cff032cf0951d83909d342356b5e9a2fbb26fa9288dd3fac1a410"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/orchard-gardener-field-v3-sheet.png",
+      "sha256": "b1fd45fd2bd66bbb18e2a083ea4471cc48e3f4afb3e9f3cc85572a3935f2cd4b",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/orchard-gardener-field-v3-prompt.txt",
+        "prompt_sha256": "3f7d9fa7182bed357a4059fb692937e3ed0ce9c5cb2c659684ea7512eef87a28"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/oru-battle-v3-sheet.png",
+      "sha256": "e1717192b59e43f86a797a10a58e5758bffaf17d1f03d724e0e940e24eaea5ad",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/oru-battle-v3-prompt.txt",
+        "prompt_sha256": "15a7a84cd17a0b9568ccf5c0487cb7e1bff1d54439974558b70f26e35edf195f"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/rue-field-v3-sheet.png",
+      "sha256": "ab29c338adc993bc111d7cf6fda8ff56ada4c0372f916bdf4fde3d3235a0f904",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rue-field-v3-prompt.txt",
+        "prompt_sha256": "3ec58ff43d875ce9a01d504f385e290539a59b47f2b5bd4fffa980f9b08cc863"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/emberstep-potter-field-v3-sheet.png",
+      "sha256": "1c0af7ac1877603472a63ba0ce56aecc08d82557c3b28d97fc58115025e7db0f",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/emberstep-potter-field-v3-prompt.txt",
+        "prompt_sha256": "5a76c96d7af320f03dbeef25903f57445506a5657cedbc35a825781b33caca71"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/kiva-field-v3-sheet.png",
+      "sha256": "d604c309b82ddff795eec76416d901b97095afd902d94dfcda4e47c533b84191",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/kiva-field-v3-prompt.txt",
+        "prompt_sha256": "b0b9d2edd08ce42a7bf58d18b65f0532607fc5ee8ab194f036b14509edc947ea"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mosswake-farmer-field-v3-sheet.png",
+      "sha256": "68643df0c90f649741081b3bef4d3db31e3638c32acb2fb05f7257be6a08d096",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mosswake-farmer-field-v3-prompt.txt",
+        "prompt_sha256": "a04a481886f2c832437901ff3c398b5617d5f4e8b2bb6c90d7272e4fb14f69c2"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/edda-battle-v3-sheet.png",
+      "sha256": "44e07fe7bc846b72b3cf770ee916a8aa9302940eeae1021dfe63edc181847a89",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/edda-battle-v3-prompt.txt",
+        "prompt_sha256": "3c3b4560de8739adda7661a9e7562388e2b6f0a185456d6566250ce1d1f51ca3"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/march-traveler-field-v3-sheet.png",
+      "sha256": "44f3fb7ca5966afa3ddbba6caf7ea569b5e3c89aa5403691b7b1c232e4e1cdd1",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/march-traveler-field-v3-prompt.txt",
+        "prompt_sha256": "2fbc24924ce346a2970c3edffe5788604f4131cb3a1cf19502470a65e21cbbda"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/civic-clerk-field-v3-sheet.png",
+      "sha256": "b28875483dcdc4f61c8d9e1124193fd3b1e229e8711bc29967475241e771c779",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/civic-clerk-field-v3-prompt.txt",
+        "prompt_sha256": "b30fae10c2a728700ee95aa189c62b1c7af6a093f2af345445d847a5fc4964ed"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/emberstep-carrier-field-v3-sheet.png",
+      "sha256": "846c7f39e6824798b0db69d286a7af432d4229a9add7d62c6251bd6a7b85a299",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/emberstep-carrier-field-v3-prompt.txt",
+        "prompt_sha256": "3c14d52d1d098e193982700fcbd2146cd183bc6ff41424468d6c12b10409c774"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/ilex-battle-v3-sheet.png",
+      "sha256": "7231c72854b00d37370542bfd980bb6d7acd3ac03f1dc8e7273890557f40c462",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/ilex-battle-v3-prompt.txt",
+        "prompt_sha256": "5be9e5a3c90b5dc9608a377f1ba77ecc97e73e89913b06be948af095190abebd"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/ione-field-v3-sheet.png",
+      "sha256": "d90fa15974dd8db5e6331babe5b8a48ca8fd124bbffdd653e0d8c38753f401bf",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/ione-field-v3-prompt.txt",
+        "prompt_sha256": "01e2af1db329c05f43e730b947fe921999d5aab8ccf4e92d7ce90f5693513b47"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/neral-quoin-field-v3-sheet.png",
+      "sha256": "b679f7668a522ffe157116e973fda927ad4a9d2433a39b461c3623b399c6a62d",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/neral-quoin-field-v3-prompt.txt",
+        "prompt_sha256": "bd924412867db7b6268dcf4692c9193709ea7f51cdeca67534a781b65edd8423"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/oru-field-v3-sheet.png",
+      "sha256": "69e045360794a7394838ae3ad6811f6933cf96e75a16cea19f64aa810299778a",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/oru-field-v3-prompt.txt",
+        "prompt_sha256": "19a20ceea99062973dbf1af6812fab67ad5411f813fa485748d1c2ab54ea3809"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/roadside-parent-field-v3-sheet.png",
+      "sha256": "fe792ed5e155519903766090304a85724a4e2e85987d7098136d35928ec34326",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/roadside-parent-field-v3-prompt.txt",
+        "prompt_sha256": "17358bc05f7297ce2ddf9256fe28864001a4ac590a7ea466156dc333b41b8a41"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/cairn-battle-v4-sheet.png",
+      "sha256": "1960d99bcd1650100fe1bb560e55edf78e56d8b6d15516252583d3bde1e23068",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/cairn-battle-v4-prompt.txt",
+        "prompt_sha256": "2d1ad620045b8f3ee6d65d5e1cc6168ecfe8f1d604e06fc0299c319f8452454a"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/civic-quartermaster-field-v3-sheet.png",
+      "sha256": "646b657275c5292238903c17468227669328b924cec966f9eb9058c0f8517df6",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/civic-quartermaster-field-v3-prompt.txt",
+        "prompt_sha256": "c7c2476ce401879dbe7e42274381344b5d9226df4c93290b41f6d9074b5d4add"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mayor-pell-battle-v4-sheet.png",
+      "sha256": "1f464d17cd672176c6eddd78e85657529c8f01f54ed277520b453d3ebf606a29",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mayor-pell-battle-v4-prompt.txt",
+        "prompt_sha256": "302d61912ee6e0f437b6f618f8a6be1304d078dfb3adc5fcc9df6b2b555c3725"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mira-stormwritten-battle-v4-sheet.png",
+      "sha256": "5f251e6257f41db6c57b74b8f49d5c62f65620de57c9d63bf04fa2680b4218c1",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mira-stormwritten-battle-v4-prompt.txt",
+        "prompt_sha256": "739f9e828aa4f4db027c4bc70ed5b0e2b1116500a5f247346a49388dd4d3a4a1"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/neral-quoin-battle-v4-sheet.png",
+      "sha256": "f35ffbe9a7005618fafce0f607ecff12f70ec0b6f995588840dc07a5e66089d3",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/neral-quoin-battle-v4-prompt.txt",
+        "prompt_sha256": "7244948313a0f2eaf65dba0c61714b3355d35cfee3986993913a839fac012dff"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/civic-keeper-field-v3-sheet.png",
+      "sha256": "e9f2d8cfa4042dd74e00b1a59635845d937451f7b575182a2bf4796d28f28926",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/civic-keeper-field-v3-prompt.txt",
+        "prompt_sha256": "82a7af18821acf986a665d2da09e24da9b627c24a7a96d1d687c3b64554c57e8"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mira-stormwritten-field-v3-sheet.png",
+      "sha256": "5e95335d3eccf98f4e807a50c68b3d904f728d7f0b5ef1062a2ceee87b4e2922",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mira-stormwritten-field-v3-prompt.txt",
+        "prompt_sha256": "eb17cd6e2b360a019b2e3eb83d876ab49c1b5e4cf81b92e8c37a8c2eb31f1735"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/fen-battle-v3-sheet.png",
+      "sha256": "b2d0a002d76012686fbf90b7a5af0845015c9dc2ca730bfd9bf792e89487fa48",
+      "used_by": [
+        "assets/graphics/atlases/painted-battle.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/fen-battle-v3-prompt.txt",
+        "prompt_sha256": "ce7fdf911fe7be63cde0219a5bb575c7d3c31c64dd98e5b769398d2bffd36729"
+      }
     }
   ]
 }

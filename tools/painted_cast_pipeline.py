@@ -437,7 +437,9 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
     atlas = Image.new("RGBA", (strip.width, CELL * max(rows, row + 1)))
     atlas.paste(previous, (0, 0))
     atlas.paste(strip, (0, row * CELL))
-    atlas.save(path, compress_level=9)
+    temporary = path.with_suffix(".pending.png")
+    atlas.save(temporary, compress_level=6)
+    temporary.replace(path)
     record["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     record["grid"]["rows"] = atlas.height // CELL
     record["grid"]["height"] = atlas.height
@@ -463,8 +465,8 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
         derivations[identity].update(kind=report["kind"], body_max_height=report["body_max_height"],
                                     source_grid_cuts=report["source_grid_cuts"])
     document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
-    manifest_path.write_text(json.dumps(document, indent=1) + "\n")
-    source_path.write_text(json.dumps(source_document, indent=1) + "\n")
+    manifest_path.write_text(json.dumps(document, indent=2) + "\n")
+    source_path.write_text(json.dumps(source_document, indent=2) + "\n")
     print(f"INSTALLED {identifier}/{identity} row={row} rows={atlas.height // CELL}")
 
 
