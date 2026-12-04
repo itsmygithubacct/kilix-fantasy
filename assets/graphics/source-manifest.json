@@ -6527,6 +6527,201 @@
         "prompt": "assets/graphics/source/painted/field-z02-w0-v3-prompt.txt",
         "prompt_sha256": "2a18a9906b13613fec1f3126689245f959cd9bcc4a61c914e4d5df182da42d59"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/civic-medic-field-v3-sheet.png",
+      "sha256": "ba84f42b63e1772f74e0ac744b729b45ae3bce6a1cfe6725a4f959396413d68d",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/civic-medic-field-v3-prompt.txt",
+        "prompt_sha256": "62a17be99f2e59d2106bedb4207618ff541b7f94a4ba32105a809222594c86ff"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/hostile-blank-ink-courier-field-v3-sheet.png",
+      "sha256": "d536c8bf5ab2d3cbd17904845b10ec20ddb57d5c1da9445169ccc28f211f0fbd",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/hostile-blank-ink-courier-field-v3-prompt.txt",
+        "prompt_sha256": "1bdebdc007ad0a2c3d038582536953f5c271fa3b5c8f655e6001e11b54410be6"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/hostile-route-seizer-field-v3-sheet.png",
+      "sha256": "3574497a2a9b2ca7f8ce470d87b43ca798d1c2262c901d5422c146bd1d2efb78",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/hostile-route-seizer-field-v3-prompt.txt",
+        "prompt_sha256": "eeade7d03ad2f18e0e04bc8b002c52e2d15f8d790f227f8618957a8c89c71a25"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/steel-field-v3-sheet.png",
+      "sha256": "87fccddb2eb2148aee387e3a05d60b35bd7ac367226db86a97714c3be3cc345c",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/steel-field-v3-prompt.txt",
+        "prompt_sha256": "956dbf1892fc4d50605eeee1e175aa2fe1519fcbb5149fed57f630d6aac5820e"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/surveyor-aven-field-v3-sheet.png",
+      "sha256": "1970e98de5888208b9a0504b9a80c089db1d55c5e42d7cf503a3c5bce8ffe82b",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/surveyor-aven-field-v3-prompt.txt",
+        "prompt_sha256": "2f44b612a32bb203323d88d07124ea77a744590b94a109ca0c0adb3315e192f2"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/graftkeeper-iri-field-v3-sheet.png",
+      "sha256": "f7b0dd480f952f890d319bbc17bed663b16e3693944c5c286355502f743fd810",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/graftkeeper-iri-field-v3-prompt.txt",
+        "prompt_sha256": "2bf1fdcb3bf7d415e3523eee8fa8f04569807fba17103ab30d52c3dde205423e"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/kilnmaster-hesh-field-v3-sheet.png",
+      "sha256": "a50003380a52966d805921b146dd59b12cd309fb535d36e167bc1d3b010fee8e",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/kilnmaster-hesh-field-v3-prompt.txt",
+        "prompt_sha256": "d8072e6eac6c8f19ed61613c62d7e49c273b60716702fc6b2202d50bed919829"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lockkeeper-brin-field-v3-sheet.png",
+      "sha256": "3c70a9b18c7a467a2eee71b8b47314771d9d419708adf5d368c742b914a3476c",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lockkeeper-brin-field-v3-prompt.txt",
+        "prompt_sha256": "f2b211055b38ffb85b5ef9fd23ee90bc8e9abd95cb490fa818690acb0a073460"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/healer-sio-field-v3-sheet.png",
+      "sha256": "9012925d55408d9594fb9c536ad1fd5503a6f0d95734ea5bf8edd74528b1fb86",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/healer-sio-field-v3-prompt.txt",
+        "prompt_sha256": "b954a8d0ebbdd9610683784c123897130aee5d2349f0c4f3d9d9eb7ebd43bfd8"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/hostile-controlled-surveyor-field-v3-sheet.png",
+      "sha256": "6c6341d7fe81a90b2c437a2905819125796a044317110a881000c6188632a1d3",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/hostile-controlled-surveyor-field-v3-prompt.txt",
+        "prompt_sha256": "60bf9c737dea0fcc7287d58543fcd0d2cc8c80094523e56189fa7fd4f1974134"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/hostile-survey-enforcer-field-v4-sheet.png",
+      "sha256": "58dc607600061ba555de9808d24697739373e606ed7b066782d8f60ee8268b08",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/hostile-survey-enforcer-field-v4-prompt.txt",
+        "prompt_sha256": "642e29fcda3c8c231cee0ae1c25e24c70480c757dbf24c43b35e30f65166d80f"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/keeper-sen-field-v3-sheet.png",
+      "sha256": "c84ac1cd337df199057191162110161fe6e0a31e2db89eae366d8f641127c134",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/keeper-sen-field-v3-prompt.txt",
+        "prompt_sha256": "00f9dc2922e253ca6abb1d41424bb03815b4f9110ad7c77b0c23ef9f3b382df4"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-elder-field-v4-sheet.png",
+      "sha256": "54bdb4cd9244f952c8ec725b745b107bf7340cf32c09ade360216035157e9638",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-elder-field-v4-prompt.txt",
+        "prompt_sha256": "79b101e049372ef08ad4d5cb0f261df1863359aead48931ece58013856ca10c8"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-glassmender-field-v4-sheet.png",
+      "sha256": "b92a065f0188bf0a1013ba6b31531de48852039fb80ff3ec5a0e787ea2538222",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-glassmender-field-v4-prompt.txt",
+        "prompt_sha256": "74f9656064abff7d5e842a206ac0439df99d11af1d76e854b8c75a74b787966a"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mallow-field-v3-sheet.png",
+      "sha256": "6b8fd3bb7e64ec0cb8449834d45a8701dd583671021c6df10524f2a1f0fd7e90",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mallow-field-v3-prompt.txt",
+        "prompt_sha256": "574eb9a2d871bb8801397120eb8618f6271b5937140a2132a1cd8d7fe658735c"
+      }
     }
   ]
 }
