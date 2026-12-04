@@ -18499,10 +18499,10 @@
       "png": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
       "ppm": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm",
       "width": 960,
-      "height": 832,
+      "height": 952,
       "ground_y": 330,
-      "sha256_png": "d169c28f3015e62854bc941c4f22b325048379144c3da90f6dd917b473b1e7f8",
-      "sha256_ppm": "420fa1b24420c133d9400de5b0810cd86612b4b4865d054be2caef34cb1175e5",
+      "sha256_png": "7f9ea1a825aae1336e27c49c006871ba5f48bfb5b217d75f157aea7dbe158003",
+      "sha256_ppm": "28844cd5a0c1bc659e1d721fdb09f51be9597b8a01d79cf1ee569d2519ceaf11",
       "approval": {
         "state": "candidate",
         "authoring": "authored-painted-master",

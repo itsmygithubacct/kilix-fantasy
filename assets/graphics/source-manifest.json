@@ -5810,6 +5810,20 @@
         "prompt": "assets/graphics/source/painted/tamsin-field-v3-prompt.txt",
         "prompt_sha256": "9128682e42356079f38499f75c90d5e203d393b4b9e16841905acc1afcf1f285"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/rootglass-fixtures.png",
+      "sha256": "262cbe0f3c7b9d7c2e28ca042ad1fa6c604d8752f6c7a906a816ec2eb195e488",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rootglass-fixtures-prompt.txt",
+        "prompt_sha256": "c3156c2cb85ba5f576d6e910c18741b1b77793ab10a815300100edb15d784ffc"
+      }
     }
   ]
 }

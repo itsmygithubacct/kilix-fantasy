@@ -1331,6 +1331,32 @@ static bool field_is_prop_tile(char tile)
            tile == 'A' || tile == 'P' || tile == 'B';
 }
 
+static void draw_cave_fixture(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                              const ki_td_rgba8 *sheet, int column, int x, int y, int size)
+{
+    ki_td_rgba8 fixture = *sheet;
+    fixture.width = fixture.height = 120;
+    fixture.pixels += 832 * sheet->stride + column * 120 * 4;
+    float foot_x = MAP_X + (x + 0.5f) * TILE_W;
+    float foot_y = MAP_Y + (y + 1) * TILE_H;
+    draw_painted_plate(renderer, view, &fixture, foot_x - size * 0.5f, foot_y - size,
+                       foot_x + size * 0.5f, foot_y);
+}
+
+static int cave_prop_column(char tile)
+{
+    switch (tile) {
+    case 'C': return 0;
+    case '!': return 1;
+    case '+': return 2;
+    case '>': return 3;
+    case 'P': return 4;
+    case 'B': return 5;
+    case '%': return 6;
+    default: return -1;
+    }
+}
+
 /* The floor fills the board. Contiguous blocking cells share a ledge,
  * including its painted end caps, so floor cracks never mark a grid. */
 static void draw_cave_board(ki_td_soft_renderer *renderer, const ki_td_view *view,
@@ -1350,8 +1376,12 @@ static void draw_cave_board(ki_td_soft_renderer *renderer, const ki_td_view *vie
             int start = x++;
             while (x < GAME_WORLD_COLUMNS && x - start < 6 &&
                    game_zone_tile(game, x, y) == '#') ++x;
+            if (x - start == 1) {
+                draw_cave_fixture(renderer, view, sheet, 6 + (start + y) % 2, start, y, 18);
+                continue;
+            }
             ki_td_rgba8 ridge = *sheet;
-            ridge.height -= floor.height;
+            ridge.height = 256;
             ridge.pixels += floor.height * ridge.stride;
             if (x - start < 4) {
                 ridge.width = (x - start) * 192;
@@ -1679,7 +1709,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_NPC, cell,
                     foot_x, foot_y);
-            else if (field_is_prop_tile(tile))
+            else if (field_is_prop_tile(tile) || (cave && cave_prop_column(tile) >= 0))
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_PROP, cell,
                     foot_x, foot_y);
@@ -1732,6 +1762,15 @@ static void draw_world(ki_td_soft_renderer *renderer,
                     FIELD_ACCESSIBILITY_DIM);
             break;
         case FIELD_ACTOR_PROP:
+            if (cave && have_plate) {
+                char tile = field_visual_tile(game, cell_x, cell_y);
+                int column = cave_prop_column(tile);
+                if (column >= 0) {
+                    draw_cave_fixture(renderer, view, &field_plate, column, cell_x, cell_y,
+                                      tile == '>' ? 13 : 17);
+                    break;
+                }
+            }
             draw_field_prop(
                 renderer, view, game, graphics,
                 field_visual_tile(game, cell_x, cell_y), cell_x, cell_y);

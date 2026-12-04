@@ -472,7 +472,7 @@ bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *im
     return graphics && graphics->painted &&
         streamed_image(graphics, "painted.rootglass-materials", &graphics->painted->field,
                        &graphics->painted->field_key, -1001, image) &&
-        image->width == 960 && image->height == 832;
+        image->width == 960 && image->height == 952;
 }
 
 bool game_graphics_title_plate(const game_graphics *graphics,
