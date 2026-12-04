@@ -797,6 +797,45 @@ static void mosaic_battlefield(ki_td_soft_renderer *renderer,
     }
 }
 
+/* Sample the actor at framebuffer resolution. Each screen pixel averages
+ * its source footprint in premultiplied alpha, including at small menu sizes. */
+static bool draw_painted_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                              const ki_td_rgba8 *image, float x, float y,
+                              int size, bool mirrored, float opacity)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int left = ki_td_screen_x(view, x), top = ki_td_screen_y(view, y);
+    int width = ki_td_screen_x(view, x + size) - left;
+    int height = ki_td_screen_y(view, y + size) - top;
+    if (!canvas || width < 1 || height < 1) return false;
+    for (int py = top < canvas->clip_y0 ? canvas->clip_y0 : top;
+         py < top + height && py < canvas->clip_y1; ++py) {
+        int sy = (py - top) * image->height / height;
+        int end_y = (py + 1 - top) * image->height / height;
+        if (end_y <= sy) end_y = sy + 1;
+        for (int px = left < canvas->clip_x0 ? canvas->clip_x0 : left;
+             px < left + width && px < canvas->clip_x1; ++px) {
+            int dx = mirrored ? left + width - 1 - px : px - left;
+            int sx = dx * image->width / width;
+            int end_x = (dx + 1) * image->width / width;
+            unsigned r = 0, g = 0, b = 0, a = 0;
+            if (end_x <= sx) end_x = sx + 1;
+            for (int v = sy; v < end_y; ++v) {
+                const uint8_t *p = image->pixels + v * image->stride + sx * 4;
+                for (int u = sx; u < end_x; ++u, p += 4) {
+                    a += p[3];
+                    r += p[0] * p[3];
+                    g += p[1] * p[3];
+                    b += p[2] * p[3];
+                }
+            }
+            if (a) sr_blend(canvas, px, py, (r/a << 16) | (g/a << 8) | b/a,
+                            opacity * a / (255.0f * (end_x - sx) * (end_y - sy)));
+        }
+    }
+    return true;
+}
+
 /* The complete cast and NPC bank uses authored 92x92 painted cells.
  * Field actors draw at 24 logical pixels on the unchanged 16px tile lattice;
  * cinematic stages choose their own size and share the same foot anchor. */
@@ -822,9 +861,7 @@ static bool draw_painted_character_at_size(
     y = foot_y + 1.0f - (float)size *
         ((float)GAME_PAINTED_FIELD_FOOT_ANCHOR_Y /
          (float)GAME_PAINTED_FIELD_CELL_SIZE);
-    return draw_image_fitted(
-        renderer, view, &image, x, y,
-        size, size, mirrored, alpha);
+    return draw_painted_actor(renderer, view, &image, x, y, size, mirrored, alpha);
 }
 
 static bool draw_painted_character_foot(
@@ -1054,9 +1091,7 @@ static bool draw_battle_pose_boxed(
             graphics, GAME_ATLAS_PAINTED_BATTLE, column, row, &image) &&
         image.width == GAME_PAINTED_BATTLE_CELL_SIZE &&
         image.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
-        ki_td_soft_rgba_resized(
-            renderer, view, x, y, &image, box, box, alpha);
-        return true;
+        return draw_painted_actor(renderer, view, &image, x, y, box, false, alpha);
     }
     return false;
 }
@@ -1106,9 +1141,8 @@ static bool draw_battle_pose_foot(
         painted.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
         float painted_x = foot_x - (float)(size / 2);
         float painted_y = foot_y - (float)(size - 1);
-        return draw_image_fitted(
-            renderer, view, &painted, painted_x, painted_y,
-            size, size, !mirrored, alpha);
+        return draw_painted_actor(renderer, view, &painted, painted_x, painted_y,
+                                  size, !mirrored, alpha);
     }
     return false;
 }
