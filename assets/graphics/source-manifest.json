@@ -4810,8 +4810,7 @@
       "path": "assets/graphics/source/painted/field-z02-w0-v2-master.png",
       "sha256": "c1f44289f777570bcd83f8caa72fdca0d0c3ffd1596b76dcede954f9ba7a0a00",
       "used_by": [
-        "assets/graphics/bitmaps/painted-fields/field-z02-w0.png",
-        "assets/graphics/bitmaps/painted-fields/field-z02-w0.ppm"
+        "assets/graphics/source/painted/field-z02-w0-v3-master.png"
       ],
       "lineage": {
         "relationship": "original-generated-master",
@@ -6500,6 +6499,33 @@
         "generator": "OpenAI image generation",
         "prompt": "assets/graphics/source/painted/sable-sailor-field-v3-prompt.txt",
         "prompt_sha256": "3f371af42580a8d9fa38e16851896aa95f747e68e93ba3b37089f970f838f9b2"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/orrery-kitewright-field-v3-sheet.png",
+      "sha256": "16afeb29050e501fcd4d530ea7876dfa3264c8f412ef81e723ee28d21c95c61f",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/orrery-kitewright-field-v3-prompt.txt",
+        "prompt_sha256": "3aff85e03c11d0101e11418d9260dadd960f0bcc6989bd7a01fcbf0a798de3dc"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/field-z02-w0-v3-master.png",
+      "sha256": "aee07d53ec02090e79091832d04f811df99a3044ace28a4f43a999d7f5e48116",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-fields/field-z02-w0.png",
+        "assets/graphics/bitmaps/painted-fields/field-z02-w0.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/field-z02-w0-v3-prompt.txt",
+        "prompt_sha256": "2a18a9906b13613fec1f3126689245f959cd9bcc4a61c914e4d5df182da42d59"
       }
     }
   ]

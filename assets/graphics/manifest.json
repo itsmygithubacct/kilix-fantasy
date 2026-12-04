@@ -1012,7 +1012,7 @@
       "id": "painted-characters",
       "path": "assets/graphics/atlases/painted-characters.png",
       "source": "assets/graphics/source/painted/arden-field-sheet.png",
-      "sha256": "82e941d9ce17fb9c429014d2e7014043d90fb30bd17267907cd9a6f7b0c8e77a",
+      "sha256": "e3387e89f4f82e6c469fb9850987f1db6fa795dc5216344a74a55bcd4ebd108e",
       "alpha_required": true,
       "grid": {
         "columns": 24,
@@ -2184,11 +2184,19 @@
         },
         "orrery-kitewright": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3667,
+          "shared_scale": 0.3548,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/orrery-kitewright-field-sheet.png"
+            "assets/graphics/source/painted/orrery-kitewright-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999782,
+              "opaque_pixels": 317123
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2205,7 +2213,7 @@
               512,
               768,
               1024,
-              1265,
+              1280,
               1536
             ]
           }
@@ -16063,43 +16071,19 @@
       "id": "painted.field.z02.w0",
       "png": "assets/graphics/bitmaps/painted-fields/field-z02-w0.png",
       "ppm": "assets/graphics/bitmaps/painted-fields/field-z02-w0.ppm",
-      "width": 1619,
+      "width": 1620,
       "height": 971,
       "ground_y": 417,
-      "sha256_png": "c1f44289f777570bcd83f8caa72fdca0d0c3ffd1596b76dcede954f9ba7a0a00",
-      "sha256_ppm": "bbf7ce9c32f17b82c79304fe240f1129cc56e3bace9d23e257d0750feb23adb0",
+      "sha256_png": "2708982d233340d5f3ee318009ffb18ad1018b3836e25ac7065acc45b9eacda2",
+      "sha256_ppm": "4f3eb5eb2b3573c0eecec9d5fb7e94325ac8289841070b7771e8b3250ede96a0",
       "approval": {
-        "state": "approved",
+        "state": "candidate",
         "authoring": "authored-painted-master",
         "profile": "default",
         "runtime_loaded": true,
-        "review": {
-          "reviewer": "project-assistant",
-          "reviewer_kind": "owner-authorized-assistant",
-          "date": "2026-10-21",
-          "scene_ids": [
-            "G-V1-04"
-          ],
-          "gates": [
-            "authored-scale-silhouette",
-            "painted-value-and-material-review",
-            "animation-anchor-review",
-            "in-context-scene-review",
-            "grayscale-readability",
-            "accessibility-variants",
-            "cross-mode-cohesion",
-            "originality-review",
-            "visual-approval"
-          ],
-          "approved_sha256": "c1f44289f777570bcd83f8caa72fdca0d0c3ffd1596b76dcede954f9ba7a0a00"
-        }
+        "review": null
       },
-      "source_crop": [
-        0,
-        0,
-        1619,
-        971
-      ]
+      "channel_bits": 7
     },
     {
       "id": "painted.field.z03.w0",
@@ -19118,7 +19102,6 @@
       "G-V1-01",
       "G-V1-02",
       "G-V1-03",
-      "G-V1-04",
       "STORY-01-0",
       "STORY-01-1",
       "STORY-01-2",
