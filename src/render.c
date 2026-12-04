@@ -729,10 +729,12 @@ static void draw_painted_plate(ki_td_soft_renderer *renderer,
         for (x = cx0; x < cx1; ++x) {
             int u = (int)((int64_t)(x - sx0) * image->width / (sx1 - sx0));
             const uint8_t *sample = source_row + (size_t)u * 4u;
-            destination[x] = UINT32_C(0xff000000) |
+            uint32_t color = UINT32_C(0xff000000) |
                              (uint32_t)sample[0] << 16u |
                              (uint32_t)sample[1] << 8u |
                              (uint32_t)sample[2];
+            if (sample[3] == 255) destination[x] = color;
+            else if (sample[3]) sr_blend(canvas, x, y, color, sample[3] / 255.0f);
         }
     }
 }
@@ -1329,25 +1331,37 @@ static bool field_is_prop_tile(char tile)
            tile == 'A' || tile == 'P' || tile == 'B';
 }
 
-/* Large painted floor swatches span four cells so cracks carry across
- * neighboring contacts. Wall faces fit the blocking cell precisely. */
-static void draw_cave_cell(ki_td_soft_renderer *renderer, const ki_td_view *view,
-                           const game_state *game, const ki_td_rgba8 *sheet,
-                           int x, int y)
+/* The floor fills the board. Contiguous blocking cells share a ledge,
+ * including its painted end caps, so floor cracks never mark a grid. */
+static void draw_cave_board(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                            const game_state *game, const ki_td_rgba8 *sheet)
 {
-    bool wall = game_zone_tile(game, x, y) == '#';
-    int tile = sheet->width / 3;
-    int variant = (x / 2 + y + game->zone + game->world_state) % 9;
-    int span = wall ? tile : tile / 4;
-    int u = wall ? (variant < 6 ? 0 : variant < 8 ? tile : 2 * tile) :
-                   ((x / 4 + y / 4) % 3) * tile + x % 4 * span;
-    int v = wall ? tile : y % 4 * span;
-    ki_td_rgba8 material = *sheet;
-    material.pixels += (size_t)v * sheet->stride + (size_t)u * 4u;
-    material.width = material.height = span;
-    draw_painted_plate(renderer, view, &material, MAP_X + x * TILE_W,
-                       MAP_Y + y * TILE_H, MAP_X + (x + 1) * TILE_W,
-                       MAP_Y + (y + 1) * TILE_H);
+    ki_td_rgba8 floor = *sheet;
+    floor.height = 576;
+    draw_painted_plate(renderer, view, &floor, MAP_X, MAP_Y,
+                       MAP_X + GAME_WORLD_COLUMNS * TILE_W,
+                       MAP_Y + GAME_WORLD_ROWS * TILE_H);
+    for (int y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (int x = 0; x < GAME_WORLD_COLUMNS;) {
+            if (game_zone_tile(game, x, y) != '#') {
+                ++x;
+                continue;
+            }
+            int start = x++;
+            while (x < GAME_WORLD_COLUMNS && x - start < 6 &&
+                   game_zone_tile(game, x, y) == '#') ++x;
+            ki_td_rgba8 ridge = *sheet;
+            ridge.height -= floor.height;
+            ridge.pixels += floor.height * ridge.stride;
+            if (x - start < 4) {
+                ridge.width = (x - start) * 192;
+                ridge.pixels += 4 * ((start + y) % 3) * (sheet->width - ridge.width) / 2;
+            }
+            draw_painted_plate(renderer, view, &ridge, MAP_X + start * TILE_W,
+                               MAP_Y + y * TILE_H - 2, MAP_X + x * TILE_W,
+                               MAP_Y + (y + 1) * TILE_H);
+        }
+    }
 }
 
 /*
@@ -1592,9 +1606,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 renderer, view, game, graphics, x, y);
         }
     if (cave && have_plate) {
-        for (y = board_first_row; y < board_last_row; ++y)
-            for (x = board_first_column; x < board_last_column; ++x)
-                draw_cave_cell(renderer, view, game, &field_plate, x, y);
+        draw_cave_board(renderer, view, game, &field_plate);
     } else if (have_plate) {
         draw_painted_plate(
             renderer, view, &field_plate, MAP_X, MAP_Y,

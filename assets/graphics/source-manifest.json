@@ -5614,6 +5614,20 @@
         "prompt": "assets/graphics/source/painted/rootglass-materials-prompt.txt",
         "prompt_sha256": "92119cb1d410189c3b07ef068d8329706dcb0881c58535b975ee9f13202aff55"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/rootglass-gallery.png",
+      "sha256": "38cc5297f689fb449306cf88f5cf56cd643f39f48aa43606865173fe5b2a083a",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+        "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rootglass-gallery-prompt.txt",
+        "prompt_sha256": "16c09c46436cfee04d86323b4cfe3ca3f022ebd4b03586cf3c91a317fbf67ec0"
+      }
     }
   ]
 }

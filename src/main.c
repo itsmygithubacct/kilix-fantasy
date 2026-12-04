@@ -2009,15 +2009,18 @@ static int campaign_presentation_capture(
             int best_distance = INT_MAX;
             (void)snprintf(field_id, sizeof field_id,
                            "painted.field.z%02d.w%d", zone, world);
-            if (!kilix_asset_manifest_find_bitmap(
-                    &context.graphics.manifest, field_id))
-                continue;
-            if (!game_graphics_painted_field(
-                    &context.graphics, zone, world, &image))
-                goto done;
             game_init(&game);
             game.zone = zone;
             game.world_state = (fantasy_world_state)world;
+            if (game_field_uses_cave_materials(&game)) {
+                if (!game_graphics_cave_materials(&context.graphics, &image))
+                    goto done;
+            } else {
+                if (!kilix_asset_manifest_find_bitmap(&context.graphics.manifest, field_id))
+                    continue;
+                if (!game_graphics_painted_field(&context.graphics, zone, world, &image))
+                    goto done;
+            }
             game.tick = UINT32_C(180);
             /* Place the leader on plain ground nearest the board centre. */
             for (y = 1; y < GAME_WORLD_ROWS - 1; ++y) {
