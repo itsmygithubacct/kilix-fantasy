@@ -1012,7 +1012,7 @@
       "id": "painted-characters",
       "path": "assets/graphics/atlases/painted-characters.png",
       "source": "assets/graphics/source/painted/arden-field-sheet.png",
-      "sha256": "a6ec59e5dfc60b11fbd988b2c354d26b1d372d937d5d6d532ce324f6b3bb576a",
+      "sha256": "5eb1b5a613749502e60ebf973a55e4b3d61469a4dda265476d25e955da267cc2",
       "alpha_required": true,
       "grid": {
         "columns": 24,
@@ -1676,11 +1676,19 @@
         },
         "lumen-child": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.281,
+          "shared_scale": 0.2709,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-child-field-sheet.png"
+            "assets/graphics/source/painted/lumen-child-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999987,
+              "opaque_pixels": 383520
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 68,
           "source_grid_cuts": {
@@ -1695,9 +1703,9 @@
               0,
               256,
               512,
-              766,
-              1014,
-              1255,
+              768,
+              1017,
+              1253,
               1536
             ]
           }
@@ -1740,17 +1748,17 @@
         },
         "lumen-trader": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3577,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-trader-field-v3-sheet.png"
+            "assets/graphics/source/painted/lumen-trader-field-v4-sheet.png"
           ],
           "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.999984,
-              "opaque_pixels": 309825
+              "soundness": 0.999983,
+              "opaque_pixels": 524842
             }
           },
           "kind": "field-complete",
@@ -1769,7 +1777,7 @@
               512,
               768,
               1024,
-              1280,
+              1277,
               1536
             ]
           }
@@ -1812,11 +1820,19 @@
         },
         "archive-reader": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3682,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/archive-reader-field-sheet.png"
+            "assets/graphics/source/painted/archive-reader-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999783,
+              "opaque_pixels": 308863
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1833,7 +1849,7 @@
               512,
               768,
               1024,
-              1270,
+              1280,
               1536
             ]
           }
@@ -2128,11 +2144,19 @@
         },
         "mosswake-herder": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3651,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mosswake-herder-field-sheet.png"
+            "assets/graphics/source/painted/mosswake-herder-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99947,
+              "opaque_pixels": 351135
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2149,7 +2173,7 @@
               512,
               768,
               1024,
-              1269,
+              1280,
               1536
             ]
           }
@@ -2447,14 +2471,14 @@
           "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/march-traveler-field-v3-sheet.png"
+            "assets/graphics/source/painted/march-traveler-field-v4-sheet.png"
           ],
           "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.999976,
-              "opaque_pixels": 449141
+              "soundness": 0.999878,
+              "opaque_pixels": 466687
             }
           },
           "kind": "field-complete",
@@ -2464,7 +2488,7 @@
               0,
               256,
               512,
-              765,
+              768,
               1024
             ],
             "y": [
@@ -2473,7 +2497,7 @@
               512,
               768,
               1024,
-              1280,
+              1268,
               1536
             ]
           }
@@ -3380,39 +3404,19 @@
         },
         "rootspeaker-loam": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3605,
+          "shared_scale": 0.3544,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/rootspeaker-loam-field-sheet.png"
+            "assets/graphics/source/painted/rootspeaker-loam-field-v3-sheet.png"
           ],
-          "kind": "field-complete",
-          "body_max_height": 84,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              509,
-              744,
-              983,
-              1234,
-              1536
-            ]
-          }
-        },
-        "reader-nemi": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3652,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/reader-nemi-field-sheet.png"
-          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999991,
+              "opaque_pixels": 450033
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -3429,7 +3433,43 @@
               512,
               768,
               1024,
-              1270,
+              1280,
+              1536
+            ]
+          }
+        },
+        "reader-nemi": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3457,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/reader-nemi-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99978,
+              "opaque_pixels": 303988
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 84,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
@@ -3472,17 +3512,17 @@
         },
         "kilnmaster-hesh": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3621,
+          "shared_scale": 0.3492,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/kilnmaster-hesh-field-v3-sheet.png"
+            "assets/graphics/source/painted/kilnmaster-hesh-field-v4-sheet.png"
           ],
           "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.999814,
-              "opaque_pixels": 543319
+              "soundness": 0.998989,
+              "opaque_pixels": 466972
             }
           },
           "kind": "field-complete",
@@ -3498,10 +3538,10 @@
             "y": [
               0,
               256,
-              512,
-              768,
-              1024,
-              1280,
+              499,
+              739,
+              990,
+              1244,
               1536
             ]
           }

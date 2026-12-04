@@ -6722,6 +6722,110 @@
         "prompt": "assets/graphics/source/painted/mallow-field-v3-prompt.txt",
         "prompt_sha256": "574eb9a2d871bb8801397120eb8618f6271b5937140a2132a1cd8d7fe658735c"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/kilnmaster-hesh-field-v4-sheet.png",
+      "sha256": "af9a72c4d383009455430aa801b3a102b62f7897db836edc04aa98fa85ff3f2b",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/kilnmaster-hesh-field-v4-prompt.txt",
+        "prompt_sha256": "4e6982d2d40abb0fcd00bf885907504c363dd48d14c3be60aa863a8cf1aaa686"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-child-field-v4-sheet.png",
+      "sha256": "377bd4a8ad06ebd57b7d8830ed1a597312133b6bf6a047f9099d6b443d6293b6",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-child-field-v4-prompt.txt",
+        "prompt_sha256": "76297223148eca7ef6584a14adf1242314e568587d5acf6b01384f34dab6b3a2"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/lumen-trader-field-v4-sheet.png",
+      "sha256": "329edb4550582de4c2172d9d84f4d084d37fe65fc2a3e3f73b85055263f4db08",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/lumen-trader-field-v4-prompt.txt",
+        "prompt_sha256": "8b82ec88f6990eb95cb3591aa741e9afe9f793f581657c38fb53f93832ec5501"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/march-traveler-field-v4-sheet.png",
+      "sha256": "0d23964013d10fa8a7b2c49e8bfbf76d2a34961262fe97a99a8cc96af1e5c48e",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/march-traveler-field-v4-prompt.txt",
+        "prompt_sha256": "adff5acb524dbcafde21559c6279881047f6cf133a7552317c802d9b75ea994b"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/mosswake-herder-field-v3-sheet.png",
+      "sha256": "744a5e3c06aa6310473b19c00d6d012663613d6494e6e5b051298f9b4ce8551c",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/mosswake-herder-field-v3-prompt.txt",
+        "prompt_sha256": "ee12f37ffefcd6038346fea9a3dd367b4cc729b75b3635e1cff8af724f57df55"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/archive-reader-field-v3-sheet.png",
+      "sha256": "488e4d80fa1315da021eb3b0d64c49e4ca93e2766c5199750bb51857484216ce",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/archive-reader-field-v3-prompt.txt",
+        "prompt_sha256": "fef18a9a157affb47f6622186579ea728f43d3839518454b4d6ef362c6266c96"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/reader-nemi-field-v3-sheet.png",
+      "sha256": "c6924d88b32af59e06328e5b7f82ccb22b5ff48f59eaf198396e8e93c700168b",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/reader-nemi-field-v3-prompt.txt",
+        "prompt_sha256": "148d32f8cb45d724ed3738287049d57591369657eceabed0047d79355f6671b2"
+      }
+    },
+    {
+      "path": "assets/graphics/source/painted/rootspeaker-loam-field-v3-sheet.png",
+      "sha256": "f616d89909fa3b8cde1b0b131e7c8cdea208e22c3ecbe1b65904955778988b49",
+      "used_by": [
+        "assets/graphics/atlases/painted-characters.png"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/rootspeaker-loam-field-v3-prompt.txt",
+        "prompt_sha256": "28cd62c43c5b8ac058767e36f42719160c215e9a166f21bed76d4f2be5ec3643"
+      }
     }
   ]
 }
