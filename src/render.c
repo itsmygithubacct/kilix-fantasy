@@ -1614,12 +1614,13 @@ static bool draw_world(ki_td_soft_renderer *renderer,
     /* PRESENTATION.md: a painted zone plate repaints the whole
      * authored board; the tile passes stay as the deterministic fallback.
      * Props, NPCs, actors, and markers keep drawing above the plate. */
-    bool cave = game_field_uses_cave_materials(game);
-    bool have_plate = cave ? game_graphics_cave_materials(graphics, &field_plate) :
-        game_graphics_painted_field(
+    game_cave_layout cave = game_field_cave_layout(game);
+    ki_td_rgba8 cave_materials;
+    bool have_plate = cave != GAME_CAVE_PAINTED_TILES && game_graphics_painted_field(
         graphics, game->zone, (int)game->world_state, &field_plate);
-
-    if (cave && !have_plate) return false;
+    if ((cave == GAME_CAVE_PAINTED_BOARD && !have_plate) ||
+        (cave != GAME_CAVE_NONE && !game_graphics_cave_materials(graphics, &cave_materials)))
+        return false;
     field_view_cells(
         view, &first_column, &last_column, &first_row, &last_row);
     board_first_column = first_column < 0 ? 0 : first_column;
@@ -1638,8 +1639,8 @@ static bool draw_world(ki_td_soft_renderer *renderer,
             draw_field_out_of_bounds_cell(
                 renderer, view, game, graphics, x, y);
         }
-    if (cave) {
-        draw_cave_board(renderer, view, game, &field_plate);
+    if (cave == GAME_CAVE_PAINTED_TILES) {
+        draw_cave_board(renderer, view, game, &cave_materials);
     } else if (have_plate) {
         draw_painted_plate(
             renderer, view, &field_plate, MAP_X, MAP_Y,
@@ -1703,7 +1704,7 @@ static bool draw_world(ki_td_soft_renderer *renderer,
                 game_environment_overhead_tile(game, tile, x, y);
             if (tile == '#') {
                 /* Painted plates carry their own walls and canopies. */
-                if (!have_plate)
+                if (!have_plate && !cave)
                     field_push_actor(
                         actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
                         foot_x, foot_y);
@@ -1716,7 +1717,7 @@ static bool draw_world(ki_td_soft_renderer *renderer,
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_PROP, cell,
                     foot_x, foot_y);
-            if (overhead >= 0 && !have_plate)
+            if (overhead >= 0 && !have_plate && !cave)
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_OVERHEAD, cell,
                     foot_x, foot_y);
@@ -1769,7 +1770,7 @@ static bool draw_world(ki_td_soft_renderer *renderer,
                 char tile = field_visual_tile(game, cell_x, cell_y);
                 int column = cave_prop_column(tile);
                 if (column >= 0) {
-                    draw_cave_fixture(renderer, view, &field_plate, column, cell_x, cell_y,
+                    draw_cave_fixture(renderer, view, &cave_materials, column, cell_x, cell_y,
                                       tile == '>' ? 13 : 17);
                     break;
                 }

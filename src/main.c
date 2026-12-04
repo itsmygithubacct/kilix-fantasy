@@ -1934,7 +1934,8 @@ typedef enum campaign_capture_kind {
     CAMPAIGN_CAPTURE_CINEMATIC,
     CAMPAIGN_CAPTURE_BATTLE,
     CAMPAIGN_CAPTURE_CAST,
-    CAMPAIGN_CAPTURE_FIELD
+    CAMPAIGN_CAPTURE_FIELD,
+    CAMPAIGN_CAPTURE_NPC
 } campaign_capture_kind;
 
 /* Capture the full catalog, one battle stage, or every page of one cinematic.
@@ -2012,7 +2013,7 @@ static int campaign_presentation_capture(
             game_init(&game);
             game.zone = zone;
             game.world_state = (fantasy_world_state)world;
-            if (game_field_uses_cave_materials(&game)) {
+            if (game_field_cave_layout(&game) == GAME_CAVE_PAINTED_TILES) {
                 if (!game_graphics_cave_materials(&context.graphics, &image))
                     goto done;
             } else {
@@ -2127,10 +2128,10 @@ static int campaign_presentation_capture(
             ++scene_count;
         }
     }
-    if (kind == CAMPAIGN_CAPTURE_ALL) {
-        if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
-        if (!campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
-    }
+    if ((kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_NPC) &&
+        !campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
+    if (kind == CAMPAIGN_CAPTURE_ALL &&
+        !campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
     (void)fprintf(context.manifest,
         "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
         "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d,\n"
@@ -5131,7 +5132,7 @@ static void usage(const char *program)
         "--cinematic-presentation-capture SCENE_ID DIR | "
         "--battle-presentation-capture BACKDROP_ID DIR | "
         "--cast-presentation-capture DIR | "
-        "--field-presentation-capture DIR | "
+        "--field-presentation-capture DIR | --npc-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
         "--cinematic-motion-capture SCENE_ID DIR | "
@@ -5265,6 +5266,8 @@ int main(int argc, char **argv)
         return campaign_presentation_capture(argv[3], CAMPAIGN_CAPTURE_BATTLE, argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cast-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_CAST, NULL);
+    if (argc == 3 && strcmp(argv[1], "--npc-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_NPC, NULL);
     if (argc == 3 && strcmp(argv[1], "--field-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_FIELD, NULL);
     if (argc == 3 &&

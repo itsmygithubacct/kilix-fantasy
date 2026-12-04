@@ -470,8 +470,8 @@ static bool streamed_image(const game_graphics *graphics, const char *identifier
 bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image)
 {
     return graphics && graphics->painted &&
-        streamed_image(graphics, "painted.rootglass-materials", &graphics->painted->field,
-                       &graphics->painted->field_key, -1001, image) &&
+        streamed_image(graphics, "painted.rootglass-materials", &graphics->painted->backdrop,
+                       &graphics->painted->backdrop_key, -1001, image) &&
         image->width == 960 && image->height == 1464;
 }
 
@@ -572,7 +572,6 @@ static bool painted_cache_selftest(game_graphics *graphics)
             field = true;
             found = game_graphics_painted_field(graphics, zone, world, &image);
         } else if (strcmp(record->id, "painted.rootglass-materials") == 0) {
-            field = true;
             found = game_graphics_cave_materials(graphics, &image);
         } else if (strcmp(record->id, "painted.title.keyart") == 0) {
             field = true;

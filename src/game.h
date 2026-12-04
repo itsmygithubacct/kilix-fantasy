@@ -2341,7 +2341,12 @@ int game_dialogue_expression(const game_state *game);
 bool game_field_npc_present(const game_state *game, int x, int y);
 int game_field_npc_style(const game_state *game, int x, int y);
 int game_named_speaker_count(void);
-bool game_field_uses_cave_materials(const game_state *game);
+typedef enum game_cave_layout {
+    GAME_CAVE_NONE,
+    GAME_CAVE_PAINTED_BOARD,
+    GAME_CAVE_PAINTED_TILES
+} game_cave_layout;
+game_cave_layout game_field_cave_layout(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
 bool game_world_interaction_completed(const game_state *game, int x, int y);
