@@ -33,7 +33,7 @@ are not the current art direction or a claim of presentation parity.
   of every actor, animation, interface, or scene that uses it.
 
 The [visual review record](../assets/graphics/reviews/2026-10-21.json) records
-this completion pass. Fields and cinematic staging with known problems,
+the original completion pass. The [cast and Hollow review](../assets/graphics/reviews/2026-12-03.json) records the updated asset fingerprints. Fields and cinematic staging with known problems,
 remaining assets, external playtests, and the device and soak checks below
 remain open. No release qualification follows from a partial visual review.
 

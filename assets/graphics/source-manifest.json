@@ -5891,7 +5891,7 @@
     },
     {
       "path": "assets/graphics/source/painted/mayor-pell-field-v3-sheet.png",
-      "sha256": "85f2d01042a624f73dcc279f564ecb3272646c47860073ebb39953d943f807a1",
+      "sha256": "c3bdb86306b5476a703c8b84cd228564188e7c1024ed3b1f2531b975058cda71",
       "used_by": [
         "assets/graphics/atlases/painted-characters.png"
       ],
@@ -6334,7 +6334,7 @@
     },
     {
       "path": "assets/graphics/source/painted/civic-surveyor-field-v3-sheet.png",
-      "sha256": "620a19767b31cd75141063d39a3046629efbeb7a4ba34c1f76de28ae10b7d988",
+      "sha256": "4d6e449697a4ed900b10f579a1a42d9b7e84e275ec90452807fa75f2723a54b1",
       "used_by": [
         "assets/graphics/atlases/painted-characters.png"
       ],
@@ -6477,7 +6477,7 @@
     },
     {
       "path": "assets/graphics/source/painted/rue-battle-v3-sheet.png",
-      "sha256": "8e577bf7343c3790817f355e92524d7d43cb0fa69b015d6406bb1a62d10069a3",
+      "sha256": "c122e479c2e9600f868c8b8a59daf8169a399a4f1dcfdad3b4b96cd57b6872a0",
       "used_by": [
         "assets/graphics/atlases/painted-battle.png"
       ],
@@ -6490,7 +6490,7 @@
     },
     {
       "path": "assets/graphics/source/painted/sable-sailor-field-v3-sheet.png",
-      "sha256": "c06f8ed08ba8c634982b917034033a92fe52cb36dd4b9d12eb63c56a009feed5",
+      "sha256": "9fe163b98ec38a1839804c9b07ab22fdf1e34c0ca9ab2adfaba1b6de7049a6dd",
       "used_by": [
         "assets/graphics/atlases/painted-characters.png"
       ],

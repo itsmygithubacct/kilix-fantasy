@@ -45,10 +45,12 @@ class ApprovalLifecycleTests(unittest.TestCase):
         cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         cls.rules = json.loads(RULES.read_text(encoding="utf-8"))
         cls.records = cls.manifest["atlases"] + cls.manifest["bitmaps"]
-        cls.review = json.loads(
-            (ROOT / "assets/graphics/reviews/2026-10-21.json")
-            .read_text(encoding="utf-8")
-        )
+        # Later reviews supersede earlier decisions for a revised asset.
+        approved = {}
+        for ledger in sorted((ROOT / "assets/graphics/reviews").glob("*.json")):
+            review = json.loads(ledger.read_text(encoding="utf-8"))
+            approved.update({row["id"]: row for row in review["approved_assets"]})
+        cls.review = {"approved_assets": list(approved.values())}
 
     def test_states_come_from_the_rules_contract(self) -> None:
         self.assertEqual(
@@ -216,6 +218,9 @@ class ApprovalLifecycleTests(unittest.TestCase):
                     self.assertTrue(0 <= crop[0] < crop[2] <= source.width)
                     self.assertTrue(0 <= crop[1] < crop[3] <= source.height)
                     expected = source.convert("RGBA").crop(crop)
+                    if "channel_bits" in record:
+                        mask = (255 << (8 - record["channel_bits"])) & 255
+                        expected = expected.convert("RGB").point(lambda c: c & mask).convert("RGBA")
                 for kind in ("png", "ppm"):
                     self.assertIn(record[kind], masters[0]["used_by"])
                     with Image.open(ROOT / record[kind]) as image:
