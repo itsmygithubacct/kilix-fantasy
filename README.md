@@ -15,10 +15,12 @@ The campaign has three endings and an explorable postgame.
 | --- | --- |
 | ![A boss battle](docs/screenshots/battle.png) | ![A fire spell](docs/screenshots/spell.png) |
 | ![The party menu](docs/screenshots/menu.png) | ![Field dialogue](docs/screenshots/field.png) |
+| ![Rootglass Hollow](docs/screenshots/cave.png) | ![The Verdant March](docs/screenshots/overworld.png) |
 | ![The difficulty picker](docs/screenshots/difficulty.png) | ![An illustrated story scene](docs/screenshots/story.png) |
 
-All art is painted on a 480×270 logical canvas that scales by whole pixels to
-the terminal, with a separate 384×216 large-text layout.
+The game uses a 480×270 logical canvas and a separate 384×216 large-text
+layout. Painted scenes and character sprites sample their source art at the
+terminal framebuffer resolution.
 
 ## Features
 
