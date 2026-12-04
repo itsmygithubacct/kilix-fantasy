@@ -63,7 +63,7 @@ def pack():
     # Seven bits per material channel keep packed RGB bytes deterministic.
     sheet = Image.merge("RGBA", tuple(band.point(lambda value: value & 254)
                                       for band in sheet.split()[:3]) + (sheet.getchannel("A"),))
-    sheet.save(OUTPUT.with_suffix(".png"), compress_level=5)
+    sheet.save(OUTPUT.with_suffix(".png"), compress_level=4, compress_type=0)
     sheet.convert("RGB").save(OUTPUT.with_suffix(".ppm"))
 
 
