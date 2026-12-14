@@ -34,6 +34,8 @@ def main() -> None:
                     help="retain and checksum the original generation prompt")
     ap.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                     help="derive the runtime plate from this rectangle of the unchanged master")
+    ap.add_argument("--channel-bits", type=int, choices=range(1, 9), default=8,
+                    help="precision per RGB channel in the runtime PNG and PPM")
     args = ap.parse_args()
     if not args.record_id.startswith("painted."):
         raise SystemExit("record id must start with painted.")
@@ -44,6 +46,9 @@ def main() -> None:
         if not (0 <= left < right <= rgb.width and 0 <= top < bottom <= rgb.height):
             raise SystemExit("crop must lie inside the source master")
         rgb = rgb.crop(tuple(args.crop))
+    if args.channel_bits < 8:
+        mask = (255 << (8 - args.channel_bits)) & 255
+        rgb = rgb.point(lambda channel: channel & mask)
     width, height = rgb.size
     if width < 960 or height < 540:
         raise SystemExit("painted scene masters must be at least 960x540")
@@ -54,7 +59,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     png = out_dir / f"{slug}.png"
     ppm = out_dir / f"{slug}.ppm"
-    if args.crop:
+    if args.crop or args.channel_bits < 8:
         rgb.save(png)
     else:
         shutil.copyfile(args.master, png)
@@ -88,6 +93,8 @@ def main() -> None:
             "review": None,
         },
     }
+    if args.channel_bits < 8:
+        bitmap["channel_bits"] = args.channel_bits
     if args.crop:
         bitmap["source_crop"] = args.crop
     manifest["bitmaps"].append(bitmap)

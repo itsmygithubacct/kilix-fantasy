@@ -1743,9 +1743,11 @@
       ],
       "directory_mode": "0700",
       "file_mode": "0600",
+      "linked_data_home": "trusted-target",
       "reject": [
         "relative-root",
-        "symlink-component"
+        "untrusted-root",
+        "symlinked-game-directory"
       ],
       "install_tree": "read-only"
     },

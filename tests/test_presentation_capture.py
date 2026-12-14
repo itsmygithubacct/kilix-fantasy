@@ -113,6 +113,11 @@ class PresentationCaptureTests(unittest.TestCase):
             if record["id"].startswith("painted.field."):
                 _, _, zone, world = record["id"].split(".")
                 scenes[f"FIELD-{int(zone[1:]):02d}-{int(world[1:])}"] = set()
+        campaign = json.loads((ROOT / "content/campaign.json").read_text())
+        for index, zone in enumerate(campaign["zones"]):
+            if zone["id"] == "rootglass-hollow" or zone["id"].startswith("minor-rootglass-"):
+                for world in range(3):
+                    scenes.setdefault(f"FIELD-{index:02d}-{world}", set())
         self.assertTrue(scenes)
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "captures"

@@ -4785,7 +4785,10 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "resolution": ["xdg-data-home", "home-local-share"],
             "directory_mode": "0700",
             "file_mode": "0600",
-            "reject": ["relative-root", "symlink-component"],
+            "linked_data_home": "trusted-target",
+            "reject": [
+                "relative-root", "untrusted-root", "symlinked-game-directory"
+            ],
             "install_tree": "read-only",
         },
         "production writable-path contract differs",

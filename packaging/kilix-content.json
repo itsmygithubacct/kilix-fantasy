@@ -5,27 +5,27 @@
       "id": "kilix-fantasy",
       "label": "Kilix Fantasy",
       "kind": "game",
-      "icon": "",
-      "description": "A data-driven party RPG campaign foundation with tactical battles.",
+      "icon": "games",
+      "description": "Recruit twelve heroes and lead a four-member party across three changing worlds in Roads of the Last Atlas.",
       "source": {
         "type": "git",
         "repository": "https://github.com/itsmygithubacct/kilix-fantasy",
-        "ref": "57536490397c746cfbfe7815cf5ad779059841dd"
+        "ref": "079cf534a3d1628db316efbeaa98c74db83ed95e"
       },
       "binary": "kilix-fantasy",
       "build": [
-        "make"
+        "make",
+        "all"
       ],
-      "dependency_hint": "needs a C compiler, make, and zlib",
+      "dependency_hint": "needs a C11 compiler, make, Python 3, zlib, libm, and pthreads",
       "capabilities": [
         "kitty-graphics",
         "kitty-keyboard",
-        "audio",
-        "persistent-state"
+        "kitty-mouse",
+        "audio"
       ],
       "launch": {
-        "mode": "terminal",
-        "preferred_size": "100x35"
+        "mode": "terminal"
       }
     }
   ]

@@ -853,21 +853,21 @@ static int presentation_render_test(const char *directory)
      * must stay stable. The layout audit separately checks bounds, formations
      * and render state purity. These are technical snapshots, not goldens. */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0xaa8ec65b), UINT32_C(0xcc4380a5),
-        UINT32_C(0x2b683057), UINT32_C(0xe59e42bb),
-        UINT32_C(0x94764c77), UINT32_C(0xeb10a6f6),
-        UINT32_C(0x3e227858), UINT32_C(0x23f28136),
+        UINT32_C(0x48fe1677), UINT32_C(0x8102e44d),
+        UINT32_C(0x662954bf), UINT32_C(0x4b6f10b7),
+        UINT32_C(0x7c77f2ca), UINT32_C(0xeb10a6f6),
+        UINT32_C(0xed0f30de), UINT32_C(0x23f28136),
         UINT32_C(0x7bbecb18), UINT32_C(0x48e069b6),
         UINT32_C(0xdd30d3e6), UINT32_C(0x71eea2a8),
-        UINT32_C(0x431ab175), UINT32_C(0x9a0c4c3a),
+        UINT32_C(0x4a98ca1a), UINT32_C(0x9a0c4c3a),
         UINT32_C(0xc51e033a), UINT32_C(0x566da238),
-        UINT32_C(0xfc33e914), UINT32_C(0x572d8be7),
-        UINT32_C(0x0c5b5292), UINT32_C(0xe84418b6),
+        UINT32_C(0xfc33e914), UINT32_C(0x4342bf34),
+        UINT32_C(0x1ed0b59d), UINT32_C(0xfacfffb9),
         UINT32_C(0x2ac1ec30), UINT32_C(0x8b306762),
         UINT32_C(0x19bb79e7), UINT32_C(0xbaaa390c),
         UINT32_C(0xf2ba279a), UINT32_C(0x01a06f79),
         UINT32_C(0xb6228d79), UINT32_C(0x9fa96a92),
-        UINT32_C(0xb5541fd9), UINT32_C(0x105e385e),
+        UINT32_C(0xb5541fd9), UINT32_C(0xc441955e),
         UINT32_C(0x1fa56cef), UINT32_C(0xb4a11542),
         UINT32_C(0xe0288328), UINT32_C(0x45ce51b3),
         UINT32_C(0xc87f6fb8), UINT32_C(0x6683ee49),
@@ -1934,7 +1934,8 @@ typedef enum campaign_capture_kind {
     CAMPAIGN_CAPTURE_CINEMATIC,
     CAMPAIGN_CAPTURE_BATTLE,
     CAMPAIGN_CAPTURE_CAST,
-    CAMPAIGN_CAPTURE_FIELD
+    CAMPAIGN_CAPTURE_FIELD,
+    CAMPAIGN_CAPTURE_NPC
 } campaign_capture_kind;
 
 /* Capture the full catalog, one battle stage, or every page of one cinematic.
@@ -2009,15 +2010,18 @@ static int campaign_presentation_capture(
             int best_distance = INT_MAX;
             (void)snprintf(field_id, sizeof field_id,
                            "painted.field.z%02d.w%d", zone, world);
-            if (!kilix_asset_manifest_find_bitmap(
-                    &context.graphics.manifest, field_id))
-                continue;
-            if (!game_graphics_painted_field(
-                    &context.graphics, zone, world, &image))
-                goto done;
             game_init(&game);
             game.zone = zone;
             game.world_state = (fantasy_world_state)world;
+            if (game_field_cave_layout(&game) == GAME_CAVE_PAINTED_TILES) {
+                if (!game_graphics_cave_materials(&context.graphics, &image))
+                    goto done;
+            } else {
+                if (!kilix_asset_manifest_find_bitmap(&context.graphics.manifest, field_id))
+                    continue;
+                if (!game_graphics_painted_field(&context.graphics, zone, world, &image))
+                    goto done;
+            }
             game.tick = UINT32_C(180);
             /* Place the leader on plain ground nearest the board centre. */
             for (y = 1; y < GAME_WORLD_ROWS - 1; ++y) {
@@ -2124,10 +2128,10 @@ static int campaign_presentation_capture(
             ++scene_count;
         }
     }
-    if (kind == CAMPAIGN_CAPTURE_ALL) {
-        if (!campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
-        if (!campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
-    }
+    if ((kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_NPC) &&
+        !campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
+    if (kind == CAMPAIGN_CAPTURE_ALL &&
+        !campaign_enemy_captures(&context, &scene_count, &enemy_count)) goto done;
     (void)fprintf(context.manifest,
         "\n  ],\n  \"scene_count\": %d,\n  \"painted_fields\": %d,\n"
         "  \"painted_battle_stages\": %d,\n  \"painted_npcs\": %d,\n"
@@ -2332,28 +2336,28 @@ static int native_cinematic_render_test(const char *directory)
      * Whole-scene approval remains separate from these regression snapshots. */
     static const uint32_t expected_hashes[
         NATIVE_CINEMATIC_CAPTURE_COUNT] = {
-        UINT32_C(0x0203c7f6), UINT32_C(0x8187cd1e),
-        UINT32_C(0x3a881407), UINT32_C(0xa0a237b8),
-        UINT32_C(0x5bf74d3b), UINT32_C(0xebbe11f6),
-        UINT32_C(0x2d6fc9ca), UINT32_C(0x43f9b043),
-        UINT32_C(0x403926e0), UINT32_C(0xda6d5b66),
-        UINT32_C(0xda9e7f12), UINT32_C(0x2a5e92f5),
-        UINT32_C(0x12b91758), UINT32_C(0xd01dd122),
-        UINT32_C(0x6aafcb44), UINT32_C(0xd1b95f1d),
-        UINT32_C(0x1614b2b6), UINT32_C(0x65d39153),
-        UINT32_C(0x1507d189), UINT32_C(0x50177a55),
-        UINT32_C(0x7b648883), UINT32_C(0xd6ec60de),
-        UINT32_C(0xbe997635), UINT32_C(0x15d804bb),
-        UINT32_C(0x13e874e3), UINT32_C(0x9df797c6),
-        UINT32_C(0xd4b7ce48), UINT32_C(0xb77b2809),
-        UINT32_C(0xfb6b3570), UINT32_C(0x87348f91),
-        UINT32_C(0x8476cdc7), UINT32_C(0x2da82e57),
-        UINT32_C(0x71e9a050), UINT32_C(0x29b58d30),
-        UINT32_C(0xfe39d5da), UINT32_C(0xa38a87f1),
-        UINT32_C(0x7e21cd7f), UINT32_C(0xf3d104e4),
-        UINT32_C(0x7af0b698), UINT32_C(0x35663917),
-        UINT32_C(0xb6103a5d), UINT32_C(0xc57dfcdd),
-        UINT32_C(0x65e36987), UINT32_C(0x8377137e)
+        UINT32_C(0x91365ba6), UINT32_C(0xb567975d),
+        UINT32_C(0x68a26835), UINT32_C(0x94426dfb),
+        UINT32_C(0x58447fbe), UINT32_C(0xb0e018e4),
+        UINT32_C(0x18e308af), UINT32_C(0x15e1fb8c),
+        UINT32_C(0xb64c65ab), UINT32_C(0xbd4cd8dc),
+        UINT32_C(0x2ceb3c59), UINT32_C(0x4d7f114f),
+        UINT32_C(0x228d9d5f), UINT32_C(0xace5d162),
+        UINT32_C(0x5a9b4143), UINT32_C(0x8beaaaeb),
+        UINT32_C(0x548b79f7), UINT32_C(0x08176cb6),
+        UINT32_C(0x21bb97bb), UINT32_C(0x764565b0),
+        UINT32_C(0x305325b4), UINT32_C(0x0094cbf4),
+        UINT32_C(0x7aa7a963), UINT32_C(0x1c8dbcba),
+        UINT32_C(0x525bd948), UINT32_C(0x27c5ad7c),
+        UINT32_C(0x4ae402c9), UINT32_C(0xd141ad46),
+        UINT32_C(0x12e3fe8e), UINT32_C(0x3d9b65e6),
+        UINT32_C(0x1165b856), UINT32_C(0xa12b4ff0),
+        UINT32_C(0x4d358e80), UINT32_C(0xd52ad422),
+        UINT32_C(0x037e0906), UINT32_C(0x9a235767),
+        UINT32_C(0x3c4d9454), UINT32_C(0xe5ea59d1),
+        UINT32_C(0xc61fe759), UINT32_C(0x235d6422),
+        UINT32_C(0xe2a58729), UINT32_C(0x0d89da34),
+        UINT32_C(0x3156d4f3), UINT32_C(0x4b833597)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
@@ -3125,6 +3129,20 @@ static bool production_little_endian(void)
     return bytes[0] == UINT8_C(1);
 }
 
+static bool production_rejects_root(const char *root)
+{
+    game_save_system system = {0};
+    game_runtime_log log = {0};
+    bool saves;
+    bool logs;
+    if (setenv("XDG_DATA_HOME", root, 1) != 0) return false;
+    saves = game_save_system_init(&system, NULL);
+    logs = game_runtime_log_init(&log, NULL);
+    game_runtime_log_close(&log);
+    game_save_system_close(&system);
+    return !saves && !logs;
+}
+
 static int production_test(const char *base_directory)
 {
     game_save_system xdg_system = {0};
@@ -3142,8 +3160,10 @@ static int production_test(const char *base_directory)
     char autosave_path[KILIXSTATE_PATH_CAPACITY];
     char recovery_path[KILIXSTATE_PATH_CAPACITY];
     char log_path[KILIXSTATE_PATH_CAPACITY];
-    char actual_directory[KILIXSTATE_PATH_CAPACITY];
+    char fixture[KILIXSTATE_PATH_CAPACITY];
     char link_directory[KILIXSTATE_PATH_CAPACITY];
+    bool fixture_created = false;
+    bool link_created = false;
     char log_bytes[GAME_RUNTIME_LOG_CAPACITY + 1u];
     size_t log_size = 0u;
     uint32_t crash_log_crc = 0u;
@@ -3163,11 +3183,7 @@ static int production_test(const char *base_directory)
             app_directory, sizeof app_directory,
             base_directory, GAME_PROFILE.id) ||
         !production_path(
-            actual_directory, sizeof actual_directory,
-            base_directory, "actual") ||
-        !production_path(
-            link_directory, sizeof link_directory,
-            base_directory, "linked")) {
+            fixture, sizeof fixture, base_directory, "links-XXXXXX")) {
         (void)fprintf(
             stderr, "FAIL production: absolute test root is required\n");
         return EXIT_FAILURE;
@@ -3332,40 +3348,55 @@ static int production_test(const char *base_directory)
     game_runtime_log_close(&home_log);
     game_save_system_close(&home_system);
 
-    if (setenv("XDG_DATA_HOME", "relative/not-accepted", 1) != 0) {
-        failure = "relative-path rejection setup failed";
+    if (!production_rejects_root("relative/not-accepted")) {
+        failure = "relative writable path was accepted";
         goto failed;
-    } else {
-        game_save_system rejected_system = {0};
-        game_runtime_log rejected_log = {0};
-        if (game_save_system_init(&rejected_system, NULL) ||
-            game_runtime_log_init(&rejected_log, NULL)) {
-            game_runtime_log_close(&rejected_log);
-            game_save_system_close(&rejected_system);
-            failure = "relative writable path was accepted";
-            goto failed;
-        }
     }
 
-    (void)unlink(link_directory);
-    if ((mkdir(actual_directory, 0700) != 0 && errno != EEXIST) ||
-        symlink(actual_directory, link_directory) != 0 ||
-        setenv("XDG_DATA_HOME", link_directory, 1) != 0) {
-        failure = "symlink-path rejection setup failed";
+    /* A linked data home must reach the same saves and log. A link at
+     * the game directory itself must still be rejected by both stores. */
+    if (!mkdtemp(fixture)) {
+        failure = "linked data home fixture could not be created";
         goto failed;
-    } else {
-        game_save_system rejected_system = {0};
-        game_runtime_log rejected_log = {0};
-        if (game_save_system_init(&rejected_system, NULL) ||
-            game_runtime_log_init(&rejected_log, NULL)) {
-            game_runtime_log_close(&rejected_log);
-            game_save_system_close(&rejected_system);
-            failure = "symlink writable path was accepted";
-            goto failed;
-        }
     }
-    (void)unlink(link_directory);
-    (void)rmdir(actual_directory);
+    fixture_created = true;
+    if (!production_path(
+            link_directory, sizeof link_directory, fixture, GAME_PROFILE.id) ||
+        symlink(base_directory, link_directory) != 0) {
+        failure = "data home link could not be created";
+        goto failed;
+    }
+    link_created = true;
+    game_init(&loaded);
+    if (setenv("XDG_DATA_HOME", link_directory, 1) != 0 ||
+        !game_save_system_init(&xdg_system, NULL) ||
+        !game_runtime_log_init(&xdg_log, NULL) ||
+        game_save_system_load(
+            &xdg_system, GAME_SAVE_ENTRY_AUTOSAVE, &loaded) != KILIXSTATE_OK ||
+        loaded.marks != autosave_b.marks ||
+        game_save_system_autosave(&xdg_system, &autosave_a) != KILIXSTATE_OK ||
+        !game_runtime_log_record(
+            &xdg_log, GAME_RUNTIME_LOG_STORAGE, GAME_RUNTIME_LOG_OK)) {
+        failure = "trusted linked data home was not usable";
+        goto failed;
+    }
+    game_runtime_log_close(&xdg_log);
+    game_save_system_close(&xdg_system);
+    if (!production_rejects_root(fixture)) {
+        failure = "linked game directory was accepted";
+        goto failed;
+    }
+    if (unlink(link_directory) != 0 || chmod(fixture, 0770) != 0 ||
+        !production_rejects_root(fixture)) {
+        failure = "group-writable data home was accepted";
+        goto failed;
+    }
+    link_created = false;
+    if (rmdir(fixture) != 0) {
+        failure = "linked data home fixture cleanup failed";
+        goto failed;
+    }
+    fixture_created = false;
 
     fields[0] = UINT32_C(0x50524f44);
     fields[1] = GAME_RUNTIME_LOG_SCHEMA_VERSION;
@@ -3433,8 +3464,8 @@ failed_without_message:
     game_runtime_log_close(&home_log);
     game_save_system_close(&xdg_system);
     game_save_system_close(&home_system);
-    (void)unlink(link_directory);
-    (void)rmdir(actual_directory);
+    if (link_created) (void)unlink(link_directory);
+    if (fixture_created) (void)rmdir(fixture);
     return EXIT_FAILURE;
 }
 
@@ -5128,7 +5159,7 @@ static void usage(const char *program)
         "--cinematic-presentation-capture SCENE_ID DIR | "
         "--battle-presentation-capture BACKDROP_ID DIR | "
         "--cast-presentation-capture DIR | "
-        "--field-presentation-capture DIR | "
+        "--field-presentation-capture DIR | --npc-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
         "--cinematic-motion-capture SCENE_ID DIR | "
@@ -5262,6 +5293,8 @@ int main(int argc, char **argv)
         return campaign_presentation_capture(argv[3], CAMPAIGN_CAPTURE_BATTLE, argv[2]);
     if (argc == 3 && strcmp(argv[1], "--cast-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_CAST, NULL);
+    if (argc == 3 && strcmp(argv[1], "--npc-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_NPC, NULL);
     if (argc == 3 && strcmp(argv[1], "--field-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_FIELD, NULL);
     if (argc == 3 &&

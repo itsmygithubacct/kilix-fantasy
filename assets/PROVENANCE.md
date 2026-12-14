@@ -14,6 +14,12 @@ authoritative; this page summarizes them.
 | Title key art and crest | OpenAI built-in image generation, December 2026 | `assets/graphics/source/painted/title/prompts.json` and the `*-prompt.txt` files beside each master |
 | Interface glyphs, windows, cursors, gauges, the logo lettering | Drawn by the game at runtime from project code (`src/render.c`, `src/font5x7.h`) | n/a |
 
+The Rootglass terrain sheet combines the gallery, stone materials, ledges
+and fixtures from four paintings under `assets/graphics/source/painted/`.
+The field renderer places these pieces using the campaign collision rows.
+The revised character sources retain one prompt for each complete set of
+24 field poses or twelve battle poses.
+
 Each generated master keeps its exact prompt next to it (`*-prompt.txt`).
 Runtime PNG/PPM files are derived from those masters; their checksums and the
 master they came from are recorded in `assets/graphics/manifest.json` and

@@ -29,6 +29,13 @@ not loaded as runtime actor fallbacks.
   vehicles retain their declared native grids and palette constraints.
   These retained assets still need the visual work listed in PRESENTATION.md.
 
+The revised cast sheets use flat saturated keys. Recreate a revised row with
+`tools/painted_cast_pipeline.py`, the source named in its row derivation,
+`--flat-key`, and either `--battle` or `--field-complete`. Supply the recorded
+field body height, an output directory and `--check` to compare the result.
+`tools/repack_cave_materials.py` packs four original paintings into the
+streamed Rootglass sheet, including aligned foot contacts for the fixtures.
+
 Painted plates stream through one field slot and one battle/story slot. All
 sixty battle stages require painted bindings. The sixty older 256×152 reductions
 remain validated authoring artifacts and are not decoded by the runtime.
@@ -87,8 +94,8 @@ the collision map and character anchors remain unchanged.
 
 The owner has authorized assistant visual review. Approval records identify
 that reviewer kind and bind to the exact asset checksum and inspected scenes;
-they do not claim a human observed the result. The current completion-pass
-record is [reviews/2026-10-21.json](reviews/2026-10-21.json).
+they do not claim a human observed the result. See the [October review](reviews/2026-10-21.json) and the
+[December cast and Hollow review](reviews/2026-12-03.json).
 
 The release gate requires approval for runtime-loaded default-profile assets.
 Retired atlases, legacy backdrop reductions and cinematic composition references
@@ -149,6 +156,7 @@ the backdrop ID is its manifest ID without the `painted.` prefix, such as
 five display variants as review candidates.
 `--cast-presentation-capture DIR` captures the four party groups in ready,
 action, critical and victory states, with the same five variants.
+`--npc-presentation-capture DIR` captures each of the 52 NPC placements.
 `--field-presentation-capture DIR` captures every registered painted field,
 including its authored world variants. A bound plate that cannot load fails
 the capture so missing artwork cannot disappear from the review set.

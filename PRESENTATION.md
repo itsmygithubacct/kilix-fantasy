@@ -1,8 +1,9 @@
 # Painted presentation candidate
 
 The current direction uses a 480×270 canvas, a 180-pixel battlefield and a
-384×216 large-text layout. Environment masters are sampled at framebuffer
-resolution. Painted battle actors use 92-pixel cells; field actors remain
+384×216 large-text layout. Environment masters and painted actors are sampled at framebuffer
+resolution. Small actor silhouettes average their source pixels with alpha
+coverage, including in mirrored formations and menu thumbnails. Painted battle actors use 92-pixel cells; field actors remain
 24 pixels tall against the existing 16-pixel map topology. The variable-width
 text face and compact blue windows retain the game's established UI grammar.
 
@@ -15,7 +16,7 @@ It does not alter
 the golden ledger or record visual approval.
 
 `make review-campaign` creates a separate `build/campaign-review/index.html`
-with 568 scenes and 2,840 captures: 21 painted field variants, all 60 battle
+with 600 scenes and 3,000 captures: 53 painted field variants, all 60 battle
 stages, 44 story pages, sixteen party-group views, 52 NPC placements and
 375 enemy views covering all 125 identities in three poses.
 It includes search,
@@ -39,11 +40,25 @@ Lumen Village has quieter limestone paving while retaining its courtyard routes,
 storefronts and continuous perimeter. Distant route cues are smaller, with
 nearby cues enlarged so the player can still find interactions.
 
-Rootglass Hollow now uses broad slate floor areas with sparse fractures in
-place of the repeated pebble pattern. The quieter ground separates the leader
-from the crystal walls in normal, grayscale and accessibility views. Its
-static painting is approved; the scene's movement and interaction review
-remains open.
+Overprint and Manyroad Rootglass Hollow and all three versions of its ten
+side chambers share one streamed material sheet. A painted floor runs under
+connected shale, root and crystal ledges fitted to the collision rows. The
+prop pass places the chest, lever, gate, arch, waystone and hazard at their
+interaction cells. Completed doors and treasures clear with the game state.
+The Crowned Hollow has a dedicated revised painting with lamp-lit walls,
+interwoven roots and clear slate corridors.
+
+Across the 97 zones and three worlds, 238 field layouts still use the
+16-pixel environment atlas and its rule-selected ground, decoration, wall
+and weather cells. These are Manyroad Lumen Village, the two later worlds
+of zones 3–16 and Mallow & Steel, and all worlds of minor interiors 28–96.
+Other runtime drawing includes the map padding, contact shadows, interaction
+cues, camera transitions, combat gauges and numerals, window frames and
+font glyphs. Battle floors and story settings stream painted images. Spells
+use the painted effects bank with an icon and primitive fallback for a
+missing effect. Cinematic route lines, map nodes and beams are still drawn
+over painted stages in Overprint World Shift, Manyroad Overview, Rootward
+Consent, Last Atlas Confrontation and Lumen Crossroads Ending.
 
 The Crowned Verdant March painting now uses quieter meadow texture. Its lower
 ridge leaves the center standing position clear, and the pond shores meet the
@@ -242,7 +257,7 @@ The reviewer still inspects each approved asset in context, in grayscale and in
 the accessibility layouts, and records its exact checksum and scene coverage.
 Assistant review is identified explicitly and never reported as human
 observation. The completion-pass decisions and remaining visual defects are in
-[the visual review record](assets/graphics/reviews/2026-10-21.json).
+[the October review](assets/graphics/reviews/2026-10-21.json). The revised battle cast and Crowned Hollow plate have a [December review](assets/graphics/reviews/2026-12-03.json).
 
 All sixty battle backgrounds passed review in normal, large-text, grayscale
 and high-contrast views after corrections to thirty-three plates. Wider

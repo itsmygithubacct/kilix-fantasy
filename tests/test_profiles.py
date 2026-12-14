@@ -170,6 +170,12 @@ class ProfileContractTests(unittest.TestCase):
 
     def test_production_contract_is_frozen(self) -> None:
         rules = deepcopy(self.rules)
+        rules["production"]["writable_paths"]["reject"].pop()
+        with self.assertRaisesRegex(
+            VALIDATOR.ContractError, "production writable-path"
+        ):
+            self.validate(rules=rules)
+        rules = deepcopy(self.rules)
         rules["production"]["diagnostic_log"]["capacity_bytes"] += 1
         with self.assertRaisesRegex(
             VALIDATOR.ContractError, "production diagnostic-log"

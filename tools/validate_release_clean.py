@@ -84,13 +84,13 @@ DOCUMENTATION_MEDIA_ROOT = "docs/screenshots/"
 GRAPHICS_ATLAS_COUNT = 12
 # Retained masters, source sheets and historical derivatives under
 # assets/graphics/source/. Every record must bind to its declared consumers.
-GRAPHICS_SOURCE_COUNT = 474
+GRAPHICS_SOURCE_COUNT = 568
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24
 GRAPHICS_CINEMATIC_BITMAPS = 11
 # PRESENTATION.md painted plates ("painted.<id>" records).
-GRAPHICS_PAINTED_BITMAPS = 87
+GRAPHICS_PAINTED_BITMAPS = 88
 GRAPHICS_BITMAP_COUNT = (
     GRAPHICS_CORE_BITMAPS
     + GRAPHICS_REGION_BITMAPS

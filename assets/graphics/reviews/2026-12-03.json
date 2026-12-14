@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "reviewer": "project-assistant",
+  "reviewer_kind": "owner-authorized-assistant",
+  "scope": "Repainted battle cast and the Crowned Rootglass Hollow field plate.",
+  "approved_assets": [
+    {
+      "id": "painted-battle",
+      "approved_sha256": "aaa7006bb25877bd4c66c228e061b8dace9a12f368c04610db1f584fd5962cc8",
+      "scene_ids": [
+        "CAST-1-0",
+        "CAST-1-1",
+        "CAST-1-2",
+        "CAST-1-3",
+        "CAST-2-0",
+        "CAST-2-1",
+        "CAST-2-2",
+        "CAST-2-3",
+        "CAST-3-0",
+        "CAST-3-1",
+        "CAST-3-2",
+        "CAST-3-3",
+        "CAST-4-0",
+        "CAST-4-1",
+        "CAST-4-2",
+        "CAST-4-3"
+      ],
+      "finding": "All four parties keep their footing and silhouettes through ready, action, critical and victory group poses. Weapons and casting hands remain legible over the painted battle stage.",
+      "captures": [
+        {
+          "file": "CAST-1-0-cast-group-1-ready.ppm",
+          "variant": "exact-1x",
+          "sha256": "beb949fa245d61f56620084e48103c4950576fc14bbdb0c9dd81da13ce285fde"
+        },
+        {
+          "file": "CAST-1-0-cast-group-1-ready-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "2de89abeb20d3eeb7232d8830367b59bafd6638f818e172f29a328d10ea33025"
+        },
+        {
+          "file": "CAST-1-0-cast-group-1-ready-large.ppm",
+          "variant": "large-text",
+          "sha256": "02685d40f357a339007935fa4d010c816536de5f8a052c22e1ba0c7bb0797130"
+        },
+        {
+          "file": "CAST-1-0-cast-group-1-ready-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "9401cf947bfa72c6e3d25ab4bdc48bfe907d3e3184d0718f0dfd6f2ac5649606"
+        },
+        {
+          "file": "CAST-1-1-cast-group-1-actions.ppm",
+          "variant": "exact-1x",
+          "sha256": "d1d013f77b46af9b72cf7382cb3a63617d84de179a7550bc988bc0239a6b37e4"
+        },
+        {
+          "file": "CAST-1-1-cast-group-1-actions-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "b468b7e5c7d005c1296178929797b02e0ba1d68562fe2b5c9467dc87e6e37dcb"
+        },
+        {
+          "file": "CAST-1-1-cast-group-1-actions-large.ppm",
+          "variant": "large-text",
+          "sha256": "8c370205af640e51b31f525903388c987a2c97ae8cea62000fb24f673b4b4a59"
+        },
+        {
+          "file": "CAST-1-1-cast-group-1-actions-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "7601ef02a2c029851cfa04ebd28ac1b0324a24b225479f8e0d2945c8f547e5dc"
+        },
+        {
+          "file": "CAST-1-2-cast-group-1-critical.ppm",
+          "variant": "exact-1x",
+          "sha256": "42dbb4a5a9159ce1bd38b22df332772051addc5a9082f00f86951de26afb81a3"
+        },
+        {
+          "file": "CAST-1-2-cast-group-1-critical-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "fda94920f0f9f45a5c69d5ce26d33954a91ee33066b7a05c42114ac717e6b8ef"
+        },
+        {
+          "file": "CAST-1-2-cast-group-1-critical-large.ppm",
+          "variant": "large-text",
+          "sha256": "cf7448f879aa2b0ef9a136cda5aa1e5c804e61be4f9c1ed40785b7f7e579e318"
+        },
+        {
+          "file": "CAST-1-2-cast-group-1-critical-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "a1e745004619b0e549e64305b51877ca471b95d5774c25049eeb82d92096f5fd"
+        },
+        {
+          "file": "CAST-1-3-cast-group-1-victory.ppm",
+          "variant": "exact-1x",
+          "sha256": "e702c43179d15a8e4cf630ff49d881670a23cf04f574240fe6f7a8a29ddef5b8"
+        },
+        {
+          "file": "CAST-1-3-cast-group-1-victory-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "77dc916dc3485c6a4cf7976994f0bc6a46fb032bdec9022ab09d4a3ee7d311a6"
+        },
+        {
+          "file": "CAST-1-3-cast-group-1-victory-large.ppm",
+          "variant": "large-text",
+          "sha256": "493f9400f05c1567dbb18839a432829dbeb5a33aa01eda7899071169aea590a5"
+        },
+        {
+          "file": "CAST-1-3-cast-group-1-victory-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "d91d3c86e36ab1c746106b712254a375fda4240a70eb5db6f9ba5aab6f42eef3"
+        },
+        {
+          "file": "CAST-2-0-cast-group-2-ready.ppm",
+          "variant": "exact-1x",
+          "sha256": "e6b4810bc95e65b7c48c718568068697a5812bdc8a11e0f1a897830de54cca8e"
+        },
+        {
+          "file": "CAST-2-0-cast-group-2-ready-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "c6eeaef59c27ddb7f059c02670930c11e24d82f24ffb5bc630013964d9fd651b"
+        },
+        {
+          "file": "CAST-2-0-cast-group-2-ready-large.ppm",
+          "variant": "large-text",
+          "sha256": "cafaa381daeeded492d64048d0c397aa4f242da9a8f9c4ad55c3fc90d792ea2d"
+        },
+        {
+          "file": "CAST-2-0-cast-group-2-ready-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "9fb2bd39fe7bef0aaaf226310b7ea91aa1361965d8dbdeb4539dde7772f2c601"
+        },
+        {
+          "file": "CAST-2-1-cast-group-2-actions.ppm",
+          "variant": "exact-1x",
+          "sha256": "27d54c6ba779d5675e833e5edeacd536f4bf8db1e0849630dc44923b46d37a33"
+        },
+        {
+          "file": "CAST-2-1-cast-group-2-actions-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "1def89f664d6ebc63d90533467d746111c526bace9df6f526c6fb92feb89862a"
+        },
+        {
+          "file": "CAST-2-1-cast-group-2-actions-large.ppm",
+          "variant": "large-text",
+          "sha256": "32ad0c7faf37d0344a59c1039da4d00173677f5b894eaf560d57645012841186"
+        },
+        {
+          "file": "CAST-2-1-cast-group-2-actions-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "db792b9943465fed5c220229280aca6e18e36894d86bd353dd3ce7bed9acbee5"
+        },
+        {
+          "file": "CAST-2-2-cast-group-2-critical.ppm",
+          "variant": "exact-1x",
+          "sha256": "c0a8ab33e5e0e509c61ef9e13124cd385d1d0beae49d31d5e6d8c97fb8031d08"
+        },
+        {
+          "file": "CAST-2-2-cast-group-2-critical-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "8a0dd735bd39c09f0405b7d226349305213a98b149f267197472195069228b34"
+        },
+        {
+          "file": "CAST-2-2-cast-group-2-critical-large.ppm",
+          "variant": "large-text",
+          "sha256": "af61e341ebc4b9d441bdbb11d5bfbf7053801c97946dd8420d57993ebf5d4841"
+        },
+        {
+          "file": "CAST-2-2-cast-group-2-critical-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "f23b280ab9b66b5a3927fdd5c9e3e4e20ebd4b6170370b4fa150a528dcf68e5c"
+        },
+        {
+          "file": "CAST-2-3-cast-group-2-victory.ppm",
+          "variant": "exact-1x",
+          "sha256": "5b966112bfe55bb66e2c0866f96810e1869d1f9ba95a69cca2448124d058580b"
+        },
+        {
+          "file": "CAST-2-3-cast-group-2-victory-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "5d8ee601d249f4b59358f2dec4f40ec8a2f476f38731635b48b58de8256430dc"
+        },
+        {
+          "file": "CAST-2-3-cast-group-2-victory-large.ppm",
+          "variant": "large-text",
+          "sha256": "a77b69a6af0dee144c12f3d91de6a586d5c476db3ddfc0dd15d1c246ff36335b"
+        },
+        {
+          "file": "CAST-2-3-cast-group-2-victory-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "9959a823e43214fb3c4447a62e0e0c2b976ed93353610935d9e992f15a04f4de"
+        },
+        {
+          "file": "CAST-3-0-cast-group-3-ready.ppm",
+          "variant": "exact-1x",
+          "sha256": "a7f0c9341d82cc5a87904f66e5da7ff0f9c5aa5583baa119a78d9f9d5113351a"
+        },
+        {
+          "file": "CAST-3-0-cast-group-3-ready-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "63b463e6f39f8cd8346cb3cb30039148c670778b9a22de69d425f85279ae1980"
+        },
+        {
+          "file": "CAST-3-0-cast-group-3-ready-large.ppm",
+          "variant": "large-text",
+          "sha256": "a553aa19c66e43e10fd7f085337af478e2aace431bc9b7cd7d513741a4f777d8"
+        },
+        {
+          "file": "CAST-3-0-cast-group-3-ready-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "e3c5a3510d62704b7ddd87ee9f7331868e860787602f97a56773804c734727b0"
+        },
+        {
+          "file": "CAST-3-1-cast-group-3-actions.ppm",
+          "variant": "exact-1x",
+          "sha256": "aad8fd9c73ad7a7aa1438984a7baee1d00d574681ffddd1eb7ac5f21310a541b"
+        },
+        {
+          "file": "CAST-3-1-cast-group-3-actions-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "6573e2bc52ce700701cd143e0e71bda58e2e0af60ac209d6da119976ffdf4976"
+        },
+        {
+          "file": "CAST-3-1-cast-group-3-actions-large.ppm",
+          "variant": "large-text",
+          "sha256": "b51cbb35a70d6d47c18f585067fe8b182d3ad85d9369521fe33f54aab40516c7"
+        },
+        {
+          "file": "CAST-3-1-cast-group-3-actions-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "b3e2b4845185f92c22c64545e7257f0a7e12bc3de2924f3cb2d2be9ddf2ed6d9"
+        },
+        {
+          "file": "CAST-3-2-cast-group-3-critical.ppm",
+          "variant": "exact-1x",
+          "sha256": "401bbdab808a3ff2d1eec9030b423bac861a5b3bfa08e7657affe1f5530c5ca1"
+        },
+        {
+          "file": "CAST-3-2-cast-group-3-critical-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "ab2acc8a1c248cd79ee98b6ae1c06170ffd8666f458a8f8f90f3cbd1aa144d97"
+        },
+        {
+          "file": "CAST-3-2-cast-group-3-critical-large.ppm",
+          "variant": "large-text",
+          "sha256": "f21e5240d57aa06824bda2813fef873f7f762a57939ff894a43d082bc87f52b2"
+        },
+        {
+          "file": "CAST-3-2-cast-group-3-critical-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "790f42240dc314320364994977f8469a0dcfd616ab0dcfe0c864bd274cb9cd91"
+        },
+        {
+          "file": "CAST-3-3-cast-group-3-victory.ppm",
+          "variant": "exact-1x",
+          "sha256": "2f9b0793bb33cbd241539370493b35f4d54436e40f0058399b84e0a49bc02be4"
+        },
+        {
+          "file": "CAST-3-3-cast-group-3-victory-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "37d094f761e81acbb4df67ee1e30fd740fc67ac0db65dbc3747778ab74f1bfff"
+        },
+        {
+          "file": "CAST-3-3-cast-group-3-victory-large.ppm",
+          "variant": "large-text",
+          "sha256": "e0812a007a7975a12e2e7f2c26790461a400d864ce1dbfe71a6ccad676b016ad"
+        },
+        {
+          "file": "CAST-3-3-cast-group-3-victory-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "cc32c858664e9a15440b008c70598cc4af514cf0b78081b113b12ba158e2c4a3"
+        },
+        {
+          "file": "CAST-4-0-cast-group-4-ready.ppm",
+          "variant": "exact-1x",
+          "sha256": "0afdbf6de91100d449b45bf625e9627b1b39dc2796527e60bffd43f8a8f3f477"
+        },
+        {
+          "file": "CAST-4-0-cast-group-4-ready-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "b2c79e4bd572b7b124b4f91421ddf4c012c50233420e61a8aebb83da9a960ec4"
+        },
+        {
+          "file": "CAST-4-0-cast-group-4-ready-large.ppm",
+          "variant": "large-text",
+          "sha256": "ac006cf6e04a501d0d95a2093eb7c178a8d3c143907bcdf82dd70dcc16a2ed1f"
+        },
+        {
+          "file": "CAST-4-0-cast-group-4-ready-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "4b5b37cf8b74241a52f26d072d226557ddcd5e7bcc67007a0d8f081d675573f9"
+        },
+        {
+          "file": "CAST-4-1-cast-group-4-actions.ppm",
+          "variant": "exact-1x",
+          "sha256": "6085bef1a19c9298687605996dbcd3ac54da5d0730dc00062d54dfeab3007906"
+        },
+        {
+          "file": "CAST-4-1-cast-group-4-actions-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "633eff8cd0b71a1669001297db4127cd89c5af1676f2d99e0e932f2adba6fd41"
+        },
+        {
+          "file": "CAST-4-1-cast-group-4-actions-large.ppm",
+          "variant": "large-text",
+          "sha256": "ee8560bcda24bffa3cdc8dcd5602bb5bb7908ec8b3e54cffcd994feb325a6ba1"
+        },
+        {
+          "file": "CAST-4-1-cast-group-4-actions-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "0cd54b3c2d990e829b90a7424752e931ff08195b225b1dcc35707880c2308a05"
+        },
+        {
+          "file": "CAST-4-2-cast-group-4-critical.ppm",
+          "variant": "exact-1x",
+          "sha256": "d8dcb0c6726fa2fb5a57aab46e83222e7476c166fe3e6824127d1945dd7d6c9e"
+        },
+        {
+          "file": "CAST-4-2-cast-group-4-critical-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "f0710e5afb0803eaeeb85bef1b0cbaed38f707ba99d66802d23812e089ef3fad"
+        },
+        {
+          "file": "CAST-4-2-cast-group-4-critical-large.ppm",
+          "variant": "large-text",
+          "sha256": "9ce77dff9ec939996023dd4bb4585f6fee132965aba9488a0ae83275c6066f0e"
+        },
+        {
+          "file": "CAST-4-2-cast-group-4-critical-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "0a6fbd101af71c32b312f40637ec87511f40a29654a2b1a0b39b75dcd04df10c"
+        },
+        {
+          "file": "CAST-4-3-cast-group-4-victory.ppm",
+          "variant": "exact-1x",
+          "sha256": "e71fb64a2b87eb564f78d10279a1fb3d9833be6f12fc2e05348be79c30d4e35c"
+        },
+        {
+          "file": "CAST-4-3-cast-group-4-victory-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "8977e91a41ee5388eee557f74a1a5a9c09d8a94dc6bc871deb11fe516b22f75f"
+        },
+        {
+          "file": "CAST-4-3-cast-group-4-victory-large.ppm",
+          "variant": "large-text",
+          "sha256": "4a6ddcdf4767a829115999dfc3616f4135fd4a00da2c14781ba2639d2bef1d13"
+        },
+        {
+          "file": "CAST-4-3-cast-group-4-victory-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "dd82c662be3dc8105433e89e334c4db3c8f385246cf3aeecea4a4afd2d51bf54"
+        }
+      ]
+    },
+    {
+      "id": "painted.field.z02.w0",
+      "approved_sha256": "2708982d233340d5f3ee318009ffb18ad1018b3836e25ac7065acc45b9eacda2",
+      "scene_ids": [
+        "FIELD-02-0"
+      ],
+      "finding": "The lamp-lit roots frame connected slate corridors. The leader and interaction marks read clearly against the pale ground in all four display treatments.",
+      "captures": [
+        {
+          "file": "FIELD-02-0-field-z02-w0.ppm",
+          "variant": "exact-1x",
+          "sha256": "faed4434cde32dc7b71e7aaa9d50678fa782389db5d61c7428c10f5a95ddc0c0"
+        },
+        {
+          "file": "FIELD-02-0-field-z02-w0-gray.ppm",
+          "variant": "grayscale",
+          "sha256": "651f2c247049eea693a92897d872a9da6079c8eb1f99028bb0e2d24851e47527"
+        },
+        {
+          "file": "FIELD-02-0-field-z02-w0-large.ppm",
+          "variant": "large-text",
+          "sha256": "e541a6a6b0bc65b9e00ec01dd64deef3998b6fce9405386dcfae8a7f8391f66a"
+        },
+        {
+          "file": "FIELD-02-0-field-z02-w0-contrast.ppm",
+          "variant": "high-contrast",
+          "sha256": "6a8fcf2d228683130db0cd65352bab6aed5cad0730e20cc58b2b889e1a89efd0"
+        }
+      ]
+    }
+  ]
+}

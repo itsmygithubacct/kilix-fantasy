@@ -1012,7 +1012,7 @@
       "id": "painted-characters",
       "path": "assets/graphics/atlases/painted-characters.png",
       "source": "assets/graphics/source/painted/arden-field-sheet.png",
-      "sha256": "c3b14430cd8919047e9dff3b7ea530f486091b56d03f40a79b3b58b6da23d1ad",
+      "sha256": "5eb1b5a613749502e60ebf973a55e4b3d61469a4dda265476d25e955da267cc2",
       "alpha_required": true,
       "grid": {
         "columns": 24,
@@ -1136,161 +1136,559 @@
       "row_derivations": {
         "mira": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.211,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mira-field-extra-sheet.png"
+            "assets/graphics/source/painted/mira-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "7204be16dbd264d8bc8bc44c796d82e155e8ad8238d013007d68ea279421d513"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999978,
+              "opaque_pixels": 404405
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "sol": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2378,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/sol-field-extra-sheet.png"
+            "assets/graphics/source/painted/sol-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "04d1c24c8af5af68768d22b57a9fef6ae5cb5df1cbcb9955180a6c1db9b00723"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999927,
+              "opaque_pixels": 409547
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "tamsin": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2245,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/tamsin-field-extra-sheet.png"
+            "assets/graphics/source/painted/tamsin-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "b06f8f3d68d387e6a1077f077877faf1c192a3dd733c332b7d1fcbd7d20372fc"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999978,
+              "opaque_pixels": 410626
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "nyra": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2347,
+          "shared_scale": 0.3607,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/nyra-field-extra-sheet.png"
+            "assets/graphics/source/painted/nyra-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "a271fba61e06e4dabac69fdfba7efaf98be194a6f5543182a50c579e9d300718"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999632,
+              "opaque_pixels": 358830
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "ilex": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.22,
+          "shared_scale": 0.3492,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/ilex-field-extra-sheet.png"
+            "assets/graphics/source/painted/ilex-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "479b25fd2409918975709ff8d8e8bf0a9e1749207d9c4fe4609d504ea6618e4f"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999978,
+              "opaque_pixels": 365375
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              766,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              508,
+              756,
+              1015,
+              1265,
+              1536
+            ]
+          }
         },
         "oru": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.22,
+          "shared_scale": 0.3548,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/oru-field-extra-sheet.png"
+            "assets/graphics/source/painted/oru-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "9c9eb6350d0c6ba66b173ba04e1f357113658c75f4b05de983ee506d995c6e79"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999408,
+              "opaque_pixels": 390433
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "fen": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2222,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/fen-field-extra-sheet.png"
+            "assets/graphics/source/painted/fen-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "ed95d2d22b230b3df92b3de869e01741e2e2faf8b05220b9ccdda70b4a61eeff"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999873,
+              "opaque_pixels": 525771
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "kiva": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2173,
+          "shared_scale": 0.3398,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/kiva-field-extra-sheet.png"
+            "assets/graphics/source/painted/kiva-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "24bde1d9bb65fb2b85d9c4229c3ce5734da4a0d1151defb47522114ccfd00cc5"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999942,
+              "opaque_pixels": 415338
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              509,
+              757,
+              1001,
+              1248,
+              1536
+            ]
+          }
         },
         "rue": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2286,
+          "shared_scale": 0.3697,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/rue-field-extra-sheet.png"
+            "assets/graphics/source/painted/rue-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "79d602418ec3759b24e46b31bb306c34b1d9228cf70707bb0205515d97a00af0"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999534,
+              "opaque_pixels": 458753
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "ione": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2298,
+          "shared_scale": 0.3697,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/ione-field-extra-sheet.png"
+            "assets/graphics/source/painted/ione-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "96c62350b3bc0baa8ebfbfe967df87b6d1c10f1c51db061a7cb277a11069811a"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.998349,
+              "opaque_pixels": 549263
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1273,
+              1536
+            ]
+          }
         },
         "edda": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2239,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/edda-field-extra-sheet.png"
+            "assets/graphics/source/painted/edda-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "b791af741c1e7990d52aaf448ce5d0cdb342de04a85e122e9d2462cf01a3b401"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999927,
+              "opaque_pixels": 435929
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "cairn": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2251,
+          "shared_scale": 0.3713,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/cairn-field-extra-sheet.png"
+            "assets/graphics/source/painted/cairn-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "dbd9d9506de2db7b7217bacca057b232a241e9401532818b5bef3802a95eb925"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999981,
+              "opaque_pixels": 478549
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1275,
+              1536
+            ]
+          }
         },
         "mayor-pell": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2486,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mayor-pell-field-extra-sheet.png"
+            "assets/graphics/source/painted/mayor-pell-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "6dd90f25152b2424f2efb12ed0df835d715b00650258ba3bb667f56fa21cbe83"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999571,
+              "opaque_pixels": 538485
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "neral-quoin": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.22,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/neral-quoin-field-extra-sheet.png"
+            "assets/graphics/source/painted/neral-quoin-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "8721fea9e5ca1c02443e9b0712658c658f965da2efefe20040213716e8a3ca02"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.998792,
+              "opaque_pixels": 387354
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
         },
         "mira-stormwritten": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2022,
+          "shared_scale": 0.3492,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mira-stormwritten-field-extra-sheet.png"
+            "assets/graphics/source/painted/mira-stormwritten-field-v3-sheet.png"
           ],
-          "kind": "field-extra",
-          "preserved_movement_sha256": "fd3fbd238efc3db8505e1177c58409440846f999e94728ab58c4cf2a97da4efc"
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999789,
+              "opaque_pixels": 468318
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1278,
+              1536
+            ]
+          }
         },
         "lumen-child": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.281,
+          "shared_scale": 0.2709,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-child-field-sheet.png"
+            "assets/graphics/source/painted/lumen-child-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999987,
+              "opaque_pixels": 383520
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 68,
           "source_grid_cuts": {
@@ -1305,20 +1703,28 @@
               0,
               256,
               512,
-              766,
-              1014,
-              1255,
+              768,
+              1017,
+              1253,
               1536
             ]
           }
         },
         "lumen-elder": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3556,
+          "shared_scale": 0.3463,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-elder-field-sheet.png"
+            "assets/graphics/source/painted/lumen-elder-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.9984,
+              "opaque_pixels": 450703
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 80,
           "source_grid_cuts": {
@@ -1342,11 +1748,19 @@
         },
         "lumen-trader": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3729,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-trader-field-sheet.png"
+            "assets/graphics/source/painted/lumen-trader-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999983,
+              "opaque_pixels": 524842
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1363,18 +1777,26 @@
               512,
               768,
               1024,
-              1279,
+              1277,
               1536
             ]
           }
         },
         "lumen-glassmender": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3729,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lumen-glassmender-field-sheet.png"
+            "assets/graphics/source/painted/lumen-glassmender-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 1.0,
+              "opaque_pixels": 365609
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1398,11 +1820,19 @@
         },
         "archive-reader": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3682,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/archive-reader-field-sheet.png"
+            "assets/graphics/source/painted/archive-reader-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999783,
+              "opaque_pixels": 308863
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1419,18 +1849,26 @@
               512,
               768,
               1024,
-              1270,
+              1280,
               1536
             ]
           }
         },
         "archive-courier": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3761,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/archive-courier-field-sheet.png"
+            "assets/graphics/source/painted/archive-courier-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999997,
+              "opaque_pixels": 295513
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1447,18 +1885,26 @@
               512,
               768,
               1024,
-              1261,
+              1280,
               1536
             ]
           }
         },
         "bracken-ferrier": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3651,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/bracken-ferrier-field-sheet.png"
+            "assets/graphics/source/painted/bracken-ferrier-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999448,
+              "opaque_pixels": 342204
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1475,7 +1921,7 @@
               512,
               768,
               1024,
-              1268,
+              1280,
               1536
             ]
           }
@@ -1485,8 +1931,16 @@
           "shared_scale": 0.3682,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/bracken-reedworker-field-sheet.png"
+            "assets/graphics/source/painted/bracken-reedworker-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999915,
+              "opaque_pixels": 400560
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1503,25 +1957,33 @@
               512,
               768,
               1024,
-              1276,
+              1280,
               1536
             ]
           }
         },
         "sable-sailor": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/sable-sailor-field-sheet.png"
+            "assets/graphics/source/painted/sable-sailor-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999946,
+              "opaque_pixels": 390460
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
             "x": [
               0,
               256,
-              512,
+              505,
               768,
               1024
             ],
@@ -1531,18 +1993,26 @@
               512,
               768,
               1024,
-              1267,
+              1280,
               1536
             ]
           }
         },
         "sable-chandler": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3651,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/sable-chandler-field-sheet.png"
+            "assets/graphics/source/painted/sable-chandler-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999949,
+              "opaque_pixels": 451347
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1559,18 +2029,26 @@
               512,
               768,
               1024,
-              1271,
+              1279,
               1536
             ]
           }
         },
         "meridian-cook": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3793,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/meridian-cook-field-sheet.png"
+            "assets/graphics/source/painted/meridian-cook-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999935,
+              "opaque_pixels": 459495
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1594,11 +2072,19 @@
         },
         "meridian-petitioner": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3636,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/meridian-petitioner-field-sheet.png"
+            "assets/graphics/source/painted/meridian-petitioner-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999756,
+              "opaque_pixels": 311050
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1612,10 +2098,10 @@
             "y": [
               0,
               256,
-              507,
-              744,
-              984,
-              1236,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
@@ -1625,8 +2111,16 @@
           "shared_scale": 0.3333,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mosswake-farmer-field-sheet.png"
+            "assets/graphics/source/painted/mosswake-farmer-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999576,
+              "opaque_pixels": 421749
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 80,
           "source_grid_cuts": {
@@ -1643,18 +2137,26 @@
               512,
               768,
               1024,
-              1273,
+              1280,
               1536
             ]
           }
         },
         "mosswake-herder": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3651,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mosswake-herder-field-sheet.png"
+            "assets/graphics/source/painted/mosswake-herder-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99947,
+              "opaque_pixels": 351135
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1671,18 +2173,26 @@
               512,
               768,
               1024,
-              1269,
+              1280,
               1536
             ]
           }
         },
         "orrery-student": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3333,
+          "shared_scale": 0.314,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/orrery-student-field-sheet.png"
+            "assets/graphics/source/painted/orrery-student-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999218,
+              "opaque_pixels": 341431
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 76,
           "source_grid_cuts": {
@@ -1706,11 +2216,19 @@
         },
         "orrery-kitewright": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3667,
+          "shared_scale": 0.3548,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/orrery-kitewright-field-sheet.png"
+            "assets/graphics/source/painted/orrery-kitewright-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999782,
+              "opaque_pixels": 317123
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1727,18 +2245,26 @@
               512,
               768,
               1024,
-              1265,
+              1280,
               1536
             ]
           }
         },
         "orchard-gardener": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3544,
+          "shared_scale": 0.3559,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/orchard-gardener-field-sheet.png"
+            "assets/graphics/source/painted/orchard-gardener-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999929,
+              "opaque_pixels": 505980
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -1755,18 +2281,26 @@
               512,
               768,
               1024,
-              1277,
+              1280,
               1536
             ]
           }
         },
         "orchard-patient": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.318,
+          "shared_scale": 0.3065,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/orchard-patient-field-sheet.png"
+            "assets/graphics/source/painted/orchard-patient-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999722,
+              "opaque_pixels": 370881
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 76,
           "source_grid_cuts": {
@@ -1783,18 +2317,26 @@
               512,
               768,
               1024,
-              1276,
+              1280,
               1536
             ]
           }
         },
         "bellweather-smith": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3745,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/bellweather-smith-field-sheet.png"
+            "assets/graphics/source/painted/bellweather-smith-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999887,
+              "opaque_pixels": 406396
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1818,11 +2360,19 @@
         },
         "bellweather-ringer": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3563,
+          "shared_scale": 0.352,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/bellweather-ringer-field-sheet.png"
+            "assets/graphics/source/painted/bellweather-ringer-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999902,
+              "opaque_pixels": 295419
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1839,18 +2389,26 @@
               512,
               768,
               1024,
-              1272,
+              1277,
               1536
             ]
           }
         },
         "emberstep-potter": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3471,
+          "shared_scale": 0.3443,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/emberstep-potter-field-sheet.png"
+            "assets/graphics/source/painted/emberstep-potter-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999292,
+              "opaque_pixels": 330544
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -1866,19 +2424,27 @@
               256,
               512,
               768,
-              1019,
-              1259,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "emberstep-carrier": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3697,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/emberstep-carrier-field-sheet.png"
+            "assets/graphics/source/painted/emberstep-carrier-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999998,
+              "opaque_pixels": 414687
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1895,18 +2461,26 @@
               512,
               768,
               1024,
-              1272,
+              1280,
               1536
             ]
           }
         },
         "march-traveler": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3843,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/march-traveler-field-sheet.png"
+            "assets/graphics/source/painted/march-traveler-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999878,
+              "opaque_pixels": 466687
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -1923,7 +2497,7 @@
               512,
               768,
               1024,
-              1271,
+              1268,
               1536
             ]
           }
@@ -1933,8 +2507,16 @@
           "shared_scale": 0.3485,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/roadside-parent-field-sheet.png"
+            "assets/graphics/source/painted/roadside-parent-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999948,
+              "opaque_pixels": 403171
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -1951,7 +2533,7 @@
               512,
               768,
               1024,
-              1267,
+              1280,
               1536
             ]
           }
@@ -1961,120 +2543,16 @@
           "shared_scale": 0.3713,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/civic-keeper-field-sheet.png"
+            "assets/graphics/source/painted/civic-keeper-field-v3-sheet.png"
           ],
-          "kind": "field-complete",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              506,
-              743,
-              974,
-              1224,
-              1536
-            ]
-          }
-        },
-        "civic-surveyor": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3729,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/civic-surveyor-field-sheet.png"
-          ],
-          "kind": "field-complete",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              512,
-              768,
-              1020,
-              1269,
-              1536
-            ]
-          }
-        },
-        "civic-clerk": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3485,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/civic-clerk-field-sheet.png"
-          ],
-          "kind": "field-complete",
-          "body_max_height": 84,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              512,
-              751,
-              982,
-              1219,
-              1536
-            ]
-          }
-        },
-        "civic-mayoral-aide": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.359,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/civic-mayoral-aide-field-sheet.png"
-          ],
-          "kind": "field-complete",
-          "body_max_height": 84,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              511,
-              760,
-              998,
-              1249,
-              1536
-            ]
-          }
-        },
-        "civic-quartermaster": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3506,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/civic-quartermaster-field-sheet.png"
-          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999981,
+              "opaque_pixels": 412033
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2091,18 +2569,170 @@
               512,
               768,
               1024,
-              1269,
+              1280,
+              1536
+            ]
+          }
+        },
+        "civic-surveyor": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3682,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/civic-surveyor-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999886,
+              "opaque_pixels": 253427
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
+        },
+        "civic-clerk": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3429,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/civic-clerk-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999889,
+              "opaque_pixels": 323982
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 84,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
+        },
+        "civic-mayoral-aide": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3457,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/civic-mayoral-aide-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99993,
+              "opaque_pixels": 431368
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 84,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
+              1536
+            ]
+          }
+        },
+        "civic-quartermaster": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3607,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/civic-quartermaster-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999997,
+              "opaque_pixels": 376851
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "civic-lockkeeper": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3361,
+          "shared_scale": 0.339,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/civic-lockkeeper-field-sheet.png"
+            "assets/graphics/source/painted/civic-lockkeeper-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999991,
+              "opaque_pixels": 469323
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 80,
           "source_grid_cuts": {
@@ -2119,18 +2749,26 @@
               512,
               768,
               1024,
-              1266,
+              1280,
               1536
             ]
           }
         },
         "civic-medic": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3713,
+          "shared_scale": 0.3548,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/civic-medic-field-sheet.png"
+            "assets/graphics/source/painted/civic-medic-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.998997,
+              "opaque_pixels": 304994
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2146,47 +2784,27 @@
               256,
               512,
               768,
-              1016,
-              1263,
+              1024,
+              1279,
               1536
             ]
           }
         },
         "civic-route-witness": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3548,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/civic-route-witness-field-sheet.png"
+            "assets/graphics/source/painted/civic-route-witness-field-v3-sheet.png"
           ],
-          "kind": "field-complete",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x": [
-              0,
-              256,
-              512,
-              768,
-              1024
-            ],
-            "y": [
-              0,
-              256,
-              512,
-              761,
-              998,
-              1244,
-              1536
-            ]
-          }
-        },
-        "hostile-survey-enforcer": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.419,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/hostile-survey-enforcer-field-sheet.png"
-          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999955,
+              "opaque_pixels": 379172
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2208,13 +2826,21 @@
             ]
           }
         },
-        "hostile-controlled-surveyor": {
+        "hostile-survey-enforcer": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3761,
+          "shared_scale": 0.3911,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-controlled-surveyor-field-sheet.png"
+            "assets/graphics/source/painted/hostile-survey-enforcer-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999987,
+              "opaque_pixels": 391389
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2222,6 +2848,42 @@
               0,
               256,
               512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1023,
+              1271,
+              1536
+            ]
+          }
+        },
+        "hostile-controlled-surveyor": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3621,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/hostile-controlled-surveyor-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999484,
+              "opaque_pixels": 319784
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              511,
               768,
               1024
             ],
@@ -2238,11 +2900,19 @@
         },
         "hostile-atlas-warden": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3826,
+          "shared_scale": 0.3607,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-atlas-warden-field-sheet.png"
+            "assets/graphics/source/painted/hostile-atlas-warden-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 1.0,
+              "opaque_pixels": 435218
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2257,20 +2927,28 @@
               0,
               256,
               512,
-              759,
-              1000,
-              1241,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "hostile-blank-ink-courier": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3574,
+          "shared_scale": 0.3429,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-blank-ink-courier-field-sheet.png"
+            "assets/graphics/source/painted/hostile-blank-ink-courier-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999994,
+              "opaque_pixels": 320476
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2287,18 +2965,26 @@
               512,
               768,
               1024,
-              1278,
+              1280,
               1536
             ]
           }
         },
         "hostile-route-seizer": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3651,
+          "shared_scale": 0.3592,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-route-seizer-field-sheet.png"
+            "assets/graphics/source/painted/hostile-route-seizer-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999997,
+              "opaque_pixels": 394488
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2312,21 +2998,29 @@
             "y": [
               0,
               256,
-              508,
-              746,
-              983,
-              1224,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "hostile-masked-reader": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3457,
+          "shared_scale": 0.3443,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-masked-reader-field-sheet.png"
+            "assets/graphics/source/painted/hostile-masked-reader-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999888,
+              "opaque_pixels": 313694
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2341,20 +3035,28 @@
               0,
               256,
               512,
-              755,
-              993,
-              1240,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "hostile-press-guard": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3697,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-press-guard-field-sheet.png"
+            "assets/graphics/source/painted/hostile-press-guard-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999978,
+              "opaque_pixels": 407648
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2369,20 +3071,28 @@
               0,
               256,
               512,
-              764,
-              1010,
-              1259,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "hostile-glass-thrall": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3729,
+          "shared_scale": 0.3548,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/hostile-glass-thrall-field-sheet.png"
+            "assets/graphics/source/painted/hostile-glass-thrall-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999393,
+              "opaque_pixels": 240463
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2406,11 +3116,19 @@
         },
         "keeper-sen": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3652,
+          "shared_scale": 0.3515,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/keeper-sen-field-sheet.png"
+            "assets/graphics/source/painted/keeper-sen-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999959,
+              "opaque_pixels": 393824
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2426,19 +3144,27 @@
               256,
               512,
               768,
-              1022,
-              1259,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "mallow": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.339,
+          "shared_scale": 0.3333,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mallow-field-sheet.png"
+            "assets/graphics/source/painted/mallow-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999846,
+              "opaque_pixels": 434194
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 80,
           "source_grid_cuts": {
@@ -2453,20 +3179,28 @@
               0,
               256,
               512,
-              763,
-              1000,
-              1243,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "steel": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3621,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/steel-field-sheet.png"
+            "assets/graphics/source/painted/steel-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999979,
+              "opaque_pixels": 387297
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2483,18 +3217,26 @@
               512,
               768,
               1024,
-              1275,
+              1280,
               1536
             ]
           }
         },
         "surveyor-aven": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3713,
+          "shared_scale": 0.3577,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/surveyor-aven-field-sheet.png"
+            "assets/graphics/source/painted/surveyor-aven-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999997,
+              "opaque_pixels": 323789
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2510,19 +3252,27 @@
               256,
               512,
               768,
-              1021,
-              1266,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "lockkeeper-brin": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3252,
+          "shared_scale": 0.3279,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/lockkeeper-brin-field-sheet.png"
+            "assets/graphics/source/painted/lockkeeper-brin-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999716,
+              "opaque_pixels": 447826
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 80,
           "source_grid_cuts": {
@@ -2537,20 +3287,28 @@
               0,
               256,
               512,
-              760,
-              1008,
-              1252,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "healer-sio": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3729,
+          "shared_scale": 0.3636,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/healer-sio-field-sheet.png"
+            "assets/graphics/source/painted/healer-sio-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99997,
+              "opaque_pixels": 335755
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2564,21 +3322,29 @@
             "y": [
               0,
               256,
-              510,
-              749,
-              991,
-              1236,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "bellkeeper-vey": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3667,
+          "shared_scale": 0.3607,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/bellkeeper-vey-field-sheet.png"
+            "assets/graphics/source/painted/bellkeeper-vey-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999608,
+              "opaque_pixels": 341535
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2595,18 +3361,26 @@
               512,
               768,
               1024,
-              1272,
+              1280,
               1536
             ]
           }
         },
         "clerk-aris": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3621,
+          "shared_scale": 0.3415,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/clerk-aris-field-sheet.png"
+            "assets/graphics/source/painted/clerk-aris-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999873,
+              "opaque_pixels": 251249
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2620,21 +3394,29 @@
             "y": [
               0,
               256,
-              504,
-              742,
-              988,
-              1233,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "rootspeaker-loam": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3605,
+          "shared_scale": 0.3544,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/rootspeaker-loam-field-sheet.png"
+            "assets/graphics/source/painted/rootspeaker-loam-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999991,
+              "opaque_pixels": 450033
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2648,21 +3430,29 @@
             "y": [
               0,
               256,
-              509,
-              744,
-              983,
-              1234,
+              512,
+              768,
+              1024,
+              1280,
               1536
             ]
           }
         },
         "reader-nemi": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3652,
+          "shared_scale": 0.3457,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/reader-nemi-field-sheet.png"
+            "assets/graphics/source/painted/reader-nemi-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.99978,
+              "opaque_pixels": 303988
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 84,
           "source_grid_cuts": {
@@ -2679,18 +3469,26 @@
               512,
               768,
               1024,
-              1270,
+              1280,
               1536
             ]
           }
         },
         "graftkeeper-iri": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3651,
+          "shared_scale": 0.3607,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/graftkeeper-iri-field-sheet.png"
+            "assets/graphics/source/painted/graftkeeper-iri-field-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999973,
+              "opaque_pixels": 330559
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2707,18 +3505,26 @@
               512,
               768,
               1024,
-              1277,
+              1280,
               1536
             ]
           }
         },
         "kilnmaster-hesh": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.3607,
+          "shared_scale": 0.3492,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/kilnmaster-hesh-field-sheet.png"
+            "assets/graphics/source/painted/kilnmaster-hesh-field-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.998989,
+              "opaque_pixels": 466972
+            }
+          },
           "kind": "field-complete",
           "body_max_height": 88,
           "source_grid_cuts": {
@@ -2732,10 +3538,46 @@
             "y": [
               0,
               256,
-              501,
-              743,
-              997,
-              1248,
+              499,
+              739,
+              990,
+              1244,
+              1536
+            ]
+          }
+        },
+        "arden": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.3465,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/arden-field-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999987,
+              "opaque_pixels": 388597
+            }
+          },
+          "kind": "field-complete",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x": [
+              0,
+              256,
+              512,
+              768,
+              1024
+            ],
+            "y": [
+              0,
+              256,
+              512,
+              768,
+              1024,
+              1271,
               1536
             ]
           }
@@ -2746,7 +3588,7 @@
       "id": "painted-battle",
       "path": "assets/graphics/atlases/painted-battle.png",
       "source": "assets/graphics/source/painted/arden-battle-sheet.png",
-      "sha256": "9c26a07e874da739ecb943374f8232f39efbb8729841a2b28962e228eb04229f",
+      "sha256": "aaa7006bb25877bd4c66c228e061b8dace9a12f368c04610db1f584fd5962cc8",
       "alpha_required": true,
       "grid": {
         "columns": 12,
@@ -2804,7 +3646,7 @@
         "review": {
           "reviewer": "project-assistant",
           "reviewer_kind": "owner-authorized-assistant",
-          "date": "2026-10-21",
+          "date": "2026-12-03",
           "scene_ids": [
             "CAST-1-0",
             "CAST-1-1",
@@ -2834,22 +3676,23 @@
             "originality-review",
             "visual-approval"
           ],
-          "approved_sha256": "9c26a07e874da739ecb943374f8232f39efbb8729841a2b28962e228eb04229f"
+          "approved_sha256": "aaa7006bb25877bd4c66c228e061b8dace9a12f368c04610db1f584fd5962cc8"
         }
       },
       "row_derivations": {
         "nyra": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.1911,
+          "shared_scale": 0.2074,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/nyra-battle-sheet.png"
+            "assets/graphics/source/painted/nyra-battle-v3-sheet.png"
           ],
-          "alpha_min_coverage": 0.95,
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.983791,
-              "opaque_pixels": 351913
+              "soundness": 0.998903,
+              "opaque_pixels": 385678
             }
           },
           "kind": "battle",
@@ -2860,12 +3703,12 @@
                 0,
                 362,
                 724,
-                1086,
+                1067,
                 1448
               ],
               [
                 0,
-                340,
+                352,
                 724,
                 1086,
                 1448
@@ -2873,7 +3716,7 @@
               [
                 0,
                 362,
-                724,
+                727,
                 1086,
                 1448
               ]
@@ -2881,23 +3724,24 @@
             "y": [
               0,
               362,
-              713,
+              724,
               1086
             ]
           }
         },
         "ilex": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.194,
+          "shared_scale": 0.1987,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/ilex-battle-alpha.png"
+            "assets/graphics/source/painted/ilex-battle-v3-sheet.png"
           ],
-          "alpha_min_coverage": 0.95,
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.965587,
-              "opaque_pixels": 350713
+              "soundness": 0.999625,
+              "opaque_pixels": 373274
             }
           },
           "kind": "battle",
@@ -2908,7 +3752,7 @@
                 0,
                 362,
                 724,
-                1062,
+                1050,
                 1448
               ],
               [
@@ -2929,23 +3773,24 @@
             "y": [
               0,
               362,
-              724,
+              719,
               1086
             ]
           }
         },
         "oru": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.1944,
+          "shared_scale": 0.2133,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/oru-battle-sheet.png"
+            "assets/graphics/source/painted/oru-battle-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.987243,
-              "opaque_pixels": 411606
+              "soundness": 0.999914,
+              "opaque_pixels": 451405
             }
           },
           "kind": "battle",
@@ -2955,8 +3800,8 @@
               [
                 0,
                 362,
-                688,
-                1064,
+                724,
+                1077,
                 1448
               ],
               [
@@ -2971,6 +3816,104 @@
                 362,
                 724,
                 1086,
+                1448
+              ]
+            ],
+            "y": [
+              0,
+              362,
+              720,
+              1086
+            ]
+          }
+        },
+        "fen": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.2406,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/fen-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999927,
+              "opaque_pixels": 522549
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                362,
+                712,
+                1086,
+                1448
+              ],
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ],
+              [
+                0,
+                359,
+                724,
+                1086,
+                1448
+              ]
+            ],
+            "y": [
+              0,
+              362,
+              721,
+              1086
+            ]
+          }
+        },
+        "kiva": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.2032,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/kiva-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999072,
+              "opaque_pixels": 359727
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ],
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ],
+              [
+                0,
+                362,
+                724,
+                1054,
                 1448
               ]
             ],
@@ -2982,114 +3925,19 @@
             ]
           }
         },
-        "fen": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2069,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/fen-battle-sheet.png"
-          ],
-          "alpha_min_coverage": 0.985,
-          "alpha_sources": {
-            "movement": {
-              "soundness": 0.997574,
-              "opaque_pixels": 474462
-            }
-          },
-          "kind": "battle",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x_by_row": [
-              [
-                0,
-                362,
-                659,
-                1052,
-                1448
-              ],
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ],
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ]
-            ],
-            "y": [
-              0,
-              362,
-              718,
-              1086
-            ]
-          }
-        },
-        "kiva": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2138,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/kiva-battle-sheet.png"
-          ],
-          "alpha_min_coverage": 0.985,
-          "alpha_sources": {
-            "movement": {
-              "soundness": 0.994692,
-              "opaque_pixels": 372668
-            }
-          },
-          "kind": "battle",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x_by_row": [
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ],
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ],
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ]
-            ],
-            "y": [
-              0,
-              362,
-              709,
-              1086
-            ]
-          }
-        },
         "rue": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2381,
+          "shared_scale": 0.2439,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/rue-battle-sheet.png"
+            "assets/graphics/source/painted/rue-battle-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.996338,
-              "opaque_pixels": 465329
+              "soundness": 0.999976,
+              "opaque_pixels": 462638
             }
           },
           "kind": "battle",
@@ -3128,16 +3976,17 @@
         },
         "ione": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2036,
+          "shared_scale": 0.2426,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/ione-battle-sheet.png"
+            "assets/graphics/source/painted/ione-battle-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.993664,
-              "opaque_pixels": 510586
+              "soundness": 0.999674,
+              "opaque_pixels": 537084
             }
           },
           "kind": "battle",
@@ -3147,8 +3996,8 @@
               [
                 0,
                 362,
-                711,
-                1074,
+                724,
+                1086,
                 1448
               ],
               [
@@ -3160,7 +4009,7 @@
               ],
               [
                 0,
-                357,
+                362,
                 724,
                 1086,
                 1448
@@ -3169,23 +4018,24 @@
             "y": [
               0,
               362,
-              706,
+              724,
               1086
             ]
           }
         },
         "edda": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.1907,
+          "shared_scale": 0.2362,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/edda-battle-sheet.png"
+            "assets/graphics/source/painted/edda-battle-v3-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.994034,
-              "opaque_pixels": 350626
+              "soundness": 0.999871,
+              "opaque_pixels": 409458
             }
           },
           "kind": "battle",
@@ -3195,7 +4045,7 @@
               [
                 0,
                 362,
-                690,
+                724,
                 1086,
                 1448
               ],
@@ -3208,7 +4058,7 @@
               ],
               [
                 0,
-                362,
+                353,
                 724,
                 1086,
                 1448
@@ -3217,23 +4067,24 @@
             "y": [
               0,
               362,
-              716,
+              720,
               1086
             ]
           }
         },
         "cairn": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.229,
+          "shared_scale": 0.2459,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/cairn-battle-key.png"
+            "assets/graphics/source/painted/cairn-battle-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.999499,
-              "opaque_pixels": 523336
+              "soundness": 1.0,
+              "opaque_pixels": 536013
             }
           },
           "kind": "battle",
@@ -3272,16 +4123,17 @@
         },
         "mayor-pell": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2446,
+          "shared_scale": 0.2256,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/mayor-pell-battle-key.png"
+            "assets/graphics/source/painted/mayor-pell-battle-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.99839,
-              "opaque_pixels": 495140
+              "soundness": 0.99997,
+              "opaque_pixels": 539734
             }
           },
           "kind": "battle",
@@ -3304,7 +4156,7 @@
               ],
               [
                 0,
-                362,
+                359,
                 724,
                 1086,
                 1448
@@ -3320,64 +4172,17 @@
         },
         "neral-quoin": {
           "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2528,
+          "shared_scale": 0.2118,
           "anchor": "measured-sole-band",
           "sources": [
-            "assets/graphics/source/painted/neral-quoin-battle-key.png"
+            "assets/graphics/source/painted/neral-quoin-battle-v4-sheet.png"
           ],
+          "key_method": "flat-edge",
           "alpha_min_coverage": 0.985,
           "alpha_sources": {
             "movement": {
-              "soundness": 0.997974,
-              "opaque_pixels": 444192
-            }
-          },
-          "kind": "battle",
-          "body_max_height": 88,
-          "source_grid_cuts": {
-            "x_by_row": [
-              [
-                0,
-                362,
-                724,
-                1086,
-                1448
-              ],
-              [
-                0,
-                362,
-                738,
-                1086,
-                1448
-              ],
-              [
-                0,
-                362,
-                732,
-                1086,
-                1448
-              ]
-            ],
-            "y": [
-              0,
-              362,
-              719,
-              1086
-            ]
-          }
-        },
-        "mira-stormwritten": {
-          "tool": "tools/painted_cast_pipeline.py",
-          "shared_scale": 0.2479,
-          "anchor": "measured-sole-band",
-          "sources": [
-            "assets/graphics/source/painted/mira-stormwritten-battle-key.png"
-          ],
-          "alpha_min_coverage": 0.985,
-          "alpha_sources": {
-            "movement": {
-              "soundness": 0.997789,
-              "opaque_pixels": 530975
+              "soundness": 0.998498,
+              "opaque_pixels": 415572
             }
           },
           "kind": "battle",
@@ -3400,8 +4205,8 @@
               ],
               [
                 0,
-                362,
-                726,
+                345,
+                734,
                 1086,
                 1448
               ]
@@ -3411,6 +4216,251 @@
               362,
               724,
               1086
+            ]
+          }
+        },
+        "mira-stormwritten": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.2521,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/mira-stormwritten-battle-v4-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999953,
+              "opaque_pixels": 553685
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ],
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ],
+              [
+                0,
+                362,
+                724,
+                1086,
+                1448
+              ]
+            ],
+            "y": [
+              0,
+              362,
+              724,
+              1086
+            ]
+          }
+        },
+        "arden": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.1944,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/arden-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999925,
+              "opaque_pixels": 361287
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                384,
+                768,
+                1133,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ]
+            ],
+            "y": [
+              0,
+              341,
+              662,
+              1024
+            ]
+          }
+        },
+        "mira": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.1822,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/mira-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999892,
+              "opaque_pixels": 369333
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                384,
+                768,
+                1113,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ],
+              [
+                0,
+                381,
+                768,
+                1152,
+                1536
+              ]
+            ],
+            "y": [
+              0,
+              341,
+              681,
+              1024
+            ]
+          }
+        },
+        "sol": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.1907,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/sol-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 0.999386,
+              "opaque_pixels": 394144
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                384,
+                736,
+                1132,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ],
+              [
+                0,
+                353,
+                768,
+                1152,
+                1536
+              ]
+            ],
+            "y": [
+              0,
+              341,
+              672,
+              1024
+            ]
+          }
+        },
+        "tamsin": {
+          "tool": "tools/painted_cast_pipeline.py",
+          "shared_scale": 0.22,
+          "anchor": "measured-sole-band",
+          "sources": [
+            "assets/graphics/source/painted/tamsin-battle-v3-sheet.png"
+          ],
+          "key_method": "flat-edge",
+          "alpha_min_coverage": 0.985,
+          "alpha_sources": {
+            "movement": {
+              "soundness": 1.0,
+              "opaque_pixels": 323879
+            }
+          },
+          "kind": "battle",
+          "body_max_height": 88,
+          "source_grid_cuts": {
+            "x_by_row": [
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ],
+              [
+                0,
+                384,
+                768,
+                1152,
+                1536
+              ]
+            ],
+            "y": [
+              0,
+              341,
+              671,
+              1024
             ]
           }
         }
@@ -15199,11 +16249,11 @@
       "id": "painted.field.z02.w0",
       "png": "assets/graphics/bitmaps/painted-fields/field-z02-w0.png",
       "ppm": "assets/graphics/bitmaps/painted-fields/field-z02-w0.ppm",
-      "width": 1619,
+      "width": 1620,
       "height": 971,
       "ground_y": 417,
-      "sha256_png": "c1f44289f777570bcd83f8caa72fdca0d0c3ffd1596b76dcede954f9ba7a0a00",
-      "sha256_ppm": "bbf7ce9c32f17b82c79304fe240f1129cc56e3bace9d23e257d0750feb23adb0",
+      "sha256_png": "2708982d233340d5f3ee318009ffb18ad1018b3836e25ac7065acc45b9eacda2",
+      "sha256_ppm": "4f3eb5eb2b3573c0eecec9d5fb7e94325ac8289841070b7771e8b3250ede96a0",
       "approval": {
         "state": "approved",
         "authoring": "authored-painted-master",
@@ -15212,9 +16262,9 @@
         "review": {
           "reviewer": "project-assistant",
           "reviewer_kind": "owner-authorized-assistant",
-          "date": "2026-10-21",
+          "date": "2026-12-03",
           "scene_ids": [
-            "G-V1-04"
+            "FIELD-02-0"
           ],
           "gates": [
             "authored-scale-silhouette",
@@ -15227,13 +16277,14 @@
             "originality-review",
             "visual-approval"
           ],
-          "approved_sha256": "c1f44289f777570bcd83f8caa72fdca0d0c3ffd1596b76dcede954f9ba7a0a00"
+          "approved_sha256": "2708982d233340d5f3ee318009ffb18ad1018b3836e25ac7065acc45b9eacda2"
         }
       },
+      "channel_bits": 7,
       "source_crop": [
         0,
         0,
-        1619,
+        1620,
         971
       ]
     },
@@ -18151,6 +19202,23 @@
         "runtime_loaded": true,
         "review": null
       }
+    },
+    {
+      "id": "painted.rootglass-materials",
+      "png": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.png",
+      "ppm": "assets/graphics/bitmaps/painted-backdrops/rootglass-materials.ppm",
+      "width": 960,
+      "height": 1464,
+      "ground_y": 330,
+      "sha256_png": "cbefcc320d8fba3c68ce2af5797ca6a5a0e1d6f138515224ef136689345c4cf7",
+      "sha256_ppm": "e3ed1bd7af4c40bff0e9eeced58bc8c313bd931dd271dc6309296b52b4fb6892",
+      "approval": {
+        "state": "candidate",
+        "authoring": "authored-painted-master",
+        "profile": "default",
+        "runtime_loaded": true,
+        "review": null
+      }
     }
   ],
   "visual_approval": {
@@ -18158,7 +19226,7 @@
     "state": "concept",
     "default_profile_state": "scaffold",
     "release_scope": "runtime-default-profile",
-    "release_required_count": 96,
+    "release_required_count": 97,
     "visually_approved": false,
     "human_approved": false,
     "approved_scene_ids": [
@@ -18242,6 +19310,7 @@
       "FIELD-00-1",
       "FIELD-00-2",
       "FIELD-01-1",
+      "FIELD-02-0",
       "FIELD-03-0",
       "FIELD-04-0",
       "FIELD-05-0",
@@ -18253,7 +19322,6 @@
       "G-V1-01",
       "G-V1-02",
       "G-V1-03",
-      "G-V1-04",
       "STORY-01-0",
       "STORY-01-1",
       "STORY-01-2",

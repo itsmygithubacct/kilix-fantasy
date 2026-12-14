@@ -220,7 +220,7 @@ test-headless: $(BIN) build/render-layout-test | build
 	./$(BIN) --air-travel-test
 	./$(BIN) --localization-test
 	./$(BIN) --performance-test
-	mkdir -p build/production-test
+	mkdir -p -m 700 build/production-test
 	./$(BIN) --production-test \
 		"$(abspath build/production-test)"
 	./$(BIN) --soak-test

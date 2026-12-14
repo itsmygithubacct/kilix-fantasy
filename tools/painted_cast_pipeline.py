@@ -92,6 +92,26 @@ def remove_chroma(src: pathlib.Path, dst: pathlib.Path) -> None:
     subprocess.run(cmd, check=True, capture_output=True, text=True)
 
 
+def remove_flat_key(src: pathlib.Path, dst: pathlib.Path) -> None:
+    """Unmix a uniform key around the silhouette while keeping costume paint opaque."""
+    import numpy as np
+    from scipy import ndimage
+    with Image.open(src) as source:
+        rgb = np.asarray(source.convert("RGB"), dtype=np.float32)
+    key = np.median(np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1])), axis=0)
+    if np.ptp(key) < 128:
+        raise ValueError(f"{src}: expected a saturated flat key")
+    distance = np.max(np.abs(rgb - key), axis=2)
+    # Only pixels next to the actual backdrop need edge decontamination.
+    background = distance <= 46
+    edge = ndimage.binary_dilation(background, iterations=2)
+    alpha = np.where(edge, np.clip((distance - 46) / 105, 0, 1), 1)
+    alpha = alpha[..., None]
+    color = np.clip((rgb - key * (1 - alpha)) / np.maximum(alpha, 1/255), 0, 255)
+    rgba = np.concatenate((color, 255 * alpha), axis=2).round().astype(np.uint8)
+    Image.fromarray(rgba).save(dst)
+
+
 def alpha_stats(im: Image.Image):
     """Interior-partial fraction: partial-alpha pixels more than 3px from any
     near-opaque pixel are key damage inside the body (wrong key color for
@@ -271,7 +291,7 @@ def process_field_extras(identity: str, extra: pathlib.Path,
 def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
             outdir: pathlib.Path, min_coverage: float, *,
             field_complete: bool = False, battle: bool = False,
-            body_max_h: int = BODY_MAX_H) -> dict:
+            body_max_h: int = BODY_MAX_H, flat_key: bool = False) -> dict:
     if battle and (field_complete or extra is not None):
         raise ValueError("a battle sheet cannot include field poses")
     if field_complete and extra is not None:
@@ -298,7 +318,7 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
                 if source.width // cols < 222 or source.height // rows < 222:
                     raise ValueError("complete field masters need at least 222x222 pixels per pose")
         keyed = work / f"{identity}-{kind}-alpha.png"
-        remove_chroma(path, keyed)
+        (remove_flat_key if flat_key else remove_chroma)(path, keyed)
         sheet = Image.open(keyed).convert("RGBA")
         ratio, nonzero = alpha_stats(sheet)
         alpha_sources[kind] = {"soundness": round(ratio, 6), "opaque_pixels": nonzero}
@@ -336,6 +356,8 @@ def process(identity: str, movement: pathlib.Path, extra: pathlib.Path | None,
     strip = Image.new("RGBA", (CELL * len(columns), CELL), (0, 0, 0, 0))
     report = {"identity": identity, "scale": round(scale, 4), "cells": {},
               "alpha_min_coverage": min_coverage, "alpha_sources": alpha_sources}
+    if flat_key:
+        report["key_method"] = "flat-edge"
     if field_complete or battle:
         report.update(kind="battle" if battle else "field-complete",
                       body_max_height=body_max_h,
@@ -415,7 +437,9 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
     atlas = Image.new("RGBA", (strip.width, CELL * max(rows, row + 1)))
     atlas.paste(previous, (0, 0))
     atlas.paste(strip, (0, row * CELL))
-    atlas.save(path, compress_level=9)
+    temporary = path.with_suffix(".pending.png")
+    atlas.save(temporary, compress_level=6)
+    temporary.replace(path)
     record["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     record["grid"]["rows"] = atlas.height // CELL
     record["grid"]["height"] = atlas.height
@@ -429,6 +453,8 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
         "tool": "tools/painted_cast_pipeline.py", "shared_scale": report["scale"],
         "anchor": "measured-sole-band", "sources": source_relatives,
     }
+    if "key_method" in report:
+        derivations[identity]["key_method"] = report["key_method"]
     if "alpha_min_coverage" in report:
         derivations[identity]["alpha_min_coverage"] = report["alpha_min_coverage"]
         derivations[identity]["alpha_sources"] = report["alpha_sources"]
@@ -439,8 +465,8 @@ def install_row(identity: str, report: dict, sources: list[pathlib.Path],
         derivations[identity].update(kind=report["kind"], body_max_height=report["body_max_height"],
                                     source_grid_cuts=report["source_grid_cuts"])
     document["visual_approval"] = derive_visual_approval(document["atlases"] + document["bitmaps"])
-    manifest_path.write_text(json.dumps(document, indent=1) + "\n")
-    source_path.write_text(json.dumps(source_document, indent=1) + "\n")
+    manifest_path.write_text(json.dumps(document, indent=2) + "\n")
+    source_path.write_text(json.dumps(source_document, indent=2) + "\n")
     print(f"INSTALLED {identifier}/{identity} row={row} rows={atlas.height // CELL}")
 
 
@@ -456,6 +482,7 @@ def main() -> None:
                       help="movement_sheet is a 4x2 gesture sheet; retain the installed movement poses")
     mode.add_argument("--field-complete", action="store_true",
                       help="movement_sheet is a 4x6 sheet of all 24 field poses")
+    ap.add_argument("--flat-key", action="store_true", help="unmix edges on an opaque uniform-key master")
     ap.add_argument("--body-height", type=int, default=BODY_MAX_H,
                     help="maximum standing height for a complete field identity (32 through 88 pixels)")
     ap.add_argument("--out", type=pathlib.Path, required=True)
@@ -480,11 +507,11 @@ def main() -> None:
         report = process_field_extras(args.identity, args.movement_sheet, args.out, args.min_coverage)
     elif args.battle:
         report = process(args.identity + "-battle", args.movement_sheet,
-                         None, args.out, args.min_coverage, battle=True)
+                         None, args.out, args.min_coverage, battle=True, flat_key=args.flat_key)
     else:
         report = process(args.identity, args.movement_sheet,
                          args.extra_sheet, args.out, args.min_coverage,
-                         field_complete=args.field_complete, body_max_h=args.body_height)
+                         field_complete=args.field_complete, body_max_h=args.body_height, flat_key=args.flat_key)
     if args.install or args.check:
         sources = [args.movement_sheet] + ([args.extra_sheet] if args.extra_sheet else [])
         install_row(args.identity, report, sources, args.prompt, args.battle, args.check)

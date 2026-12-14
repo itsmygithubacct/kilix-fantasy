@@ -33,7 +33,7 @@ are not the current art direction or a claim of presentation parity.
   of every actor, animation, interface, or scene that uses it.
 
 The [visual review record](../assets/graphics/reviews/2026-10-21.json) records
-this completion pass. Fields and cinematic staging with known problems,
+the original completion pass. The [cast and Hollow review](../assets/graphics/reviews/2026-12-03.json) records the updated asset fingerprints. Fields and cinematic staging with known problems,
 remaining assets, external playtests, and the device and soak checks below
 remain open. No release qualification follows from a partial visual review.
 
@@ -43,7 +43,7 @@ Run:
 
 ```sh
 make
-mkdir -p build/production-test
+mkdir -p -m 700 build/production-test
 ./kilix-fantasy --production-test "$PWD/build/production-test"
 ./kilix-fantasy --soak-test
 ```
@@ -51,8 +51,8 @@ mkdir -p build/production-test
 The production audit starts with empty XDG and HOME layouts and verifies:
 
 - creation of the private `kilix-fantasy` user-data directory with mode 0700;
-- mode-0600 saves and `session.log`, with relative and symlinked roots
-  rejected;
+- mode-0600 saves and `session.log` accessible through a trusted linked data home
+- rejection of relative roots, untrusted targets and links below the data home
 - autosave rotation followed by a separately terminated process, current-save
   corruption, recovery fallback, and automatic healing;
 - a 16 KiB diagnostic log containing only ordered event/status records,

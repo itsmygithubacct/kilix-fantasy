@@ -19,8 +19,8 @@ VALIDATOR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
 # Painted backdrops and cast sheets retain their original masters, prompts
-# and runtime derivatives. The CRC covers their declared media provenance.
-EXPECTED_SOURCE_CRC = 0x5dac23bb
+# and runtime derivatives. The CRC covers media provenance and SDK pins.
+EXPECTED_SOURCE_CRC = 0x9b45501b
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -56,7 +56,7 @@ class ReleaseCleanTests(unittest.TestCase):
         # Adding source modules or documentation must not require updating an
         # unrelated snapshot. Exact media coverage and provenance remain below.
         self.assertGreater(first.files, first.media)
-        self.assertEqual(first.media, 893)
+        self.assertEqual(first.media, 991)
         self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)

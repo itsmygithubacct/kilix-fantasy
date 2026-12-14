@@ -45,10 +45,12 @@ class ApprovalLifecycleTests(unittest.TestCase):
         cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         cls.rules = json.loads(RULES.read_text(encoding="utf-8"))
         cls.records = cls.manifest["atlases"] + cls.manifest["bitmaps"]
-        cls.review = json.loads(
-            (ROOT / "assets/graphics/reviews/2026-10-21.json")
-            .read_text(encoding="utf-8")
-        )
+        # Later reviews supersede earlier decisions for a revised asset.
+        approved = {}
+        for ledger in sorted((ROOT / "assets/graphics/reviews").glob("*.json")):
+            review = json.loads(ledger.read_text(encoding="utf-8"))
+            approved.update({row["id"]: row for row in review["approved_assets"]})
+        cls.review = {"approved_assets": list(approved.values())}
 
     def test_states_come_from_the_rules_contract(self) -> None:
         self.assertEqual(
@@ -63,8 +65,8 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 170)
-        self.assertEqual(histogram["candidate"] + histogram["approved"], 91)
+        self.assertEqual(len(self.records), 171)
+        self.assertEqual(histogram["candidate"] + histogram["approved"], 92)
         self.assertEqual(histogram["approved"], len(self.review["approved_assets"]))
         self.assertEqual(histogram["scaffold"], 68)
         self.assertEqual(histogram["concept"], 11)
@@ -100,7 +102,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
         derived = VALIDATOR.derive_visual_approval(self.records)
         self.assertEqual(derived["contract_version"], 3)
         self.assertEqual(derived["release_scope"], "runtime-default-profile")
-        self.assertEqual(derived["release_required_count"], 96)
+        self.assertEqual(derived["release_required_count"], 97)
         self.assertEqual(self.manifest["visual_approval"], derived)
         self.assertEqual(derived["state"], "concept")
         self.assertEqual(derived["default_profile_state"], "scaffold")
@@ -216,6 +218,9 @@ class ApprovalLifecycleTests(unittest.TestCase):
                     self.assertTrue(0 <= crop[0] < crop[2] <= source.width)
                     self.assertTrue(0 <= crop[1] < crop[3] <= source.height)
                     expected = source.convert("RGBA").crop(crop)
+                    if "channel_bits" in record:
+                        mask = (255 << (8 - record["channel_bits"])) & 255
+                        expected = expected.convert("RGB").point(lambda c: c & mask).convert("RGBA")
                 for kind in ("png", "ppm"):
                     self.assertIn(record[kind], masters[0]["used_by"])
                     with Image.open(ROOT / record[kind]) as image:
@@ -228,7 +233,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
             record for record in self.records
             if record["approval"]["runtime_loaded"] is True
         ]
-        self.assertEqual(len(runtime), 96)
+        self.assertEqual(len(runtime), 97)
         for record in self.records:
             if str(record["id"]).startswith("cin."):
                 self.assertFalse(record["approval"]["runtime_loaded"])

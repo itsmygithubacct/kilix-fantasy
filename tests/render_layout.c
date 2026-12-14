@@ -27,6 +27,22 @@ int main(int argc, char **argv)
     unsigned int catalog_cases = 0u;
     CHECK(game_graphics_init(&graphics, "."), "load graphics");
     CHECK(ki_td_soft_renderer_init(&renderer, 960, 540), "create renderer");
+    {
+        /* One logical sprite pixel covers four distinct source pixels at 2x.
+         * Mirroring must reverse the samples without changing their coverage. */
+        const uint8_t pixels[] = {255,0,0,255, 0,255,0,255,
+                                  0,0,255,255, 255,255,255,255};
+        ki_td_rgba8 sprite = ki_td_rgba8_make(pixels, 2, 2);
+        ki_td_view view = {.scale = 2};
+        sr_canvas *canvas = ki_td_soft_canvas(&renderer);
+        CHECK(draw_painted_actor(&renderer, &view, &sprite, 0, 0, 1, false, 1),
+              "draw 2x actor sample");
+        CHECK(canvas->px[0] == 0xffff0000u && canvas->px[1] == 0xff00ff00u &&
+              canvas->px[canvas->w] == 0xff0000ffu, "actor retains framebuffer detail");
+        CHECK(draw_painted_actor(&renderer, &view, &sprite, 0, 0, 1, true, 1) &&
+              canvas->px[0] == 0xff00ff00u && canvas->px[1] == 0xffff0000u,
+              "mirrored actor retains framebuffer detail");
+    }
     for (encounter = 0; encounter < 2; ++encounter) {
         game_init(&game);
         CHECK(game_begin_encounter_id(&game, encounter == 0 ? 58 : 7) != GAME_EVENT_NONE,

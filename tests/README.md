@@ -120,7 +120,9 @@ several render rates, and a low-resource profile. Rendering must preserve the
 canonical save payload; timing and memory ceilings remain enforced even though
 wall-clock measurements are excluded from deterministic report hashes.
 
-The production audit starts with isolated user-data roots, checks permissions,
+The production audit checks a private linked data home and rejects links at
+the game directory, relative roots and non-sticky group-writable roots.
+It starts with isolated user-data roots, checks permissions,
 terminates an owned process, corrupts its autosave and verifies recovery. The
 logical soak workload is not a literal elapsed-time soak. The 24-hour runner,
 physical terminal/controller/audio checks, extracted-package checks and exact

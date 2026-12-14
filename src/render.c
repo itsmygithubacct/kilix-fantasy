@@ -729,10 +729,12 @@ static void draw_painted_plate(ki_td_soft_renderer *renderer,
         for (x = cx0; x < cx1; ++x) {
             int u = (int)((int64_t)(x - sx0) * image->width / (sx1 - sx0));
             const uint8_t *sample = source_row + (size_t)u * 4u;
-            destination[x] = UINT32_C(0xff000000) |
+            uint32_t color = UINT32_C(0xff000000) |
                              (uint32_t)sample[0] << 16u |
                              (uint32_t)sample[1] << 8u |
                              (uint32_t)sample[2];
+            if (sample[3] == 255) destination[x] = color;
+            else if (sample[3]) sr_blend(canvas, x, y, color, sample[3] / 255.0f);
         }
     }
 }
@@ -797,6 +799,48 @@ static void mosaic_battlefield(ki_td_soft_renderer *renderer,
     }
 }
 
+/* Sample the actor at framebuffer resolution. Each screen pixel averages
+ * its source footprint in premultiplied alpha, including at small menu sizes. */
+static bool draw_painted_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                              const ki_td_rgba8 *image, float x, float y,
+                              int size, bool mirrored, float opacity)
+{
+    sr_canvas *canvas = ki_td_soft_canvas(renderer);
+    int left = ki_td_screen_x(view, x), top = ki_td_screen_y(view, y);
+    int width = ki_td_screen_x(view, x + (float)size) - left;
+    int height = ki_td_screen_y(view, y + (float)size) - top;
+    if (!canvas || width < 1 || height < 1) return false;
+    for (int py = top < canvas->clip_y0 ? canvas->clip_y0 : top;
+         py < top + height && py < canvas->clip_y1; ++py) {
+        int sy = (py - top) * image->height / height;
+        int end_y = (py + 1 - top) * image->height / height;
+        if (end_y <= sy) end_y = sy + 1;
+        for (int px = left < canvas->clip_x0 ? canvas->clip_x0 : left;
+             px < left + width && px < canvas->clip_x1; ++px) {
+            int dx = mirrored ? left + width - 1 - px : px - left;
+            int sx = dx * image->width / width;
+            int end_x = (dx + 1) * image->width / width;
+            unsigned r = 0, g = 0, b = 0, a = 0;
+            if (end_x <= sx) end_x = sx + 1;
+            for (int v = sy; v < end_y; ++v) {
+                const uint8_t *p = image->pixels + (size_t)v * image->stride + sx * 4;
+                for (int u = sx; u < end_x; ++u, p += 4) {
+                    a += p[3];
+                    r += p[0] * p[3];
+                    g += p[1] * p[3];
+                    b += p[2] * p[3];
+                }
+            }
+            if (a) {
+                float samples = (float)((end_x - sx) * (end_y - sy));
+                sr_blend(canvas, px, py, (r / a << 16) | (g / a << 8) | b / a,
+                         opacity * (float)a / (255.0f * samples));
+            }
+        }
+    }
+    return true;
+}
+
 /* The complete cast and NPC bank uses authored 92x92 painted cells.
  * Field actors draw at 24 logical pixels on the unchanged 16px tile lattice;
  * cinematic stages choose their own size and share the same foot anchor. */
@@ -822,9 +866,7 @@ static bool draw_painted_character_at_size(
     y = foot_y + 1.0f - (float)size *
         ((float)GAME_PAINTED_FIELD_FOOT_ANCHOR_Y /
          (float)GAME_PAINTED_FIELD_CELL_SIZE);
-    return draw_image_fitted(
-        renderer, view, &image, x, y,
-        size, size, mirrored, alpha);
+    return draw_painted_actor(renderer, view, &image, x, y, size, mirrored, alpha);
 }
 
 static bool draw_painted_character_foot(
@@ -1054,9 +1096,7 @@ static bool draw_battle_pose_boxed(
             graphics, GAME_ATLAS_PAINTED_BATTLE, column, row, &image) &&
         image.width == GAME_PAINTED_BATTLE_CELL_SIZE &&
         image.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
-        ki_td_soft_rgba_resized(
-            renderer, view, x, y, &image, box, box, alpha);
-        return true;
+        return draw_painted_actor(renderer, view, &image, x, y, box, false, alpha);
     }
     return false;
 }
@@ -1106,9 +1146,8 @@ static bool draw_battle_pose_foot(
         painted.height == GAME_PAINTED_BATTLE_CELL_SIZE) {
         float painted_x = foot_x - (float)(size / 2);
         float painted_y = foot_y - (float)(size - 1);
-        return draw_image_fitted(
-            renderer, view, &painted, painted_x, painted_y,
-            size, size, !mirrored, alpha);
+        return draw_painted_actor(renderer, view, &painted, painted_x, painted_y,
+                                  size, !mirrored, alpha);
     }
     return false;
 }
@@ -1293,6 +1332,75 @@ static bool field_is_prop_tile(char tile)
 {
     return tile == 'C' || tile == '!' || tile == '>' || tile == 'S' ||
            tile == 'A' || tile == 'P' || tile == 'B';
+}
+
+static void draw_cave_fixture(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                              const ki_td_rgba8 *sheet, int column, int x, int y, int size)
+{
+    ki_td_rgba8 fixture = *sheet;
+    fixture.width = fixture.height = 120;
+    fixture.pixels += 832 * sheet->stride + (size_t)column * 120 * 4;
+    float foot_x = MAP_X + ((float)x + 0.5f) * TILE_W;
+    float foot_y = MAP_Y + (float)(y + 1) * TILE_H;
+    float extent = (float)size;
+    draw_painted_plate(renderer, view, &fixture,
+                       foot_x - extent * 0.5f, foot_y - extent,
+                       foot_x + extent * 0.5f, foot_y);
+}
+
+static int cave_prop_column(char tile)
+{
+    switch (tile) {
+    case 'C': return 4;
+    case '!': return 0;
+    case '+': return 2;
+    case '>': return 3;
+    case 'P': return 1;
+    case 'B': return 5;
+    case '%': return 6;
+    default: return -1;
+    }
+}
+
+/* The floor fills the board. Contiguous blocking cells share a ledge,
+ * including its painted end caps, so floor cracks never mark a grid. */
+static void draw_cave_board(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                            const game_state *game, const ki_td_rgba8 *sheet)
+{
+    ki_td_rgba8 floor = *sheet;
+    floor.height = 576;
+    draw_painted_plate(renderer, view, &floor, MAP_X, MAP_Y,
+                       MAP_X + GAME_WORLD_COLUMNS * TILE_W,
+                       MAP_Y + GAME_WORLD_ROWS * TILE_H);
+    for (int y = 0; y < GAME_WORLD_ROWS; ++y) {
+        for (int x = 0; x < GAME_WORLD_COLUMNS;) {
+            if (game_zone_tile(game, x, y) != '#') {
+                ++x;
+                continue;
+            }
+            int start = x++;
+            while (x < GAME_WORLD_COLUMNS && x - start < 6 &&
+                   game_zone_tile(game, x, y) == '#') ++x;
+            if (x - start == 1) {
+                draw_cave_fixture(renderer, view, sheet, 6 + (start + y) % 2, start, y, 18);
+                continue;
+            }
+            ki_td_rgba8 ridge = *sheet;
+            ridge.height = 256;
+            int stratum = (start / 3 + y * 3 + game->zone) % 7;
+            int source_y = stratum == 0 ? 576 : stratum < 5 ? 952 : 1208;
+            ridge.pixels += (size_t)source_y * ridge.stride;
+            if (x - start < 4) {
+                ridge.width = (x - start) * 192;
+                ridge.pixels += 4 * ((start + y) % 3) * (sheet->width - ridge.width) / 2;
+            }
+            draw_painted_plate(renderer, view, &ridge,
+                               MAP_X + (float)start * TILE_W,
+                               MAP_Y + (float)y * TILE_H - 2,
+                               MAP_X + (float)x * TILE_W,
+                               MAP_Y + (float)(y + 1) * TILE_H);
+        }
+    }
 }
 
 /*
@@ -1485,7 +1593,7 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
     }
 }
 
-static void draw_world(ki_td_soft_renderer *renderer,
+static bool draw_world(ki_td_soft_renderer *renderer,
                        const ki_td_view *view, const game_state *game,
                        const game_graphics *graphics)
 {
@@ -1513,9 +1621,13 @@ static void draw_world(ki_td_soft_renderer *renderer,
     /* PRESENTATION.md: a painted zone plate repaints the whole
      * authored board; the tile passes stay as the deterministic fallback.
      * Props, NPCs, actors, and markers keep drawing above the plate. */
-    bool have_plate = game_graphics_painted_field(
+    game_cave_layout cave = game_field_cave_layout(game);
+    ki_td_rgba8 cave_materials;
+    bool have_plate = cave != GAME_CAVE_PAINTED_TILES && game_graphics_painted_field(
         graphics, game->zone, (int)game->world_state, &field_plate);
-
+    if ((cave == GAME_CAVE_PAINTED_BOARD && !have_plate) ||
+        (cave != GAME_CAVE_NONE && !game_graphics_cave_materials(graphics, &cave_materials)))
+        return false;
     field_view_cells(
         view, &first_column, &last_column, &first_row, &last_row);
     board_first_column = first_column < 0 ? 0 : first_column;
@@ -1534,7 +1646,9 @@ static void draw_world(ki_td_soft_renderer *renderer,
             draw_field_out_of_bounds_cell(
                 renderer, view, game, graphics, x, y);
         }
-    if (have_plate) {
+    if (cave == GAME_CAVE_PAINTED_TILES) {
+        draw_cave_board(renderer, view, game, &cave_materials);
+    } else if (have_plate) {
         draw_painted_plate(
             renderer, view, &field_plate, MAP_X, MAP_Y,
             MAP_X + (float)GAME_WORLD_COLUMNS * TILE_W,
@@ -1597,7 +1711,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 game_environment_overhead_tile(game, tile, x, y);
             if (tile == '#') {
                 /* Painted plates carry their own walls and canopies. */
-                if (!have_plate)
+                if (!have_plate && !cave)
                     field_push_actor(
                         actors, &actor_count, FIELD_ACTOR_STRUCTURE, cell,
                         foot_x, foot_y);
@@ -1606,11 +1720,11 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_NPC, cell,
                     foot_x, foot_y);
-            else if (field_is_prop_tile(tile))
+            else if (field_is_prop_tile(tile) || (cave && cave_prop_column(tile) >= 0))
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_PROP, cell,
                     foot_x, foot_y);
-            if (overhead >= 0 && !have_plate)
+            if (overhead >= 0 && !have_plate && !cave)
                 field_push_actor(
                     actors, &actor_count, FIELD_ACTOR_OVERHEAD, cell,
                     foot_x, foot_y);
@@ -1659,6 +1773,15 @@ static void draw_world(ki_td_soft_renderer *renderer,
                     FIELD_ACCESSIBILITY_DIM);
             break;
         case FIELD_ACTOR_PROP:
+            if (cave) {
+                char tile = field_visual_tile(game, cell_x, cell_y);
+                int column = cave_prop_column(tile);
+                if (column >= 0) {
+                    draw_cave_fixture(renderer, view, &cave_materials, column, cell_x, cell_y,
+                                      tile == '>' ? 13 : 17);
+                    break;
+                }
+            }
             draw_field_prop(
                 renderer, view, game, graphics,
                 field_visual_tile(game, cell_x, cell_y), cell_x, cell_y);
@@ -1694,6 +1817,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
             break;
         }
     }
+    if (cave) return true;
     /* 4. weather and light. Spec 5.4 keeps bounded weather fractional. */
     for (y = board_first_row; y < board_last_row; ++y)
         for (x = board_first_column; x < board_last_column; ++x) {
@@ -1705,6 +1829,7 @@ static void draw_world(ki_td_soft_renderer *renderer,
                 MAP_X + (float)x * TILE_W,
                 MAP_Y + (float)y * TILE_H, 0.82f);
         }
+    return true;
 }
 
 /* The cursor outline is derived from the passed colour rather than a bare
@@ -6440,7 +6565,7 @@ bool game_render(ki_td_soft_renderer *renderer, const game_state *game,
             return false;
         draw_large_text_battle_focus(renderer, &ui_view, game);
     } else {
-        draw_world(renderer, &world_view, game, graphics);
+        if (!draw_world(renderer, &world_view, game, graphics)) return false;
         draw_view_letterbox(renderer, &ui_view);
         if (game->mode == GAME_MODE_SHOP)
             draw_shop(renderer, &ui_view, canvas, game, graphics);

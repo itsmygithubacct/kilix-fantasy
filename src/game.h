@@ -253,13 +253,13 @@
  * Keep proving-slice capture checksums out of this runtime test block. */
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
-#define GAME_EXPECTED_RENDER_CRC UINT32_C(0x78f57618)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x36ace271)
+#define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf11cc945)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x310fffa8)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x617e331e)
 #define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x1c984154)
-#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x8f4ab3f6)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x515cb673)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x073714b4)
+#define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x893f8dd0)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x879c00ec)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x24548470)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0xec347d6f)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x432b9329)
@@ -316,7 +316,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x300454d5)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0xe27fb355)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -2341,6 +2341,12 @@ int game_dialogue_expression(const game_state *game);
 bool game_field_npc_present(const game_state *game, int x, int y);
 int game_field_npc_style(const game_state *game, int x, int y);
 int game_named_speaker_count(void);
+typedef enum game_cave_layout {
+    GAME_CAVE_NONE,
+    GAME_CAVE_PAINTED_BOARD,
+    GAME_CAVE_PAINTED_TILES
+} game_cave_layout;
+game_cave_layout game_field_cave_layout(const game_state *game);
 char game_zone_tile(const game_state *game, int x, int y);
 bool game_world_event_completed(const game_state *game, int x, int y);
 bool game_world_interaction_completed(const game_state *game, int x, int y);
@@ -2660,6 +2666,7 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
 int game_get_difficulty(const game_state *game);
 void game_set_difficulty(game_state *game, int difficulty);
 bool game_difficulty_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image);
 bool game_graphics_title_plate(const game_graphics *graphics,
                                ki_td_rgba8 *image);
 bool game_graphics_title_crest(const game_graphics *graphics,

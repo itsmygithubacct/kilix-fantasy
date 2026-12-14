@@ -3150,6 +3150,17 @@ const char *game_zone_kind(const game_state *game)
     return zone_data(game)->kind;
 }
 
+game_cave_layout game_field_cave_layout(const game_state *game)
+{
+    const char *id = zone_data(game)->id;
+    if (strcmp(id, "rootglass-hollow") == 0)
+        return game->world_state == FANTASY_WORLD_CROWNED ?
+            GAME_CAVE_PAINTED_BOARD : GAME_CAVE_PAINTED_TILES;
+    if (strncmp(id, "minor-rootglass-", sizeof "minor-rootglass-" - 1) == 0)
+        return GAME_CAVE_PAINTED_TILES;
+    return GAME_CAVE_NONE;
+}
+
 char game_zone_tile(const game_state *game, int x, int y)
 {
     if (!game || x < 0 || x >= GAME_WORLD_COLUMNS ||

@@ -15,10 +15,12 @@ The campaign has three endings and an explorable postgame.
 | --- | --- |
 | ![A boss battle](docs/screenshots/battle.png) | ![A fire spell](docs/screenshots/spell.png) |
 | ![The party menu](docs/screenshots/menu.png) | ![Field dialogue](docs/screenshots/field.png) |
+| ![Rootglass Hollow](docs/screenshots/cave.png) | ![The Verdant March](docs/screenshots/overworld.png) |
 | ![The difficulty picker](docs/screenshots/difficulty.png) | ![An illustrated story scene](docs/screenshots/story.png) |
 
-All art is painted on a 480×270 logical canvas that scales by whole pixels to
-the terminal, with a separate 384×216 large-text layout.
+The game uses a 480×270 logical canvas and a separate 384×216 large-text
+layout. Painted scenes and character sprites sample their source art at the
+terminal framebuffer resolution.
 
 ## Features
 
@@ -42,7 +44,8 @@ the terminal, with a separate 384×216 large-text layout.
   kitty, WezTerm, or Ghostty. Mouse reporting is optional.
 - To build: a C11 compiler (GCC or Clang), GNU Make, Python 3, and zlib
   development headers (`zlib1g-dev` on Debian/Ubuntu).
-- For the graphics checks in `make test`: Pillow (`pip install Pillow`).
+- The graphics checks in `make test` use Pillow, NumPy and SciPy.
+  Install them with `python3 -m pip install Pillow==11.1.0 numpy==2.2.4 scipy==1.15.3`.
   Review videos also need FFmpeg.
 
 ## Build and play

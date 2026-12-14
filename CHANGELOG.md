@@ -5,7 +5,18 @@ in the Makefile and the string printed by `kilix-fantasy --version`.
 
 ## Unreleased
 
+### Art
+
+- Repainted field and battle animation sheets. Sprites retain fine detail at
+  larger terminal sizes and share their foot anchors across movement, action,
+  dialogue and menu views.
+- Added painted cave floors, shale ridges, root-bound walls, crystal
+  outcrops and interactive fixtures throughout the Rootglass relay chambers
+  and the later-world Hollow layouts.
+
 ### Fixed
+
+- The game can load and save progress when `~/.local/share` is a symlink.
 
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
