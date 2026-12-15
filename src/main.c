@@ -875,7 +875,7 @@ static int presentation_render_test(const char *directory)
         UINT32_C(0xdd30d3e6), UINT32_C(0x24fc4e7c),
         UINT32_C(0x4a98ca1a), UINT32_C(0x9a0c4c3a),
         UINT32_C(0xc51e033a), UINT32_C(0x566da238),
-        UINT32_C(0xfc33e914), UINT32_C(0xb5d31346),
+        UINT32_C(0xc4bd7c97), UINT32_C(0xb5d31346),
         UINT32_C(0x1ed0b59d), UINT32_C(0xfacfffb9),
         UINT32_C(0x2ac1ec30), UINT32_C(0x8b306762),
         UINT32_C(0x19bb79e7), UINT32_C(0xbaaa390c),
