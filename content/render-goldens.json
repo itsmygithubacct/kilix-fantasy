@@ -2,27 +2,25 @@
   "schema_version": 1,
   "game": "kilix-fantasy",
   "phase": "V1",
-  "updated_at": "2026-10-21",
+  "updated_at": "2026-12-14",
   "basis": "Spec 19 golden scene matrix approval ledger",
   "limitations": [
-    "No complete proving scene is approved or frozen in this ledger. The owner has authorized assistant visual review; assets/graphics/reviews/2026-10-21.json records the limited per-asset decisions. content/rules.json presentation.evidence_policy.freeze_golden_before_visual_approval remains false.",
-    "The 2026-10-21 notes below describe the current 480x270 painted captures and their separate 384x216 large-text layouts. They replace observations about the retired geometric actors and older layouts. The historical Must prove columns remain a review checklist, not a claim of SNES presentation parity.",
-    "This ledger names deterministic stills. Motion_seconds remains null for every row. make review can also produce gameplay and Crown Unbound videos with game audio, but those videos have not been accepted as motion or sound evidence in this ledger.",
-    "The proving capture emits grayscale, high-contrast and large-text for every row, plus reduced-flash for G-V1-08. It does not bind a reduced-motion capture to any row here. A still cannot establish animation timing, transition smoothness, or sound.",
-    "The current renderer uses authored painted actors and environments alongside retained native-grid assets. Per-asset authoring classifications and approvals belong to assets/graphics/manifest.json; a palette measurement or render checksum cannot approve them.",
-    "Must_prove_status describes coverage of the requested scene evidence. It is independent of approval_state, and does not change requirement completion in content/profiles.json. Use make status for current inventory instead of copied counts.",
-    "The declared capture paths are generated under build/ and are not published source. Regenerate them with make test-render-goldens, or use make review for the browsing gallery. Preserve captures and checksums outside build/ before a clean-build target removes them."
+    "The owner-authorized assistant reviewed the stills and display variants. These approvals bind only the named visual frames. They confer no human observation, device result, audio judgement or release qualification.",
+    "The eight hexadecimal digits are the prefix of SHA-256 over the scene ID, scene name, ordered variants, dimensions and decoded RGB pixels. tools/build_render_goldens.py verifies the approved rows and cannot grant approval. The runtime capture CRCs are informational.",
+    "Every scene includes the standard, fourfold, grayscale, high-contrast and large-text views. Fire includes reduced flash. Dialogue includes the revealed companion. Motion durations remain null because the gameplay and story videos are separate evidence.",
+    "The Must prove column describes broader evidence than a still can supply. Partial entries identify what remains. The legacy parity requirements in content/profiles.json retain their independent status.",
+    "Regenerate the frames with make test-render-goldens and browse the presentation gallery with make review. Preserve captures outside build/ before a clean build."
   ],
   "goldens": [
     {
       "id": "G-V1-01",
       "scene": "lumen-exterior",
       "must_prove": "quiet ground, clear paths, local architecture, player/NPC scale",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "529a3275",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-01-lumen-exterior.png",
@@ -38,20 +36,18 @@
         "source": "build/proving-slice/G-V1-01-lumen-exterior.ppm"
       },
       "notes": [
-        "The revised exterior has broad limestone slabs, painted storefronts and a central route around the leader. The perimeter stays continuous and the existing courtyard layout is preserved.",
-        "The quiet paving and smaller distant route cues now keep attention on the leader. The static field plate is approved in the completion-pass review; whole-scene interaction review remains open.",
-        "This still does not establish a player/NPC interaction or relative scale during movement. Keep those checks open."
+        "The leader and the two residents share the same scale. The bright stone makes the three silhouettes distinct. The central paving stays open and the shop and save marker sit above it."
       ]
     },
     {
       "id": "G-V1-02",
       "scene": "lumen-shop-interior",
       "must_prove": "compact room, service identity, readable counter and door",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "a62d336a",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-02-lumen-shop-interior.png",
@@ -67,19 +63,18 @@
         "source": "build/proving-slice/G-V1-02-lumen-shop-interior.ppm"
       },
       "notes": [
-        "The proving frame now shows the wooden shop room, shelves, a long counter and the leader in front of it. The Buy list no longer covers this capture.",
-        "The room has a coherent material treatment, but shopkeeper recognition, the service interaction and clear entry/exit staging need an interactive review before the whole scene is approved."
+        "The service room shows its shelves, counter, assistant and doorway together. The counter does not cover the leader. The white arrow keeps the exit legible in the darker layouts."
       ]
     },
     {
       "id": "G-V1-03",
       "scene": "crowned-overworld",
       "must_prove": "terrain scale, landmark, route, party/vehicle relation",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "2c3d9b93",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-03-crowned-overworld.png",
@@ -95,9 +90,7 @@
         "source": "build/proving-slice/G-V1-03-crowned-overworld.ppm"
       },
       "notes": [
-        "The current overworld shows grass, rock boundaries, water and a parked ship around the leader. The old masonry-border description is obsolete.",
-        "Terrain repetition and hard rectangular water edges weaken the world-scale composition. Distant route markers now have less visual weight, but the actor/vehicle/landmark hierarchy still needs work.",
-        "The still shows a leader rather than the full traveling party and cannot establish vehicle boarding, navigation or landing."
+        "The sail and dock sit in the lower pool beside the walking route. The camera keeps the leader on open ground. Only vehicles available in the current world appear. The separate boarding views cover all four craft."
       ]
     },
     {
@@ -105,10 +98,10 @@
       "scene": "rootglass-hollow",
       "must_prove": "stone/rootglass material contrast, occlusion, hazard",
       "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "0a86a36a",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-04-rootglass-hollow.png",
@@ -124,19 +117,18 @@
         "source": "build/proving-slice/G-V1-04-rootglass-hollow.ppm"
       },
       "notes": [
-        "Dark stone, blue rootglass clusters and the open floor are visibly distinct in the current dungeon capture. Distant markers are quieter; repeating ground detail still competes with the leader.",
-        "This still does not establish moving behind an overhead layer or traversing a hazard. Review those behaviors in their actual map variants instead of inferring them from the render order."
+        "The Overprint capture shows an amber chest and gate, blue crystal, hazard and raised rock edges. The still establishes their placement. Traversal and moving occlusion need a live walk."
       ]
     },
     {
       "id": "G-V1-05",
       "scene": "ordinary-battle",
       "must_prove": "full composition, three enemies, four party actors, command-ready state",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "44c7ec91",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-05-ordinary-battle.png",
@@ -152,19 +144,18 @@
         "source": "build/proving-slice/G-V1-05-ordinary-battle.ppm"
       },
       "notes": [
-        "Three painted creatures and four painted party actors are staged on a wooded battle floor, above the command window and party panel. The earlier primitive-creature and flat-backdrop descriptions are obsolete.",
-        "The command-ready composition is present. Whole-scene acceptance still requires the associated actor poses, target selection, animation and accessibility layouts to be reviewed together."
+        "The jackal, wings and shell occupy different heights opposite four party actors. Command focus, active member and target cues remain clear when the large layout switches to a single summary."
       ]
     },
     {
       "id": "G-V1-06",
       "scene": "crowned-wyrm-battle",
       "must_prove": "multipart boss, unique stage, target points, boss scale",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "9e1eac60",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-06-crowned-wyrm-battle.png",
@@ -180,8 +171,7 @@
         "source": "build/proving-slice/G-V1-06-crowned-wyrm-battle.ppm"
       },
       "notes": [
-        "The Crowned Wyrm is now a painted multipart creature on a distinct lava-and-crystal stage. Its scale reads clearly against the four party actors.",
-        "The normal still is command-ready; it does not demonstrate cycling between the separately targetable parts or their attack/reaction poses. Keep multipart interaction and motion review open."
+        "The large head, core and forward segment form distinct targets against the red stage. The large panel names the target without covering the party. Target cycling is a separate control check."
       ]
     },
     {
@@ -189,10 +179,10 @@
       "scene": "physical-attack",
       "must_prove": "anticipation/contact/recoil/number/sound",
       "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "eae412ad",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-07-physical-attack.png",
@@ -208,8 +198,7 @@
         "source": "build/proving-slice/G-V1-07-physical-attack.ppm"
       },
       "notes": [
-        "The current still shows a painted attack pose and a small damage numeral over the struck enemy. The numeral competes with body detail and needs attention during motion review.",
-        "Anticipation, contact and recoil are a sequence. This single frame does not establish their timing or sound synchronization; review the captured gameplay video before accepting those terms."
+        "The striker leans forward, the target recoils and the damage number has a dark backing above the silhouette. The gameplay sequence shows the exchange and falloff. A still cannot establish sound timing or a listener's impression."
       ]
     },
     {
@@ -217,10 +206,10 @@
       "scene": "fire-spell",
       "must_prove": "cast/release/effect/target/status and reduced-flash version",
       "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "6ba5a39f",
       "variants": ["standard", "grayscale", "high-contrast", "large-text", "reduced-flash"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-08-fire-spell.png",
@@ -237,19 +226,18 @@
         "source": "build/proving-slice/G-V1-08-fire-spell.ppm"
       },
       "notes": [
-        "The Fire effect is staged on the selected enemy while the party remains visible. The current scene uses the painted battle and effects assets.",
-        "The reduced-flash capture is separately generated. This ledger has not accepted cast/release timing, sound or a demonstrated status change from a still."
+        "The arc and flame remain attached to the selected target. The reduced-flash variant preserves the flame contour without depending on screen brightness. The frame records visual effects only. Sound and the resulting status need separate checks."
       ]
     },
     {
       "id": "G-V1-09",
       "scene": "main-menu",
       "must_prove": "compact font, window, four-member information hierarchy",
-      "must_prove_status": "shown-pending-review",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "9349b850",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-09-main-menu.png",
@@ -265,20 +253,18 @@
         "source": "build/proving-slice/G-V1-09-main-menu.ppm"
       },
       "notes": [
-        "The normal frame contains a compact command column and four painted member views with names, level, HP, MP and condition. Location, marks, play time and world state remain in the footer.",
-        "Large text uses a separate paged, text-led menu. It is not an enlarged copy of the four-member layout.",
-        "The static information hierarchy is present. Menu navigation, transitions and the broader portrait/interface assets remain outside this still review; no scene checksum is frozen."
+        "The command strip has a single selection. All four actors, levels, health, magic and condition fit to the right. The large layout replaces the thumbnail list with a paged summary."
       ]
     },
     {
       "id": "G-V1-10",
       "scene": "items",
       "must_prove": "dense list, quantity, description, target, no icon-grid feel",
-      "must_prove_status": "shown-pending-review",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "5a39cab0",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-10-items.png",
@@ -294,20 +280,18 @@
         "source": "build/proving-slice/G-V1-10-items.ppm"
       },
       "notes": [
-        "The normal Items frame contains a dense text list, quantity column, selection marker and description/target panel. Availability is distinguished through the row treatment.",
-        "Large text shows the selected item, quantity, target and description on a page with a page indicator. The current fixture fits without clipping.",
-        "Selection, scrolling and item use still need the interaction review before this complete scene is frozen."
+        "Quantities stay in a separate column. The selected potion retains its name, target and description in both layouts. The list remains text-led, with one illustration in the detail pane."
       ]
     },
     {
       "id": "G-V1-11",
       "scene": "field-dialogue",
       "must_prove": "sprite acting, compact text-led window, choice/prompt",
-      "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "must_prove_status": "shown",
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "5f44ca00",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-11-field-dialogue.png",
@@ -323,9 +307,7 @@
         "source": "build/proving-slice/G-V1-11-field-dialogue.ppm"
       },
       "notes": [
-        "The current normal frame has painted field actors and a text-led Mayor Pell window; large text uses a separate paged layout.",
-        "The paired text-revealed capture exercises the reveal. It is not an accessibility variant and should not be added to the variants array.",
-        "The partly revealed still does not establish choice navigation, an advance prompt or a complete gesture sequence. Review those states and motion separately."
+        "Pell gestures beside the leader. The name tab, partial line and completed line stay inside the panel, and the final diamond is visible after the reveal. The large pane provides a page count."
       ]
     },
     {
@@ -333,10 +315,10 @@
       "scene": "crown-unbound",
       "must_prove": "seamless battle-to-story staging and Cairn emergence",
       "must_prove_status": "partial",
-      "approval_state": "candidate",
-      "reviewer": null,
-      "approved_at": null,
-      "checksum": null,
+      "approval_state": "approved",
+      "reviewer": "project-assistant",
+      "approved_at": "2026-12-14",
+      "checksum": "f30daedc",
       "variants": ["standard", "grayscale", "high-contrast", "large-text"],
       "capture": {
         "native_png": "build/goldens/v1/G-V1-12-crown-unbound.png",
@@ -352,9 +334,7 @@
         "source": "build/proving-slice/G-V1-12-crown-unbound.ppm"
       },
       "notes": [
-        "The fixture drives the Crowned Wyrm encounter through completion into Crown Unbound. The current first page stages four painted party actors in a kneeling tableau on the painted crater floor.",
-        "A destination still does not establish a smooth battle-to-story handoff. make review provides a transition video, but motion and audio acceptance remain pending here.",
-        "Cairn emergence is a sequence across the scene pages. Inspect the later pages and the transition together; the first-page tableau alone does not establish it."
+        "The opening tableau and later pages show the party separating around Cairn. The closing line and small advance cue stay clear of the cast. The eight-second excerpt starts inside the story and cannot prove an uninterrupted transition from the preceding battle."
       ]
     }
   ]

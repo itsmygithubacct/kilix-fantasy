@@ -10,6 +10,10 @@ from pathlib import Path, PurePosixPath
 import re
 import zipfile
 
+from compile_localization import validate_localization
+from validate_native_graphics import (
+    RETIRED_ATLASES, derive_visual_approval, validate_approval,
+)
 from validate_profiles import ContractError, validate_contracts
 from validate_content_scale import ScaleError, validate_dashboard
 from validate_release_clean import (
@@ -40,6 +44,32 @@ def safe_archive_name(name: str) -> bool:
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def verify_graphics_reviews(manifest: dict) -> None:
+    """Validate the reviews against the packaged registry and image hashes."""
+    records = []
+    for group in ("atlases", "bitmaps"):
+        entries = manifest.get(group)
+        if not isinstance(entries, list):
+            fail(f"invalid graphics {group}")
+        for row in entries:
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                fail(f"invalid graphics entry in {group}")
+            identifier = row["id"]
+            resident = (identifier not in RETIRED_ATLASES if group == "atlases"
+                        else identifier.startswith("painted."))
+            try:
+                validate_approval(identifier, row, resident)
+            except (TypeError, ValueError) as exc:
+                fail(f"invalid packaged graphics review: {exc}")
+            if resident and (row["approval"]["profile"] != "default" or
+                             row["approval"]["state"] != "approved"):
+                fail(f"missing packaged graphics approval: {identifier}")
+            records.append(row)
+    approval = derive_visual_approval(records)
+    if not approval["visually_approved"] or manifest.get("visual_approval") != approval:
+        fail("packaged graphics review summary differs")
 
 
 def verify(archive_path: Path) -> tuple[int, int]:
@@ -222,6 +252,7 @@ def verify(archive_path: Path) -> tuple[int, int]:
         if (provenance.get("clean_room") is not True or
                 provenance.get("copyrighted_game_assets_used_as_references") is not False):
             fail("graphics manifest provenance mismatch")
+        verify_graphics_reviews(graphics_manifest)
         graphics_paths: dict[str, str] = {}
         cinematic_manifest_ids: set[str] = set()
         for atlas in graphics_manifest.get("atlases", []):
@@ -293,26 +324,9 @@ def verify(archive_path: Path) -> tuple[int, int]:
             or not isinstance(cinematic_locale.get("strings"), dict)
         ):
             fail("cinematic locale identity mismatch")
-        if (
-            not isinstance(game_locale, dict)
-            or game_locale.get("schema_version") != 1
-            or game_locale.get("game") != "kilix-fantasy"
-            or game_locale.get("locale") != "en-US"
-            or game_locale.get("glyphs") != "ascii-printable-32-126"
-            or not isinstance(game_locale.get("strings"), dict)
-            or len(game_locale["strings"]) != 2009
-            or not isinstance(game_locale.get("templates"), list)
-            or len(game_locale["templates"]) != 4
-            or any(
-                not isinstance(identifier, str)
-                or not isinstance(value, str)
-                or not value
-                or any(ord(character) < 32 or ord(character) > 126
-                       for character in value)
-                for identifier, value in game_locale["strings"].items()
-            )
-        ):
-            fail("runtime locale identity or glyph contract mismatch")
+        # Compare exact IDs, text, templates and layout limits. A count alone
+        # would both drift from the compiler and miss same-size substitutions.
+        validate_localization(campaign, rules, game_locale)
         indexed_scenes = cinematic_index.get("scenes")
         derivative_scenes = derivatives.get("scenes")
         if (

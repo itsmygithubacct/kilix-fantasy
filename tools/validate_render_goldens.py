@@ -24,12 +24,9 @@ SOURCE_ROOT = "build/proving-slice/"
 APPROVED = "approved"
 BASE_VARIANTS = ["standard", "grayscale"]
 FLASH_VARIANTS = ["reduced-flash", "flash-off"]
-# Spec 19.1 gives each row a "Must prove" column. A row may report that it
-# shows what the column asks and is still waiting for the spec 20.1 gate, but
-# there is deliberately no value here that means met, done or approved: only a
-# visual reviewer moves a scene past candidate. The owner permits assistant
-# review; automated measurements alone still cannot supply that approval.
-MUST_PROVE_STATES = ("unmet", "partial", "shown-pending-review")
+# Evidence coverage is independent of still-image approval. Some rows
+# require motion, interaction or listening beyond the pixels in the ledger.
+MUST_PROVE_STATES = ("unmet", "partial", "shown-pending-review", "shown")
 DOCUMENT_KEYS = {
     "schema_version",
     "game",
@@ -354,6 +351,10 @@ def validate_render_goldens(ledger: Any, rules: Any) -> dict[str, Any]:
         )
         require_prose(entry["notes"], f"golden {label} notes")
         validate_approval(entry, states, f"golden {label}")
+        require(
+            entry["must_prove_status"] != "shown" or entry["approval_state"] == APPROVED,
+            f"golden {label} cannot claim shown before review",
+        )
         variants = validate_variants(
             entry["variants"], allowed_variants, f"golden {label}"
         )

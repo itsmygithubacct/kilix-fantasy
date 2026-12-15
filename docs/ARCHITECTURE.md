@@ -14,6 +14,7 @@ compile and validate that data; Python is not part of the gameplay loop.
 | `src/save_system.c` | Open save-store handles, manual slots, previews, autosave rotation and recovery |
 | `src/input.c` | Semantic keyboard/controller actions, mappings, repeat and focus handling |
 | `src/render.c` | Field, battle, menu and cinematic composition |
+| `src/crossings.c` | Paint channel edges and banks from campaign collision cells |
 | `src/graphics.c` | Asset ownership, atlas validation and bounded painted-scene streaming |
 | `src/cinematics.c` | Compiled cinematic catalog lookup |
 | `src/audio.c` | Semantic audio state, scene transitions and mixer routing |

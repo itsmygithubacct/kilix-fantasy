@@ -7,6 +7,10 @@ in the Makefile and the string printed by `kilix-fantasy --version`.
 
 ### Art
 
+- Redrew the environment, item, interface and vehicle sheets. Seven Crowned
+  areas now follow the walkable map around their channels and islands.
+- Recorded the remaining visual reviews and the twelve comparison scenes.
+  `make review-details` reproduces boarding, title and camera checks.
 - Repainted field and battle animation sheets. Sprites retain fine detail at
   larger terminal sizes and share their foot anchors across movement, action,
   dialogue and menu views.
@@ -15,6 +19,14 @@ in the Makefile and the string printed by `kilix-fantasy --version`.
   and the later-world Hollow layouts.
 
 ### Fixed
+
+- Fit the full title, menus and playfield in a 640×400 Kitty window.
+  Keep title clicks on the selected row when a larger window centers the game.
+- Show only vehicles available for boarding in the current world. Preserve
+  the sail, legs and wings at their original scale.
+- Give Pell and Rue distinct field sprites, keep prompts off the leader,
+  draw small route markers and make damage numbers readable over effects.
+- Release the unused portrait bank and restore terminal modes on normal exit.
 
 - The game can load and save progress when `~/.local/share` is a symlink.
 

@@ -29,7 +29,7 @@
     },
     {
       "path": "docs/screenshots/field.png",
-      "sha256": "18ab751e0f4fe7a47fcdd26c3c446145a134d9b0658e97c52b5c78758e5405e5",
+      "sha256": "b29aef8f2f4b0f96c823b8d6c959d7b0353de17ed1069ec3138bc87bb266837a",
       "capture": "--proving-slice-capture (G-V1-11-field-dialogue-revealed.ppm)"
     },
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "docs/screenshots/overworld.png",
-      "sha256": "097428e437497b92baa6573bfaa1cdabd57f7ba67a128b8860920a2560964072",
-      "capture": "--field-presentation-capture (FIELD-00-0-field-z00-w0-x4.ppm)"
+      "sha256": "d2972b5a9035c0895e188729b1498a6f68b05e42cc5bfdedf4c77a5b0c0fba6c",
+      "capture": "--proving-slice-capture (G-V1-03-crowned-overworld-x4.ppm)"
     }
   ]
 }

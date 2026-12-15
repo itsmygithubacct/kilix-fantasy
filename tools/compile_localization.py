@@ -462,6 +462,17 @@ def load_localization(
     campaign = load_object(campaign_path, "campaign")
     rules = load_object(rules_path, "rules")
     locale = load_object(locale_path, "runtime locale")
+    result = validate_localization(campaign, rules, locale)
+    result["locale_sha256"] = hashlib.sha256(locale_path.read_bytes()).hexdigest()
+    return result
+
+
+def validate_localization(
+    campaign: dict[str, Any], rules: dict[str, Any], locale: dict[str, Any]
+) -> dict[str, Any]:
+    """Apply the same catalog contract to build inputs and packaged documents."""
+    if not isinstance(locale, dict):
+        fail("runtime locale must be an object")
     if (
         set(locale)
         != {
@@ -494,7 +505,7 @@ def load_localization(
     expected = extract_strings(campaign, rules)
     strings = locale.get("strings")
     if not isinstance(strings, dict) or set(strings) != set(expected):
-        missing = sorted(set(expected) - set(strings))
+        missing = sorted(set(expected) - (set(strings) if isinstance(strings, dict) else set()))
         unknown = sorted(set(strings) - set(expected)) if isinstance(
             strings, dict
         ) else []
@@ -518,7 +529,6 @@ def load_localization(
         domain_counts[domain] += 1
     templates = validate_templates(locale["templates"])
     return {
-        "locale_sha256": hashlib.sha256(locale_path.read_bytes()).hexdigest(),
         "records": records,
         "templates": templates,
         "domain_counts": domain_counts,

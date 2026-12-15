@@ -2,9 +2,11 @@
 """Schema and pre-approval freeze tests for the render-golden ledger."""
 
 from copy import deepcopy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
 
@@ -15,6 +17,14 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC is not None and SPEC.loader is not None
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
+
+
+BUILDER_SPEC = importlib.util.spec_from_file_location(
+    "build_render_goldens", ROOT / "tools/build_render_goldens.py"
+)
+assert BUILDER_SPEC is not None and BUILDER_SPEC.loader is not None
+BUILDER = importlib.util.module_from_spec(BUILDER_SPEC)
+BUILDER_SPEC.loader.exec_module(BUILDER)
 
 
 class RenderGoldenTests(unittest.TestCase):
@@ -51,14 +61,63 @@ class RenderGoldenTests(unittest.TestCase):
             proving_slice["scenes"],
         )
 
-    def test_no_golden_is_frozen_before_visual_approval(self) -> None:
+    def candidate_ledger(self) -> dict:
+        ledger = deepcopy(self.ledger)
+        for entry in ledger["goldens"]:
+            entry.update(approval_state="candidate", checksum=None,
+                         reviewer=None, approved_at=None,
+                         must_prove_status="shown-pending-review")
+        return ledger
+
+    def test_reviewed_stills_keep_partial_motion_evidence(self) -> None:
         report = self.validate()
+        self.assertEqual((report["approved"], report["frozen"]), (12, 12))
+        self.assertEqual(report["evidence"], {"partial": 4, "shown": 8})
+        candidate = self.candidate_ledger()
+        candidate["goldens"][0]["must_prove_status"] = "shown"
+        with self.assertRaisesRegex(VALIDATOR.GoldenError, "before review"):
+            self.validate(ledger=candidate)
+
+    def test_frozen_scene_binds_pixels_and_companions_without_trusting_crc(self) -> None:
+        for index, companion in [(7, "reduced-flash"), (10, "text-revealed")]:
+            with self.subTest(companion=companion), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                entry = deepcopy(self.ledger["goldens"][index])
+                frames = {}
+                data = bytearray(b"kilix-fantasy-scene-v1\0")
+                data.extend(entry["id"].encode() + b"\0" + entry["scene"].encode() + b"\0")
+                variants = {"exact-1x", "integer-4x", "grayscale", "large-text",
+                            "high-contrast", companion}
+                for n, variant in enumerate(sorted(variants)):
+                    pixels = bytes((n, 22, 91))
+                    filename = variant + ".ppm"
+                    (root / filename).write_bytes(b"P6\n1 1\n255\n" + pixels)
+                    frames[variant] = dict(slug=entry["scene"], file=filename, width=1,
+                                           height=1, observed_crc32="00000000")
+                    data.extend(variant.encode() + b"\x001x1\x00" + pixels)
+                entry["checksum"] = hashlib.sha256(data).hexdigest()[:8]
+                BUILDER.verify_row(entry, frames, root)
+                saved = deepcopy(entry)
+                for variant in sorted(variants):
+                    filename = root / frames[variant]["file"]
+                    before = filename.read_bytes()
+                    filename.write_bytes(before[:-1] + b"!")
+                    with self.assertRaisesRegex(BUILDER.GoldenBuildError, "differs"):
+                        BUILDER.verify_row(entry, frames, root)
+                    filename.write_bytes(before)
+                del frames[companion]
+                with self.assertRaisesRegex(BUILDER.GoldenBuildError, "variant set"):
+                    BUILDER.verify_row(entry, frames, root)
+                self.assertEqual(entry, saved)
+
+    def test_no_golden_is_frozen_before_visual_approval(self) -> None:
+        report = self.validate(ledger=self.candidate_ledger())
         self.assertEqual(report["approved"], 0)
         self.assertEqual(report["frozen"], 0)
         self.assertEqual(report["states"], {"candidate": 12})
 
     def test_checksum_on_a_candidate_row_is_rejected(self) -> None:
-        ledger = deepcopy(self.ledger)
+        ledger = self.candidate_ledger()
         ledger["goldens"][0]["checksum"] = "8a418cca"
         with self.assertRaisesRegex(
             VALIDATOR.GoldenError, "checksum must stay null until"
@@ -66,14 +125,14 @@ class RenderGoldenTests(unittest.TestCase):
             self.validate(ledger=ledger)
 
     def test_reviewer_alone_cannot_freeze_a_candidate_row(self) -> None:
-        ledger = deepcopy(self.ledger)
+        ledger = self.candidate_ledger()
         ledger["goldens"][4]["reviewer"] = "art-director"
         ledger["goldens"][4]["checksum"] = "d1033c25"
         with self.assertRaisesRegex(
             VALIDATOR.GoldenError, "checksum must stay null until"
         ):
             self.validate(ledger=ledger)
-        ledger = deepcopy(self.ledger)
+        ledger = self.candidate_ledger()
         ledger["goldens"][4]["approved_at"] = "2026-07-27"
         with self.assertRaisesRegex(
             VALIDATOR.GoldenError, "approved_at must be null before approval"
@@ -81,7 +140,7 @@ class RenderGoldenTests(unittest.TestCase):
             self.validate(ledger=ledger)
 
     def test_approval_requires_a_reviewer_date_and_checksum(self) -> None:
-        ledger = deepcopy(self.ledger)
+        ledger = self.candidate_ledger()
         ledger["goldens"][0]["approval_state"] = "approved"
         with self.assertRaisesRegex(
             VALIDATOR.GoldenError, "approval requires a reviewer"

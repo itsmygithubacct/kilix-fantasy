@@ -25,17 +25,21 @@ are not the current art direction or a claim of presentation parity.
   anchors where applicable, staging, grayscale readability, accessibility,
   cross-mode consistency, and source originality. Record visible defects as
   remaining work. The retired blind five-reviewer gate does not apply.
-- `make review` and `make review-campaign` prepare in-context evidence. The
+- `make review`, `make review-campaign` and `make review-details` prepare in-context evidence. The
   [presentation report](../PRESENTATION.md) explains their coverage. Preserve
   the captures outside `build/` before any clean-build target removes them.
 - The separate twelve-scene ledger in `content/render-goldens.json` only
   freezes scenes after visual approval. Approving a backdrop is not approval
   of every actor, animation, interface, or scene that uses it.
 
-The [visual review record](../assets/graphics/reviews/2026-10-21.json) records
-the original completion pass. The [cast and Hollow review](../assets/graphics/reviews/2026-12-03.json) records the updated asset fingerprints. Fields and cinematic staging with known problems,
-remaining assets, external playtests, and the device and soak checks below
-remain open. No release qualification follows from a partial visual review.
+The [October review](../assets/graphics/reviews/2026-10-21.json) and
+[December cast review](../assets/graphics/reviews/2026-12-03.json) precede
+the [remaining runtime decisions](../assets/graphics/reviews/2026-12-14.json).
+The reviewer was the owner-authorized assistant. `make test-render-goldens`
+checks all twelve reviewed stills including accessibility variants. The
+ledger distinguishes the four scenes that also need evidence of interaction,
+motion or sound. Human play, release devices and the literal soak have their
+own acceptance criteria below.
 
 ## Automated production audit
 

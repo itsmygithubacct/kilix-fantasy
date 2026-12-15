@@ -125,6 +125,22 @@ def weaken_policy(files: dict[str, bytes]) -> None:
     files["content/release-clean.json"] = json_bytes(policy)
 
 
+def change_runtime_text(files: dict[str, bytes]) -> None:
+    path = "content/locales/en-US/game.json"
+    locale = json.loads(files[path])
+    key = next(iter(locale["strings"]))
+    locale["strings"][key] = "Different text"
+    files[path] = json_bytes(locale)
+
+
+def invalidate_graphics_review(files: dict[str, bytes]) -> None:
+    path = "assets/graphics/manifest.json"
+    manifest = json.loads(files[path])
+    entry = next(row for row in manifest["atlases"] if row["id"] == "vehicles")
+    entry["approval"]["review"]["approved_sha256"] = "0" * 64
+    files[path] = json_bytes(manifest)
+
+
 def weaken_graphics_provenance(files: dict[str, bytes]) -> None:
     path = "assets/graphics/source-manifest.json"
     manifest = json.loads(files[path])
@@ -151,6 +167,8 @@ def main() -> int:
     source = Path(sys.argv[1])
     verifier = Path(__file__).with_name("verify_package.py")
     cases: list[tuple[str, Mutation, str]] = [
+        ("locale", change_runtime_text, "en-US localization differs from source"),
+        ("review", invalidate_graphics_review, "approval checksum is stale"),
         (
             "extension",
             add_forbidden_extension,
@@ -203,10 +221,11 @@ def main() -> int:
             archive = root / f"{identifier}.zip"
             write_mutation(source, archive, mutation)
             rejected(verifier, archive, expected)
+            archive.unlink()
     print(
         "PASS release-clean rejection "
         f"cases={len(cases)} paths=4 provenance=2 licenses=1 runtime=1 "
-        "policy=1"
+        "policy=1 locale=1 review=1"
     )
     return 0
 

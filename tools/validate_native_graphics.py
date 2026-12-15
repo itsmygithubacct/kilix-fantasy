@@ -129,7 +129,7 @@ PAINTED_ATLASES = {
     "painted-effects": (6, 64, 64, "effects"),
 }
 
-RETIRED_ATLASES = {"characters", "party-battle", "enemies"}
+RETIRED_ATLASES = {"characters", "party-battle", "enemies", "portraits"}
 
 EXPECTED_IDENTITY_LABELS = {
     "characters": {
@@ -657,11 +657,36 @@ def validate_painted_atlas(record: dict) -> int:
     return columns * rows
 
 
+# The archived concept sheets above do not supply these pixels. Track
+# the actual pixel tables and their palettes alongside the packed digest.
+NATIVE_SOURCES = {
+    "environment": (
+        "tools/native_landscape.py", "tools/native_environment_catalog.py",
+        "tools/repack_environment_atlas.py",
+    ),
+    "interface": ("tools/native_ui_skin.py",),
+    "items-effects": ("tools/native_items.py", "tools/native_tiles.py"),
+    "vehicles": ("tools/native_vessels.py", "tools/native_tiles.py"),
+}
+
+
+def native_sources(identifier: str) -> list[dict]:
+    return [
+        {"path": name, "sha256": hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}
+        for name in NATIVE_SOURCES[identifier]
+    ]
+
+
 def validate_atlas(record: dict) -> int:
     identifier = record["id"]
     if identifier in PAINTED_ATLASES:
         return validate_painted_atlas(record)
     columns, rows, cell_width, cell_height = validate_native_record(record)
+    if identifier in NATIVE_SOURCES and (
+        record.get("native_sources") != native_sources(identifier) or
+        record["approval"].get("authoring") != "native-redraw"
+    ):
+        fail(f"{identifier} native pixel sources differ")
     path = ROOT / record["path"]
     encoded = path.read_bytes()
     if hashlib.sha256(encoded).hexdigest() != record.get("sha256"):

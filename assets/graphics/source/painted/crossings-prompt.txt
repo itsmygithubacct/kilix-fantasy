@@ -1,0 +1,12 @@
+Create a new original high quality environment texture atlas for an illustrated fantasy role playing game. Wide landscape canvas exactly 2:1 aspect, eight equally sized SQUARE material textures, edge to edge, four columns, two rows. EACH SQUARE is filled entirely with ONE material. Sharp straight grid cuts, no borders, no lines, no gutters, no writing or symbols. Render every material directly overhead in the SAME delicate hand-painted gouache style. Luminous edges, clean grouped shapes, tactile brushwork, rich local color, thoughtful midtones. No perspective, horizon, paths, objects, buildings, characters, or scenes. All surfaces continuous and tileable, similar value and scale at opposite edges of each square. Make materials recognizable even at 96 pixels.
+TOP ROW, four squares from left to right:
+1. Moody dark deep teal tannic marsh water, curving ripples with a few floating tiny golden duckweed leaves.
+2. Indigo-black water around drowned dark carved slate bricks, rubble with occasional fine cyan mineral seams.
+3. Rich deep sapphire-blue ocean surface, small cresting waves, thin curved strokes of white sea foam.
+4. Clear jade spring water over submerged pebbles, delicate waving sun caustics and a few yellow petals.
+BOTTOM ROW from left to right:
+1. Dense twisting braided old tree roots, dark mahogany shadows, golden brown ridges, little tufts of moss in creases.
+2. Very light frosted blue-green water delicately marbled with thin white crystalline ice forks.
+3. Sharp dark charcoal volcanic rock ridge, glowing bright orange lava in the cracks.
+4. Damp desaturated blue-slate paving stones in a long-abandoned archive, moss in grout, muted silver reflections.
+Make a clean continuous game material sheet for cropping. No logos. No cast shadows between swatches. Do not put a border around the canvas.

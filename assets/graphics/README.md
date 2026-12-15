@@ -11,11 +11,11 @@ Kilix Fantasy renders original painted characters and environments on a
 hashes and derivation. Run `make status` from the project root for current
 counts and approval states.
 
-The runtime loads nine atlases: painted field characters, painted battle
-characters, painted enemies, painted effects, environment, interface,
-items/effects, portraits, and vehicles. The retained legacy `characters`,
-`party-battle`, and `enemies` atlases are source/validation artifacts; they are
-not loaded as runtime actor fallbacks.
+The runtime loads eight atlases. Four contain the painted field cast,
+battle cast, enemies and effects. Four contain native environment tiles,
+interface cells, item icons and vehicles. The original `characters`,
+`party-battle`, `enemies` and `portraits` sheets remain in the source
+and validation inventory. Dialogue uses the field cast and name tabs.
 
 - Painted field and battle actors use 92×92 source cells with soft alpha.
   All sixteen cast identities and 52 NPCs have 24 field poses. The sixteen
@@ -25,9 +25,13 @@ not loaded as runtime actor fallbacks.
   defeated drawings, in 204×112 cells. It includes ordinary creatures, boss
   visuals, and the explicit missing-identity sprite.
 - Painted effects have eight elemental families and six frames per family.
-- Environment tiles, compact interface cells, item icons, portraits, and
-  vehicles retain their declared native grids and palette constraints.
-  These retained assets still need the visual work listed in PRESENTATION.md.
+- The masks and palettes in `tools/native_*.py` define the native sheets.
+  The matching repackers check each drawing against its cell size and palette.
+  The registry records the source hashes as well as the packed PNG hash.
+  The original reductions are reference material for the grid dimensions.
+- Seven Crowned fields pair existing plate samples with the eight surfaces
+  in `painted.crossings`. The renderer follows the gameplay cells at every
+  corner of the water or terrain boundary. It leaves room below each foot.
 
 The revised cast sheets use flat saturated keys. Recreate a revised row with
 `tools/painted_cast_pipeline.py`, the source named in its row derivation,
@@ -95,7 +99,10 @@ the collision map and character anchors remain unchanged.
 The owner has authorized assistant visual review. Approval records identify
 that reviewer kind and bind to the exact asset checksum and inspected scenes;
 they do not claim a human observed the result. See the [October review](reviews/2026-10-21.json) and the
-[December cast and Hollow review](reviews/2026-12-03.json).
+[December cast and Hollow review](reviews/2026-12-03.json). The
+[remaining runtime review](reviews/2026-12-14.json) covers the four native
+sheets, field cast, enemies, effects, title and field materials. Run
+`make review-details` to reproduce the supplemental views.
 
 The release gate requires approval for runtime-loaded default-profile assets.
 Retired atlases, legacy backdrop reductions and cinematic composition references

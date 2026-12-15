@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """Build native interface, icon/effect, and portrait runtime atlases.
 
-The icon/effect and portrait atlases are repacked from their approved
-reference sources.  The interface atlas is different: it is a modular window
-skin, so it is authored cell by cell from the shared palette in
-tools/native_ui_skin.py instead of being sampled.  Its AtlasSpec keeps the
-source path because content/release-clean.json still traces the atlas back to
-that file, but no interface pixel is derived from it.
+The interface and item cells are drawn at their final resolution. Keep
+the historical concept plates under checksum, even though they supply no
+runtime pixels. The retired portrait sheet is reproduced for the archive.
 """
 
 from __future__ import annotations
@@ -29,6 +26,7 @@ from native_roster_styles import (
     decorate_portrait_expression,
     recolor,
 )
+from native_items import icon
 from native_ui_skin import interface_cells
 
 
@@ -252,30 +250,35 @@ def build_atlas(spec: AtlasSpec) -> tuple[Image.Image, list[str]]:
     report: list[str] = []
     for row in range(spec.rows):
         for column in range(spec.columns):
-            source_column = (
-                PORTRAIT_SOURCE_COLUMNS[column]
-                if spec.name == "portraits"
-                else column
-            )
-            sprite, color_count = native_sprite(
-                source_cell(
-                    source,
+            if spec.name == "items-effects":
+                label, sprite = icon(column, row)
+                colors = sprite.getcolors()
+                if not colors or any(c[3] not in (0, 255) for _, c in colors):
+                    raise ValueError(f"{label} requires binary alpha")
+                color_count = sum(1 for _, color in colors if color[3])
+                if not 0 < color_count <= spec.palette_colors[row]:
+                    raise ValueError(f"{label} is empty or over palette budget")
+            else:
+                label = PORTRAIT_LABELS[column]
+                sprite, color_count = native_sprite(
+                    source_cell(
+                        source, spec, PORTRAIT_SOURCE_COLUMNS[column],
+                        PORTRAIT_SOURCE_ROWS[row],
+                    ),
                     spec,
-                    source_column,
-                    PORTRAIT_SOURCE_ROWS[row]
-                    if spec.name == "portraits"
-                    else row,
-                ),
-                spec,
-                row,
-            )
+                    row,
+                )
             cell = Image.new(
                 "RGBA",
                 (spec.cell_width, spec.cell_height),
                 (0, 0, 0, 0),
             )
             x = (spec.cell_width - sprite.width) // 2
-            y = spec.cell_height - spec.bottom_margin - sprite.height
+            y = (
+                (spec.cell_height - sprite.height) // 2
+                if spec.name == "items-effects"
+                else spec.cell_height - spec.bottom_margin - sprite.height
+            )
             cell.alpha_composite(sprite, (x, y))
             if spec.name == "portraits" and column >= 4:
                 style = PORTRAIT_STYLES[column]
@@ -299,12 +302,7 @@ def build_atlas(spec: AtlasSpec) -> tuple[Image.Image, list[str]]:
             )
             report.append(
                 f"atlas={spec.name} cell={column},{row} "
-                + (
-                    f"identity={PORTRAIT_LABELS[column]} "
-                    if spec.name == "portraits"
-                    else ""
-                )
-                + f"content={sprite.width}x{sprite.height} "
+                f"identity={label} content={sprite.width}x{sprite.height} "
                 f"colors={color_count}"
             )
     if spec.name == "portraits":

@@ -41,7 +41,8 @@ terminal framebuffer resolution.
 ## Requirements
 
 - A terminal that supports the Kitty graphics and keyboard protocols, such as
-  kitty, WezTerm, or Ghostty. Mouse reporting is optional.
+  kitty, WezTerm, or Ghostty. Use a terminal area of at least 640×400 pixels.
+  Mouse reporting is optional.
 - To build: a C11 compiler (GCC or Clang), GNU Make, Python 3, and zlib
   development headers (`zlib1g-dev` on Debian/Ubuntu).
 - The graphics checks in `make test` use Pillow, NumPy and SciPy.
@@ -101,12 +102,19 @@ reference, including controller battle controls and remapping, is in
 make test         # Gameplay, content, rendering, asset and link checks
 make status       # Counts and approval state from the current manifests
 make review       # Proving scenes, variants, and two review videos
+make review-campaign  # Full campaign gallery
+make review-details   # Title, vehicle, camera and tile captures
+make test-render-goldens  # Compare the reviewed frames against the renderer
 ```
 
 Every test is headless and deterministic. `--selftest` and the other audit
 modes freeze their hashes, so a behavior change shows up as a hash change.
 `make test-clang` and `make sanitize` run the strict Clang and ASan/UBSan
 suites from a clean tree. CI runs `make test` on a recursive checkout.
+
+The [visual review](assets/graphics/reviews/2026-12-14.json) records assistant
+decisions for the remaining runtime artwork. The [release checklist](docs/RELEASE_CHECKLIST.md)
+tracks separate device, human play and elapsed-time requirements.
 
 ## Project map
 

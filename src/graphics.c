@@ -73,7 +73,8 @@ static bool atlas_is_resident(int index)
 {
     return index != GAME_ATLAS_CHARACTERS &&
            index != GAME_ATLAS_ENEMIES &&
-           index != GAME_ATLAS_PARTY_BATTLE;
+           index != GAME_ATLAS_PARTY_BATTLE &&
+           index != GAME_ATLAS_PORTRAITS;
 }
 
 static bool read_enemy_cell(
@@ -467,6 +468,14 @@ static bool streamed_image(const game_graphics *graphics, const char *identifier
     return ki_td_rgba8_is_valid(image);
 }
 
+bool game_graphics_crossings(const game_graphics *graphics, ki_td_rgba8 *image)
+{
+    return graphics && graphics->painted &&
+        streamed_image(graphics, "painted.crossings", &graphics->painted->backdrop,
+                       &graphics->painted->backdrop_key, -1002, image) &&
+        image->width == 1774 && image->height == 887;
+}
+
 bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image)
 {
     return graphics && graphics->painted &&
@@ -571,6 +580,8 @@ static bool painted_cache_selftest(game_graphics *graphics)
         if (sscanf(record->id, "painted.field.z%d.w%d", &zone, &world) == 2) {
             field = true;
             found = game_graphics_painted_field(graphics, zone, world, &image);
+        } else if (strcmp(record->id, "painted.crossings") == 0) {
+            found = game_graphics_crossings(graphics, &image);
         } else if (strcmp(record->id, "painted.rootglass-materials") == 0) {
             found = game_graphics_cave_materials(graphics, &image);
         } else if (strcmp(record->id, "painted.title.keyart") == 0) {

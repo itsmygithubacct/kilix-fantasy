@@ -35,6 +35,8 @@ from native_environment_catalog import (
     TILES_PER_KIT as ENVIRONMENT_TILES_PER_KIT,
 )
 from validate_native_graphics import (
+    NATIVE_SOURCES,
+    native_sources,
     PAINTED_ATLASES,
     RETIRED_ATLASES,
     carried_approval,
@@ -171,6 +173,16 @@ def synchronize(document: dict) -> dict:
     )
     for record in atlases:
         if record["id"] in PAINTED_ATLASES:
+            continue
+        if record["id"] in NATIVE_SOURCES:
+            identifier = record["id"]
+            record["sha256"] = sha256(ROOT / record["path"])
+            record["native_sources"] = native_sources(identifier)
+            if identifier == "items-effects":
+                record["native"]["anchor_y"] = 12
+            if (record.get("approval", {}).get("authoring") != "native-redraw" or
+                    previous_atlases[identifier] != record["sha256"]):
+                record["approval"] = default_approval("candidate", "native-redraw", True)
             continue
         record["approval"] = carried_approval(
             record.get("approval"),

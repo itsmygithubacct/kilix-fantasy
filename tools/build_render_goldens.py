@@ -10,12 +10,14 @@ names, and fails loudly when the ledger and the captures disagree.
 It never writes a checksum, an approval state, a reviewer, or a date anywhere.
 Contract section 7.4 forbids freezing a render golden before visual approval,
 and content/rules.json presentation.evidence_policy asserts the same, so the
-observed CRCs stay where the game left them: in the gitignored build tree.
+observed CRCs stay in the build tree. For approved rows, compare the entire
+capture set against the separately reviewed ledger before writing artifacts.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -38,9 +40,8 @@ LEDGER_VARIANTS = {
     "reduced-flash": "reduced-flash",
 }
 # Captured, but not a section 19 access variant: it is the second half of the
-# spec 10.5 reveal pair for G-V1-11.  The ledger records it in notes, not in
-# the variants array, so it must not silently become an approval artifact.
-PAIRED_VARIANTS = {"text-revealed"}
+# spec 10.5 reveal pair for G-V1-11. Include both states in that row's digest.
+PAIRED_VARIANTS = {"G-V1-11": {"text-revealed"}}
 
 
 class GoldenBuildError(RuntimeError):
@@ -140,6 +141,45 @@ def index_captures(manifest: Any) -> dict[str, dict[str, dict[str, Any]]]:
     return by_id
 
 
+def verify_row(
+    entry: dict[str, Any],
+    captured: dict[str, dict[str, Any]],
+    source_dir: Path,
+) -> None:
+    """Bind the reviewed pixels, including the 4x and reveal companions.
+
+    Each ASCII field ends with a NUL. The dimensions delimit exactly width
+    times height RGB triples in row order. Keep the eight-hex ledger format.
+    This is a render regression fingerprint, independent of file encoding.
+    """
+    identifier = entry["id"]
+    expected = {NATIVE_VARIANT, SCALED_VARIANT, *entry["variants"][1:]}
+    expected.update(PAIRED_VARIANTS.get(identifier, set()))
+    require(set(captured) == expected,
+            f"{identifier} variant set differs: {sorted(set(captured) ^ expected)}")
+    digest = hashlib.sha256(b"kilix-fantasy-scene-v1\0")
+    for value in (identifier, entry["scene"]):
+        digest.update(value.encode("ascii") + b"\0")
+    for variant, row in sorted(captured.items()):
+        require(row["slug"] == entry["scene"],
+                f"{identifier} {variant} scene name differs")
+        require(row["file"] == Path(row["file"]).name and row["file"].endswith(".ppm"),
+                f"{identifier} {variant} must name one PPM file")
+        image = read_ppm(source_dir / row["file"])
+        require(image.size == (row.get("width"), row.get("height")),
+                f"{identifier} {variant} image dimensions differ")
+        digest.update(f"{variant}\0{image.width}x{image.height}\0".encode("ascii"))
+        digest.update(image.tobytes())
+    if entry["approval_state"] == "approved":
+        require(bool(entry.get("reviewer")) and bool(entry.get("approved_at")),
+                f"{identifier} needs a dated review")
+        require(digest.hexdigest()[:8] == entry.get("checksum"),
+                f"{identifier} differs from the visually reviewed frames")
+    else:
+        require(entry.get("checksum") is None and entry.get("approved_at") is None,
+                f"{identifier} has a frozen value without approval")
+
+
 def build_row(
     entry: dict[str, Any],
     captured: dict[str, dict[str, Any]],
@@ -201,14 +241,7 @@ def build_row(
         )
         emit(variant, declared)
 
-    extra = set(captured) - {NATIVE_VARIANT, SCALED_VARIANT} \
-        - set(declared_variants[1:]) - PAIRED_VARIANTS
-    require(
-        not extra,
-        f"{identifier} captured {sorted(extra)} but the ledger does not "
-        f"declare it; an undeclared capture must not become evidence",
-    )
-    for variant in sorted(PAIRED_VARIANTS & set(captured)):
+    for variant in sorted(PAIRED_VARIANTS.get(identifier, set())):
         declared = f"{root.as_posix()}/{identifier}-{scene}-revealed.png"
         write_png(read_ppm(source_dir / captured[variant]["file"]),
                   Path(declared))
@@ -249,14 +282,10 @@ def main() -> int:
             f"captured scenes {sorted(by_id)} differ from ledger rows "
             f"{sorted(entry['id'] for entry in goldens)}",
         )
+        for entry in goldens:
+            verify_row(entry, by_id[entry["id"]], args.captures)
         total = 0
         for entry in goldens:
-            require(
-                entry.get("checksum") is None
-                and entry.get("approval_state") != "approved",
-                f"{entry.get('id')} is already frozen or approved; this tool "
-                f"refuses to produce evidence for it",
-            )
             require(
                 entry["capture"]["native_png"].startswith(
                     args.out.as_posix() + "/"
@@ -269,9 +298,10 @@ def main() -> int:
     except GoldenBuildError as exc:
         print(f"FAIL render-golden captures: {exc}", file=sys.stderr)
         return 1
+    verified = sum(row["approval_state"] == "approved" for row in goldens)
     print(
         f"OK render-golden captures rows={len(goldens)} artifacts={total} "
-        f"out={args.out.as_posix()} state=candidate (no checksum written)"
+        f"out={args.out.as_posix()} verified={verified} (no checksum written)"
     )
     return 0
 

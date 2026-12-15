@@ -65,14 +65,34 @@ class ApprovalLifecycleTests(unittest.TestCase):
 
     def test_manifest_separates_painted_candidates_from_approval(self) -> None:
         histogram = VALIDATOR.approval_histogram(self.records)
-        self.assertEqual(len(self.records), 171)
-        self.assertEqual(histogram["candidate"] + histogram["approved"], 92)
+        self.assertEqual(len(self.records), 172)
+        self.assertEqual(histogram["candidate"] + histogram["approved"], 97)
         self.assertEqual(histogram["approved"], len(self.review["approved_assets"]))
-        self.assertEqual(histogram["scaffold"], 68)
+        self.assertEqual(histogram["scaffold"], 64)
         self.assertEqual(histogram["concept"], 11)
         for record in self.records:
             if record["approval"]["state"] != "approved":
                 self.assertIsNone(record["approval"]["review"])
+
+    def test_native_tables_have_bound_masters_and_clear_stale_reviews(self) -> None:
+        from sync_native_graphics_manifest import synchronize
+
+        original = deepcopy(self.manifest)
+        actual = set()
+        for row in original["atlases"]:
+            if row["approval"]["authoring"] != "native-redraw":
+                continue
+            actual.add(row["id"])
+            broken = deepcopy(row)
+            broken["native_sources"][0]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "pixel sources differ"):
+                VALIDATOR.validate_atlas(broken)
+            row["sha256"] = "0" * 64
+        self.assertEqual(actual, {"environment", "interface", "items-effects", "vehicles"})
+        for row in synchronize(original)["atlases"]:
+            if row["id"] in actual:
+                self.assertEqual(row["approval"], VALIDATOR.default_approval(
+                    "candidate", "native-redraw", True))
 
     def test_generated_reductions_remain_scaffolds(self) -> None:
         authoring = [
@@ -81,7 +101,7 @@ class ApprovalLifecycleTests(unittest.TestCase):
         self.assertEqual(
             authoring.count("generated-source-reduction"), 60
         )
-        self.assertEqual(authoring.count("procedural-repack"), 4)
+        self.assertEqual(authoring.count("procedural-repack"), 0)
         self.assertEqual(
             authoring.count("authored-source-reduction"), 4
         )
@@ -105,9 +125,9 @@ class ApprovalLifecycleTests(unittest.TestCase):
         self.assertEqual(derived["release_required_count"], 97)
         self.assertEqual(self.manifest["visual_approval"], derived)
         self.assertEqual(derived["state"], "concept")
-        self.assertEqual(derived["default_profile_state"], "scaffold")
+        self.assertEqual(derived["default_profile_state"], "approved")
         self.assertFalse(derived["human_approved"])
-        self.assertFalse(derived["visually_approved"])
+        self.assertTrue(derived["visually_approved"])
         self.assertEqual(derived["approved_scene_ids"], sorted({
             scene for row in self.review["approved_assets"]
             for scene in row["scene_ids"]
@@ -392,7 +412,7 @@ class ReleaseGateTests(unittest.TestCase):
         result = self.run_validator()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("PASS native-graphics-approval", result.stdout)
-        self.assertIn("scaffold=68", result.stdout)
+        self.assertIn("scaffold=64", result.stdout)
         approved = sum(row["approval"]["state"] == "approved"
                        for row in self.records)
         self.assertIn(f"approved={approved}", result.stdout)

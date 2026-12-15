@@ -2223,6 +2223,18 @@ game_event game_confirm_air_destination(game_state *game)
     return GAME_EVENT_QUEST;
 }
 
+bool game_vehicle_parked_here(const game_state *game, int vehicle)
+{
+    if (!game || vehicle < 0 || vehicle >= FANTASY_VEHICLE_COUNT ||
+        (unsigned int)game->world_state >= FANTASY_WORLD_STATE_COUNT ||
+        game->vehicle_mode == vehicle + 1 ||
+        game->vehicle_zone[vehicle] != game->zone)
+        return false;
+    return (game->vehicle_unlocked & (UINT32_C(1) << (unsigned int)vehicle)) != 0u &&
+           (FANTASY_VEHICLES[vehicle].world_mask &
+            (UINT32_C(1) << (unsigned int)game->world_state)) != 0u;
+}
+
 game_event game_vehicle_action(game_state *game)
 {
     int vehicle;
@@ -2236,14 +2248,8 @@ game_event game_vehicle_action(game_state *game)
     }
     for (vehicle = 0; vehicle < FANTASY_VEHICLE_COUNT; ++vehicle) {
         const fantasy_vehicle_data *data = &FANTASY_VEHICLES[vehicle];
-        uint32_t bit = UINT32_C(1) << (unsigned int)vehicle;
-        uint32_t world_bit =
-            UINT32_C(1) << (unsigned int)game->world_state;
         int distance;
-        if ((game->vehicle_unlocked & bit) == 0u ||
-            (data->world_mask & world_bit) == 0u ||
-            game->vehicle_zone[vehicle] != game->zone)
-            continue;
+        if (!game_vehicle_parked_here(game, vehicle)) continue;
         distance =
             (game->vehicle_x[vehicle] > game->player_x ?
              game->vehicle_x[vehicle] - game->player_x :
@@ -2526,6 +2532,25 @@ int game_dialogue_speaker_npc(const game_state *game)
             return speaker;
     }
     return -1;
+}
+
+bool game_dialogue_field_speaker_at(const game_state *game, int x, int y)
+{
+    const fantasy_event_data *event;
+    int speaker;
+    if (!game || game->mode != GAME_MODE_DIALOGUE ||
+        game->dialogue_event < 0 || game->dialogue_event >= FANTASY_EVENT_COUNT ||
+        abs(x - game->player_x) + abs(y - game->player_y) != 1)
+        return false;
+    event = &FANTASY_EVENTS[game->dialogue_event];
+    if (event->zone != game->zone || event->x != x || event->y != y)
+        return false;
+    speaker = game_dialogue_speaker_roster(game);
+    if (speaker >= 0 && speaker < FANTASY_ROSTER_COUNT)
+        return FANTASY_ROSTER_DATA[speaker].sprite == game_field_actor_sprite(game, x, y);
+    speaker = game_dialogue_speaker_npc(game);
+    return speaker >= 0 && speaker < FANTASY_SPEAKER_COUNT &&
+           FANTASY_SPEAKERS[speaker].sprite == game_field_actor_sprite(game, x, y);
 }
 
 int game_dialogue_portrait(const game_state *game)
@@ -2866,6 +2891,12 @@ const char *game_gear_name(int index)
            FANTASY_GEAR[index].name : "?";
 }
 
+fantasy_gear_slot game_gear_slot(int index)
+{
+    return index >= 0 && index < FANTASY_GEAR_COUNT ?
+           FANTASY_GEAR[index].slot : FANTASY_GEAR_SLOT_COUNT;
+}
+
 const char *game_world_state_name(const game_state *game)
 {
     int world = game ? (int)game->world_state : -1;
@@ -3203,6 +3234,27 @@ static int field_service_speaker(const game_state *game, int x, int y)
             return event->field_speaker;
     }
     return -1;
+}
+
+/* Two Lumen dialogue events feature roster members before they join
+ * the party. Resolve those authored roles ahead of the civilian fallback.
+ * Other worlds can put a different character on the same square. */
+int game_field_actor_sprite(const game_state *game, int x, int y)
+{
+    int i;
+    if (game_zone_tile(game, x, y) == 'N') {
+        for (i = 0; i < FANTASY_EVENT_COUNT; ++i) {
+            const fantasy_event_data *event = &FANTASY_EVENTS[i];
+            if (event->kind != FANTASY_EVENT_DIALOGUE ||
+                !field_event_matches(game, event, x, y, 0))
+                continue;
+            if (strcmp(event->id, "event.pell-rootglass-warning") == 0)
+                return FANTASY_ROSTER_DATA[FANTASY_ROSTER_MAYOR_PELL].sprite;
+            if (strcmp(event->id, "event.rue-storm-notation") == 0)
+                return FANTASY_ROSTER_DATA[FANTASY_ROSTER_RUE].sprite;
+        }
+    }
+    return game_field_npc_style(game, x, y);
 }
 
 int game_field_npc_style(const game_state *game, int x, int y)

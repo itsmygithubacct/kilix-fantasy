@@ -332,7 +332,7 @@ in the executable and tests, rather than treated as visual approval.
   128-byte report remains release blocking. Its technical checksums track the
   installed art; visual approval and the presentation golden ledger remain
   separate. Decoded graphics use
-  109,016,832 of the 134,217,728-byte ceiling, with conservative
+  108,325,632 of the 134,217,728-byte ceiling, with conservative
   initialization, single-frame, and whole-audit time limits documented in
   [docs/PERFORMANCE.md](../docs/PERFORMANCE.md).
 - The production-readiness audit creates both supported fresh user-data
@@ -353,10 +353,10 @@ in the executable and tests, rather than treated as visual approval.
   identities, 50 coherent enemy families explicitly mapped across all 100
   catalog enemies, 24 boss identities, an authored
   missing-identity sprite, 38 environment kits with 128 cells each,
-  items/spells/statuses, portraits, interface components, 60 painted encounter
+  items/spells/statuses, interface components, 60 painted encounter
   backdrops, and eleven native story-scene programs.
-  Nine resident PNG atlases and streamed painted scene plates live under
-  `assets/graphics/`. The three retired character/enemy atlases and sixty
+  Eight resident PNG atlases and streamed painted scene plates live under
+  `assets/graphics/`. The four retired actor and portrait atlases and sixty
   256x152 backdrop reductions remain as historical source derivatives
   and are never loaded. P6-PPM and 640x360/320x180 cinematic
   derivatives are retained for review, tooling, and source lineage but are

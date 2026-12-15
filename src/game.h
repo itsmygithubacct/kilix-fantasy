@@ -70,7 +70,7 @@
 #define GAME_AUDIO_BANK_COUNT \
     (GAME_AUDIO_CUE_COUNT + GAME_MUSIC_TRACK_COUNT)
 #define GAME_GRAPHICS_ATLAS_COUNT 12
-#define GAME_GRAPHICS_RESIDENT_ATLAS_COUNT 9
+#define GAME_GRAPHICS_RESIDENT_ATLAS_COUNT 8
 #define GAME_GRAPHICS_CORE_BACKDROP_COUNT 4
 #define GAME_GRAPHICS_REGION_BACKDROP_START 4
 #define GAME_GRAPHICS_REGION_BACKDROP_COUNT 32
@@ -254,12 +254,12 @@
 #define GAME_EXPECTED_SELFTEST_CRC UINT32_C(0x88896d16)
 #define GAME_EXPECTED_CAMPAIGN_CRC UINT32_C(0x2d7f31fe)
 #define GAME_EXPECTED_RENDER_CRC UINT32_C(0xf11cc945)
-#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x310fffa8)
+#define GAME_EXPECTED_PRESENTATION_RENDER_CRC UINT32_C(0x64d83a51)
 #define GAME_EXPECTED_LOADOUT_RENDER_CRC UINT32_C(0x617e331e)
-#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x1c984154)
+#define GAME_EXPECTED_INVENTORY_RENDER_CRC UINT32_C(0x6c956a2c)
 #define GAME_EXPECTED_CINEMATIC_RENDER_CRC UINT32_C(0x893f8dd0)
-#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x879c00ec)
-#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x24548470)
+#define GAME_EXPECTED_NATIVE_CINEMATIC_RENDER_CRC UINT32_C(0x169857e5)
+#define GAME_EXPECTED_GRAPHICS_SCENES_CRC UINT32_C(0x1696932d)
 #define GAME_EXPECTED_NPC_PRESENTATION_CRC UINT32_C(0xec347d6f)
 #define GAME_EXPECTED_ENEMY_PRESENTATION_CRC UINT32_C(0xd3b43c51)
 #define GAME_EXPECTED_TELEMETRY_CRC UINT32_C(0x432b9329)
@@ -316,7 +316,7 @@
  * assertions above the hash are what actually gate performance, and they
  * still pass unchanged.
  */
-#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0xe27fb355)
+#define GAME_EXPECTED_PERFORMANCE_CRC UINT32_C(0x81cdd904)
 #define GAME_EXPECTED_PRODUCTION_CRC UINT32_C(0xb54abe1e)
 #define GAME_EXPECTED_SOAK_SMOKE_CRC UINT32_C(0xf1ddf7f5)
 #define GAME_EXPECTED_SOAK_QUALIFICATION_CRC UINT32_C(0xaae6635d)
@@ -2299,6 +2299,7 @@ fantasy_item_role game_item_role(int index);
 bool game_item_can_use(
     const game_state *game, int item, bool in_battle, int target);
 const char *game_gear_name(int index);
+fantasy_gear_slot game_gear_slot(int index);
 int game_protected_record_count(fantasy_protected_record_kind kind);
 const char *game_protected_record_name(
     fantasy_protected_record_kind kind, int index);
@@ -2335,11 +2336,13 @@ const char *game_zone_name(const game_state *game);
 const char *game_zone_kind(const game_state *game);
 int game_dialogue_speaker_roster(const game_state *game);
 int game_dialogue_speaker_npc(const game_state *game);
+bool game_dialogue_field_speaker_at(const game_state *game, int x, int y);
 int game_dialogue_portrait(const game_state *game);
 const char *game_dialogue_speaker_name(const game_state *game);
 int game_dialogue_expression(const game_state *game);
 bool game_field_npc_present(const game_state *game, int x, int y);
 int game_field_npc_style(const game_state *game, int x, int y);
+int game_field_actor_sprite(const game_state *game, int x, int y);
 int game_named_speaker_count(void);
 typedef enum game_cave_layout {
     GAME_CAVE_NONE,
@@ -2536,6 +2539,7 @@ bool game_party_assign_owner(game_state *game, int roster_id, int party_group,
                              int party_slot);
 bool game_switch_party_group(game_state *game, int party_group);
 game_event game_cycle_party_group(game_state *game, int direction);
+bool game_vehicle_parked_here(const game_state *game, int vehicle);
 game_event game_vehicle_action(game_state *game);
 int game_air_destination_menu_count(const game_state *game);
 const char *game_air_destination_name(int menu_index);
@@ -2666,6 +2670,11 @@ bool game_graphics_painted_field(const game_graphics *graphics, int zone,
 int game_get_difficulty(const game_state *game);
 void game_set_difficulty(game_state *game, int difficulty);
 bool game_difficulty_selftest(uint32_t *hash, char *error, size_t error_size);
+bool game_graphics_crossings(const game_graphics *graphics, ki_td_rgba8 *image);
+bool game_uses_crossings(const game_state *game);
+bool game_draw_crossings(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                         const game_state *game, const game_graphics *graphics,
+                         const ki_td_rgba8 *plate);
 bool game_graphics_cave_materials(const game_graphics *graphics, ki_td_rgba8 *image);
 bool game_graphics_title_plate(const game_graphics *graphics,
                                ki_td_rgba8 *image);

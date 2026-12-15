@@ -30,6 +30,20 @@ static int start_terminal(kittyts_session *session, int input_fd,
     return kittyts_start(session, input_fd, output_fd, &patient);
 }
 
+static void init_terminal_options(kittyts_options *options)
+{
+    kittyts_options_init(options);
+    /* The terminal reserves one text row. Let the renderer fit a single
+     * canvas into a small window before switching to integer multiples. */
+    options->framebuffer.min_width = GAME_LOGICAL_WIDTH;
+    options->framebuffer.min_height = GAME_LOGICAL_HEIGHT;
+    options->framebuffer.max_width = GAME_LOGICAL_WIDTH * 4;
+    options->framebuffer.max_height = GAME_LOGICAL_HEIGHT * 4;
+    options->focus_events = true;
+    options->mouse_tracking = KITTYIN_MOUSE_TRACKING_MOTION;
+    options->pixel_mouse = true;
+}
+
 static kittyts_session terminal_session;
 
 static void play_event(game_audio *audio, const game_state *game,
@@ -853,15 +867,15 @@ static int presentation_render_test(const char *directory)
      * must stay stable. The layout audit separately checks bounds, formations
      * and render state purity. These are technical snapshots, not goldens. */
     static const uint32_t expected_hashes[PRESENTATION_SCENE_COUNT] = {
-        UINT32_C(0x48fe1677), UINT32_C(0x8102e44d),
+        UINT32_C(0x28ee287d), UINT32_C(0x8102e44d),
         UINT32_C(0x662954bf), UINT32_C(0x4b6f10b7),
-        UINT32_C(0x7c77f2ca), UINT32_C(0xeb10a6f6),
-        UINT32_C(0xed0f30de), UINT32_C(0x23f28136),
+        UINT32_C(0xe7708cc0), UINT32_C(0x9b1d8d8e),
+        UINT32_C(0xed0f30de), UINT32_C(0x2536705d),
         UINT32_C(0x7bbecb18), UINT32_C(0x48e069b6),
-        UINT32_C(0xdd30d3e6), UINT32_C(0x71eea2a8),
+        UINT32_C(0xdd30d3e6), UINT32_C(0x24fc4e7c),
         UINT32_C(0x4a98ca1a), UINT32_C(0x9a0c4c3a),
         UINT32_C(0xc51e033a), UINT32_C(0x566da238),
-        UINT32_C(0xfc33e914), UINT32_C(0x4342bf34),
+        UINT32_C(0xfc33e914), UINT32_C(0xb5d31346),
         UINT32_C(0x1ed0b59d), UINT32_C(0xfacfffb9),
         UINT32_C(0x2ac1ec30), UINT32_C(0x8b306762),
         UINT32_C(0x19bb79e7), UINT32_C(0xbaaa390c),
@@ -1253,12 +1267,14 @@ typedef struct proving_slice_context {
     const char *directory;
     FILE *manifest;
     int rows;
+    const game_title *title;
 } proving_slice_context;
 
-static bool write_candidate_grayscale(
+static bool write_candidate_frame(
     ki_td_soft_renderer *renderer, const game_state *game,
     const game_graphics *graphics, const char *directory,
-    const char *filename, uint32_t *hash)
+    const char *filename, const game_title *title, bool grayscale,
+    uint32_t *hash)
 {
     char path[PATH_MAX];
     FILE *stream;
@@ -1272,11 +1288,16 @@ static bool write_candidate_grayscale(
         return false;
     length = snprintf(path, sizeof path, "%s/%s", directory, filename);
     if (length < 0 || (size_t)length >= sizeof path ||
-        !game_render(renderer, game, graphics))
+        !(title ? game_render_title(renderer, game, graphics, title, NULL) :
+                  game_render(renderer, game, graphics)))
         return false;
     rgba = ki_td_soft_pack_rgba(renderer);
     pixels = (size_t)renderer->width * (size_t)renderer->height;
     if (!rgba || pixels == 0u) return false;
+    if (!grayscale) {
+        *hash = kilixstate_crc32(rgba, renderer->rgba_size);
+        return sr_write_ppm(ki_td_soft_canvas(renderer), path);
+    }
     gray = malloc(pixels * 3u);
     if (!gray) return false;
     for (index = 0u; index < pixels; ++index) {
@@ -1307,7 +1328,7 @@ static bool write_candidate_variant(
     ki_td_soft_renderer *renderer, const game_state *game,
     const game_graphics *graphics, const char *directory,
     const char *filename, int accessibility, int flash, bool grayscale,
-    uint32_t tick_advance, uint32_t *hash)
+    uint32_t tick_advance, const game_title *title, uint32_t *hash)
 {
     game_state variant;
     if (!game) return false;
@@ -1324,11 +1345,8 @@ static bool write_candidate_variant(
         (variant.presentation_settings &
          (uint16_t)~(UINT32_C(3) << GAME_SETTING_FLASH_SHIFT)) |
         (uint16_t)((uint32_t)flash << GAME_SETTING_FLASH_SHIFT));
-    return grayscale ?
-        write_candidate_grayscale(
-            renderer, &variant, graphics, directory, filename, hash) :
-        write_presentation_scene(
-            renderer, &variant, graphics, directory, filename, hash);
+    return write_candidate_frame(renderer, &variant, graphics, directory,
+                                 filename, title, grayscale, hash);
 }
 
 static bool write_candidate_scene(
@@ -1387,7 +1405,7 @@ static bool write_candidate_scene(
                 variant->renderer, game, &context->graphics,
                 context->directory, filename, variant->accessibility,
                 variant->flash, variant->grayscale,
-                variant->tick_advance, &hash))
+                variant->tick_advance, context->title, &hash))
             return false;
         (void)fprintf(
             context->manifest,
@@ -1440,8 +1458,8 @@ static bool build_candidate_state(int index, game_state *game)
     game_init(game);
     switch (index) {
     case 0:  /* G-V1-01 Lumen exterior */
-        game->world_flags = UINT32_C(0xfff);
-        game->event_flags = UINT32_C(0x7ff);
+        /* Keep the two speakers present for the field scale comparison. */
+        game->world_flags = UINT32_C(1);
         game->zone = 1;
         game->player_x = 9;
         game->player_y = 7;
@@ -1449,8 +1467,8 @@ static bool build_candidate_state(int index, game_state *game)
         return true;
     case 1:  /* G-V1-02 Lumen shop interior */
         game->zone = 27;
-        game->player_x = 10;
-        game->player_y = 9;
+        game->player_x = 6;
+        game->player_y = 4;
         game->marks = 840;
         game->tick = UINT32_C(180);
         return true;
@@ -1461,15 +1479,18 @@ static bool build_candidate_state(int index, game_state *game)
         game->player_x = 9;
         game->player_y = 5;
         game->vehicle_unlocked = UINT32_C(0xf);
-        game->tick = UINT32_C(72);
+        game->tick = UINT32_C(180);
         return true;
     case 3:  /* G-V1-04 Rootglass Hollow */
         game->world_flags = UINT32_C(0xfff);
         game->event_flags = UINT32_C(0x7ff);
         game->zone = 2;
-        game->player_x = 9;
+        /* The Overprint route has a live hazard and a threshold on
+         * the same screen. The Crowned Hollow has no hazard tile. */
+        game->world_state = FANTASY_WORLD_OVERPRINT;
+        game->player_x = 14;
         game->player_y = 5;
-        game->tick = UINT32_C(48);
+        game->tick = UINT32_C(180);
         return true;
     case 4:  /* G-V1-05 Ordinary battle */
         return game_begin_encounter_id(game, 58) != GAME_EVENT_NONE &&
@@ -1929,13 +1950,160 @@ static bool campaign_enemy_captures(proving_slice_context *context,
     return true;
 }
 
+/* Supplement the campaign centres with edge framing and boarding. Keep
+ * these fixtures separate so a campaign capture retains its stable IDs. */
+static bool detail_ground(game_state *game, int at_x, int at_y)
+{
+    int best = INT_MAX;
+    int x;
+    int y;
+    for (y = 1; y < GAME_WORLD_ROWS - 1; ++y) {
+        for (x = 1; x < GAME_WORLD_COLUMNS - 1; ++x) {
+            int distance = abs(x - at_x) + abs(y - at_y);
+            if (distance < best && game_zone_tile(game, x, y) == '.') {
+                best = distance;
+                game->player_x = x;
+                game->player_y = y;
+            }
+        }
+    }
+    return best != INT_MAX;
+}
+
+static bool detail_field_captures(proving_slice_context *context, int *count)
+{
+    static const int points[][2] = {
+        {1, 2}, {GAME_WORLD_COLUMNS - 2, 2},
+        {1, GAME_WORLD_ROWS - 2}, {GAME_WORLD_COLUMNS - 2, GAME_WORLD_ROWS - 2},
+        {GAME_WORLD_COLUMNS / 2 - 1, GAME_WORLD_ROWS / 2}
+    };
+    bool seen[GAME_ENVIRONMENT_KIT_COUNT] = {false};
+    int zone;
+    int world;
+    for (zone = 0; zone < game_zone_count(); ++zone) {
+        for (world = 0; world < FANTASY_WORLD_STATE_COUNT; ++world) {
+            game_state game;
+            bool edges;
+            int kit;
+            size_t index;
+            game_init(&game);
+            game.zone = zone;
+            game.world_state = (fantasy_world_state)world;
+            game.tick = UINT32_C(180);
+            kit = game_environment_kit(&game);
+            if (kit < 0 || kit >= GAME_ENVIRONMENT_KIT_COUNT) return false;
+            edges = game_uses_crossings(&game) || zone == 0 ||
+                    (zone == 2 && world == FANTASY_WORLD_OVERPRINT);
+            if (!edges) {
+                char field_id[48];
+                (void)snprintf(field_id, sizeof field_id, "painted.field.z%02d.w%d",
+                               zone, world);
+                if (game_field_cave_layout(&game) != GAME_CAVE_NONE || seen[kit] ||
+                    kilix_asset_manifest_find_bitmap(
+                        &context->graphics.manifest, field_id))
+                    continue;
+                seen[kit] = true;
+            }
+            for (index = edges ? 0u : 4u; index < sizeof points / sizeof points[0];
+                 ++index) {
+                char id[64];
+                if (!detail_ground(&game, points[index][0], points[index][1]))
+                    return false;
+                (void)snprintf(id, sizeof id, "%s-%02d-%d-%zu-K%02d",
+                               edges ? "EDGE" : "TILE", zone, world, index, kit);
+                if (!write_candidate_scene(context, id, "position",
+                        "routes and landmarks across the camera range",
+                        &game, false, false)) return false;
+                ++*count;
+            }
+        }
+    }
+    return true;
+}
+
+static bool detail_vehicle_captures(proving_slice_context *context, int *count)
+{
+    static const fantasy_world_state worlds[FANTASY_VEHICLE_COUNT] = {
+        FANTASY_WORLD_CROWNED, FANTASY_WORLD_CROWNED,
+        FANTASY_WORLD_OVERPRINT, FANTASY_WORLD_MANYROAD
+    };
+    static const int offsets[][2] = {{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
+    int vehicle;
+    for (vehicle = 0; vehicle < FANTASY_VEHICLE_COUNT; ++vehicle) {
+        game_state game;
+        size_t i;
+        int boarded;
+        game_init(&game);
+        game.world_state = worlds[vehicle];
+        game.vehicle_unlocked = UINT32_C(1) << (unsigned int)vehicle;
+        game.zone = game.vehicle_zone[vehicle];
+        for (i = 0; i < sizeof offsets / sizeof offsets[0]; ++i) {
+            int x = game.vehicle_x[vehicle] + offsets[i][0];
+            int y = game.vehicle_y[vehicle] + offsets[i][1];
+            char tile = game_zone_tile(&game, x, y);
+            if (tile == '.' || tile == 'V' || tile == 'A') {
+                game.player_x = x;
+                game.player_y = y;
+                break;
+            }
+        }
+        if (i == sizeof offsets / sizeof offsets[0]) return false;
+        for (boarded = 0; boarded <= 1; ++boarded) {
+            int phase;
+            if (boarded) {
+                if (game_vehicle_action(&game) != GAME_EVENT_QUEST ||
+                    game.vehicle_mode != vehicle + 1) return false;
+                game.message[0] = 0;
+            }
+            for (phase = 0; phase <= 1; ++phase) {
+                char id[48];
+                game.tick = (uint32_t)(boarded ? 200 + phase * 10 : 180 + phase * 18);
+                (void)snprintf(id, sizeof id, "CRAFT-%d-%s-%d", vehicle,
+                               boarded ? "helm" : "dock", phase);
+                if (!write_candidate_scene(context, id, "position",
+                        "both poses at the dock and after boarding",
+                        &game, false, false)) return false;
+                ++*count;
+            }
+        }
+    }
+    return true;
+}
+
+static bool detail_title_captures(proving_slice_context *context, int *count)
+{
+    game_state game;
+    game_title title;
+    unsigned int tick;
+    game_init(&game);
+    game_title_init(&title, false);
+    context->title = &title;
+    for (tick = 1u; tick <= GAME_TITLE_INTRO_TICKS + 30u; ++tick) {
+        bool ok;
+        (void)game_title_update(&title);
+        if (tick != 40u && tick != 100u && tick != GAME_TITLE_INTRO_TICKS + 30u)
+            continue;
+        ok = write_candidate_scene(context,
+            tick == 40u ? "TITLE-01" : tick == 100u ? "TITLE-02" : "TITLE-03",
+            "front-end", "crest, lettering and command focus", &game, false, false);
+        if (!ok) {
+            context->title = NULL;
+            return false;
+        }
+        ++*count;
+    }
+    context->title = NULL;
+    return true;
+}
+
 typedef enum campaign_capture_kind {
     CAMPAIGN_CAPTURE_ALL,
     CAMPAIGN_CAPTURE_CINEMATIC,
     CAMPAIGN_CAPTURE_BATTLE,
     CAMPAIGN_CAPTURE_CAST,
     CAMPAIGN_CAPTURE_FIELD,
-    CAMPAIGN_CAPTURE_NPC
+    CAMPAIGN_CAPTURE_NPC,
+    CAMPAIGN_CAPTURE_DETAILS
 } campaign_capture_kind;
 
 /* Capture the full catalog, one battle stage, or every page of one cinematic.
@@ -2128,6 +2296,10 @@ static int campaign_presentation_capture(
             ++scene_count;
         }
     }
+    if (kind == CAMPAIGN_CAPTURE_DETAILS &&
+        (!detail_title_captures(&context, &scene_count) ||
+         !detail_vehicle_captures(&context, &scene_count) ||
+         !detail_field_captures(&context, &scene_count))) goto done;
     if ((kind == CAMPAIGN_CAPTURE_ALL || kind == CAMPAIGN_CAPTURE_NPC) &&
         !campaign_npc_captures(&context, &scene_count, &npc_count)) goto done;
     if (kind == CAMPAIGN_CAPTURE_ALL &&
@@ -2340,24 +2512,24 @@ static int native_cinematic_render_test(const char *directory)
         UINT32_C(0x68a26835), UINT32_C(0x94426dfb),
         UINT32_C(0x58447fbe), UINT32_C(0xb0e018e4),
         UINT32_C(0x18e308af), UINT32_C(0x15e1fb8c),
-        UINT32_C(0xb64c65ab), UINT32_C(0xbd4cd8dc),
-        UINT32_C(0x2ceb3c59), UINT32_C(0x4d7f114f),
-        UINT32_C(0x228d9d5f), UINT32_C(0xace5d162),
-        UINT32_C(0x5a9b4143), UINT32_C(0x8beaaaeb),
-        UINT32_C(0x548b79f7), UINT32_C(0x08176cb6),
-        UINT32_C(0x21bb97bb), UINT32_C(0x764565b0),
-        UINT32_C(0x305325b4), UINT32_C(0x0094cbf4),
-        UINT32_C(0x7aa7a963), UINT32_C(0x1c8dbcba),
+        UINT32_C(0x7c589e38), UINT32_C(0x3097ac68),
+        UINT32_C(0xe6ffc7ca), UINT32_C(0xc0a465fb),
+        UINT32_C(0x84ef8a8f), UINT32_C(0xacd756da),
+        UINT32_C(0xff77acf3), UINT32_C(0xb06cdd92),
+        UINT32_C(0x31fc73ad), UINT32_C(0xf95fe2a9),
+        UINT32_C(0x706e92a4), UINT32_C(0xddcebcda),
+        UINT32_C(0x305325b4), UINT32_C(0x78d37d13),
+        UINT32_C(0x5d3d4673), UINT32_C(0xa2fdaa3a),
         UINT32_C(0x525bd948), UINT32_C(0x27c5ad7c),
         UINT32_C(0x4ae402c9), UINT32_C(0xd141ad46),
         UINT32_C(0x12e3fe8e), UINT32_C(0x3d9b65e6),
         UINT32_C(0x1165b856), UINT32_C(0xa12b4ff0),
         UINT32_C(0x4d358e80), UINT32_C(0xd52ad422),
         UINT32_C(0x037e0906), UINT32_C(0x9a235767),
-        UINT32_C(0x3c4d9454), UINT32_C(0xe5ea59d1),
-        UINT32_C(0xc61fe759), UINT32_C(0x235d6422),
-        UINT32_C(0xe2a58729), UINT32_C(0x0d89da34),
-        UINT32_C(0x3156d4f3), UINT32_C(0x4b833597)
+        UINT32_C(0x3c4d9454), UINT32_C(0xa25c41f4),
+        UINT32_C(0x63367240), UINT32_C(0x64eb7c07),
+        UINT32_C(0xf569aa53), UINT32_C(0x78e7ff55),
+        UINT32_C(0x33bf48b4), UINT32_C(0xfa5deef9)
     };
     ki_td_soft_renderer renderer = {0};
     game_graphics graphics = {0};
@@ -4129,6 +4301,19 @@ static void front_end_step(front_end *front, game_state *game,
     }
 }
 
+/* Reports start at the terminal's upper left. The frame may be
+ * centered inside it, independently of the game's own letterboxing. */
+static bool frame_axis(int coordinate, bool pixels, int cell_size,
+                       int origin, int extent, int *result)
+{
+    int64_t offset = coordinate;
+    if (!pixels) offset = offset * cell_size + cell_size / 2;
+    offset -= origin;
+    if (offset < 0 || offset >= extent) return false;
+    *result = (int)offset;
+    return true;
+}
+
 /* Mouse: map the terminal pointer onto the logical canvas. The title uses
  * exact row hit-testing; in play, left click confirms, right click backs
  * out and the wheel scrolls any open list or menu. */
@@ -4138,17 +4323,17 @@ static bool pointer_logical(const game_state *game,
                             int *x, int *y)
 {
     ki_td_view view;
-    int px = mouse->x;
-    int py = mouse->y;
-    if (!mouse->pixel_coordinates) {
-        int cell_width = kittyts_cell_width(&terminal_session);
-        int cell_height = kittyts_cell_height(&terminal_session);
-        px = px * (cell_width > 0 ? cell_width : 8) +
-             (cell_width > 0 ? cell_width / 2 : 4);
-        py = py * (cell_height > 0 ? cell_height : 16) +
-             (cell_height > 0 ? cell_height / 2 : 8);
-    }
-    if (!game_fit_view(game, framebuffer_width, framebuffer_height, &view) ||
+    int px;
+    int py;
+    int cell_width = kittyts_cell_width(&terminal_session);
+    int cell_height = kittyts_cell_height(&terminal_session);
+    if (!frame_axis(mouse->x, mouse->pixel_coordinates,
+                    cell_width > 0 ? cell_width : 8,
+                    kittyts_origin_x(&terminal_session), framebuffer_width, &px) ||
+        !frame_axis(mouse->y, mouse->pixel_coordinates,
+                    cell_height > 0 ? cell_height : 16,
+                    kittyts_origin_y(&terminal_session), framebuffer_height, &py) ||
+        !game_fit_view(game, framebuffer_width, framebuffer_height, &view) ||
         view.scale <= 0.0f)
         return false;
     *x = (int)((float)(px - view.origin_x) / view.scale);
@@ -4366,12 +4551,50 @@ failed:
     return false;
 }
 
+static bool terminal_view_test(void)
+{
+    /* A 640 by 400 terminal with 8 by 16 cells, after reserving the
+     * bottom row, followed by two full-size rendering surfaces. */
+    static const int sizes[][2] = { {640, 384}, {960, 540}, {1920, 1080} };
+    kittyts_options options;
+    game_state game;
+    size_t index;
+    int point;
+    if (!frame_axis(1280, true, 8, 320, 1920, &point) || point != 960 ||
+        !frame_axis(40, false, 8, 320, 1920, &point) || point != 4 ||
+        frame_axis(319, true, 8, 320, 1920, &point) ||
+        frame_axis(2240, true, 8, 320, 1920, &point) ||
+        frame_axis(INT_MAX, false, 8, 320, 1920, &point))
+        return false;
+    init_terminal_options(&options);
+    game_init(&game);
+    for (index = 0; index < sizeof sizes / sizeof sizes[0]; ++index) {
+        ki_td_view view;
+        int width = sizes[index][0];
+        int height = sizes[index][1];
+        if (width < options.framebuffer.min_width ||
+            height < options.framebuffer.min_height ||
+            width > options.framebuffer.max_width ||
+            height > options.framebuffer.max_height ||
+            !game_fit_view(&game, width, height, &view) ||
+            view.scale < 1.0f || view.origin_x < 0 || view.origin_y < 0 ||
+            (float)view.origin_x + GAME_LOGICAL_WIDTH * view.scale > (float)width ||
+            (float)view.origin_y + GAME_LOGICAL_HEIGHT * view.scale > (float)height)
+            return false;
+    }
+    return true;
+}
+
 static int input_test(void)
 {
     char error[160];
     uint32_t hash = 0u;
     uint32_t prompt_hash = 0u;
 
+    if (!terminal_view_test()) {
+        (void)fprintf(stderr, "FAIL input terminal viewport\n");
+        return EXIT_FAILURE;
+    }
     if (!game_input_selftest(&hash, error, sizeof error)) {
         (void)fprintf(stderr, "FAIL input: %s\n", error);
         return EXIT_FAILURE;
@@ -4911,17 +5134,7 @@ static int run_interactive(const char *telemetry_path,
     }
 
     kittyts_session_init(&terminal_session);
-    kittyts_options_init(&terminal_options);
-    /* 480x270 scales exactly 2x into 960x540 and 4x into 1920x1080, so the
-     * terminal framebuffer is bounded on those multiples rather than on the
-     * retired 256x224 window sizes. */
-    terminal_options.framebuffer.min_width = GAME_LOGICAL_WIDTH * 2;
-    terminal_options.framebuffer.min_height = GAME_LOGICAL_HEIGHT * 2;
-    terminal_options.framebuffer.max_width = GAME_LOGICAL_WIDTH * 4;
-    terminal_options.framebuffer.max_height = GAME_LOGICAL_HEIGHT * 4;
-    terminal_options.focus_events = true;
-    terminal_options.mouse_tracking = KITTYIN_MOUSE_TRACKING_MOTION;
-    terminal_options.pixel_mouse = true;
+    init_terminal_options(&terminal_options);
     if (start_terminal(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                        &terminal_options) != 0) {
         (void)fprintf(stderr, "%s: terminal start failed: %s\n",
@@ -5159,6 +5372,7 @@ static void usage(const char *program)
         "--cinematic-presentation-capture SCENE_ID DIR | "
         "--battle-presentation-capture BACKDROP_ID DIR | "
         "--cast-presentation-capture DIR | "
+        "--detail-presentation-capture DIR | "
         "--field-presentation-capture DIR | --npc-presentation-capture DIR | "
         "--localization-render-test FILE | "
         "--native-cinematic-render-test DIR | "
@@ -5295,6 +5509,8 @@ int main(int argc, char **argv)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_CAST, NULL);
     if (argc == 3 && strcmp(argv[1], "--npc-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_NPC, NULL);
+    if (argc == 3 && strcmp(argv[1], "--detail-presentation-capture") == 0)
+        return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_DETAILS, NULL);
     if (argc == 3 && strcmp(argv[1], "--field-presentation-capture") == 0)
         return campaign_presentation_capture(argv[2], CAMPAIGN_CAPTURE_FIELD, NULL);
     if (argc == 3 &&

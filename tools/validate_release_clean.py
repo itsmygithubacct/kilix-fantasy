@@ -84,13 +84,13 @@ DOCUMENTATION_MEDIA_ROOT = "docs/screenshots/"
 GRAPHICS_ATLAS_COUNT = 12
 # Retained masters, source sheets and historical derivatives under
 # assets/graphics/source/. Every record must bind to its declared consumers.
-GRAPHICS_SOURCE_COUNT = 568
+GRAPHICS_SOURCE_COUNT = 569
 GRAPHICS_CORE_BITMAPS = 4
 GRAPHICS_REGION_BITMAPS = 32
 GRAPHICS_BOSS_BITMAPS = 24
 GRAPHICS_CINEMATIC_BITMAPS = 11
 # PRESENTATION.md painted plates ("painted.<id>" records).
-GRAPHICS_PAINTED_BITMAPS = 88
+GRAPHICS_PAINTED_BITMAPS = 89
 GRAPHICS_BITMAP_COUNT = (
     GRAPHICS_CORE_BITMAPS
     + GRAPHICS_REGION_BITMAPS
@@ -713,6 +713,33 @@ def _validate_graphics(
             f"graphics atlas source lineage differs: {output}",
         )
         atlas_outputs.add(output)
+
+    # Enemy triplets can predate a repaint of their named battle sheet.
+    # Only catalog historical sheets pinned by a recorded import. They
+    # remain source media and must never be copied into the runtime ZIP.
+    for atlas in atlases:
+        if atlas.get("id") != "enemies-painted":
+            continue
+        derivation = atlas.get("derivation")
+        require(isinstance(derivation, dict), "missing enemy atlas derivation")
+        reports = derivation.get("authored_identities")
+        require(isinstance(reports, list) and bool(reports), "missing enemy identities")
+        for report in reports:
+            require(isinstance(report, dict), "invalid enemy identity")
+            if report.get("method") != "painted-cast-triplet":
+                continue
+            sheet = safe_path(report.get("via_atlas"))
+            require(
+                sheet == "assets/graphics/atlases/painted-battle.png"
+                and sheet in atlas_outputs,
+                "recurring enemy has an unknown battle sheet",
+            )
+            digest = require_sha256(report.get("via_atlas_sha256"), sheet)
+            if digest != packaged[sheet]:
+                _add_media(
+                    source_media, f"tools/derivations/{digest}.png",
+                    digest, "recurring enemy battle sheet",
+                )
     for bitmap in bitmaps:
         require(isinstance(bitmap, dict), "graphics bitmap entry is invalid")
         _add_media(

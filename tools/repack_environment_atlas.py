@@ -8,7 +8,9 @@ import hashlib
 import io
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
+
+from native_landscape import master
 
 from native_enemy_catalog import ROOT
 from native_environment_catalog import (
@@ -18,8 +20,6 @@ from native_environment_catalog import (
     COLOR_FAMILY_LABELS,
     DECORATION_START,
     ENTRANCE_START,
-    GROUND_START,
-    INTERACTION_START,
     KIT_COUNT,
     KIT_LABELS,
     OVERHEAD_START,
@@ -207,178 +207,8 @@ if set(FAMILY_STRUCTURES) != set(COLOR_FAMILY_LABELS):
 if set(FAMILY_STRUCTURES.values()) - set(STRUCTURE_MATERIALS):
     raise ValueError("a colour family names an unknown structure material")
 
-# Ramp index per mask character, dark through pale. Digits address the
-# secondary material a mask may carry, symbols address the primary one.
-MASK_KEYS = {"#": 0, ",": 1, "-": 2, ":": 3, "*": 4, "+": 5}
-SECOND_MASK_KEYS = {"0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}
 
-# Ground variant 0 is the quiet mass the field repeats; 1-3 are the
-# decorative variants the runtime clusters. Masks keep the variation
-# art-directed instead of uniform noise (spec 8.3).
-GROUND_MASKS = (
-    (
-        "................",
-        "................",
-        "..............,.",
-        ".............,,.",
-        "................",
-        "................",
-        "................",
-        "................",
-        "...,,...........",
-        "..,,,...........",
-        "...,............",
-        "................",
-        "................",
-        "..........,,....",
-        "................",
-        "................",
-    ),
-    (
-        "................",
-        "....*...........",
-        "...*.*.....*....",
-        "...:.:....*.*...",
-        "..::::....:.:...",
-        "................",
-        "..........,,....",
-        ".....*...,,,,...",
-        "....*.*...,,....",
-        "....:.:.........",
-        ".....:..........",
-        "...........*....",
-        "..,,......*.*...",
-        ".,,,,.....:.:...",
-        "..,,.......:....",
-        "................",
-    ),
-    (
-        "................",
-        "...,,...........",
-        "..,::,..........",
-        "..,:*,.....,,...",
-        "...,,.....,::,..",
-        "..........,:*,..",
-        "...........,,...",
-        "................",
-        "......,,,.......",
-        ".....,:::,......",
-        ".....,:**,......",
-        "......,,,.......",
-        "................",
-        "...........,,...",
-        "..........,::,..",
-        "...........,,...",
-    ),
-    (
-        "................",
-        "................",
-        "......,,,,......",
-        ".....,,,,,,.....",
-        "....,,,,,,,,....",
-        "....,,,::,,,....",
-        "...,,,::::,,,...",
-        "...,,,:::,,,....",
-        "....,,,,,,,,....",
-        ".....,,,,,,,....",
-        "......,,,,......",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ),
-)
-
-# Four entrance families: plank door, stone stair, iron gate, paved
-# route threshold. Silhouette is stable inside a family so the four
-# runtime frames animate light instead of swapping the doorway.
-ENTRANCE_MASKS = (
-    (
-        "-,------------,-",
-        "----------------",
-        "--************--",
-        "--#,,,,,,,,,,#--",
-        "--#1111111111#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#4331331332#--",
-        "--#1111111111#--",
-        "-**************-",
-        "-,,,,,,,,,,,,,,-",
-    ),
-    (
-        "----------------",
-        "----------------",
-        "--############--",
-        "--#,,,,,,,,,,#--",
-        "--#,,,,,,,,,,#--",
-        "--#,,,,,,,,,,#--",
-        "--#::::::::::#--",
-        "--#,,,,,,,,,,#--",
-        "--#::::::::::#--",
-        "--#,,,,,,,,,,#--",
-        "--#**********#--",
-        "--#,,,,,,,,,,#--",
-        "-#************#-",
-        "-#,,,,,,,,,,,,#-",
-        "#**************#",
-        "#,,,,,,,,,,,,,,#",
-    ),
-    (
-        "----------------",
-        "-##############-",
-        "-**************-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-**************-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-**************-",
-        "-#:##:##:##:##:-",
-        "-#:##:##:##:##:-",
-        "-##############-",
-        "-,,,,,,,,,,,,,,-",
-    ),
-    (
-        "---#,::::::,#---",
-        "---#,::::::,#---",
-        "---#,,,,,,,,#---",
-        "---#,::::::,#---",
-        "---#,::::::,#---",
-        "---#*::::::*#---",
-        "---#,,,,,,,,#---",
-        "---#,::::::,#---",
-        "---#,::::::,#---",
-        "---#,::::::,#---",
-        "---#,,,,,,,,#---",
-        "---#,::::::,#---",
-        "---#*::::::*#---",
-        "---#,::::::,#---",
-        "---#,,,,,,,,#---",
-        "---#,::::::,#---",
-    ),
-)
-
-_MASK_ALPHABET = set(MASK_KEYS) | set(SECOND_MASK_KEYS) | {"."}
-
-for _mask in GROUND_MASKS + ENTRANCE_MASKS:
-    if len(_mask) != CELL_HEIGHT or any(
-        len(_row) != CELL_WIDTH or set(_row) - _MASK_ALPHABET
-        for _row in _mask
-    ):
-        raise ValueError("a tile mask is not a legal 16x16 ramp mask")
-
-
-def source_color_bias() -> tuple[int, int, int]:
+def verify_source() -> None:
     encoded = SOURCE.read_bytes()
     if hashlib.sha256(encoded).hexdigest() != SOURCE_SHA256:
         raise ValueError(f"{SOURCE} does not match its approved checksum")
@@ -388,11 +218,9 @@ def source_color_bias() -> tuple[int, int, int]:
                 f"{SOURCE} is {loaded.width}x{loaded.height}; "
                 f"expected {SOURCE_SIZE[0]}x{SOURCE_SIZE[1]}"
             )
-        sample = loaded.convert("RGB").resize((1, 1), Image.Resampling.BOX)
-    return sample.getpixel((0, 0))
 
 
-def tint(ramp: tuple, kit: int, bias: tuple[int, int, int]) -> tuple:
+def tint(ramp: tuple, kit: int) -> tuple:
     variation = FAMILY_VARIATIONS[
         family_variation_for_kit(kit) % len(FAMILY_VARIATIONS)
     ]
@@ -404,8 +232,7 @@ def tint(ramp: tuple, kit: int, bias: tuple[int, int, int]) -> tuple:
                     0,
                     min(
                         255,
-                        channel + variation[channel_index] +
-                        (bias[channel_index] - 128) // 16,
+                        channel + variation[channel_index],
                     ),
                 )
                 for channel_index, channel in enumerate(color)
@@ -414,336 +241,59 @@ def tint(ramp: tuple, kit: int, bias: tuple[int, int, int]) -> tuple:
     return tuple(result)
 
 
-def palette(kit: int, bias: tuple[int, int, int]) -> tuple:
+def palette(kit: int) -> tuple:
     """Ground, water, foliage, and prop ramp for a kit."""
-    return tint(BASE_PALETTES[color_family_for_kit(kit)], kit, bias)
+    return tint(BASE_PALETTES[color_family_for_kit(kit)], kit)
 
 
-def structure_palette(kit: int, bias: tuple[int, int, int]) -> tuple:
+def structure_palette(kit: int) -> tuple:
     """Wall, door frame, and roof ramp; not the ground material."""
     material = FAMILY_STRUCTURES[color_family_for_kit(kit)]
-    return tint(STRUCTURE_MATERIALS[material], kit, bias)
+    return tint(STRUCTURE_MATERIALS[material], kit)
 
 
-def door_palette(kit: int, bias: tuple[int, int, int]) -> tuple:
+def door_palette(kit: int) -> tuple:
     """Door-leaf ramp, set against the wall it sits in."""
     material = FAMILY_STRUCTURES[color_family_for_kit(kit)]
     leaf = "warm-gray-stone" if material == "brown-timber" else "brown-timber"
-    return tint(STRUCTURE_MATERIALS[leaf], kit, bias)
+    return tint(STRUCTURE_MATERIALS[leaf], kit)
 
 
-def cell_palette(kit: int, column: int, bias: tuple[int, int, int]) -> tuple:
+def cell_palette(kit: int, column: int) -> tuple:
     architecture = (
         STRUCTURE_START <= column < ANIMATED_START or
         ENTRANCE_START <= column < DECORATION_START or
         OVERHEAD_START <= column < WEATHER_START
     )
     return (
-        structure_palette(kit, bias) if architecture else palette(kit, bias)
+        structure_palette(kit) if architecture else palette(kit)
     )
 
 
-def draw_mask(
-    draw: ImageDraw.ImageDraw,
-    mask: tuple,
-    colors: tuple,
-    second: tuple = (),
-) -> None:
-    """Stamp an authored 16x16 ramp-index mask; '.' keeps what is there."""
-    for y, row in enumerate(mask):
-        for x, key in enumerate(row):
-            if key == ".":
-                continue
-            if key in SECOND_MASK_KEYS:
-                draw.point((x, y), fill=second[SECOND_MASK_KEYS[key]])
-            else:
-                draw.point((x, y), fill=colors[MASK_KEYS[key]])
-
-
-def draw_ground_edge(
-    draw: ImageDraw.ImageDraw, side: int, colors: tuple
-) -> None:
-    """Transition band into the neighbouring darker material."""
-    dark, shadow = colors[0], colors[1]
-    if side == 0:
-        draw.rectangle((0, 0, 15, 2), fill=shadow)
-        draw.line((0, 0, 15, 0), fill=dark)
-    elif side == 1:
-        draw.rectangle((13, 0, 15, 15), fill=shadow)
-        draw.line((15, 0, 15, 15), fill=dark)
-    elif side == 2:
-        draw.rectangle((0, 13, 15, 15), fill=shadow)
-        draw.line((0, 15, 15, 15), fill=dark)
-    else:
-        draw.rectangle((0, 0, 2, 15), fill=shadow)
-        draw.line((0, 0, 0, 15), fill=dark)
-
-
-def draw_ground(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    draw.rectangle((0, 0, 15, 15), fill=colors[2])
-    if variant < 4:
-        draw_mask(draw, GROUND_MASKS[variant], colors)
-        return
-    if variant < 8:
-        draw_mask(draw, GROUND_MASKS[0], colors)
-        draw_ground_edge(draw, variant - 4, colors)
-        return
-    if variant < 12:
-        draw_mask(draw, GROUND_MASKS[0], colors)
-        draw_ground_edge(draw, variant - 8, colors)
-        draw_ground_edge(draw, (variant - 7) % 4, colors)
-        return
-    draw_mask(draw, GROUND_MASKS[variant - 11 if variant < 15 else 3], colors)
-    draw_ground_edge(draw, 2 if variant < 15 else 0, colors)
-
-
-def draw_structure(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    north = (variant & 1) != 0
-    east = (variant & 2) != 0
-    south = (variant & 4) != 0
-    west = (variant & 8) != 0
-    draw.rectangle((0, 0, 15, 15), fill=shadow)
-    draw.rectangle((1, 1, 14, 14), fill=base)
-    draw.line((1, 6, 14, 6), fill=shadow)
-    draw.line((1, 12, 14, 12), fill=shadow)
-    draw.line((7, 1, 7, 5), fill=shadow)
-    draw.line((4, 7, 4, 11), fill=shadow)
-    draw.line((10, 13, 10, 14), fill=shadow)
-    if not north:
-        draw.line((0, 0, 15, 0), fill=pale)
-        draw.line((1, 1, 14, 1), fill=light)
-    if not east:
-        draw.line((15, 0, 15, 15), fill=dark)
-        draw.line((14, 1, 14, 14), fill=shadow)
-    if not south:
-        draw.line((0, 15, 15, 15), fill=dark)
-        draw.line((1, 14, 14, 14), fill=shadow)
-    if not west:
-        draw.line((0, 0, 0, 15), fill=light)
-        draw.line((1, 1, 1, 14), fill=mid)
-
-
-def draw_animated(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant // 4
-    frame = variant & 3
-    draw.rectangle((0, 0, 15, 15), fill=(shadow, dark, base, shadow)[family])
-    if family == 0:
-        for y in (3, 8, 13):
-            offset = (frame * 2 + y) % 7
-            draw.line((offset - 5, y, offset + 4, y), fill=light)
-            draw.line((offset + 7, y, min(15, offset + 13), y), fill=mid)
-    elif family == 1:
-        for x in (2, 7, 12):
-            height = 4 + (x + frame * 3) % 8
-            draw.polygon(
-                (
-                    (x - 2, 15),
-                    (x, 15 - height),
-                    (x + 2, 15),
-                ),
-                fill=(mid, light, pale)[(x + frame) % 3],
-            )
-    elif family == 2:
-        for x in range(-4 + frame * 2, 20, 7):
-            draw.line((x, 15, x + 6, 2), fill=mid, width=2)
-            draw.point((x + 5, 3), fill=pale)
-    else:
-        draw.ellipse((2 + frame, 3, 12 + frame, 13), fill=base)
-        draw.ellipse((5 + frame, 5, 10 + frame, 10), fill=light)
-        draw.point((7 + frame, 7), fill=pale)
-
-
-def draw_entrance(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple, leaf: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant // 4
-    frame = variant & 3
-    draw.rectangle((0, 0, 15, 15), fill=shadow)
-    draw_mask(draw, ENTRANCE_MASKS[family], colors, leaf)
-    if family == 0:
-        # Silhouette holds across the four runtime frames; only the
-        # handle catches the light, so a door never becomes a stair.
-        draw.point((10, 8), fill=leaf[4] if frame & 1 else leaf[3])
-        draw.point((10, 9), fill=leaf[3] if frame < 2 else leaf[4])
-    elif family == 1:
-        draw.point((4 + frame * 3, 6 + frame * 2), fill=pale)
-    elif family == 2:
-        draw.point((2 + frame * 4, 4 + frame), fill=pale)
-    else:
-        draw.point((7 + (frame & 1), 1 + frame * 4), fill=pale)
-
-
-def draw_decoration(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant % 5
-    if family == 0:
-        draw.line((8, 15, 8, 6), fill=shadow, width=2)
-        draw.polygon(((2, 8), (8, 1), (14, 8)), fill=base)
-        draw.polygon(((4, 6), (8, 2), (8, 8)), fill=light)
-    elif family == 1:
-        draw.polygon(((3, 14), (8, 1), (13, 14)), fill=mid)
-        draw.polygon(((6, 11), (8, 4), (10, 11)), fill=light)
-        draw.point((8, 3), fill=pale)
-    elif family == 2:
-        draw.rectangle((3, 6, 12, 14), fill=shadow)
-        draw.rectangle((4, 7, 11, 11), fill=base)
-        draw.line((4, 7, 11, 7), fill=light)
-        draw.rectangle((7, 4, 8, 8), fill=mid)
-    elif family == 3:
-        draw.ellipse((2, 2, 13, 13), fill=shadow)
-        draw.ellipse((4, 4, 11, 11), fill=base)
-        for spoke in ((8, 2, 8, 13), (2, 8, 13, 8)):
-            draw.line(spoke, fill=light)
-    else:
-        for y in range(4, 15, 4):
-            draw.line((2, y, 13, y), fill=mid)
-        draw.rectangle((3, 2, 12, 14), outline=shadow)
-        draw.point((5 + variant % 6, 6), fill=pale)
-    draw.point((1 + variant % 13, 14), fill=dark)
-
-
-def draw_interaction(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant % 8
-    if family == 0:
-        draw.rectangle((2, 7, 13, 14), fill=dark)
-        draw.rectangle((3, 8, 12, 13), fill=base)
-        draw.pieslice((2, 2, 13, 10), 180, 360, fill=mid)
-        draw.rectangle((7, 8, 8, 11), fill=pale)
-    elif family == 1:
-        draw.line((8, 14, 8, 5), fill=shadow, width=3)
-        draw.line((8, 6, 12, 2), fill=light, width=2)
-        draw.rectangle((4, 13, 12, 15), fill=dark)
-    elif family == 2:
-        draw.polygon(((2, 14), (8, 1), (14, 14)), fill=mid)
-        draw.polygon(((5, 12), (8, 5), (11, 12)), fill=light)
-    elif family == 3:
-        draw.ellipse((2, 2, 13, 13), fill=shadow)
-        draw.ellipse((4, 4, 11, 11), fill=base)
-        draw.line((8, 4, 8, 11), fill=light)
-        draw.line((4, 8, 11, 8), fill=light)
-    elif family == 4:
-        draw.rectangle((3, 4, 12, 14), fill=shadow)
-        draw.rectangle((5, 6, 10, 12), fill=dark)
-        draw.point((9, 9), fill=pale)
-    elif family == 5:
-        draw.polygon(((8, 1), (14, 8), (8, 15), (2, 8)), fill=mid)
-        draw.polygon(((8, 4), (11, 8), (8, 12), (5, 8)), fill=light)
-    elif family == 6:
-        draw.rectangle((2, 3, 13, 13), fill=shadow)
-        for y in range(5, 12, 3):
-            draw.line((4, y, 11, y), fill=light)
-        draw.point((12, 4), fill=pale)
-    else:
-        draw.line((3, 13, 13, 3), fill=mid, width=3)
-        draw.line((4, 4, 12, 12), fill=light, width=2)
-        draw.rectangle((2, 12, 6, 15), fill=shadow)
-
-
-def draw_overhead(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant & 3
-    if family == 0:
-        draw.rectangle((0, 0, 15, 4 + variant % 4), fill=shadow)
-        for x in range(1 + variant % 3, 16, 5):
-            draw.line((x, 0, x + 4, 7), fill=mid, width=2)
-    elif family == 1:
-        draw.polygon(((0, 0), (15, 0), (11, 8), (4, 8)), fill=base)
-        draw.line((1, 1, 14, 1), fill=light)
-        draw.point((7, 5), fill=pale)
-    elif family == 2:
-        for x in range(-4 + variant % 5, 20, 6):
-            draw.polygon(((x, 0), (x + 7, 0), (x + 3, 8)), fill=mid)
-    else:
-        draw.line((0, 2, 15, 10), fill=shadow, width=4)
-        draw.line((0, 0, 15, 8), fill=light, width=2)
-
-
-def draw_weather(
-    draw: ImageDraw.ImageDraw, variant: int, colors: tuple
-) -> None:
-    dark, shadow, base, mid, light, pale = colors
-    family = variant // 4
-    frame = variant & 3
-    for index in range(4 + family):
-        x = (index * 7 + frame * 3 + variant) % 18 - 1
-        y = (index * 5 + frame * 4 + family * 3) % 18 - 1
-        if family == 0:
-            draw.line((x, y, x - 2, y + 5), fill=light)
-        elif family == 1:
-            draw.point((x, y), fill=pale)
-            draw.point((x + 1, y + 1), fill=mid)
-        elif family == 2:
-            draw.line((x, y, x + 3, y + 1), fill=mid, width=2)
-        else:
-            draw.point((x, y), fill=(light, pale)[index & 1])
-
-
-def build_cell(kit: int, column: int, bias: tuple[int, int, int]) -> Image.Image:
-    colors = cell_palette(kit, column, bias)
-    transparent = column >= DECORATION_START
-    image = Image.new(
-        "RGBA",
-        (CELL_WIDTH, CELL_HEIGHT),
-        (0, 0, 0, 0) if transparent else (*colors[0], 255),
-    )
-    draw = ImageDraw.Draw(image)
-    rgba_colors = tuple((*color, 255) for color in colors)
-    if column < STRUCTURE_START:
-        draw_ground(draw, column - GROUND_START, rgba_colors)
-    elif column < ANIMATED_START:
-        draw_structure(draw, column - STRUCTURE_START, rgba_colors)
-    elif column < ENTRANCE_START:
-        draw_animated(draw, column - ANIMATED_START, rgba_colors)
-    elif column < DECORATION_START:
-        draw_entrance(
-            draw,
-            column - ENTRANCE_START,
-            rgba_colors,
-            tuple((*color, 255) for color in door_palette(kit, bias)),
-        )
-    elif column < INTERACTION_START:
-        draw_decoration(draw, column - DECORATION_START, rgba_colors)
-    elif column < OVERHEAD_START:
-        draw_interaction(draw, column - INTERACTION_START, rgba_colors)
-    elif column < WEATHER_START:
-        draw_overhead(draw, column - OVERHEAD_START, rgba_colors)
-    else:
-        draw_weather(draw, column - WEATHER_START, rgba_colors)
-    colors_used = set(image.getdata())
-    if not any(color[3] == 255 for color in colors_used):
-        draw.point((kit % 16, column % 16), fill=rgba_colors[4])
-        colors_used = set(image.getdata())
-    if len(colors_used) > PALETTE_COLORS:
-        raise ValueError(
-            f"environment kit {kit} cell {column} uses "
-            f"{len(colors_used)} colors"
-        )
-    if {color[3] for color in colors_used} - {0, 255}:
-        raise ValueError(
-            f"environment kit {kit} cell {column} has soft alpha"
-        )
+def build_cell(kit: int, column: int) -> Image.Image:
+    codes = "".join(master(KIT_LABELS[kit], column))
+    used = set(codes)
+    if len(codes) != CELL_WIDTH * CELL_HEIGHT or len(used) > PALETTE_COLORS:
+        raise ValueError(f"bad dimensions or palette for tile {kit}/{column}")
+    if ("." in used) != (column >= DECORATION_START) or used == {"."}:
+        raise ValueError(f"bad coverage for tile {kit}/{column}")
+    colors = cell_palette(kit, column)
+    if ANIMATED_START <= column < ANIMATED_START + 4:
+        # Water stays blue even under the salt, fire and parchment palettes.
+        colors = tint(BASE_PALETTES["deep-water"], kit)
+    inks = {
+        ".": (0, 0, 0, 0), "g": (210, 139, 56, 255), "y": (255, 226, 140, 255),
+        **{str(i): (*rgb, 255) for i, rgb in enumerate(colors)},
+        **{key: (*rgb, 255) for key, rgb in zip("abcdef", door_palette(kit))},
+    }
+    image = Image.new("RGBA", (CELL_WIDTH, CELL_HEIGHT))
+    image.putdata([inks[code] for code in codes])
     return image
 
 
 def build_atlas() -> Image.Image:
-    bias = source_color_bias()
-    bases = {palette(kit, bias)[2] for kit in range(KIT_COUNT)}
+    verify_source()
+    bases = {palette(kit)[2] for kit in range(KIT_COUNT)}
     if len(bases) != KIT_COUNT:
         raise ValueError("two environment kits share one ground base color")
     atlas = Image.new(
@@ -758,9 +308,15 @@ def build_atlas() -> Image.Image:
             (TILES_PER_KIT * CELL_WIDTH, CELL_HEIGHT),
             (0, 0, 0, 0),
         )
+        tiles = set()
         for column in range(TILES_PER_KIT):
+            cell = build_cell(kit, column)
+            packed = cell.tobytes()
+            if packed in tiles:
+                raise ValueError(f"duplicate tile {kit}/{column}")
+            tiles.add(packed)
             strip.alpha_composite(
-                build_cell(kit, column, bias),
+                cell,
                 (column * CELL_WIDTH, 0),
             )
         atlas.alpha_composite(strip, (0, kit * CELL_HEIGHT))

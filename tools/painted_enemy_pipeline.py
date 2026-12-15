@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import tempfile
 
 import numpy as np
@@ -171,6 +172,26 @@ def process(source: Path, source_row: int | None, output: Path, *,
     return report
 
 
+def recorded_cast(root: Path, current: dict, report: dict) -> Path:
+    """Verify the installed cast and locate the exact drawing used at import."""
+    if report["via_atlas"] != current["path"]:
+        raise ValueError("recurring character must come from the battle cast")
+    atlas = root / current["path"]
+    if hashlib.sha256(atlas.read_bytes()).hexdigest() != current["sha256"]:
+        raise ValueError("installed battle cast checksum changed")
+    digest = report["via_atlas_sha256"]
+    if digest == current["sha256"]:
+        return atlas
+    # A later repaint can change a cast row after the enemy was imported.
+    # Keep that intermediate available even in source archives without Git.
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("invalid recurring cast checksum")
+    original = root / "tools" / "derivations" / (digest + ".png")
+    if not original.is_file() or hashlib.sha256(original.read_bytes()).hexdigest() != digest:
+        raise ValueError("recorded battle cast missing or changed")
+    return original
+
+
 def check_atlas(root: Path) -> None:
     """Rederive every shipped creature from its pinned authored source."""
     from native_enemy_catalog import VISUAL_IDENTITY_COUNT, load_documents, visual_labels
@@ -205,9 +226,9 @@ def check_atlas(root: Path) -> None:
                 for pose, cell in enumerate(cells):
                     strip.paste(cell, (pose * CELL_WIDTH, 0))
             elif report.get("method") == "painted-cast-triplet":
-                cast = root / report["via_atlas"]
-                if hashlib.sha256(cast.read_bytes()).hexdigest() != report["via_atlas_sha256"]:
-                    raise ValueError(f"enemy {identity} recurring cast checksum changed")
+                current = next(item for item in manifest["atlases"]
+                               if item["id"] == "painted-battle")
+                cast = recorded_cast(root, current, report)
                 with Image.open(cast) as sheet:
                     strip, _ = pack_battle_actor(sheet, report["actor_row"],
                                                  setpiece=100 <= identity < 124)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the native field-vehicle atlas from its retained source sheet."""
+"""Pack original pixel drawings. Keep the historic reference integrity check."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import io
 from pathlib import Path
 
 from PIL import Image
+
+from native_vessels import vessel
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,63 +25,8 @@ SOURCE_COLUMNS = 4
 SOURCE_ROWS = 2
 CELL_WIDTH = 48
 CELL_HEIGHT = 40
-CONTENT_WIDTH = 44
-CONTENT_HEIGHT = 34
 BOTTOM_MARGIN = 3
 PALETTE_COLORS = 23
-
-
-def is_checker_background(pixel: tuple[int, int, int, int]) -> bool:
-    red, green, blue, _alpha = pixel
-    return min(red, green, blue) >= 232 and max(red, green, blue) - min(
-        red, green, blue
-    ) <= 10
-
-
-def clear_checker_background(image: Image.Image) -> Image.Image:
-    cleaned = image.convert("RGBA")
-    pixels = cleaned.load()
-    for y in range(cleaned.height):
-        for x in range(cleaned.width):
-            pixel = pixels[x, y]
-            if is_checker_background(pixel):
-                pixels[x, y] = (0, 0, 0, 0)
-            else:
-                pixels[x, y] = (*pixel[:3], 255)
-    return cleaned
-
-
-def source_cell(
-    source: Image.Image, column: int, row: int
-) -> Image.Image:
-    left = round(column * source.width / SOURCE_COLUMNS)
-    right = round((column + 1) * source.width / SOURCE_COLUMNS)
-    top = round(row * source.height / SOURCE_ROWS)
-    bottom = round((row + 1) * source.height / SOURCE_ROWS)
-    cell = source.crop((left, top, right, bottom))
-    bounds = cell.getchannel("A").getbbox()
-    if bounds is None:
-        raise ValueError(f"vehicle source cell ({column}, {row}) is empty")
-    return cell.crop(bounds)
-
-
-def native_sprite(source: Image.Image) -> Image.Image:
-    sprite = source.copy()
-    sprite.thumbnail(
-        (CONTENT_WIDTH, CONTENT_HEIGHT), Image.Resampling.LANCZOS
-    )
-    alpha = sprite.getchannel("A").point(
-        lambda value: 255 if value >= 96 else 0
-    )
-    rgb = Image.new("RGB", sprite.size, (0, 0, 0))
-    rgb.paste(sprite.convert("RGB"), mask=alpha)
-    quantized = rgb.quantize(
-        colors=PALETTE_COLORS,
-        method=Image.Quantize.FASTOCTREE,
-        dither=Image.Dither.NONE,
-    ).convert("RGBA")
-    quantized.putalpha(alpha)
-    return quantized
 
 
 def build_atlas() -> tuple[Image.Image, list[str]]:
@@ -92,7 +39,7 @@ def build_atlas() -> tuple[Image.Image, list[str]]:
                 f"{SOURCE} is {loaded.width}x{loaded.height}; "
                 f"expected {SOURCE_SIZE[0]}x{SOURCE_SIZE[1]}"
             )
-        source = clear_checker_background(loaded)
+
     atlas = Image.new(
         "RGBA",
         (CELL_WIDTH * SOURCE_COLUMNS, CELL_HEIGHT * SOURCE_ROWS),
@@ -101,8 +48,7 @@ def build_atlas() -> tuple[Image.Image, list[str]]:
     report: list[str] = []
     for row in range(SOURCE_ROWS):
         for column in range(SOURCE_COLUMNS):
-            extracted = source_cell(source, column, row)
-            sprite = native_sprite(extracted)
+            sprite = vessel(column, row)
             x = column * CELL_WIDTH + (CELL_WIDTH - sprite.width) // 2
             y = (
                 row * CELL_HEIGHT

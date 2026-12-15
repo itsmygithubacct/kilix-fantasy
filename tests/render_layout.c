@@ -28,6 +28,58 @@ int main(int argc, char **argv)
     CHECK(game_graphics_init(&graphics, "."), "load graphics");
     CHECK(ki_td_soft_renderer_init(&renderer, 960, 540), "create renderer");
     {
+        ki_td_view view = {.scale = 2};
+        game_init(&game);
+        game.zone = game.vehicle_zone[2];
+        game.player_x = game.vehicle_x[2] - 1;
+        game.player_y = game.vehicle_y[2];
+        game.vehicle_unlocked = UINT32_C(4);
+        CHECK(!game_vehicle_parked_here(&game, 2) &&
+              game_vehicle_action(&game) == GAME_EVENT_ERROR,
+              "Crowned March does not offer the Overprint mount");
+        game.world_state = FANTASY_WORLD_OVERPRINT;
+        CHECK(game_vehicle_parked_here(&game, 2) &&
+              game_vehicle_action(&game) == GAME_EVENT_QUEST &&
+              !game_vehicle_parked_here(&game, 2),
+              "the mount leaves its parking place when boarded");
+        game_init(&game);
+        game.world_flags = UINT32_C(1);
+        game.zone = 1;
+        game.player_x = 5;
+        game.player_y = 6;
+        CHECK(game_field_actor_sprite(&game, 5, 7) == 13 &&
+              game_field_actor_sprite(&game, 13, 7) == 9,
+              "Mayor Pell and Rue have separate roster sprites");
+        CHECK(!game_dialogue_field_speaker_at(&game, 5, 7), "idle speaker");
+        {
+            ki_td_view ui;
+            int tag_x, tag_y;
+            CHECK(game_fit_view(&game, 480, 270, &ui), "field tag viewport");
+            field_tag_position(&ui, &ui, &game, 5, 7, 150, 32, &tag_x, &tag_y);
+            CHECK(tag_y + 32 < (game.player_y + 1) * 16 - PAINTED_FIELD_DRAW_SIZE,
+                  "event prompt clears leader above the speaker");
+        }
+        CHECK(game_action(&game) == GAME_EVENT_CONFIRM &&
+              game_dialogue_field_speaker_at(&game, 5, 7) &&
+              !game_dialogue_field_speaker_at(&game, 13, 7),
+              "only the addressed character gestures");
+        game.world_state = FANTASY_WORLD_MANYROAD;
+        CHECK(game_field_actor_sprite(&game, 5, 7) == game_field_npc_style(&game, 5, 7),
+              "a later world keeps its own cast");
+        CHECK(draw_native_atlas_cell(&renderer, &view, &graphics,
+                                     GAME_ATLAS_ITEMS_EFFECTS,
+                                     5, 3, 10, 10, 11, 11, 1),
+              "distant route glyph renders below atlas resolution");
+        CHECK(draw_native_atlas_cell(&renderer, &view, &graphics,
+                                     GAME_ATLAS_VEHICLES,
+                                     0, 0, 10, 10, 48, 40, 1),
+              "field vessel draws at its authored scale");
+        CHECK(!draw_native_atlas_cell(&renderer, &view, &graphics,
+                                      GAME_ATLAS_VEHICLES,
+                                      0, 0, 10, 10, 0, 20, 1),
+              "zero-width glyph is invalid");
+    }
+    {
         /* One logical sprite pixel covers four distinct source pixels at 2x.
          * Mirroring must reverse the samples without changing their coverage. */
         const uint8_t pixels[] = {255,0,0,255, 0,255,0,255,

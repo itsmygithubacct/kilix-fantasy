@@ -43,7 +43,7 @@ SANITIZE_CFLAGS := -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
 BIN := kilix-fantasy
 RELEASE_VERSION := 0.9.0
 SRC := src/main.c src/input.c src/game.c src/story_state.c src/field_guide.c \
-	src/save_system.c src/render.c src/audio.c src/graphics.c \
+	src/save_system.c src/render.c src/crossings.c src/audio.c src/graphics.c \
 	src/cinematics.c src/profile.c src/telemetry.c src/localization.c \
 	src/performance.c src/production.c src/title.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
@@ -421,7 +421,7 @@ release-gate:
 
 authoring-gate: release-gate audio-check test-painted-enemy-sources
 
-package: all test-graphics test-graphics-approval test-profiles test-scale \
+package: all test-graphics test-graphics-approval test-profiles test-scale test-render-goldens \
 		test-release-clean
 	$(PYTHON) tools/package_release.py --binary $(BIN) \
 		--campaign $(CAMPAIGN_SOURCE) --profiles $(PROFILE_MANIFEST) \
@@ -459,7 +459,10 @@ clean:
 	audio-check test-shared test-clang sanitize release-gate package clean
 
 .PHONY: authoring-gate cinematic-assets test-package test-graphics-approval
-.PHONY: review review-campaign test-painted-enemy-sources status
+review-details: $(BIN)
+	./$(BIN) --detail-presentation-capture build/detail-captures
+
+.PHONY: review review-details review-campaign test-painted-enemy-sources status
 
 review-campaign: $(BIN)
 	./$(BIN) --campaign-presentation-capture build/campaign-presentation-captures

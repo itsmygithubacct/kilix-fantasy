@@ -190,7 +190,7 @@ class PresentationCaptureTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertIn("resident-atlases=9 painted-backdrops=60", result.stdout)
+            self.assertIn("resident-atlases=8 painted-backdrops=60", result.stdout)
 
     def test_missing_painted_stages_fail_without_publishing_candidates(self) -> None:
         for failure in ("missing-binding", "battle-file", "cast-file", "story-file", "field-file"):

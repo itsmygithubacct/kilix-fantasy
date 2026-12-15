@@ -165,6 +165,9 @@ static void field_camera_offset(const game_state *game, int zoom, int *x, int *y
     int maximum_y = GAME_WORLD_ROWS * (int)TILE_H - presentation_height(game) / zoom;
     int camera_x = (game->player_x - columns / 2 + game->event_camera_x) * (int)TILE_W;
     int camera_y = (game->player_y - rows / 2 + game->event_camera_y) * (int)TILE_H;
+    /* Reserve the lower edge for the dialogue window. */
+    if (game->mode == GAME_MODE_DIALOGUE && !uses_large_text_canvas(game))
+        camera_y += (int)TILE_H;
     if (maximum_x < 0) maximum_x = 0;
     if (maximum_y < 0) maximum_y = 0;
     if (camera_x < 0) camera_x = 0;
@@ -317,7 +320,7 @@ static void text_at(sr_canvas *canvas, const ki_td_view *view,
 
 static void draw_kfui_text_pass(ki_td_soft_renderer *renderer,
                                 const ki_td_view *view, int x, int y,
-                                const char *text, uint32_t color)
+                                const char *text, uint32_t color, int scale)
 {
     int pen_x = x;
     if (!renderer || !view || !text) return;
@@ -344,11 +347,12 @@ static void draw_kfui_text_pass(ki_td_soft_renderer *renderer,
                     continue;
                 ki_td_soft_fill_rect(
                     renderer, view,
-                    (float)(pen_x + column - left),
-                    (float)(y + row + drop), 1.0f, 1.0f, color, 1.0f);
+                    (float)(pen_x + (column - left) * scale),
+                    (float)(y + (row + drop) * scale),
+                    (float)scale, (float)scale, color, 1.0f);
             }
         }
-        pen_x += advance;
+        pen_x += advance * scale;
         ++text;
     }
 }
@@ -358,8 +362,8 @@ static void kfui_text_at(ki_td_soft_renderer *renderer,
                          const char *text, uint32_t color)
 {
     draw_kfui_text_pass(
-        renderer, view, x + 1, y + 1, text, UINT32_C(0x080810));
-    draw_kfui_text_pass(renderer, view, x, y, text, color);
+        renderer, view, x + 1, y + 1, text, UINT32_C(0x080810), 1);
+    draw_kfui_text_pass(renderer, view, x, y, text, color, 1);
 }
 
 static void kfui_text_right(ki_td_soft_renderer *renderer,
@@ -616,13 +620,17 @@ static bool draw_native_atlas_cell(
     ki_td_soft_renderer *renderer, const ki_td_view *view,
     const game_graphics *graphics, game_graphics_atlas atlas,
     int column, int row, float x, float y,
-    int expected_width, int expected_height, float alpha)
+    int width, int height, float alpha)
 {
     ki_td_rgba8 image;
-    if (!game_graphics_cell(graphics, atlas, column, row, &image) ||
-        image.width != expected_width || image.height != expected_height)
+    if (width <= 0 || height <= 0 ||
+        !game_graphics_cell(graphics, atlas, column, row, &image))
         return false;
-    ki_td_soft_rgba(renderer, view, x, y, &image, alpha);
+    if (image.width == width && image.height == height)
+        ki_td_soft_rgba(renderer, view, x, y, &image, alpha);
+    else
+        ki_td_soft_rgba_resized(
+            renderer, view, x, y, &image, width, height, alpha);
     return true;
 }
 
@@ -1470,29 +1478,32 @@ static void draw_field_prop(ki_td_soft_renderer *renderer,
 {
     float px = MAP_X + (float)x * TILE_W;
     float py = MAP_Y + (float)y * TILE_H;
-    float lift = -7.0f;
+    float lift = -4.0f;
     float opacity = 1.0f;
     int size = 24;
     int column;
     int row;
     switch (tile) {
-    case 'C': column = 7; row = 3; break;
-    case '!': column = 6; row = 3; break;
+    /* These are event markers, not font glyphs. A C is a checkpoint,
+     * an exclamation mark is a cache, and A marks an airship approach. */
+    case 'C': column = 4; row = 3; break;
+    case '!': column = 7; row = 3; break;
     case '>': column = 5; row = 3; break;
-    case 'S': column = 6; row = 1; break;
-    case 'A': column = 5; row = 3; break;
+    case 'S': column = 0; row = 3; break;
+    case 'A': column = 2; row = 3; break;
     case 'P': column = 3; row = 3; break;
-    case 'B': column = 1; row = 2; lift = -1.0f; break;
+    case 'B': column = 1; row = 2; break;
     default: return;
     }
-    if (tile == '>' || tile == 'A') {
+    if (tile == '>') {
         bool nearby = abs(game->player_x - x) + abs(game->player_y - y) <= 2;
         /* Route cues support the painted doors and paths. Reserve the larger
          * cue for the approach, keeping distant exits below actor emphasis. */
-        size = nearby ? 12 : 8;
+        bool contrast = game->accessibility_mode == GAME_ACCESSIBILITY_HIGH_CONTRAST;
+        size = nearby || contrast ? 15 : 11;
         lift = (TILE_H - (float)size) * 0.5f;
-        if (!nearby && game->accessibility_mode != GAME_ACCESSIBILITY_HIGH_CONTRAST)
-            opacity = 0.72f;
+        if (!nearby && !contrast)
+            opacity = 0.80f;
     }
     (void)draw_native_atlas_cell(
         renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
@@ -1508,9 +1519,15 @@ static void draw_field_npc(ki_td_soft_renderer *renderer,
 {
     float foot_x = MAP_X + (float)x * TILE_W + 8.0f;
     float foot_y = MAP_Y + (float)y * TILE_H + TILE_H;
-    int style = game_field_npc_style(game, x, y);
+    int style = game_field_actor_sprite(game, x, y);
+    int pose = FIELD_POSE_IDLE_DOWN;
+    if (game_dialogue_field_speaker_at(game, x, y)) {
+        pose = FIELD_POSE_TALK_GESTURE;
+        if (game->player_x == x)
+            foot_x += 3.0f;
+    }
     (void)draw_painted_character_foot(
-        renderer, view, graphics, FIELD_POSE_IDLE_DOWN, style,
+        renderer, view, graphics, pose, style,
         foot_x, foot_y, false, 1.0f);
 }
 
@@ -1528,7 +1545,7 @@ static void draw_field_vehicle(ki_td_soft_renderer *renderer,
         game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ? 0 :
         (int)((game->tick / UINT32_C(18)) & UINT32_C(1));
     ki_td_soft_fill_ellipse(
-        renderer, view, px, py + 1.0f, 16.0f, 3.0f,
+        renderer, view, px, py - 1.0f, 10.0f, 1.5f,
         UINT32_C(0x05070c), 0.58f);
     if (!draw_native_atlas_cell(
             renderer, view, graphics, GAME_ATLAS_VEHICLES,
@@ -1570,7 +1587,7 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
             GAME_ACCESSIBILITY_REDUCED_MOTION ? 0 :
             (int)((game->tick / UINT32_C(10)) & UINT32_C(1));
         ki_td_soft_fill_ellipse(
-            renderer, view, px, py + 9.0f, 16.0f, 3.0f,
+            renderer, view, px, py + 7.0f, 10.0f, 1.5f,
             UINT32_C(0x05070c), 0.58f);
         if (!draw_native_atlas_cell(
                 renderer, view, graphics, GAME_ATLAS_VEHICLES,
@@ -1587,6 +1604,11 @@ static void draw_field_player(ki_td_soft_renderer *renderer,
         int pose;
         int row;
         player_motion_pose(game, game->active_member, &pose, &row);
+        if (game_dialogue_field_speaker_at(
+                game, game->player_x, game->player_y + 1) ||
+            game_dialogue_field_speaker_at(
+                game, game->player_x, game->player_y - 1))
+            px -= 3.0f;
         (void)draw_painted_character_foot(
             renderer, view, graphics, pose, row,
             px, py + 8.0f, false, 1.0f);
@@ -1648,6 +1670,9 @@ static bool draw_world(ki_td_soft_renderer *renderer,
         }
     if (cave == GAME_CAVE_PAINTED_TILES) {
         draw_cave_board(renderer, view, game, &cave_materials);
+    } else if (game_uses_crossings(game)) {
+        if (!have_plate || !game_draw_crossings(renderer, view, game, graphics, &field_plate))
+            return false;
     } else if (have_plate) {
         draw_painted_plate(
             renderer, view, &field_plate, MAP_X, MAP_Y,
@@ -1730,11 +1755,7 @@ static bool draw_world(ki_td_soft_renderer *renderer,
                     foot_x, foot_y);
         }
     for (index = 0; index < FANTASY_VEHICLE_COUNT; ++index) {
-        uint32_t bit = UINT32_C(1) << (unsigned int)index;
-        if ((game->vehicle_unlocked & bit) == 0u ||
-            game->vehicle_zone[index] != game->zone ||
-            game->vehicle_mode == index + 1)
-            continue;
+        if (!game_vehicle_parked_here(game, index)) continue;
         field_push_actor(
             actors, &actor_count, FIELD_ACTOR_VEHICLE, index,
             MAP_X + (float)game->vehicle_x[index] * TILE_W + TILE_W * 0.5f,
@@ -2433,6 +2454,33 @@ static void draw_enemy(ki_td_soft_renderer *renderer,
     }
 }
 
+/* At impact a small glyph over an equally bright sprite is unreadable.
+ * Use the same two-pixel letter strokes for either side. Keep the complete
+ * label inside the battlefield even on the reduced-width layout. */
+static void draw_battle_result(
+    ki_td_soft_renderer *renderer, const ki_td_view *view,
+    const game_state *game, float centre, float bottom,
+    const char *label, uint32_t color)
+{
+    int width = kfui_text_width(label) * 2 + 8;
+    int height = KFUI_FONT_HEIGHT * 2 + 4;
+    int x = (int)centre - width / 2;
+    int y = (int)bottom - height;
+    if (x + width > presentation_width(game) - 2)
+        x = presentation_width(game) - width - 2;
+    if (x < 2) x = 2;
+    if (y + height > battlefield_height(game) - 2)
+        y = battlefield_height(game) - height - 2;
+    if (y < 2) y = 2;
+    ki_td_soft_fill_rect(
+        renderer, view, (float)x, (float)y + 1.0f,
+        (float)width, (float)height - 2.0f, UINT32_C(0x09121d), 0.97f);
+    ki_td_soft_fill_rect(
+        renderer, view, (float)x + 2.0f, (float)y,
+        (float)width - 4.0f, (float)height, UINT32_C(0x09121d), 0.97f);
+    draw_kfui_text_pass(renderer, view, x + 4, y + 2, label, color, 2);
+}
+
 static void draw_enemy_attack(ki_td_soft_renderer *renderer,
                               const ki_td_view *view,
                               const game_state *game,
@@ -2508,12 +2556,12 @@ static void draw_enemy_attack(ki_td_soft_renderer *renderer,
             else
                 (void)snprintf(damage, sizeof damage, "-%d",
                                game->enemy_attack_damage);
-            kfui_text_at(renderer, view, (int)target_x + 12,
-                         (int)target_y - 11 -
-                         (int)battle_damage_lift(
-                             game, game->enemy_attack_ticks,
-                             FANTASY_ENEMY_ATTACK_TICKS),
-                         damage, UINT32_C(0xffe5a0));
+            draw_battle_result(
+                renderer, view, game, target_x,
+                target_y - 26.0f - battle_damage_lift(
+                    game, game->enemy_attack_ticks, FANTASY_ENEMY_ATTACK_TICKS),
+                damage, present_color(
+                    game, UINT32_C(0xffe5a0), UINT32_C(0xffffff)));
         }
     }
 }
@@ -2710,15 +2758,17 @@ static void draw_party_attack_callout(ki_td_soft_renderer *renderer,
     }
     if (callout[0] == '\0') return;
     x = enemy_screen_x(game, graphics, index);
-    y = enemy_screen_y(game, graphics, index) - 22.0f;
+    {
+        float top;
+        if (!enemy_stage_extent(graphics, game, index, NULL, NULL, &top))
+            top = 22.0f;
+        y = enemy_screen_y(game, graphics, index) - top - 3.0f;
+    }
     /* The callout rides the reference bounce; reduced motion holds a
      * fixed legible lift instead of animating. */
     rise = battle_damage_lift(
         game, game->standard_attack_ticks, BATTLE_STANDARD_ATTACK_TICKS);
-    kfui_text_at(
-        renderer, view,
-        (int)x - kfui_text_width(callout) / 2, (int)(y - rise),
-        callout, color);
+    draw_battle_result(renderer, view, game, x, y - rise, callout, color);
 }
 
 /*
@@ -3151,6 +3201,20 @@ static size_t wrap_text(
     char lines[][GAME_LOCALIZATION_LINE_BYTES],
     size_t capacity, size_t width);
 
+static bool item_role_icon_cell(int item, int *column, int *row);
+
+static int gear_icon_column(int gear)
+{
+    switch (game_gear_slot(gear)) {
+    case FANTASY_GEAR_SLOT_WEAPON:  return 0;
+    case FANTASY_GEAR_SLOT_OFFHAND: return 3;
+    case FANTASY_GEAR_SLOT_HEAD:    return 1;
+    case FANTASY_GEAR_SLOT_BODY:    return 7;
+    case FANTASY_GEAR_SLOT_RELIC:   return 4;
+    default: return -1;
+    }
+}
+
 static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       sr_canvas *canvas, const game_state *game,
                       const game_graphics *graphics)
@@ -3174,6 +3238,7 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
     int loadout_slot = -1;
     int count = game_shop_listing_count(game);
     int start = count > 0 ? game->menu_index / 8 * 8 : 0;
+    int icon_column, icon_row;
     int selected_item =
         count > 0 ? game_shop_listing_item(game, game->menu_index) : -1;
     int selected_gear =
@@ -3248,15 +3313,16 @@ static void draw_shop(ki_td_soft_renderer *renderer, const ki_td_view *view,
         renderer, view, game, 8 + list_width - 10, first_row_y - 4,
         row_pitch * 8, count, 8, start);
 
-    if (selected_item >= 0)
+    if (selected_item >= 0 &&
+        item_role_icon_cell(selected_item, &icon_column, &icon_row))
         (void)draw_native_atlas_cell(
             renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
-            selected_item % 8, 0, 16.0f, (float)(detail_y + 8),
+            icon_column, icon_row, 16.0f, (float)(detail_y + 8),
             24, 24, 1.0f);
     else if (selected_gear >= 0)
         (void)draw_native_atlas_cell(
             renderer, view, graphics, GAME_ATLAS_ITEMS_EFFECTS,
-            selected_gear % 8, 1, 16.0f, (float)(detail_y + 8),
+            gear_icon_column(selected_gear), 1, 16.0f, (float)(detail_y + 8),
             24, 24, 1.0f);
 
     if (
@@ -4630,7 +4696,6 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     const char *speaker_name = game_dialogue_speaker_name(game);
     int tab_width;
     int tab_y;
-    (void)graphics;
     if (speaker_name) {
         size_t name_length = strlen(speaker_name);
         (void)snprintf(header, sizeof header, "%s", speaker_name);
@@ -4686,9 +4751,16 @@ static void draw_dialogue(ki_td_soft_renderer *renderer,
     if (layout.page_complete &&
         (game->accessibility_mode == GAME_ACCESSIBILITY_REDUCED_MOTION ||
          ((game->tick / DIALOGUE_BLINK_TICKS) & UINT32_C(1)) == 0u))
-        draw_kfui_continue_chevron(
-            renderer, view, window_x + window_width - 26,
-            window_y + window_height - 16, accent);
+    {
+        int x = window_x + window_width - 26;
+        int y = window_y + window_height - 16;
+        bool more = layout.first_line + layout.page_lines < layout.line_count;
+        if (game->accessibility_mode == GAME_ACCESSIBILITY_HIGH_CONTRAST ||
+            !draw_native_atlas_cell(
+                renderer, view, graphics, GAME_ATLAS_INTERFACE,
+                more ? 1 : 0, 3, (float)x, (float)y, 8, 8, 1.0f))
+            draw_kfui_continue_chevron(renderer, view, x, y, accent);
+    }
 }
 
 static void draw_event_choice(ki_td_soft_renderer *renderer,
@@ -6412,14 +6484,18 @@ static void field_tag_position(
     float target_x = (float)presentation_width(game) * 0.5f;
     float target_top = (float)presentation_height(game) * 0.5f;
     float target_bottom = target_top + TILE_H;
+    /* Nearby prompts may point at a tile below the leader. Clear
+     * both silhouettes, including the leader's full painted head. */
+    int first = cell_y < game->player_y ? cell_y : game->player_y;
+    int last = cell_y > game->player_y ? cell_y : game->player_y;
     int screen_x = ki_td_screen_x(
         world_view, MAP_X + ((float)cell_x + 0.5f) * TILE_W);
     int screen_top = ki_td_screen_y(
         world_view,
-        MAP_Y + ((float)cell_y + 1.0f) * TILE_H -
-            (float)GAME_FIELD_CELL_HEIGHT);
+        MAP_Y + ((float)first + 1.0f) * TILE_H -
+            (float)PAINTED_FIELD_DRAW_SIZE);
     int screen_bottom = ki_td_screen_y(
-        world_view, MAP_Y + ((float)cell_y + 1.0f) * TILE_H);
+        world_view, MAP_Y + ((float)last + 1.0f) * TILE_H);
     float ignored;
     int x;
     int y;

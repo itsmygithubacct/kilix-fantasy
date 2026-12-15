@@ -20,7 +20,7 @@ sys.modules[SPEC.name] = VALIDATOR
 SPEC.loader.exec_module(VALIDATOR)
 # Painted backdrops and cast sheets retain their original masters, prompts
 # and runtime derivatives. The CRC covers media provenance and SDK pins.
-EXPECTED_SOURCE_CRC = 0x9b45501b
+EXPECTED_SOURCE_CRC = 0x5c4663a1
 
 
 class ReleaseCleanTests(unittest.TestCase):
@@ -56,7 +56,7 @@ class ReleaseCleanTests(unittest.TestCase):
         # Adding source modules or documentation must not require updating an
         # unrelated snapshot. Exact media coverage and provenance remain below.
         self.assertGreater(first.files, first.media)
-        self.assertEqual(first.media, 991)
+        self.assertEqual(first.media, 995)
         self.assertEqual(first.submodules, 2)
         self.assertEqual(first.licenses, 16)
         self.assertEqual(first.crc32, EXPECTED_SOURCE_CRC)
@@ -90,6 +90,24 @@ class ReleaseCleanTests(unittest.TestCase):
                     VALIDATOR.ReleaseCleanError, message
                 ):
                     VALIDATOR.validate_policy(mutated)
+
+    def test_enemy_import_sheet_is_pinned_and_source_only(self) -> None:
+        catalog = VALIDATOR.collect_media_catalog(
+            self.policy, self.source_reader, verify_source_media=True
+        )
+        sheets = [p for p in catalog.source if p.startswith("tools/derivations/")]
+        self.assertEqual(len(sheets), 1)
+        sheet = sheets[0]
+        self.assertEqual(Path(sheet).stem, catalog.source[sheet])
+        self.assertNotIn(sheet, catalog.package)
+
+        def altered(path: str) -> bytes:
+            return b"wrong sheet" if path == sheet else self.source_reader(path)
+
+        with self.assertRaisesRegex(VALIDATOR.ReleaseCleanError, "media hash mismatch"):
+            VALIDATOR.collect_media_catalog(
+                self.policy, altered, verify_source_media=True
+            )
 
     def test_generated_art_prompts_are_pinned(self) -> None:
         prompt = "assets/graphics/source/painted/spells-prompt.txt"

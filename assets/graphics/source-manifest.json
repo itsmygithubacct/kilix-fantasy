@@ -6826,6 +6826,20 @@
         "prompt": "assets/graphics/source/painted/rootspeaker-loam-field-v3-prompt.txt",
         "prompt_sha256": "28cd62c43c5b8ac058767e36f42719160c215e9a166f21bed76d4f2be5ec3643"
       }
+    },
+    {
+      "path": "assets/graphics/source/painted/crossings-master.png",
+      "sha256": "306f6b0e63b634ee566cccecd21d434620b59d781fa2241c206d820adbf56de9",
+      "used_by": [
+        "assets/graphics/bitmaps/painted-backdrops/crossings.png",
+        "assets/graphics/bitmaps/painted-backdrops/crossings.ppm"
+      ],
+      "lineage": {
+        "relationship": "original-generated-master",
+        "generator": "OpenAI image generation",
+        "prompt": "assets/graphics/source/painted/crossings-prompt.txt",
+        "prompt_sha256": "068eba2e6479e903dfb4cb06bd077cd01f0b6fc53cf4516fa6d5ba0c6c08c3b7"
+      }
     }
   ]
 }

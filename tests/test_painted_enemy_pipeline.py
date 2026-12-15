@@ -1,7 +1,9 @@
 """Authored creature silhouettes must survive packing and pose changes."""
 
+import hashlib
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 from PIL import Image, ImageDraw
@@ -22,6 +24,33 @@ def source_sheet() -> Image.Image:
 
 
 class PaintedEnemyPipelineTests(unittest.TestCase):
+    def test_recurring_cast_verifies_both_versions_after_a_repaint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            live = root / "cast.png"
+            live.write_bytes(b"new")
+            current = {"path": live.name, "sha256": hashlib.sha256(b"new").hexdigest()}
+            report = {"via_atlas": live.name, "via_atlas_sha256": current["sha256"]}
+            self.assertEqual(PIPELINE.recorded_cast(root, current, report), live)
+            digest = hashlib.sha256(b"old").hexdigest()
+            report["via_atlas_sha256"] = digest
+            saved = root / "tools" / "derivations" / (digest + ".png")
+            saved.parent.mkdir(parents=True)
+            for data in (None, b"changed"):
+                if data:
+                    saved.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "recorded battle cast"):
+                    PIPELINE.recorded_cast(root, current, report)
+            saved.write_bytes(b"old")
+            self.assertEqual(PIPELINE.recorded_cast(root, current, report), saved)
+            with self.assertRaisesRegex(ValueError, "invalid recurring"):
+                PIPELINE.recorded_cast(root, current, dict(report, via_atlas_sha256="../other"))
+            with self.assertRaisesRegex(ValueError, "must come from"):
+                PIPELINE.recorded_cast(root, current, dict(report, via_atlas="unrelated.png"))
+            live.write_bytes(b"old")
+            with self.assertRaisesRegex(ValueError, "installed battle cast"):
+                PIPELINE.recorded_cast(root, current, report)
+
     def test_recurring_boss_preserves_cast_paint_and_ko_scale(self):
         atlas = Image.new("RGBA", (12 * 92, 92))
         draw = ImageDraw.Draw(atlas)

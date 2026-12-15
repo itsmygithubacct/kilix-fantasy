@@ -64,15 +64,15 @@ The Crowned Verdant March painting now uses quieter meadow texture. Its lower
 ridge leaves the center standing position clear, and the pond shores meet the
 field's contact positions without covering the lower-left route. Both the
 proving scene and center-field fixture were reviewed in four display variants.
-The static painting is approved; vehicle placement and movement still need
-their scene review.
+The skiff now sits on the landing. The separate vehicle captures show the
+leader approaching the dock and taking the helm.
 
 Overprinted March now shows the deep ponds and exposed-root terrain declared
 by its campaign map. Quieter meadow detail leaves the leader readable, and
 the revised pond shores keep water contacts wet and neighboring walking
 contacts dry. The static painting passed all four display reviews plus
-parked and boarded checks at the lower water row. The legacy vessel's scale
-and style still need a separate review.
+parked and boarded checks at the lower water row. The current vehicle review
+covers the new sprites at their original scale.
 
 Manyroad March retains its warmer meadow palette with a restored stepped
 deep-water channel and both exposed-root patches. Its low central ridge and
@@ -160,7 +160,7 @@ This writes sixteen scenes and eighty captures using the same fixtures as the
 full campaign gallery. Pose-sheet and motion review remain separate checks.
 
 The full creature review at `build/painted-enemy-review/index.html` includes all
-568 scenes plus three cinematic videos with game audio. To rebuild it:
+600 scenes plus three cinematic videos with game audio. To rebuild it:
 
 ```sh
 ./kilix-fantasy --campaign-presentation-capture build/painted-enemy-captures
@@ -218,7 +218,14 @@ retained masters and compares it with the installed atlas. It also runs as
 part of `make authoring-gate`. This authoring
 audit requires the imagegen skill's chroma-key utility, Pillow, NumPy and
 SciPy. The ordinary graphics tests validate the complete installed sprite bank
-and source inventory; they do not require the image-authoring toolchain.
+and source inventory without the image-authoring toolchain.
+
+The two Neral Quoin enemy triplets (identities 30 and 114) use row 14 from the
+cast at revision `3602996f29`, before the party repaint. The exact intermediate
+is retained as `tools/derivations/<via_atlas_sha256>.png` for offline source
+audits. The checker verifies both the current battle atlas and the recorded
+intermediate against their own manifest digests. Only the current cast and
+the finished enemy bank are loaded by the game.
 
 Complete NPC masters use a 4×6 layout with at least 222 pixels per source cell.
 The importer separates drawings at empty gutters, retains soft alpha and uses
@@ -287,8 +294,33 @@ retain their scaffold classification. The old `KF-CLASSIC-*` coverage rows remai
 an unfinished historical baseline and do not establish painted presentation
 parity. Use `make status` for the live inventory instead of a copied asset count.
 
-The remaining field environments, portraits, interface and vehicle polish,
-cinematic polish, remaining visual reviews, external playtests, physical-device observations
-and literal 24-hour soak are outstanding. `make package` remains gated on
-approved graphics. A logical soak replay is not evidence of elapsed 24-hour
-qualification. No release or presentation parity is claimed by this candidate.
+## Runtime artwork and scene checks
+
+The [remaining runtime review](assets/graphics/reviews/2026-12-14.json) binds
+eighteen decisions to their source assets and reviewed frames. It includes
+the seven Crowned fields that now draw their channels and banks from the
+world map. The leader and the other residents keep separate silhouettes
+in Lumen. Boarding uses the same world and location checks as rendering.
+The four native sheets retain their original grids. Field dialogue draws
+the speaker directly, so the legacy portrait sheet no longer takes a cache
+slot.
+
+Run `make review-details` to regenerate `build/detail-captures/candidates.json`
+and its frames. The 109 scenes cover three title phases, two poses on each
+side of boarding for four vehicles, five camera positions in eleven fields
+and 35 representative tile layouts. Each scene has five display variants.
+The capture commands write unapproved evidence. Only a separate review can
+update the manifest or the scene ledger.
+
+`make test-render-goldens` verifies all 62 frames of the twelve approved
+stills. The fingerprint is the first eight hexadecimal digits of SHA-256.
+Feed the ASCII domain `kilix-fantasy-scene-v1`, ID and scene name, each
+terminated by a zero byte. For each variant in ascending name order, feed
+its name and `widthxheight` with the same terminators, then the exact RGB
+triples in row order. Both the reduced-flash view and the completed dialogue
+line are included where applicable. Changes require a new visual review.
+
+The visual ledger covers stills. Four broader checks remain partial for
+moving occlusion, strike and spell timing, sound or battle-to-story continuity.
+The [qualification checklist](docs/RELEASE_CHECKLIST.md) also requires
+human play, release-device observations and an uninterrupted 24-hour soak.
