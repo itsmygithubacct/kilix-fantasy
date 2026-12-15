@@ -75,9 +75,10 @@ View/Menu/Home, L3/R3 arrangement:
   `Z`/`X`/`C`/`V` select authored sequence inputs 0–3. Scan element codes are
   `F` fire, `I` ice, `L` lightning, `W` water,
   `E` earth, `N` wind, `H` holy, and `S` shadow. `M` toggles Active/Wait, `P`
-  pauses, `I` opens battle settings, `[`/`]` changes battle speed, `,`/`.`
-  changes message speed, and repeated Escape attempts commit ready allies to
-  withdrawing.
+  pauses, and Escape or `I` opens the battle settings menu and stops the
+  gauges. Escape again resumes the same action. Use `[`/`]` for battle speed
+  and `,`/`.` for message speed. Press Backspace to have ready allies attempt
+  withdrawal. The controller keeps B for withdrawal.
 - Shop/menu: arrows choose listed stock, Enter trades, and `R` switches
   between BUY and SELL. Shop rows show price and owned quantity; sale listings
   omit equipped gear and protected records. In the loadout panel,
@@ -100,7 +101,8 @@ View/Menu/Home, L3/R3 arrangement:
 ## Remapping
 
 Edit `controls.cfg` to replace defaults for any semantic action. Keyboard
-values use names such as `UP`, `ENTER`, or `CTRL+C`; controller values use
+values use names such as `UP`, `ENTER`, or `CTRL+Q`. Ctrl+C is ignored even
+if an older file mapped it to Quit. Controller values use
 button numbers such as `B0` and signed axes such as `A1-`. Repeat delay,
 repeat interval, and analog dead zone are configurable in the same file.
 The runtime validates the version and retains essential navigation, confirm,

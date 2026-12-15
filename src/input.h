@@ -51,7 +51,8 @@ typedef enum game_input_action {
     GAME_INPUT_SIGNATURE_2 = 37,
     GAME_INPUT_SIGNATURE_3 = 38,
     GAME_INPUT_SIGNATURE_4 = 39,
-    GAME_INPUT_ACTION_COUNT = 40
+    GAME_INPUT_WITHDRAW = 40,
+    GAME_INPUT_ACTION_COUNT = 41
 } game_input_action;
 
 typedef enum game_input_system_request {

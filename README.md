@@ -88,7 +88,12 @@ Saves and diagnostic logs live in `$XDG_DATA_HOME/kilix-fantasy`
 | Chronicle / vehicle | C or V | View or R3 | |
 | Accessibility presentation | H | Home | |
 | Quick save / load | F5 / F9 | | |
-| Quit | Q | | |
+| Attempt withdrawal in battle | Backspace | B | |
+| Quit | Q or Quit in the system menu | | |
+
+Escape opens the system menu on the map. In a battle it opens the battle
+settings menu and stops the gauges until you return. Ctrl+C leaves the game
+running.
 
 In battle, the number keys `1`–`8` pick Attack, Magic, Item, Defend, Row,
 Scan, Signature, and Summon; `M` toggles Active/Wait and `P` pauses. The full

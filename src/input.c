@@ -16,7 +16,8 @@ static const char *const ACTION_NAMES[GAME_INPUT_ACTION_COUNT] = {
     "unique", "speed-down", "speed-up", "message-down", "message-up",
     "save", "load", "quit", "command-1", "command-2", "command-3",
     "command-4", "command-5", "command-6", "command-7", "command-8",
-    "signature-1", "signature-2", "signature-3", "signature-4"
+    "signature-1", "signature-2", "signature-3", "signature-4",
+    "withdraw"
 };
 
 const char *game_input_action_name(game_input_action action)
@@ -94,7 +95,7 @@ static bool bind_default_actions(kittyin_action_map *map)
     valid = bind_key(map, GAME_INPUT_LOAD, KITTYKB_KEY_F9, 0u) && valid;
     valid = bind_key(map, GAME_INPUT_QUIT, (uint32_t)'q', 0u) && valid;
     valid = bind_key(
-        map, GAME_INPUT_QUIT, (uint32_t)'c', KITTYKB_MOD_CTRL) && valid;
+        map, GAME_INPUT_WITHDRAW, KITTYKB_KEY_BACKSPACE, 0u) && valid;
     valid = bind_key(map, GAME_INPUT_COMMAND_1, (uint32_t)'1', 0u) && valid;
     valid = bind_key(map, GAME_INPUT_COMMAND_2, (uint32_t)'2', 0u) && valid;
     valid = bind_key(map, GAME_INPUT_COMMAND_3, (uint32_t)'3', 0u) && valid;
@@ -538,7 +539,13 @@ bool game_input_load_config(game_input *input, const char *path,
 size_t game_input_key(game_input *input, const kittykb_event *key,
                       kittyin_action_event *events, size_t capacity)
 {
-    if (input == NULL || !input->initialized) return 0u;
+    if (input == NULL || !input->initialized || key == NULL) return 0u;
+    /* Older controls files also bound the terminal interrupt to Quit. */
+    if (key->key == 3u ||
+        ((key->modifiers & KITTYKB_MOD_CTRL) != 0u &&
+         (kittykb_event_matches_key(key, 'c') ||
+          kittykb_event_matches_key(key, 'C'))))
+        return 0u;
     return kittyin_action_map_key(
         &input->actions, key, events, capacity);
 }
@@ -1001,8 +1008,16 @@ game_input_outcome game_input_apply(game_state *game,
     } else if (action == GAME_INPUT_CONFIRM) {
         outcome.event = apply_confirm(game, event);
     } else if (action == GAME_INPUT_CANCEL) {
-        outcome.event = game->mode == GAME_MODE_WORLD ?
-            game_open_system_menu(game) : game_back(game);
+        if (game->mode == GAME_MODE_WORLD)
+            outcome.event = game_open_system_menu(game);
+        else if (game->mode == GAME_MODE_ENCOUNTER &&
+                 event->device == KITTYIN_DEVICE_KEYBOARD)
+            outcome.event = game_open_battle_settings(game);
+        else
+            outcome.event = game_back(game);
+    } else if (action == GAME_INPUT_WITHDRAW) {
+        if (game->mode == GAME_MODE_ENCOUNTER)
+            outcome.event = game_back(game);
     } else if (action == GAME_INPUT_DETAIL) {
         outcome.event = apply_detail(game, event);
     } else if (action == GAME_INPUT_CONTEXT) {
@@ -1663,6 +1678,7 @@ bool game_input_selftest(uint32_t *hash, char *error, size_t error_size)
         {KITTYKB_KEY_LEFT, GAME_INPUT_LEFT},
         {KITTYKB_KEY_RIGHT, GAME_INPUT_RIGHT},
         {KITTYKB_KEY_ENTER, GAME_INPUT_CONFIRM},
+        {KITTYKB_KEY_BACKSPACE, GAME_INPUT_WITHDRAW},
         {KITTYKB_KEY_ESCAPE, GAME_INPUT_CANCEL},
         {(uint32_t)'r', GAME_INPUT_DETAIL},
         {(uint32_t)'i', GAME_INPUT_MENU},
@@ -1696,6 +1712,24 @@ bool game_input_selftest(uint32_t *hash, char *error, size_t error_size)
     if (!game_input_init(&input))
         return fail_input_test(
             error, error_size, "default semantic bindings did not fit");
+    {
+        static const uint32_t letters[] = {3u, 'c', 'C', 0x0441u};
+        kittykb_event shortcut = {0};
+        size_t letter;
+
+        shortcut.action = KITTYKB_ACTION_PRESS;
+        for (letter = 0u; letter < sizeof letters / sizeof letters[0];
+             ++letter) {
+            shortcut.key = letters[letter];
+            shortcut.modifiers = letter == 0u ? 0u : KITTYKB_MOD_CTRL;
+            shortcut.base_layout_key = letter == 3u ?
+                (uint32_t)'c' : KITTYKB_KEY_NONE;
+            if (game_input_key(&input, &shortcut, events,
+                               GAME_INPUT_EVENT_CAPACITY) != 0u)
+                return fail_input_test(
+                    error, error_size, "Ctrl+C triggered a game action");
+        }
+    }
     key.key = (uint32_t)'w';
     key.action = KITTYKB_ACTION_PRESS;
     count = game_input_key(
@@ -1968,6 +2002,19 @@ bool game_battle_settings_selftest(
         return fail_input_test(
             error, error_size,
             "nested ability context was not reachable");
+    action = test_action(GAME_INPUT_CANCEL, KITTYIN_DEVICE_KEYBOARD);
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_BATTLE_SETTINGS ||
+        game.atb_context != FANTASY_ATB_CONTEXT_SETTINGS ||
+        game.escape_progress != 0)
+        return fail_input_test(
+            error, error_size, "Escape did not open the battle menu");
+    if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||
+        game.input_system_open != GAME_INPUT_OVERLAY_NONE ||
+        game.atb_context != FANTASY_ATB_CONTEXT_ABILITY_LIST ||
+        game.escape_progress != 0)
+        return fail_input_test(
+            error, error_size, "Escape did not resume the same battle");
     action = test_action(
         GAME_INPUT_MENU, KITTYIN_DEVICE_GAMEPAD);
     if (game_input_apply(&game, &action).event != GAME_EVENT_MENU ||

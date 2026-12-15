@@ -4122,9 +4122,11 @@ static void draw_help(ki_td_soft_renderer *renderer,
         "F / E           Formation / context",
         "C / V           Chronicle / vehicle"
     };
-    static const char *const battle_notes[HELP_BATTLE_ROWS] = {
+    const char *const battle_notes[HELP_BATTLE_ROWS] = {
         "Choose a command when a ready gauge fills.",
-        "Magic, items, and techniques open lists.",
+        game->prompt_device == GAME_PROMPT_CONTROLLER ?
+            "Menu: settings. B: withdraw." :
+            "Esc: settings. Backspace: withdraw.",
         "Scan reveals foes. Status shows HP, readiness."
     };
     const bool controller =

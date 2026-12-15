@@ -266,12 +266,12 @@
 #define GAME_EXPECTED_SPECIAL_SEQUENCE_CRC UINT32_C(0x80a0543f)
 #define GAME_EXPECTED_BATTLE_REWARD_CRC UINT32_C(0xe5545aa9)
 #define GAME_EXPECTED_BATTLE_EXPLANATION_CRC UINT32_C(0xcd9a2316)
-#define GAME_EXPECTED_INPUT_CRC UINT32_C(0x4cd07379)
+#define GAME_EXPECTED_INPUT_CRC UINT32_C(0x8603fdf6)
 /* 12 keyboard/controller scene pairs. Re-pinned when the spec 15.4 confirm
  * mark replaced the retired "X Help" / "R Help" legend as the device prompt
  * on the loadout and main-menu screens, and a settled main-menu pair was
  * added to cover it. BOUNDARY-1 moved its field pair to target-anchored tags. */
-#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0x01885ec3)
+#define GAME_EXPECTED_INPUT_PROMPT_CRC UINT32_C(0xad1d599c)
 #define GAME_EXPECTED_PROTECTED_GOODS_CRC UINT32_C(0x74e4f6ed)
 #define GAME_EXPECTED_ROW_RULES_CRC UINT32_C(0x915b6adc)
 #define GAME_EXPECTED_EQUIPMENT_ELIGIBILITY_CRC UINT32_C(0x995dac31)

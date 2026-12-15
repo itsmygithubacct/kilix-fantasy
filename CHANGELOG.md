@@ -5,6 +5,12 @@ in the Makefile and the string printed by `kilix-fantasy --version`.
 
 ## Unreleased
 
+### Controls · 2026-12-15
+
+- Escape opens the system menu on the map and the settings menu in battle.
+  Backspace now requests withdrawal. Controller navigation is unchanged.
+- Ctrl+C leaves the session running, including with older controls files.
+
 ### Art
 
 - Redrew the environment, item, interface and vehicle sheets. Seven Crowned
