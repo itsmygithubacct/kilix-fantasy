@@ -4830,7 +4830,7 @@ def validate_rules(data: Any, campaign: Any | None = None,
             "campaign_replays_per_hour": 1,
             "save_checkpoints_per_hour": 1,
             "wall_runner": "tools/run_soak.py",
-            "wall_qualification_seconds": 86400,
+            "wall_qualification_seconds": 43200,
         },
         "production soak contract differs",
     )

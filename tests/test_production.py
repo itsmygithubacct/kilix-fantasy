@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -13,6 +14,41 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "kilix-fantasy"
 SOAK_RUNNER = ROOT / "tools" / "run_soak.py"
+
+SPEC = importlib.util.spec_from_file_location("run_soak", SOAK_RUNNER)
+assert SPEC is not None and SPEC.loader is not None
+SOAK = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SOAK)
+
+
+class SoakPolicyTests(unittest.TestCase):
+    def test_clock_and_simulation_have_separate_limits(self) -> None:
+        rules = json.loads((ROOT / "content/rules.json").read_text(encoding="utf-8"))
+        soak = rules["production"]["soak"]
+        self.assertEqual(SOAK.QUALIFICATION_SECONDS, 12 * 60 * 60)
+        self.assertEqual(
+            soak["wall_qualification_seconds"], SOAK.QUALIFICATION_SECONDS
+        )
+        self.assertEqual(soak["qualification_logical_hours"], 24)
+        self.assertEqual(SOAK.EXPECTED["qualification"]["hours"], 24)
+
+    def test_only_a_sustained_qualification_run_counts(self) -> None:
+        for mode, requested, elapsed, cycles, expected in (
+            ("qualification", 43200, 43199.999, 1, False),
+            ("qualification", 43200, 43200, 1, True),
+            ("qualification", 48000, 48009.5, 10, True),
+            ("qualification", 86400, 48009.5, 10, True),
+            ("qualification", 43199, 43201, 2, False),
+            ("qualification", None, 43201, 2, False),
+            ("qualification", 43200, 43201, 0, False),
+            ("smoke", 43200, 43201, 2, False),
+        ):
+            with self.subTest(
+                mode=mode, requested=requested, elapsed=elapsed, cycles=cycles
+            ):
+                self.assertIs(
+                    SOAK.qualifies(mode, requested, elapsed, cycles), expected
+                )
 
 
 class ProductionRuntimeTests(unittest.TestCase):

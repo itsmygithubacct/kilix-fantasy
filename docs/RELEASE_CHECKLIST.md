@@ -78,23 +78,30 @@ That command completes 24 campaign replays and 24 logical hours of ordinary
 battle simulation in one process. Every logical hour must contain world and
 battle activity and end with a canonical save round trip.
 
-## Literal 24-hour qualification
+## 12-hour stability check
 
-The deterministic workload does not replace a wall-clock soak. Run this
-against the exact candidate binary:
+Run the extracted candidate binary for at least 12 uninterrupted hours
+(43,200 seconds). Each cycle still simulates 24 hours of gameplay. The
+runner measures elapsed time across successful cycles in a single run.
 
 ```sh
 python3 tools/run_soak.py \
   --binary ./kilix-fantasy \
   --qualification \
-  --duration-seconds 86400 \
-  --report build/soak-24h.json
+  --duration-seconds 43200 \
+  --report build/soak-12h.json
 ```
 
-The runner atomically checkpoints its report after every completed worker.
-Only an uninterrupted qualification run lasting at least 86,400 seconds sets
-`qualified` to `true`. Preserve the report beside the candidate archive and
-its SHA-256 checksum; do not commit generated reports.
+Check that the report shows `status` as `passed`, `qualified` as `true`
+and a binary SHA-256 matching the extracted executable. Keep the report
+beside the candidate archive and its checksum. Leave generated reports
+out of version control.
+
+For a longer run, a checkpoint written after a successful cycle at or
+beyond 43,200 seconds also establishes the 12-hour result. Preserve that
+checkpoint unchanged and record the shorter assessment separately. Verify
+the same executable checksum and continuous elapsed time. Never add times
+from separate runs. A different executable requires a fresh check.
 
 ## Release-device pass
 

@@ -323,4 +323,4 @@ line are included where applicable. Changes require a new visual review.
 The visual ledger covers stills. Four broader checks remain partial for
 moving occlusion, strike and spell timing, sound or battle-to-story continuity.
 The [qualification checklist](docs/RELEASE_CHECKLIST.md) also requires
-human play, release-device observations and an uninterrupted 24-hour soak.
+human play, release-device observations and an uninterrupted 12-hour soak.

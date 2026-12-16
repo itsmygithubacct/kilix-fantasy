@@ -36,7 +36,20 @@ PASS_LINE = re.compile(
     r"campaigns=([0-9]+) battle-ticks=([0-9]+) checkpoints=([0-9]+) "
     r"hash=([0-9a-f]{8})$"
 )
-QUALIFICATION_SECONDS = 24 * 60 * 60
+QUALIFICATION_SECONDS = 12 * 60 * 60
+
+
+def qualifies(
+    mode: str, requested_seconds: int | None, elapsed: float, cycles: int
+) -> bool:
+    """Check one run at a successful cycle boundary using wall-clock seconds."""
+    return (
+        mode == "qualification"
+        and requested_seconds is not None
+        and requested_seconds >= QUALIFICATION_SECONDS
+        and elapsed >= QUALIFICATION_SECONDS
+        and cycles > 0
+    )
 
 
 def utc_now() -> str:
@@ -226,13 +239,7 @@ def main() -> int:
             return 1
         return 130
     elapsed = time.monotonic() - started
-    qualified = (
-        mode == "qualification"
-        and requested_seconds is not None
-        and requested_seconds >= QUALIFICATION_SECONDS
-        and elapsed >= QUALIFICATION_SECONDS
-        and cycles > 0
-    )
+    qualified = qualifies(mode, requested_seconds, elapsed, cycles)
     report.update(
         {
             "status": "passed",

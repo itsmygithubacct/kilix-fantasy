@@ -124,7 +124,7 @@ The production audit checks a private linked data home and rejects links at
 the game directory, relative roots and non-sticky group-writable roots.
 It starts with isolated user-data roots, checks permissions,
 terminates an owned process, corrupts its autosave and verifies recovery. The
-logical soak workload is not a literal elapsed-time soak. The 24-hour runner,
+logical soak workload is not a literal elapsed-time soak. The 12-hour runner,
 physical terminal/controller/audio checks, extracted-package checks and exact
 artifact qualification remain in the
 [release checklist](../docs/RELEASE_CHECKLIST.md).
